@@ -12,3 +12,10 @@ config_version=5
 
 config/name="Air Force Commander"
 config/features=PackedStringArray("4.7")
+run/main_scene="res://scenes/mission/mission_scene.tscn"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"

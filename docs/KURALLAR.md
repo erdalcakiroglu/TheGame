@@ -81,3 +81,11 @@ Hasar durumu, can yüzdesine göre:
 ## 9. Açık konular
 - Hava durumu değerlerinin dengesi test sonrası belirlenecek.
 - Sayısal değerler ilk oynanış testinde ayarlanacak; bu doküman o zaman güncellenecek.
+
+## 10. Harita ve kamera (0.0.2)
+Değerler `data/maps.json` ve `data/game_settings.json` içindedir.
+- Harita: Island-01, 2048×2048 birim, ada şekli seed (1001) ile üretilir, arazi dekoratiftir.
+- Kamera kaydırma hızı: 600 birim/sn (zoom 1x'te; yakınlaştıkça ekran hızı sabit kalır).
+- Zoom: başlangıç 0.6, en az 0.35, en çok 2.0, tekerlek adımı ×1.1; imlecin altındaki nokta sabit kalır.
+- Kamera harita sınırlarının dışına çıkmaz.
+- Kontroller: WASD/ok tuşları kaydırma, orta fare tuşu sürükleme, tekerlek veya `=` / `-` zoom.

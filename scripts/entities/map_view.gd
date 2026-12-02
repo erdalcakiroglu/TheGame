@@ -1,0 +1,89 @@
+extends Node2D
+## Kurgusal adayı çizer (deniz, kara, orman, dağ, yol, ızgara, sınır). Arazi dekoratiftir.
+## Şekil, haritanın seed'inden üretilir; aynı seed her zaman aynı adayı verir.
+
+var _world_size := Vector2.ZERO
+var _visual: Dictionary = {}
+var _island := PackedVector2Array()
+var _forests: Array = []     # her öğe: [merkez Vector2, yarıçap float]
+var _mountains: Array = []   # her öğe: [merkez Vector2, boyut float]
+var _road := PackedVector2Array()
+
+
+func setup(map_data: Dictionary) -> void:
+	_world_size = Vector2(map_data["world_size"][0], map_data["world_size"][1])
+	_visual = map_data["visual"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(map_data["seed"])
+	_generate_island(rng)
+	_generate_forests(rng)
+	_generate_mountains(rng)
+	var spawn: Array = map_data["spawn_points"][0]["position"]
+	_road = PackedVector2Array([Vector2(spawn[0], spawn[1]), _world_size / 2.0])
+	queue_redraw()
+
+
+func _base_radius() -> float:
+	return minf(_world_size.x, _world_size.y) * float(_visual["island_radius_ratio"])
+
+
+func _generate_island(rng: RandomNumberGenerator) -> void:
+	var count := int(_visual["island_point_count"])
+	var noise := float(_visual["island_noise"])
+	var p1 := rng.randf() * TAU
+	var p2 := rng.randf() * TAU
+	var p3 := rng.randf() * TAU
+	var center := _world_size / 2.0
+	_island = PackedVector2Array()
+	for i in count:
+		var angle := TAU * float(i) / float(count)
+		var wobble := 0.5 * sin(2.0 * angle + p1) + 0.3 * sin(3.0 * angle + p2) + 0.2 * sin(5.0 * angle + p3)
+		var r := _base_radius() * (1.0 + noise * wobble)
+		_island.append(center + Vector2.from_angle(angle) * r)
+
+
+func _random_land_point(rng: RandomNumberGenerator) -> Vector2:
+	var angle := rng.randf() * TAU
+	var dist := sqrt(rng.randf()) * _base_radius() * 0.6
+	return _world_size / 2.0 + Vector2.from_angle(angle) * dist
+
+
+func _generate_forests(rng: RandomNumberGenerator) -> void:
+	var range_: Array = _visual["forest_radius_range"]
+	_forests.clear()
+	for i in int(_visual["forest_count"]):
+		_forests.append([_random_land_point(rng), rng.randf_range(range_[0], range_[1])])
+
+
+func _generate_mountains(rng: RandomNumberGenerator) -> void:
+	var range_: Array = _visual["mountain_size_range"]
+	_mountains.clear()
+	for i in int(_visual["mountain_count"]):
+		_mountains.append([_random_land_point(rng), rng.randf_range(range_[0], range_[1])])
+
+
+func _draw() -> void:
+	if _visual.is_empty():
+		return
+	draw_rect(Rect2(Vector2.ZERO, _world_size), Color.html(_visual["sea_color"]))
+	draw_colored_polygon(_island, Color.html(_visual["land_color"]))
+	for f in _forests:
+		draw_circle(f[0], f[1], Color.html(_visual["forest_color"]))
+	for m in _mountains:
+		var c: Vector2 = m[0]
+		var s: float = m[1]
+		draw_colored_polygon(
+			PackedVector2Array([c + Vector2(0, -s), c + Vector2(s, s * 0.7), c + Vector2(-s, s * 0.7)]),
+			Color.html(_visual["mountain_color"]))
+	draw_polyline(_road, Color.html(_visual["road_color"]), 8.0)
+	var step := float(_visual["grid_step"])
+	var grid_color := Color.html(_visual["grid_color"])
+	var x := step
+	while x < _world_size.x:
+		draw_line(Vector2(x, 0), Vector2(x, _world_size.y), grid_color, 2.0)
+		x += step
+	var y := step
+	while y < _world_size.y:
+		draw_line(Vector2(0, y), Vector2(_world_size.x, y), grid_color, 2.0)
+		y += step
+	draw_rect(Rect2(Vector2.ZERO, _world_size), Color.html(_visual["border_color"]), false, 6.0)

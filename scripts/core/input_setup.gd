@@ -1,0 +1,33 @@
+extends RefCounted
+## Giriş eylemlerini (InputMap) kodla tanımlar. Oyun kodu tuş yerine eylem adını kullanır.
+
+static func register_actions() -> void:
+	_add_key_action(&"pan_left", [KEY_A, KEY_LEFT])
+	_add_key_action(&"pan_right", [KEY_D, KEY_RIGHT])
+	_add_key_action(&"pan_up", [KEY_W, KEY_UP])
+	_add_key_action(&"pan_down", [KEY_S, KEY_DOWN])
+	_add_key_action(&"zoom_in", [KEY_EQUAL])
+	_add_key_action(&"zoom_out", [KEY_MINUS])
+	_add_mouse_action(&"zoom_in", MOUSE_BUTTON_WHEEL_UP)
+	_add_mouse_action(&"zoom_out", MOUSE_BUTTON_WHEEL_DOWN)
+	_add_mouse_action(&"pan_drag", MOUSE_BUTTON_MIDDLE)
+
+
+static func _ensure_action(action: StringName) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+
+
+static func _add_key_action(action: StringName, keys: Array) -> void:
+	_ensure_action(action)
+	for key in keys:
+		var event := InputEventKey.new()
+		event.physical_keycode = key
+		InputMap.action_add_event(action, event)
+
+
+static func _add_mouse_action(action: StringName, button: MouseButton) -> void:
+	_ensure_action(action)
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	InputMap.action_add_event(action, event)

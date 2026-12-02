@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "maps": [
+    {
+      "id": "island_01",
+      "display_name": "Island-01",
+      "asset_path": "",
+      "world_size": [2048, 2048],
+      "seed": 1001,
+      "spawn_points": [
+        { "id": "base", "position": [1024, 1450] }
+      ],
+      "visual": {
+        "sea_color": "1f4e79",
+        "land_color": "c9b27a",
+        "forest_color": "3f7d3a",
+        "mountain_color": "6e6a64",
+        "road_color": "8a5a2b",
+        "grid_color": "ffffff22",
+        "border_color": "ff3b30",
+        "grid_step": 256,
+        "island_radius_ratio": 0.35,
+        "island_noise": 0.15,
+        "island_point_count": 96,
+        "forest_count": 14,
+        "forest_radius_range": [40, 90],
+        "mountain_count": 5,
+        "mountain_size_range": [60, 120]
+      }
+    }
+  ]
+}
