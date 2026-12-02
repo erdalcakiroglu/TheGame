@@ -10,3 +10,7 @@ export_presets.cfg
 # Isletim sistemi / editor
 Thumbs.db
 .DS_Store
+
+# Terrain3D denemesi (kullanilmiyor, simdilik surumlenmez)
+addons/terrain_3d/
+demo/

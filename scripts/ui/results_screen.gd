@@ -4,6 +4,7 @@ extends Control
 
 const Texts := preload("res://scripts/core/texts.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
 
 ## SceneFlow doldurur: sonuç sözlüğü ve görevin başlangıç bilgisi (catalog, loadout, weather_id).
 var result: Dictionary = {}
@@ -61,6 +62,11 @@ func _ready() -> void:
 	to_menu.text = Texts.t("result.to_menu")
 	to_menu.pressed.connect(func(): SceneFlow.go_to_menu(get_tree()))
 	column.add_child(to_menu)
+	var sfx := SfxPlayer.new()
+	sfx.setup(catalog)
+	add_child(sfx)
+	sfx.attach_buttons(self)
+	sfx.play("success" if success else "failure")
 
 
 func _add_line(parent: Control, text: String) -> void:

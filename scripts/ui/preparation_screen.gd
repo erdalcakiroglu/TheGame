@@ -8,6 +8,7 @@ const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const MissionScene := preload("res://scenes/mission/mission_scene.tscn")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
 
 ## Menü yüklenmiş kataloğu verir; verilmezse (doğrudan açılırsa) hazırlık ekranı kendisi yükler.
 var catalog: RefCounted = null
@@ -39,6 +40,10 @@ func _ready() -> void:
 	var aircraft: Dictionary = _catalog.get_aircraft(str(_catalog.settings["start_aircraft_id"]))
 	_slots = int(aircraft["game_stats"]["equipment_slots"])
 	_build_ui(aircraft)
+	var sfx := SfxPlayer.new()
+	sfx.setup(_catalog)
+	add_child(sfx)
+	sfx.attach_buttons(self)
 	_refresh()
 
 

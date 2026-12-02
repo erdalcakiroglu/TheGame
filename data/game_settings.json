@@ -8,6 +8,7 @@
   "default_loadout": { "standard": 1, "light": 1 },
   "debug_settings": { "damage_per_click": 10 },
   "ui_settings": { "message_seconds": 4.0 },
+  "audio_settings": { "master_volume_db": -6.0, "voices": 8, "mix_rate": 22050 },
   "mission_rules": { "time_limit_seconds": 900 },
   "scoring": { "points_per_target": 100, "survival_bonus": 50, "points_per_energy": 1 },
   "time_modes": [0, 1, 2, 5],

@@ -12,8 +12,11 @@ const DEFAULT_PATHS := {
 	"munitions": "res://data/munitions.json",
 	"air_defense": "res://data/air_defense.json",
 	"weather": "res://data/weather.json",
+	"sounds": "res://data/sounds.json",
 }
 const WEATHER_EFFECTS := ["none", "clouds"]
+const SOUND_WAVEFORMS := ["sine", "square", "triangle", "noise"]
+const SOUND_FADES := ["linear", "none"]
 const LOCALE_PATH_FORMAT := "res://data/locales/%s.json"
 const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "air_defense"]
 const MUNITION_CLASSES := ["light", "standard", "heavy"]
@@ -26,6 +29,7 @@ var _ground_targets: Dictionary = {}
 var _munitions: Dictionary = {}
 var _air_defense: Dictionary = {}
 var _weather: Dictionary = {}
+var _sounds: Dictionary = {}
 
 
 ## Tüm katalogları yükler. Başarılıysa true; aksi halde `errors` dolu olur.
@@ -38,14 +42,18 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 	_munitions = {}
 	_air_defense = {}
 	_weather = {}
+	_sounds = {}
 	var maps_root := _read_root(paths["maps"])
 	var weather_root := _read_root(paths["weather"])
+	var sounds_root := _read_root(paths["sounds"])
 	var aircraft_root := _read_root(paths["aircraft"])
 	var targets_root := _read_root(paths["ground_targets"])
 	var munitions_root := _read_root(paths["munitions"])
 	var defense_root := _read_root(paths["air_defense"])
 	var settings_root := _read_root(paths["settings"])
 	# Sıra önemli: haritalar yer hedeflerine ve hava savunmasına, araçlar mühimmatlara referans verir.
+	if not sounds_root.is_empty():
+		_sounds = _validate_list(sounds_root, "sounds", paths["sounds"], _validate_sound)
 	if not weather_root.is_empty():
 		_weather = _validate_list(weather_root, "weather", paths["weather"], _validate_weather)
 	if not defense_root.is_empty():
@@ -69,7 +77,16 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 		_munitions = {}
 		_air_defense = {}
 		_weather = {}
+		_sounds = {}
 	return errors.is_empty()
+
+
+func get_sound(sound_id: String) -> Dictionary:
+	return _sounds.get(sound_id, {})
+
+
+func get_all_sounds() -> Array:
+	return _sounds.values()
 
 
 func get_weather(weather_id: String) -> Dictionary:
@@ -280,6 +297,28 @@ func _validate_spawn_list(m: Dictionary, ctx: String, world_size_ok: bool, list_
 				_err(octx, "position harita sınırları dışında: %s" % [pos])
 
 
+## Ses: art arda çalınan parçalar (dalga biçimi, frekans geçişi, süre, ses seviyesi).
+func _validate_sound(s: Dictionary, ctx: String) -> void:
+	if typeof(s.get("segments")) != TYPE_ARRAY or (s["segments"] as Array).is_empty():
+		_err(ctx, "'segments' en az bir öğeli liste olmalı")
+		return
+	var segments: Array = s["segments"]
+	for i in segments.size():
+		var sctx := "%s › segments[%d]" % [ctx, i]
+		if typeof(segments[i]) != TYPE_DICTIONARY:
+			_err(sctx, "öğe bir nesne olmalı")
+			continue
+		var seg: Dictionary = segments[i]
+		if _check_string(seg, "waveform", sctx) and not SOUND_WAVEFORMS.has(seg["waveform"]):
+			_err(sctx, "'waveform' geçersiz: '%s' (izinli: %s)" % [seg["waveform"], ", ".join(SOUND_WAVEFORMS)])
+		if _check_string(seg, "fade", sctx) and not SOUND_FADES.has(seg["fade"]):
+			_err(sctx, "'fade' geçersiz: '%s' (izinli: %s)" % [seg["fade"], ", ".join(SOUND_FADES)])
+		_check_number(seg, "start_freq", sctx, 0.0, 20000.0)
+		_check_number(seg, "end_freq", sctx, 0.0, 20000.0)
+		_check_number(seg, "duration", sctx, 0.0, 10.0, false, true)
+		_check_number(seg, "volume", sctx, 0.0, 1.0)
+
+
 func _validate_weather(w: Dictionary, ctx: String) -> void:
 	_check_string(w, "display_name", ctx)
 	if _check_string(w, "visual_effect", ctx) and not WEATHER_EFFECTS.has(w["visual_effect"]):
@@ -382,6 +421,12 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 	if _check_string(s, "start_aircraft_id", ctx) and not _aircraft.has(s["start_aircraft_id"]):
 		_err(ctx, "start_aircraft_id geçersiz referans: '%s' (aircraft.json içinde yok)" % s["start_aircraft_id"])
 	_validate_time_settings(s, ctx)
+	var audio := _get_dict(s, "audio_settings", ctx)
+	if not audio.is_empty():
+		var actx := ctx + " › audio_settings"
+		_check_number(audio, "master_volume_db", actx, -80.0, 12.0)
+		_check_number(audio, "voices", actx, 0.0, 64.0, true, true)
+		_check_number(audio, "mix_rate", actx, 8000.0, 48000.0, true)
 	var rules := _get_dict(s, "mission_rules", ctx)
 	if not rules.is_empty():
 		_check_number(rules, "time_limit_seconds", ctx + " › mission_rules", 0.0, INF, false, true)

@@ -154,3 +154,11 @@ Değerler `data/aircraft.json` (`energy`, `energy_per_unit`, `low_energy_thresho
 - **Puan (yalnızca başarıda):** devre dışı hedef × 100 + hayatta kalma bonusu 50 + kalan enerji × 1 (kalan enerji tam sayıya aşağı yuvarlanır). Başarısız görevde puan 0.
 - **Sonuç ekranı:** başarı/başarısızlık ve nedeni, süre, kalan can, kalan enerji, devre dışı hedef, kullanılan ekipman, puan ve seed. Seçenekler: Tekrar Dene (aynı yükleme ve hava, yeni görev), Hazırlığa Dön, Ana Menü.
 - **Denge notu (açık):** enerji bütçesi dar. Üç hedefi vurup dönmek yaklaşık 900–1000 birimlik yol ister ve savunma halkasından geçmek gerekir. İlk oynanış testinde `energy_per_unit` veya eşik değeri ayarlanabilir.
+
+## 18. Ses efektleri (0.1.0)
+
+- Sesler dosya değil, kodla üretilir. Tanımlar `data/sounds.json` içindedir; her ses parçalardan oluşur (dalga: sine/square/triangle/noise, başlangıç-bitiş frekansı, süre, seviye, sönme: linear/none). 13 ses: click, select, move, hit, miss, explosion, defense_fire, aircraft_hit, aircraft_down, warning, success, failure, error.
+- Genel ayarlar `game_settings.json` → `audio_settings`: `master_volume_db` (−6), `voices` (8 eşzamanlı kanal), `mix_rate` (22050).
+- Ses yalnızca geri bildirimdir; oyun sonucunu ve görev seed'ini etkilemez. Gürültü, ses kimliğinden türetilen sabit seed kullanır.
+- **M** tuşu sesi kapatır/açar (tüm ekranlarda).
+- Olay → ses: düğme=click, araç seçimi=select, hareket=move, isabet=hit, ıska=miss, geçersiz komut=error, nesne yıkıldı=explosion, hava savunma ateşi=defense_fire (+aircraft_hit), araç devre dışı=aircraft_down, enerji düşük/üsse dönüş=warning, sonuç ekranı=success/failure.

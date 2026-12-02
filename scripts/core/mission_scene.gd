@@ -16,6 +16,7 @@ const AirDefenseSystem := preload("res://scripts/systems/air_defense_system.gd")
 const GameClock := preload("res://scripts/core/game_clock.gd")
 const MissionController := preload("res://scripts/systems/mission_controller.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
 const WeatherView := preload("res://scripts/entities/weather_view.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const GroundObjectScene := preload("res://scenes/entities/ground_object.tscn")
@@ -102,6 +103,7 @@ func _ready() -> void:
 	hud.setup(_aircraft, combat, catalog, settings["ui_settings"], _defense_system, _clock, str(weather_data["display_name"]), _controller)
 	hud.abandon_requested.connect(_controller.abandon)
 	hud.show_message(Texts.t("hud.seed", [mission_seed]))
+	_setup_sfx(combat, hud)
 	_connect_event_log(combat, aircraft_data, mission_seed, weather_id)
 
 
@@ -213,3 +215,30 @@ func _on_mission_finished(result: Dictionary) -> void:
 	_clock.set_speed(0.0)
 	_event_log.record(_clock.elapsed, "mission", "mission_finished", result.duplicate(true))
 	SceneFlow.go_to_results(get_tree(), result, catalog, loadout, weather_id)
+
+
+## Ses geri bildirimi: oyun olaylarını sinyallerden dinler, oyun durumunu değiştirmez.
+func _setup_sfx(combat: RefCounted, hud: Node) -> void:
+	var sfx := SfxPlayer.new()
+	sfx.setup(catalog)
+	add_child(sfx)
+	sfx.attach_buttons(hud)
+	_aircraft.selected_changed.connect(func(is_selected: bool):
+		if is_selected:
+			sfx.play("select"))
+	_aircraft.move_commanded.connect(func(_target): sfx.play("move"))
+	_aircraft.move_rejected.connect(func(_target): sfx.play("error"))
+	_aircraft.move_blocked.connect(func(_reason): sfx.play("error"))
+	_aircraft.returning_started.connect(func(): sfx.play("warning"))
+	_aircraft.disabled.connect(func(): sfx.play("aircraft_down"))
+	combat.attack_resolved.connect(func(result: Dictionary):
+		if not result["ok"]:
+			sfx.play("error")
+		else:
+			sfx.play("hit" if result["hit"] else "miss"))
+	_defense_system.defense_fired.connect(func(result: Dictionary):
+		sfx.play("defense_fire")
+		if result["hit"]:
+			sfx.play("aircraft_hit"))
+	for obj in _ground_objects:
+		obj.disabled.connect(func(): sfx.play("explosion"))

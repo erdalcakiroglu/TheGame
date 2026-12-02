@@ -5,6 +5,7 @@ const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
 
 var _catalog: RefCounted
 
@@ -19,6 +20,10 @@ func _ready() -> void:
 		_show_errors(PackedStringArray([locale_error]))
 		return
 	_build_ui()
+	var sfx := SfxPlayer.new()
+	sfx.setup(_catalog)
+	add_child(sfx)
+	sfx.attach_buttons(self)
 
 
 func _build_ui() -> void:
