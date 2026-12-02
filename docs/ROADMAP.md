@@ -57,3 +57,15 @@ Godot 4.x kararlı sürümünü seç, Windows ortamında kur, boş 2D proje olu�
 
 ## 7. Zaman ve maliyet
 Önceki görüşmede günde 1–2 saat varsayımıyla 2–4 haftalık prototip tahmini konuşuldu. Bu bir taahhüt değildir; ilk üç aşama tamamlandığında yeniden tahmin yapılmalıdır. Başlangıçta ücretli varlık, sunucu ve motor lisansı alınması planlanmaz; AI araçlarının ve ileride mobil yayınlamanın maliyeti ayrıca değerlendirilir.
+
+## 7. 0.1.0 sürüm notu
+**Tamamlananlar:** ana menü, hazırlık (yükleme + hava), görev (seçim, hareket, saldırı, hava savunması, enerji, zaman kontrolü), sonuç ekranı ve puan, tekrar deneme, basit sesler, tek dosyalık Windows paketi (`build/AirForceCommander.exe`, `export_presets.cfg` yerelde).
+
+**Otomatik testler (headless):** katalog 65, oynanış 68, hava savunma 43, zaman/hava 57, akış 9, görev 70, ses 51 — hepsi geçti.
+
+**Bilinen eksikler / kapsam dışı:**
+- Denge ayarı yapılmadı: enerji bütçesi dar (KURALLAR §17 notu).
+- Sesler basit sentez; müzik ve ses seviyesi ayarı yok.
+- Paket imzasız, simgesiz; temiz makine testi kullanıcı tarafından yapılır.
+- Terrain3D eklentisi kurulu ama kullanılmıyor; Git dışında (`addons/terrain_3d/`).
+- Kayıt/kalıcı ilerleme yok (0.3 hedefi).
