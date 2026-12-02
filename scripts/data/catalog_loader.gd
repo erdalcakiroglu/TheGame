@@ -1,7 +1,7 @@
 extends RefCounted
 ## Katalog yükleyici: JSON dosyalarını okur, doğrular ve kimlikle çözümler.
 ## Hatalar `errors` içinde toplanır (hepsi birden); sessiz varsayım yapılmaz.
-## Kapsam (0.0.6): game_settings, maps, aircraft, ground_targets, munitions.
+## Kapsam (0.0.8): game_settings, maps, aircraft, ground_targets, munitions, air_defense.
 
 const SUPPORTED_SCHEMA_VERSION := 1
 const DEFAULT_PATHS := {
@@ -10,9 +10,10 @@ const DEFAULT_PATHS := {
 	"aircraft": "res://data/aircraft.json",
 	"ground_targets": "res://data/ground_targets.json",
 	"munitions": "res://data/munitions.json",
+	"air_defense": "res://data/air_defense.json",
 }
 const LOCALE_PATH_FORMAT := "res://data/locales/%s.json"
-const GROUND_TARGET_SHAPES := ["depot", "command", "radar"]
+const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "air_defense"]
 const MUNITION_CLASSES := ["light", "standard", "heavy"]
 
 var errors: PackedStringArray = PackedStringArray()
@@ -21,6 +22,7 @@ var _maps: Dictionary = {}
 var _aircraft: Dictionary = {}
 var _ground_targets: Dictionary = {}
 var _munitions: Dictionary = {}
+var _air_defense: Dictionary = {}
 
 
 ## Tüm katalogları yükler. Başarılıysa true; aksi halde `errors` dolu olur.
@@ -31,12 +33,16 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 	_aircraft = {}
 	_ground_targets = {}
 	_munitions = {}
+	_air_defense = {}
 	var maps_root := _read_root(paths["maps"])
 	var aircraft_root := _read_root(paths["aircraft"])
 	var targets_root := _read_root(paths["ground_targets"])
 	var munitions_root := _read_root(paths["munitions"])
+	var defense_root := _read_root(paths["air_defense"])
 	var settings_root := _read_root(paths["settings"])
-	# Sıra önemli: haritalar yer hedeflerine, araçlar mühimmatlara referans verir.
+	# Sıra önemli: haritalar yer hedeflerine ve hava savunmasına, araçlar mühimmatlara referans verir.
+	if not defense_root.is_empty():
+		_air_defense = _validate_list(defense_root, "air_defense", paths["air_defense"], _validate_air_defense)
 	if not munitions_root.is_empty():
 		_munitions = _validate_list(munitions_root, "munitions", paths["munitions"], _validate_munition)
 	if not targets_root.is_empty():
@@ -54,7 +60,12 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 		_aircraft = {}
 		_ground_targets = {}
 		_munitions = {}
+		_air_defense = {}
 	return errors.is_empty()
+
+
+func get_air_defense(defense_id: String) -> Dictionary:
+	return _air_defense.get(defense_id, {})
 
 
 func get_map(map_id: String) -> Dictionary:
@@ -215,13 +226,20 @@ func _validate_spawn_points(m: Dictionary, ctx: String, world_size_ok: bool) -> 
 
 ## Haritadaki yer nesnesi yerleşimleri (geçici: görev kataloğu gelene kadar maps.json içinde).
 func _validate_object_spawns(m: Dictionary, ctx: String, world_size_ok: bool) -> void:
-	if typeof(m.get("object_spawns")) != TYPE_ARRAY:
-		_err(ctx, "'object_spawns' bir liste olmalı")
-		return
+	# Nesne kimlikleri yer nesneleri ve hava savunmaları arasında benzersiz olmalı (olay kaydı için).
 	var seen := {}
-	var spawns: Array = m["object_spawns"]
+	_validate_spawn_list(m, ctx, world_size_ok, "object_spawns", "target_id", _ground_targets, "ground_targets.json", seen)
+	_validate_spawn_list(m, ctx, world_size_ok, "air_defense_spawns", "defense_id", _air_defense, "air_defense.json", seen)
+
+
+func _validate_spawn_list(m: Dictionary, ctx: String, world_size_ok: bool, list_key: String, ref_key: String,
+		catalog: Dictionary, catalog_file: String, seen: Dictionary) -> void:
+	if typeof(m.get(list_key)) != TYPE_ARRAY:
+		_err(ctx, "'%s' bir liste olmalı" % list_key)
+		return
+	var spawns: Array = m[list_key]
 	for i in spawns.size():
-		var octx := "%s › object_spawns[%d]" % [ctx, i]
+		var octx := "%s › %s[%d]" % [ctx, list_key, i]
 		if typeof(spawns[i]) != TYPE_DICTIONARY:
 			_err(octx, "öğe bir nesne olmalı")
 			continue
@@ -230,13 +248,25 @@ func _validate_object_spawns(m: Dictionary, ctx: String, world_size_ok: bool) ->
 			if seen.has(sp["id"]):
 				_err(octx, "tekrarlı nesne id: '%s'" % sp["id"])
 			seen[sp["id"]] = true
-		if _check_string(sp, "target_id", octx) and not _ground_targets.has(sp["target_id"]):
-			_err(octx, "target_id geçersiz referans: '%s' (ground_targets.json içinde yok)" % sp["target_id"])
+		if _check_string(sp, ref_key, octx) and not catalog.has(sp[ref_key]):
+			_err(octx, "%s geçersiz referans: '%s' (%s içinde yok)" % [ref_key, sp[ref_key], catalog_file])
 		if _check_number_array(sp, "position", octx, 2) and world_size_ok:
 			var pos: Array = sp["position"]
 			var size: Array = m["world_size"]
 			if float(pos[0]) < 0.0 or float(pos[0]) > float(size[0]) or float(pos[1]) < 0.0 or float(pos[1]) > float(size[1]):
 				_err(octx, "position harita sınırları dışında: %s" % [pos])
+
+
+## Hava savunması: yer nesnesi alanları (can, görünüm, hasar durumları) + atış değerleri.
+func _validate_air_defense(d: Dictionary, ctx: String) -> void:
+	_validate_ground_target(d, ctx)
+	var stats := _get_dict(d, "game_stats", ctx)
+	if not stats.is_empty():
+		var sctx := ctx + " › game_stats"
+		_check_number(stats, "range", sctx, 0.0, INF, false, true)
+		_check_number(stats, "fire_interval", sctx, 0.0, INF, false, true)
+		_check_number(stats, "hit_chance", sctx, 0.0, 100.0)
+		_check_number(stats, "damage_to_aircraft", sctx, 0.0, INF, true, true)
 
 
 func _validate_ground_target(t: Dictionary, ctx: String) -> void:

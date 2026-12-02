@@ -16,7 +16,7 @@ var _group := ButtonGroup.new()
 var _message_token := 0
 
 
-func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_settings: Dictionary) -> void:
+func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_settings: Dictionary, defense_system: RefCounted) -> void:
 	_aircraft = aircraft
 	_catalog = catalog
 	_message_seconds = float(ui_settings["message_seconds"])
@@ -24,6 +24,8 @@ func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_setting
 	_build_message_label()
 	_build_bottom_panel()
 	combat.attack_resolved.connect(_on_attack_resolved)
+	defense_system.defense_fired.connect(_on_defense_fired)
+	aircraft.hp_changed.connect(func(_hp, _max): _refresh_card())
 	aircraft.move_rejected.connect(func(_t): _show_message(Texts.t("move.rejected")))
 	aircraft.state_changed.connect(func(_s): _refresh_card())
 	aircraft.selected_changed.connect(func(_s): _refresh_card())
@@ -86,8 +88,23 @@ func _on_munition_selected(munition_id: String) -> void:
 
 
 func _refresh_card() -> void:
-	var state_key := "state.moving" if _aircraft.state == _aircraft.State.MOVING else "state.ready"
-	_card_label.text = Texts.t("hud.card", [_aircraft.display_name, Texts.t(state_key)])
+	var state_key := "state.ready"
+	if _aircraft.state == _aircraft.State.MOVING:
+		state_key = "state.moving"
+	elif _aircraft.state == _aircraft.State.DISABLED:
+		state_key = "state.disabled"
+	_card_label.text = Texts.t("hud.card", [_aircraft.display_name, Texts.t(state_key), _aircraft.hp, _aircraft.max_hp])
+
+
+func _on_defense_fired(result: Dictionary) -> void:
+	var text: String
+	if result["hit"]:
+		text = Texts.t("defense.hit", [result["damage"], result["aircraft_hp"], result["aircraft_max_hp"]])
+		if result["aircraft_disabled"]:
+			text += "  " + Texts.t("aircraft.disabled")
+	else:
+		text = Texts.t("defense.miss", [int(result["hit_chance"])])
+	_show_message(text)
 
 
 func _refresh_buttons() -> void:

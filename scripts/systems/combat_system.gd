@@ -29,6 +29,8 @@ func request_attack(aircraft: Node2D, target: Node2D) -> Dictionary:
 		"target_hp": target.hp, "target_max_hp": target.max_hp, "target_disabled": target.is_disabled,
 		"distance": int(aircraft.position.distance_to(target.position)), "range": int(aircraft.weapon_range),
 	}
+	if aircraft.is_disabled:
+		return _reject(result, "aircraft_disabled")
 	if munition_id == "":
 		return _reject(result, "no_munition_selected")
 	if aircraft.get_ammo(munition_id) <= 0:

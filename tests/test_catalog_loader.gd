@@ -25,6 +25,7 @@ func _init() -> void:
 	_test_ground_object_states()
 	_test_munition_data()
 	_test_seed_setting()
+	_test_air_defense_data()
 	_test_multiple_errors_reported()
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -215,3 +216,18 @@ func _test_seed_setting() -> void:
 	_expect_error("mission_seed tam sayı olmalı", errs, "mission_seed")
 	errs = _run({"settings": func(d): d["mission_seed"] = 12345})
 	_check("mission_seed sabit değer geçerli", errs.is_empty(), errs)
+
+
+func _test_air_defense_data() -> void:
+	var errs := _run({"air_defense": func(d): d["air_defense"][0]["game_stats"].erase("range")})
+	_expect_error("savunma: eksik range", errs, "range")
+	errs = _run({"air_defense": func(d): d["air_defense"][0]["game_stats"]["hit_chance"] = 120})
+	_expect_error("savunma: isabet şansı %100 üstü", errs, "hit_chance")
+	errs = _run({"air_defense": func(d): d["air_defense"][0].erase("max_hp")})
+	_expect_error("savunma: eksik max_hp", errs, "max_hp")
+	errs = _run({"maps": func(d): d["maps"][0]["air_defense_spawns"][0]["defense_id"] = "yok"})
+	_expect_error("harita: geçersiz defense_id", errs, "defense_id")
+	errs = _run({"maps": func(d): d["maps"][0]["air_defense_spawns"][0]["id"] = "depot_01"})
+	_expect_error("harita: savunma ve nesne id çakışması", errs, "tekrarlı nesne id")
+	errs = _run({"maps": func(d): d["maps"][0].erase("air_defense_spawns")})
+	_expect_error("harita: air_defense_spawns zorunlu", errs, "air_defense_spawns")

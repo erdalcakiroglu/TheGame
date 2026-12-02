@@ -1,0 +1,218 @@
+extends SceneTree
+## Hava savunması ve araç canı testleri. Çalıştırma:
+##   godot --headless --path . --script tests/test_air_defense.gd
+
+const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
+const CombatSystem := preload("res://scripts/systems/combat_system.gd")
+const AirDefenseSystem := preload("res://scripts/systems/air_defense_system.gd")
+const RandomService := preload("res://scripts/systems/random_service.gd")
+const Texts := preload("res://scripts/core/texts.gd")
+const AircraftScene := preload("res://scenes/entities/aircraft.tscn")
+const AirDefenseScene := preload("res://scenes/entities/air_defense.tscn")
+
+class StubRandom extends RefCounted:
+	var next_roll := 0.0
+	var calls := 0
+	func roll_percent() -> float:
+		calls += 1
+		return next_roll
+
+var _failed := 0
+var _total := 0
+var _catalog: RefCounted
+
+
+func _init() -> void:
+	_catalog = CatalogLoader.new()
+	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
+	Texts.load_locale("tr")
+	_test_catalog_values()
+	_test_aircraft_hp()
+	_test_defense_fire_rules()
+	_test_defense_hit_boundary()
+	_test_disabled_states()
+	_test_player_can_disable_defense()
+	_test_determinism()
+	_test_texts()
+	print("\n%d test, %d başarısız" % [_total, _failed])
+	quit(1 if _failed > 0 else 0)
+
+
+func _make_aircraft(at: Vector2) -> Node2D:
+	var a: Node2D = AircraftScene.instantiate()
+	a.setup(_catalog.get_aircraft("uav_01"), at, Vector2(2048, 2048))
+	return a
+
+
+func _make_defense(at: Vector2) -> Node2D:
+	var d: Node2D = AirDefenseScene.instantiate()
+	var data: Dictionary = _catalog.get_air_defense("sam_01")
+	d.setup("defense_01", data, at)
+	d.configure(data["game_stats"])
+	return d
+
+
+## KURALLAR §6: can 80, menzil 300, aralık 10 sn, isabet %50, araca hasar 30.
+func _test_catalog_values() -> void:
+	var data: Dictionary = _catalog.get_air_defense("sam_01")
+	var s: Dictionary = data["game_stats"]
+	_check("savunma canı 80", int(data["max_hp"]) == 80, data["max_hp"])
+	_check("savunma menzili 300", float(s["range"]) == 300.0, s["range"])
+	_check("atış aralığı 10 sn", float(s["fire_interval"]) == 10.0, s["fire_interval"])
+	_check("savunma isabeti %50", float(s["hit_chance"]) == 50.0, s["hit_chance"])
+	_check("araca hasar 30", int(s["damage_to_aircraft"]) == 30, s["damage_to_aircraft"])
+
+
+func _test_aircraft_hp() -> void:
+	var a := _make_aircraft(Vector2(500, 500))
+	_check("araç canı 100", a.hp == 100 and a.max_hp == 100, a.hp)
+	var fired := [0]
+	a.disabled.connect(func(): fired[0] += 1)
+	a.apply_damage(30)
+	_check("30 hasar: can 70", a.hp == 70 and not a.is_disabled, a.hp)
+	a.apply_damage(500)
+	_check("can 0'ın altına inmez, araç devre dışı", a.hp == 0 and a.is_disabled and a.state == a.State.DISABLED, a.hp)
+	_check("devre dışı sinyali bir kez", fired[0] == 1, fired)
+	a.apply_damage(10)
+	_check("devre dışı araç hasar almaz, sinyal tekrarlanmaz", a.hp == 0 and fired[0] == 1, [])
+	_check("devre dışı araç hareket edemez", not a.command_move(Vector2(600, 600)), [])
+	a.free()
+	# Hareket halindeyken devre dışı kalırsa durur
+	var m := _make_aircraft(Vector2(500, 500))
+	m.command_move(Vector2(900, 500))
+	m.apply_damage(1000)
+	var before: Vector2 = m.position
+	m._process(1.0)
+	_check("hareket halindeki araç devre dışı kalınca durur", m.position == before and m.state == m.State.DISABLED, m.position)
+	m.free()
+	# Devre dışı araç ateş edemez
+	var combat := CombatSystem.new(_catalog, StubRandom.new())
+	var plane := _make_aircraft(Vector2(1000, 1100))
+	plane.set_loadout({"light": 1})
+	plane.select_munition("light")
+	plane.apply_damage(1000)
+	var target := _make_defense(Vector2(1000, 1000))
+	var r: Dictionary = combat.request_attack(plane, target)
+	_check("devre dışı araç atış yapamaz", not r["ok"] and r["reason"] == "aircraft_disabled", r)
+	plane.free()
+	target.free()
+
+
+func _test_defense_fire_rules() -> void:
+	var stub := StubRandom.new()
+	stub.next_roll = 0.0   # her zar isabet
+	var aircraft := _make_aircraft(Vector2(1000, 1250))        # savunmaya 250 (menzil içi)
+	var defense := _make_defense(Vector2(1000, 1000))
+	var system := AirDefenseSystem.new([defense], aircraft, stub)
+	var shots: Array = []
+	system.defense_fired.connect(func(res): shots.append(res))
+	system.tick(9.9)
+	_check("10 sn dolmadan ateş yok", shots.is_empty() and stub.calls == 0, shots)
+	system.tick(0.1)
+	_check("10. saniyede ateş eder", shots.size() == 1, shots.size())
+	_check("isabet: araca 30 hasar", aircraft.hp == 70 and shots[0]["damage"] == 30, aircraft.hp)
+	_check("sonuç alanları okunabilir", shots[0].has("defense_name") and shots[0].has("aircraft_hp") and shots[0].has("hit_chance"), shots[0])
+	system.tick(9.0)
+	_check("atıştan sonra süre yeniden başlar", shots.size() == 1, shots.size())
+	system.tick(1.0)
+	_check("ikinci atış 10 sn sonra", shots.size() == 2 and aircraft.hp == 40, shots.size())
+	# Menzil dışı: ateş yok, hazır bekler
+	aircraft.position = Vector2(1000, 1000 + 301)
+	system.tick(30.0)
+	_check("menzil dışı (301) ateş yok", shots.size() == 2, shots.size())
+	_check("menzil dışında savunma hazır bekler", defense.cooldown == 0.0, defense.cooldown)
+	aircraft.position = Vector2(1000, 1000 + 300)
+	system.tick(0.0)
+	_check("tam menzilde (300) hemen ateş eder", shots.size() == 3, shots.size())
+	_check("üçüncü isabet: can 10, araç hâlâ ayakta", aircraft.hp == 10 and not aircraft.is_disabled, aircraft.hp)
+	# Devre dışı araca ateş edilmez
+	aircraft.apply_damage(1000)
+	var calls := stub.calls
+	system.tick(30.0)
+	_check("devre dışı araca ateş edilmez", shots.size() == 3 and stub.calls == calls, shots.size())
+	aircraft.free()
+	defense.free()
+
+
+func _test_defense_hit_boundary() -> void:
+	var stub := StubRandom.new()
+	var aircraft := _make_aircraft(Vector2(1000, 1100))
+	var defense := _make_defense(Vector2(1000, 1000))
+	var system := AirDefenseSystem.new([defense], aircraft, stub)
+	var shots: Array = []
+	system.defense_fired.connect(func(res): shots.append(res))
+	stub.next_roll = 49.99
+	system.tick(10.0)
+	_check("zar 49.99 < 50: isabet", shots[0]["hit"] and aircraft.hp == 70, shots[0])
+	stub.next_roll = 50.0
+	system.tick(10.0)
+	_check("zar 50.0 = şans: ıska", not shots[1]["hit"] and aircraft.hp == 70 and shots[1]["damage"] == 0, shots[1])
+	aircraft.free()
+	defense.free()
+
+
+func _test_disabled_states() -> void:
+	var stub := StubRandom.new()
+	var aircraft := _make_aircraft(Vector2(1000, 1100))
+	var defense := _make_defense(Vector2(1000, 1000))
+	var system := AirDefenseSystem.new([defense], aircraft, stub)
+	defense.apply_damage(80)
+	_check("savunma 80 hasarla devre dışı", defense.is_disabled and defense.state_id == "disabled", defense.state_id)
+	system.tick(100.0)
+	_check("devre dışı savunma ateş etmez", aircraft.hp == 100 and stub.calls == 0, aircraft.hp)
+	aircraft.free()
+	defense.free()
+
+
+func _test_player_can_disable_defense() -> void:
+	var combat := CombatSystem.new(_catalog, StubRandom.new())   # zar 0.0 = hep isabet
+	var aircraft := _make_aircraft(Vector2(1000, 1100))
+	aircraft.set_loadout({"standard": 1, "light": 1})
+	var defense := _make_defense(Vector2(1000, 1000))            # 80 can
+	aircraft.select_munition("standard")
+	var r1: Dictionary = combat.request_attack(aircraft, defense)
+	_check("standart (40) savunmaya isabet eder", r1["ok"] and r1["hit"] and defense.hp == 40, r1)
+	_check("40/80 = %50: hafif hasarlı", defense.state_id == "light_damage", defense.state_id)
+	aircraft.select_munition("light")
+	combat.request_attack(aircraft, defense)
+	_check("hafif (20) sonrası 20/80 = %25: orta hasarlı", defense.hp == 20 and defense.state_id == "moderate_damage", defense.state_id)
+	aircraft.free()
+	defense.free()
+
+
+func _test_determinism() -> void:
+	var a := _run_with_repair(99)
+	var b := _run_with_repair(99)
+	var c := _run_with_repair(100)
+	_check("aynı seed: savunma sonuçları aynı", a == b and a.size() == 12, a.size())
+	_check("farklı seed: farklı sonuç", a != c, [])
+
+
+func _run_with_repair(seed_value: int) -> Array:
+	var aircraft := _make_aircraft(Vector2(1000, 1100))
+	var defense := _make_defense(Vector2(1000, 1000))
+	var system := AirDefenseSystem.new([defense], aircraft, RandomService.new(seed_value))
+	var outcomes: Array = []
+	system.defense_fired.connect(func(res):
+		outcomes.append([res["hit"], res["roll"]])
+		aircraft.hp = aircraft.max_hp
+		aircraft.is_disabled = false)
+	for i in 12:
+		system.tick(10.0)
+	aircraft.free()
+	defense.free()
+	return outcomes
+
+
+func _test_texts() -> void:
+	for key in ["defense.ready", "defense.reload", "defense.disabled", "defense.hit", "defense.miss", "aircraft.disabled", "state.disabled", "attack.aircraft_disabled", "hud.card"]:
+		_check("metin anahtarı var: %s" % key, Texts.has_key(key), [])
+
+
+func _check(test_name: String, condition: bool, details: Variant) -> void:
+	_total += 1
+	if condition:
+		print("PASS  ", test_name)
+	else:
+		_failed += 1
+		print("FAIL  ", test_name, "  ", details)

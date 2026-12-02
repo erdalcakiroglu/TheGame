@@ -11,6 +11,9 @@ const CombatSystem := preload("res://scripts/systems/combat_system.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const RandomService := preload("res://scripts/systems/random_service.gd")
 const EventLog := preload("res://scripts/systems/event_log.gd")
+const AirDefenseSystem := preload("res://scripts/systems/air_defense_system.gd")
+const AirDefenseScene := preload("res://scenes/entities/air_defense.tscn")
+const DEFENSE_STREAM_SALT := 0x9E3779B1   # savunma zarları, oyuncunun zar akışından ayrı bir akış kullanır
 const Texts := preload("res://scripts/core/texts.gd")
 const GroundObjectScene := preload("res://scenes/entities/ground_object.tscn")
 const EVENT_LOG_PATH := "user://last_mission_log.json"
@@ -26,7 +29,9 @@ var loadout: Dictionary = {}
 @onready var _command_controller: Node = $CommandController
 @onready var _debug_damage_controller: Node = $DebugDamageController
 
-var _ground_objects: Array = []
+var _ground_objects: Array = []   # oyuncunun ateş edebildiği tüm yer nesneleri (savunma dahil)
+var _air_defenses: Array = []
+var _defense_system: RefCounted
 var _event_log := EventLog.new()
 var _mission_time := 0.0   # Geçici: GameClock (0.0.9) gelene kadar gerçek süre
 
@@ -56,6 +61,7 @@ func _ready() -> void:
 	var spawn: Array = map_data["spawn_points"][0]["position"]
 	_map_view.setup(map_data)
 	_spawn_ground_objects(map_data)
+	_spawn_air_defenses(map_data)
 	_aircraft.setup(aircraft_data, Vector2(spawn[0], spawn[1]), world_size)
 	_aircraft.set_loadout(loadout)
 	_camera.setup(world_size, input_settings)
@@ -66,20 +72,35 @@ func _ready() -> void:
 	_command_controller.setup(_aircraft, _camera, input_settings, _ground_objects, combat)
 	_debug_damage_controller.setup(_ground_objects, _camera, settings["debug_settings"],
 		float(input_settings["select_min_screen_radius"]))
+	_defense_system = AirDefenseSystem.new(_air_defenses, _aircraft, RandomService.new(mission_seed ^ DEFENSE_STREAM_SALT))
 	var hud := MissionHud.new()
 	add_child(hud)
-	hud.setup(_aircraft, combat, catalog, settings["ui_settings"])
+	hud.setup(_aircraft, combat, catalog, settings["ui_settings"], _defense_system)
 	hud.show_message(Texts.t("hud.seed", [mission_seed]))
 	_connect_event_log(combat, aircraft_data, mission_seed)
 
 
 func _process(delta: float) -> void:
 	_mission_time += delta
+	if _defense_system != null:
+		_defense_system.tick(delta)   # 0.0.9: GameClock çarpanı burada uygulanacak
 
 
 func _exit_tree() -> void:
 	if not _event_log.entries.is_empty():
 		_event_log.save(EVENT_LOG_PATH)
+
+
+func _spawn_air_defenses(map_data: Dictionary) -> void:
+	for spawn in map_data["air_defense_spawns"]:
+		var defense: Node2D = AirDefenseScene.instantiate()
+		_ground_objects_root.add_child(defense)
+		var data: Dictionary = catalog.get_air_defense(str(spawn["defense_id"]))
+		var pos: Array = spawn["position"]
+		defense.setup(str(spawn["id"]), data, Vector2(pos[0], pos[1]))
+		defense.configure(data["game_stats"])
+		_air_defenses.append(defense)
+		_ground_objects.append(defense)
 
 
 func _spawn_ground_objects(map_data: Dictionary) -> void:
@@ -105,6 +126,10 @@ func _connect_event_log(combat: RefCounted, aircraft_data: Dictionary, mission_s
 	combat.attack_resolved.connect(func(result: Dictionary):
 		var event_type := "attack" if result["ok"] else "attack_rejected"
 		_event_log.record(_mission_time, aircraft_id, event_type, result.duplicate()))
+	_defense_system.defense_fired.connect(func(result: Dictionary):
+		_event_log.record(_mission_time, str(result["defense_id"]), "defense_attack", result.duplicate()))
+	_aircraft.disabled.connect(func():
+		_event_log.record(_mission_time, aircraft_id, "aircraft_disabled", {}))
 	for obj in _ground_objects:
 		obj.disabled.connect(func():
 			_event_log.record(_mission_time, obj.instance_id, "target_disabled", {}))

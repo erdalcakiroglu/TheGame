@@ -107,6 +107,13 @@ func _draw() -> void:
 			draw_rect(rect, _outline_color, false, 2.0)
 			draw_line(Vector2(-s * 0.4, 0), Vector2(s * 0.4, 0), _outline_color, 4.0)
 			draw_line(Vector2(0, -s * 0.4), Vector2(0, s * 0.4), _outline_color, 4.0)
+		"air_defense":
+			var base := Rect2(-s * 0.9, -s * 0.3, s * 1.8, s * 1.2)
+			draw_rect(base, fill)
+			draw_rect(base, _outline_color, false, 2.0)
+			for i in 3:
+				var x := -s * 0.55 + s * 0.55 * float(i)
+				draw_line(Vector2(x, -s * 0.3), Vector2(x + s * 0.25, -s * 0.95), _outline_color, 5.0)
 		"radar":
 			draw_circle(Vector2.ZERO, s * 0.9, fill)
 			draw_arc(Vector2.ZERO, s * 0.9, 0.0, TAU, 32, _outline_color, 2.0)

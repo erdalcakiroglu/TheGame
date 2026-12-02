@@ -15,6 +15,9 @@
         { "id": "command_01", "target_id": "command_center", "position": [1250, 800] },
         { "id": "radar_01", "target_id": "radar", "position": [1350, 1200] }
       ],
+      "air_defense_spawns": [
+        { "id": "defense_01", "defense_id": "sam_01", "position": [1000, 1000] }
+      ],
       "visual": {
         "sea_color": "1f4e79",
         "land_color": "c9b27a",

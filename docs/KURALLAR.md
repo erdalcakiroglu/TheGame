@@ -121,3 +121,14 @@ Değerler `data/game_settings.json` (`mission_seed`) ve `data/munitions.json` (`
 - Hava değiştiricisi şimdilik 0 (açık hava). Bulutlu −5 değeri hava seçenekleriyle 0.0.9'da bağlanacak.
 - **Aynı seed + aynı komut dizisi = aynı sonuçlar.** Rastgelelik yalnızca görev seed'inden üretilir.
 - **Olay kaydı:** oyun zamanı, nesne kimliği, olay türü ve veri tutulur (mission_started, move_command, move_rejected, state_changed, attack, attack_rejected, target_disabled). Görev kapanınca `user://last_mission_log.json` dosyasına yazılır (Windows: `%APPDATA%\Godot\app_userdata\Air Force Commander\`). Oyun zamanı şimdilik gerçek süredir, `GameClock` 0.0.9'da gelecek.
+
+## 15. Hava savunması ve araç canı (0.0.8)
+Değerler `data/air_defense.json` ve `data/aircraft.json` içindedir; yerleşim `data/maps.json` (`air_defense_spawns`).
+- **Savunma değerleri (§6 ile aynı):** can 80, menzil 300, atış aralığı 10 sn, isabet şansı %50, araca hasar 30. Island-01'de (1000, 1000) konumunda tek savunma vardır.
+- **Atış kuralı:** yeniden dolum 0 olunca ve araç menzildeyse (≤ 300) savunma ateş eder; zar şanstan küçükse isabet (aynı zar kuralı: §14). Görev başında ilk atış 10 sn sonradır. Menzil dışındayken savunma "hazır" bekler ve araç menzile girer girmez ateş eder; sonra süre yeniden başlar.
+- Devre dışı savunma ateş etmez. Devre dışı araca ateş edilmez.
+- Savunmanın zarları ayrı bir rastgelelik akışındandır (`mission_seed` ^ sabit tuz), böylece oyuncunun atış sonuçları savunmanın atış zamanından etkilenmez.
+- Araç canı 100. Can 0 olunca araç DEVRE DIŞI olur: hareket edemez, atış yapamaz. (Görevin başarısız sayılması 0.1.0'da bağlanacak.)
+- Oyuncu savunmaya diğer yer nesneleri gibi ateş edebilir (sağ tık, menzil 250). Savunma 80 canlıdır; hasar durumları §5'teki eşiklerle aynıdır. Savunma, üç yer hedefinden biri sayılmaz.
+- Okunabilirlik: kırmızı menzil halkası, can çubuğu ve "Aktif — yeniden dolum N sn / atışa hazır / Devre dışı" yazısı.
+- Zaman: savunma oyun zamanıyla ilerler. Duraklatma ve 2x/5x 0.0.9'da `GameClock` ile bağlanacak.
