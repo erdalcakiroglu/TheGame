@@ -14,6 +14,8 @@ const RandomService := preload("res://scripts/systems/random_service.gd")
 const EventLog := preload("res://scripts/systems/event_log.gd")
 const AirDefenseSystem := preload("res://scripts/systems/air_defense_system.gd")
 const GameClock := preload("res://scripts/core/game_clock.gd")
+const MissionController := preload("res://scripts/systems/mission_controller.gd")
+const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const WeatherView := preload("res://scripts/entities/weather_view.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const GroundObjectScene := preload("res://scenes/entities/ground_object.tscn")
@@ -37,6 +39,7 @@ var weather_id := ""
 var _ground_objects: Array = []   # oyuncunun ateş edebildiği tüm yer nesneleri (savunma dahil)
 var _air_defenses: Array = []
 var _defense_system: RefCounted
+var _controller: RefCounted      # MissionController
 var _clock: RefCounted
 var _speed_keys := {}             # eylem adı -> çarpan
 var _event_log := EventLog.new()
@@ -74,7 +77,7 @@ func _ready() -> void:
 	_map_view.setup(map_data)
 	_spawn_ground_objects(map_data)
 	_spawn_air_defenses(map_data)
-	_aircraft.setup(aircraft_data, Vector2(spawn[0], spawn[1]), world_size)
+	_aircraft.setup(aircraft_data, Vector2(spawn[0], spawn[1]), world_size, float(map_data["base_radius"]))
 	_aircraft.set_loadout(loadout)
 	_camera.setup(world_size, input_settings)
 	_setup_weather(weather_data, world_size, int(map_data["seed"]))
@@ -89,9 +92,15 @@ func _ready() -> void:
 	_debug_damage_controller.setup(_ground_objects, _camera, settings["debug_settings"],
 		float(input_settings["select_min_screen_radius"]))
 	_defense_system = AirDefenseSystem.new(_air_defenses, _aircraft, RandomService.new(mission_seed ^ DEFENSE_STREAM_SALT))
+	# Görev hedefleri: savunma hariç tüm yer nesneleri. Savunma hedef sayılmaz (KURALLAR §15).
+	var objectives: Array = _ground_objects.filter(func(o): return not _air_defenses.has(o))
+	_controller = MissionController.new(_aircraft, objectives, _clock, settings["mission_rules"], settings["scoring"],
+		loadout, {"seed": mission_seed, "weather_id": weather_id})
+	_controller.finished.connect(_on_mission_finished)
 	var hud := MissionHud.new()
 	add_child(hud)
-	hud.setup(_aircraft, combat, catalog, settings["ui_settings"], _defense_system, _clock, str(weather_data["display_name"]))
+	hud.setup(_aircraft, combat, catalog, settings["ui_settings"], _defense_system, _clock, str(weather_data["display_name"]), _controller)
+	hud.abandon_requested.connect(_controller.abandon)
 	hud.show_message(Texts.t("hud.seed", [mission_seed]))
 	_connect_event_log(combat, aircraft_data, mission_seed, weather_id)
 
@@ -102,11 +111,14 @@ func _process(delta: float) -> void:
 		return
 	for step in _clock.steps(delta):
 		_advance(step)
+		if _controller.status != _controller.Status.RUNNING:
+			break
 
 
 func _advance(game_step: float) -> void:
 	_aircraft.tick(game_step)
 	_defense_system.tick(game_step)
+	_controller.check()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -178,6 +190,8 @@ func _connect_event_log(combat: RefCounted, aircraft_data: Dictionary, mission_s
 		_event_log.record(_clock.elapsed, aircraft_id, event_type, result.duplicate()))
 	_defense_system.defense_fired.connect(func(result: Dictionary):
 		_event_log.record(_clock.elapsed, str(result["defense_id"]), "defense_attack", result.duplicate()))
+	_aircraft.returning_started.connect(func():
+		_event_log.record(_clock.elapsed, aircraft_id, "returning_started", {"energy": int(_aircraft.energy)}))
 	_aircraft.disabled.connect(func():
 		_event_log.record(_clock.elapsed, aircraft_id, "aircraft_disabled", {}))
 	for obj in _ground_objects:
@@ -192,3 +206,10 @@ func _show_errors(messages: PackedStringArray) -> void:
 	var overlay := ErrorOverlay.new()
 	overlay.setup("VERİ HATASI — oyun başlatılamadı (data/ klasörünü kontrol et):", messages)
 	add_child(overlay)
+
+
+## Görev bitti: sonucu olay kaydına yazar ve sonuç ekranına geçer.
+func _on_mission_finished(result: Dictionary) -> void:
+	_clock.set_speed(0.0)
+	_event_log.record(_clock.elapsed, "mission", "mission_finished", result.duplicate(true))
+	SceneFlow.go_to_results(get_tree(), result, catalog, loadout, weather_id)

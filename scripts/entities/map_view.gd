@@ -8,6 +8,8 @@ var _island := PackedVector2Array()
 var _forests: Array = []     # her öğe: [merkez Vector2, yarıçap float]
 var _mountains: Array = []   # her öğe: [merkez Vector2, boyut float]
 var _road := PackedVector2Array()
+var _pad_position := Vector2.ZERO
+var _pad_radius := 0.0
 
 
 func setup(map_data: Dictionary) -> void:
@@ -20,6 +22,8 @@ func setup(map_data: Dictionary) -> void:
 	_generate_mountains(rng)
 	var spawn: Array = map_data["spawn_points"][0]["position"]
 	_road = PackedVector2Array([Vector2(spawn[0], spawn[1]), _world_size / 2.0])
+	_pad_position = Vector2(spawn[0], spawn[1])
+	_pad_radius = float(map_data["base_radius"])
 	queue_redraw()
 
 
@@ -76,6 +80,11 @@ func _draw() -> void:
 			PackedVector2Array([c + Vector2(0, -s), c + Vector2(s, s * 0.7), c + Vector2(-s, s * 0.7)]),
 			Color.html(_visual["mountain_color"]))
 	draw_polyline(_road, Color.html(_visual["road_color"]), 8.0)
+	var base_color := Color.html(_visual["base_color"])
+	draw_circle(_pad_position, _pad_radius, base_color)
+	draw_arc(_pad_position, _pad_radius, 0.0, TAU, 48, Color.WHITE, 3.0)
+	draw_line(_pad_position + Vector2(-_pad_radius * 0.5, 0), _pad_position + Vector2(_pad_radius * 0.5, 0), Color.WHITE, 4.0)
+	draw_line(_pad_position + Vector2(0, -_pad_radius * 0.5), _pad_position + Vector2(0, _pad_radius * 0.5), Color.WHITE, 4.0)
 	var step := float(_visual["grid_step"])
 	var grid_color := Color.html(_visual["grid_color"])
 	var x := step

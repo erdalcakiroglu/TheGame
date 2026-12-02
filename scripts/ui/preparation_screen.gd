@@ -144,11 +144,7 @@ func _refresh() -> void:
 
 
 func _on_start_pressed() -> void:
-	var mission := MissionScene.instantiate()
-	mission.catalog = _catalog
-	mission.loadout = _loadout.duplicate()
-	mission.weather_id = str(_weather_picker.get_item_metadata(_weather_picker.selected))
-	SceneFlow.switch_to(get_tree(), mission)
+	SceneFlow.start_mission(get_tree(), _catalog, _loadout, str(_weather_picker.get_item_metadata(_weather_picker.selected)))
 
 
 func _show_errors(messages: PackedStringArray) -> void:

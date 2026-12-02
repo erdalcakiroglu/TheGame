@@ -170,6 +170,11 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 		_check_number(stats, "move_speed", sctx, 0.0, INF, false, true)
 		_check_number(stats, "equipment_slots", sctx, 0.0, INF, true)
 		_check_number(stats, "weapon_range", sctx, 0.0, INF, false, true)
+		var energy_ok := _check_number(stats, "energy", sctx, 0.0, INF, false, true)
+		_check_number(stats, "energy_per_unit", sctx, 0.0, INF, false, true)
+		if _check_number(stats, "low_energy_threshold", sctx, 0.0, INF) and energy_ok \
+				and float(stats["low_energy_threshold"]) >= float(stats["energy"]):
+			_err(sctx, "low_energy_threshold energy değerinden küçük olmalı")
 	if typeof(a.get("equipment_ids")) != TYPE_ARRAY:
 		_err(ctx, "'equipment_ids' bir liste olmalı")
 	else:
@@ -211,6 +216,7 @@ func _validate_map(m: Dictionary, ctx: String) -> void:
 			_err(ctx, "asset_path bulunamadı: '%s'" % asset_path)
 	var size_ok := _check_number_array(m, "world_size", ctx, 2, 0.0, true)
 	_check_number(m, "seed", ctx, -INF, INF, true)
+	_check_number(m, "base_radius", ctx, 0.0, INF, false, true)
 	_validate_spawn_points(m, ctx, size_ok)
 	_validate_object_spawns(m, ctx, size_ok)
 	var visual := _get_dict(m, "visual", ctx)
@@ -352,7 +358,7 @@ func _validate_visual_states(t: Dictionary, ctx: String) -> void:
 
 
 func _validate_map_visual(v: Dictionary, ctx: String) -> void:
-	for color_key in ["sea_color", "land_color", "forest_color", "mountain_color", "road_color", "grid_color", "border_color"]:
+	for color_key in ["sea_color", "land_color", "forest_color", "mountain_color", "road_color", "grid_color", "border_color", "base_color"]:
 		_check_color(v, color_key, ctx)
 	_check_number(v, "grid_step", ctx, 0.0, INF, false, true)
 	_check_number(v, "island_radius_ratio", ctx, 0.0, 0.5, false, true)
@@ -376,6 +382,15 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 	if _check_string(s, "start_aircraft_id", ctx) and not _aircraft.has(s["start_aircraft_id"]):
 		_err(ctx, "start_aircraft_id geçersiz referans: '%s' (aircraft.json içinde yok)" % s["start_aircraft_id"])
 	_validate_time_settings(s, ctx)
+	var rules := _get_dict(s, "mission_rules", ctx)
+	if not rules.is_empty():
+		_check_number(rules, "time_limit_seconds", ctx + " › mission_rules", 0.0, INF, false, true)
+	var scoring := _get_dict(s, "scoring", ctx)
+	if not scoring.is_empty():
+		var scx := ctx + " › scoring"
+		_check_number(scoring, "points_per_target", scx, 0.0, INF, true)
+		_check_number(scoring, "survival_bonus", scx, 0.0, INF, true)
+		_check_number(scoring, "points_per_energy", scx, 0.0, INF, true)
 	if _check_string(s, "start_weather_id", ctx) and not _weather.has(s["start_weather_id"]):
 		_err(ctx, "start_weather_id geçersiz referans: '%s' (weather.json içinde yok)" % s["start_weather_id"])
 	_validate_default_loadout(s, ctx)

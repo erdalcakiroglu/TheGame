@@ -18,13 +18,20 @@ var _clock: RefCounted
 var _time_label: Label
 var _speed_buttons := {}   # çarpan (float) -> Button
 var _speed_group := ButtonGroup.new()
+var _controller: RefCounted
+var _objectives_label: Label
+var _objectives_announced := false
+
+## Oyuncu "Görevi Bırak"ı onayladı. Kararı görev sahnesi verir; HUD oyun durumunu değiştirmez.
+signal abandon_requested
 
 
 func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_settings: Dictionary,
-		defense_system: RefCounted, clock: RefCounted, weather_name: String) -> void:
+		defense_system: RefCounted, clock: RefCounted, weather_name: String, controller: RefCounted) -> void:
 	_aircraft = aircraft
 	_catalog = catalog
 	_clock = clock
+	_controller = controller
 	_message_seconds = float(ui_settings["message_seconds"])
 	layer = 10
 	_build_message_label()
@@ -35,6 +42,9 @@ func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_setting
 	combat.attack_resolved.connect(_on_attack_resolved)
 	defense_system.defense_fired.connect(_on_defense_fired)
 	aircraft.hp_changed.connect(func(_hp, _max): _refresh_card())
+	aircraft.energy_changed.connect(func(_e, _max): _refresh_card())
+	aircraft.returning_started.connect(func(): _show_message(Texts.t("aircraft.returning")))
+	aircraft.move_blocked.connect(func(reason: String): _show_message(Texts.t("move.blocked_" + reason)))
 	aircraft.move_rejected.connect(func(_t): _show_message(Texts.t("move.rejected")))
 	aircraft.state_changed.connect(func(_s): _refresh_card())
 	aircraft.selected_changed.connect(func(_s): _refresh_card())
@@ -102,6 +112,8 @@ func _build_time_panel(weather_name: String) -> void:
 	var weather_label := Label.new()
 	weather_label.text = Texts.t("hud.weather", [weather_name])
 	column.add_child(weather_label)
+	_objectives_label = Label.new()
+	column.add_child(_objectives_label)
 	var row := HBoxContainer.new()
 	column.add_child(row)
 	for mode in _clock.get_modes():
@@ -113,6 +125,15 @@ func _build_time_panel(weather_name: String) -> void:
 		button.pressed.connect(func(): _clock.set_speed(float(mode)))
 		row.add_child(button)
 		_speed_buttons[float(mode)] = button
+	var abandon_button := Button.new()
+	abandon_button.text = Texts.t("hud.abandon")
+	abandon_button.focus_mode = Control.FOCUS_NONE
+	column.add_child(abandon_button)
+	var dialog := ConfirmationDialog.new()
+	dialog.dialog_text = Texts.t("hud.abandon_confirm")
+	dialog.confirmed.connect(func(): abandon_requested.emit())
+	add_child(dialog)
+	abandon_button.pressed.connect(func(): dialog.popup_centered())
 
 
 func _refresh_speed_buttons() -> void:
@@ -124,7 +145,13 @@ func _process(_delta: float) -> void:
 	if _clock == null:
 		return
 	var total := int(_clock.elapsed)
-	_time_label.text = Texts.t("hud.time", [total / 60, total % 60])
+	var limit := int(_controller.get_time_limit())
+	_time_label.text = Texts.t("hud.time", [total / 60, total % 60, limit / 60, limit % 60])
+	var progress: Vector2i = _controller.get_objective_progress()
+	_objectives_label.text = Texts.t("hud.objectives", [progress.x, progress.y])
+	if not _objectives_announced and _controller.all_objectives_done():
+		_objectives_announced = true
+		_show_message(Texts.t("objectives.done"))
 
 
 func _on_button_pressed(munition_id: String) -> void:
@@ -143,9 +170,11 @@ func _refresh_card() -> void:
 	var state_key := "state.ready"
 	if _aircraft.state == _aircraft.State.MOVING:
 		state_key = "state.moving"
+	elif _aircraft.state == _aircraft.State.RETURNING:
+		state_key = "state.returning"
 	elif _aircraft.state == _aircraft.State.DISABLED:
 		state_key = "state.disabled"
-	_card_label.text = Texts.t("hud.card", [_aircraft.display_name, Texts.t(state_key), _aircraft.hp, _aircraft.max_hp])
+	_card_label.text = Texts.t("hud.card", [_aircraft.display_name, Texts.t(state_key), _aircraft.hp, _aircraft.max_hp, int(_aircraft.energy)])
 
 
 func _on_defense_fired(result: Dictionary) -> void:

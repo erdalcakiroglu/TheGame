@@ -24,3 +24,25 @@ static func go_to_preparation(tree: SceneTree, catalog: RefCounted = null) -> vo
 	var prep: Node = (load(PREPARATION_PATH) as PackedScene).instantiate()
 	prep.catalog = catalog
 	switch_to(tree, prep)
+
+
+const MISSION_PATH := "res://scenes/mission/mission_scene.tscn"
+const RESULTS_PATH := "res://scenes/results/results_screen.tscn"
+
+
+## Yeni görev başlatır (hazırlık ekranından veya "tekrar dene" ile). Her görev yeni bir sahne örneğidir.
+static func start_mission(tree: SceneTree, catalog: RefCounted, loadout: Dictionary, weather_id: String) -> void:
+	var mission: Node = (load(MISSION_PATH) as PackedScene).instantiate()
+	mission.catalog = catalog
+	mission.loadout = loadout.duplicate()
+	mission.weather_id = weather_id
+	switch_to(tree, mission)
+
+
+static func go_to_results(tree: SceneTree, result: Dictionary, catalog: RefCounted, loadout: Dictionary, weather_id: String) -> void:
+	var screen: Node = (load(RESULTS_PATH) as PackedScene).instantiate()
+	screen.result = result
+	screen.catalog = catalog
+	screen.loadout = loadout.duplicate()
+	screen.weather_id = weather_id
+	switch_to(tree, screen)

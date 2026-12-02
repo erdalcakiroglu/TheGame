@@ -142,3 +142,15 @@ Değerler `data/weather.json` ve `data/game_settings.json` (`start_weather_id`, 
 - **Çarpan yalnızca GameClock'ta uygulanır:** gerçek kare süresi oyun adımlarına bölünür (`max_step_seconds` = 0,1 sn). Böylece sonuçlar kare hızından bağımsızdır. Tek karenin gerçek süresi `max_frame_seconds` (0,5 sn) ile sınırlanır; daha uzun takılmalarda aradaki süre oyuna yansımaz.
 - Ekrandaki "Süre" oyun zamanıdır (2x'te iki kat hızlı akar). Olay kaydı oyun zamanını kullanır.
 - Kamera kaydırma ve zoom gerçek zamanlıdır, hızdan etkilenmez.
+
+## 17. Enerji ve görev sonucu (0.1.0, iş paketi 2)
+Değerler `data/aircraft.json` (`energy`, `energy_per_unit`, `low_energy_threshold`), `data/maps.json` (`base_radius`) ve `data/game_settings.json` (`mission_rules`, `scoring`) içindedir.
+- **Enerji:** 100. Hareket yol başına tüketir: 10 birimde 1 enerji (`energy_per_unit` 0,1). Tüketim zaman çarpanından bağımsızdır. Enerji görev içinde yenilenmez.
+- **Otomatik dönüş:** enerji 20'nin altına inince araç RETURNING durumuna geçer ve üsse gider; bu sırada komut kabul etmez. Üsse varınca hazır olur. Önemli: 20 enerji yalnızca ~200 birimlik yol demektir; araç üsten bundan daha uzaktayken eşiği geçerse dönüşe enerjisi yetmez ve düşer.
+- **Enerji 0:** araç, enerjisinin yettiği son noktada DEVRE DIŞI kalır; görev başarısızdır.
+- **Üs:** Island-01'de (1024, 1450), yarıçap 60. Araç bu daire içindeyken "üste" sayılır; harita üzerinde işaretlidir.
+- **Başarı:** üç yer hedefinin tamamı devre dışı VE araç hayatta, hazır durumda ve üste (süre sınırı içinde). Hava savunması hedef sayılmaz.
+- **Başarısızlık nedenleri:** araç düştü (can 0), enerji bitti, süre doldu (900 sn oyun zamanı = 15 dk), oyuncu "Görevi Bırak"ı onayladı. İlk gerçekleşen koşul görevi bitirir. Süre tam dolduğu anda araç hedefler bitmiş şekilde üsteyse görev başarılıdır.
+- **Puan (yalnızca başarıda):** devre dışı hedef × 100 + hayatta kalma bonusu 50 + kalan enerji × 1 (kalan enerji tam sayıya aşağı yuvarlanır). Başarısız görevde puan 0.
+- **Sonuç ekranı:** başarı/başarısızlık ve nedeni, süre, kalan can, kalan enerji, devre dışı hedef, kullanılan ekipman, puan ve seed. Seçenekler: Tekrar Dene (aynı yükleme ve hava, yeni görev), Hazırlığa Dön, Ana Menü.
+- **Denge notu (açık):** enerji bütçesi dar. Üç hedefi vurup dönmek yaklaşık 900–1000 birimlik yol ister ve savunma halkasından geçmek gerekir. İlk oynanış testinde `energy_per_unit` veya eşik değeri ayarlanabilir.

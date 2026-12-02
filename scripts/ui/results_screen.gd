@@ -1,0 +1,69 @@
+extends Control
+## Görev sonuç ekranı: başarı/başarısızlık, süre, kalan can, kullanılan ekipman ve puan.
+## Tekrar dene, hazırlığa dön ve ana menü seçenekleri sunar. Oyun durumunu değiştirmez.
+
+const Texts := preload("res://scripts/core/texts.gd")
+const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+
+## SceneFlow doldurur: sonuç sözlüğü ve görevin başlangıç bilgisi (catalog, loadout, weather_id).
+var result: Dictionary = {}
+var catalog: RefCounted = null
+var loadout: Dictionary = {}
+var weather_id := ""
+
+
+func _ready() -> void:
+	var background := ColorRect.new()
+	background.color = Color(0.07, 0.1, 0.14)
+	background.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(background)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	column.custom_minimum_size = Vector2(460, 0)
+	center.add_child(column)
+	var success: bool = result["success"]
+	var title := Label.new()
+	title.text = Texts.t("result.success" if success else "result.failed")
+	title.add_theme_font_size_override("font_size", 36)
+	title.add_theme_color_override("font_color", Color(0.5, 1.0, 0.55) if success else Color(1.0, 0.45, 0.4))
+	column.add_child(title)
+	_add_line(column, Texts.t("result.reason." + str(result["reason"])))
+	var total := int(result["elapsed"])
+	_add_line(column, Texts.t("result.time", [total / 60, total % 60]))
+	_add_line(column, Texts.t("result.hp", [result["aircraft_hp"], result["aircraft_max_hp"]]))
+	_add_line(column, Texts.t("result.energy", [result["energy_left"]]))
+	_add_line(column, Texts.t("result.targets", [result["targets_down"], result["targets_total"]]))
+	_add_line(column, Texts.t("result.munitions"))
+	var used: Dictionary = result["munitions_used"]
+	if used.is_empty():
+		_add_line(column, "  " + Texts.t("result.none_used"))
+	else:
+		for munition_id in used:
+			var name: String = catalog.get_munition(str(munition_id))["display_name"]
+			_add_line(column, "  " + Texts.t("result.munition_row", [name, used[munition_id]]))
+	var score := Label.new()
+	score.text = Texts.t("result.score", [result["score"]])
+	score.add_theme_font_size_override("font_size", 28)
+	column.add_child(score)
+	_add_line(column, Texts.t("result.seed", [result["seed"]]))
+	var retry := Button.new()
+	retry.text = Texts.t("result.retry")
+	retry.pressed.connect(func(): SceneFlow.start_mission(get_tree(), catalog, loadout, weather_id))
+	column.add_child(retry)
+	var to_prep := Button.new()
+	to_prep.text = Texts.t("result.to_prep")
+	to_prep.pressed.connect(func(): SceneFlow.go_to_preparation(get_tree(), catalog))
+	column.add_child(to_prep)
+	var to_menu := Button.new()
+	to_menu.text = Texts.t("result.to_menu")
+	to_menu.pressed.connect(func(): SceneFlow.go_to_menu(get_tree()))
+	column.add_child(to_menu)
+
+
+func _add_line(parent: Control, text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	parent.add_child(label)

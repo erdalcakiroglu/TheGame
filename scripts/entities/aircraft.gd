@@ -2,7 +2,7 @@ extends Node2D
 ## Hava aracı: seçilebilir, hareket komutu alır, mühimmat taşır. Durum geçişlerini yalnızca bu sınıf yapar.
 ## Şimdilik sprite yerine kodla çizilen basit bir şekil kullanılır (sprite_id sonraki aşamalarda).
 
-enum State { READY, MOVING, DISABLED }
+enum State { READY, MOVING, RETURNING, DISABLED }
 
 signal selected_changed(is_selected: bool)
 signal state_changed(new_state: State)
@@ -12,6 +12,9 @@ signal munition_selected(munition_id: String)
 signal move_commanded(target: Vector2)
 signal hp_changed(hp: int, max_hp: int)
 signal disabled
+signal energy_changed(energy: float, max_energy: float)
+signal returning_started
+signal move_blocked(reason: String)
 
 var aircraft_id := ""
 var display_name := ""
@@ -22,9 +25,16 @@ var selected_munition_id := ""
 var max_hp := 0
 var hp := 0
 var is_disabled := false
+var disabled_reason := ""   # "hp" veya "energy"
+var max_energy := 0.0
+var energy := 0.0
 
 var _ammo: Dictionary = {}   # mühimmat_id -> kalan adet
 var _move_speed := 0.0
+var _energy_per_unit := 0.0
+var _low_energy_threshold := 0.0
+var _base_position := Vector2.ZERO
+var _base_radius := 1.0
 var _world_rect := Rect2()
 var _target := Vector2.ZERO
 var _size := 0.0
@@ -34,13 +44,20 @@ var _selection_color := Color.YELLOW
 var _target_color := Color.YELLOW
 
 
-func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vector2) -> void:
+## Araç üssün (başlangıç noktasının) üzerinde başlar; üs yarıçapı içindeyken "üste" sayılır.
+func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vector2, base_radius := 1.0) -> void:
 	aircraft_id = str(aircraft_data["id"])
 	display_name = str(aircraft_data["display_name"])
 	_move_speed = float(aircraft_data["game_stats"]["move_speed"])
 	weapon_range = float(aircraft_data["game_stats"]["weapon_range"])
 	max_hp = int(aircraft_data["game_stats"]["hp"])
 	hp = max_hp
+	max_energy = float(aircraft_data["game_stats"]["energy"])
+	energy = max_energy
+	_energy_per_unit = float(aircraft_data["game_stats"]["energy_per_unit"])
+	_low_energy_threshold = float(aircraft_data["game_stats"]["low_energy_threshold"])
+	_base_position = start_position
+	_base_radius = base_radius
 	var visual: Dictionary = aircraft_data["visual"]
 	_size = float(visual["size"])
 	_color = Color.html(visual["color"])
@@ -120,15 +137,25 @@ func apply_damage(amount: int) -> void:
 	hp = maxi(0, hp - amount)
 	hp_changed.emit(hp, max_hp)
 	if hp == 0:
-		is_disabled = true
-		_set_state(State.DISABLED)
-		disabled.emit()
+		_disable("hp")
 	queue_redraw()
 
 
-## Hedef harita içindeyse hareketi başlatır. Geçersiz hedefte veya devre dışı araçta false döner.
+func is_docked() -> bool:
+	return position.distance_to(_base_position) <= _base_radius
+
+
+func get_base_position() -> Vector2:
+	return _base_position
+
+
+## Hedef harita içindeyse hareketi başlatır. Geçersiz hedefte, devre dışı veya üsse dönen araçta false döner.
 func command_move(target: Vector2) -> bool:
 	if is_disabled:
+		move_blocked.emit("disabled")
+		return false
+	if state == State.RETURNING:
+		move_blocked.emit("returning")
 		return false
 	if not _world_rect.has_point(target):
 		move_rejected.emit(target)
@@ -144,17 +171,50 @@ func command_move(target: Vector2) -> bool:
 
 
 ## Oyun zamanı adımıyla ilerler (GameClock adımı; kare süresi değil).
+## Hareket enerji tüketir (yol başına, zamandan bağımsız). Enerji 20'nin altına inince araç otomatik üsse döner,
+## 0 olunca devre dışı kalır (KURALLAR §2).
 func tick(game_delta: float) -> void:
-	if state != State.MOVING:
+	if state != State.MOVING and state != State.RETURNING:
 		return
 	var step := _move_speed * game_delta
 	var distance := position.distance_to(_target)
-	if distance <= step:
-		position = _target
+	var arrived := distance <= step
+	var moved := distance if arrived else step
+	var affordable := energy / _energy_per_unit
+	if moved >= affordable:   # enerji yetmiyor: son metreye kadar gider, düşer
+		position += position.direction_to(_target) * affordable
+		_set_energy(0.0)
+		_disable("energy")
+		queue_redraw()
+		return
+	position = _target if arrived else position + position.direction_to(_target) * step
+	_set_energy(energy - moved * _energy_per_unit)
+	if arrived:
 		_set_state(State.READY)
-	else:
-		position += position.direction_to(_target) * step
+	_check_low_energy()
 	queue_redraw()
+
+
+func _set_energy(value: float) -> void:
+	energy = maxf(0.0, value)
+	energy_changed.emit(energy, max_energy)
+
+
+func _check_low_energy() -> void:
+	if energy < _low_energy_threshold and state != State.RETURNING and not is_disabled and not is_docked():
+		_target = _base_position
+		rotation = (_base_position - position).angle() + PI / 2.0
+		_set_state(State.RETURNING)
+		returning_started.emit()
+
+
+func _disable(reason: String) -> void:
+	if is_disabled:
+		return
+	is_disabled = true
+	disabled_reason = reason
+	_set_state(State.DISABLED)
+	disabled.emit()
 
 
 func _set_state(new_state: State) -> void:
@@ -166,7 +226,7 @@ func _set_state(new_state: State) -> void:
 
 func _draw() -> void:
 	var s := _size
-	if state == State.MOVING:
+	if state == State.MOVING or state == State.RETURNING:
 		var local_target := to_local(_target)
 		draw_line(Vector2.ZERO, local_target, _target_color, 2.0)
 		draw_arc(local_target, s * 0.4, 0.0, TAU, 24, _target_color, 3.0)

@@ -1,0 +1,87 @@
+extends RefCounted
+## Görev durumu ve bitişi (KURALLAR §7). Durumlar: RUNNING, COMPLETED, FAILED.
+## - Başarı: tüm hedefler devre dışı VE araç hayatta üsse döndü (süre sınırı içinde).
+## - Başarısızlık: araç düştü (can 0), enerji bitti, süre doldu veya oyuncu görevi terk etti.
+## - Puan yalnızca başarıda: hedef başına puan + hayatta kalma bonusu + kalan enerji × katsayı.
+## `check()` her oyun adımından sonra çağrılır; ilk bitiş koşulu kazanır ve `finished` sinyali bir kez yayılır.
+
+enum Status { RUNNING, COMPLETED, FAILED }
+
+signal finished(result: Dictionary)
+
+var status: Status = Status.RUNNING
+
+var _aircraft: Node2D
+var _objectives: Array
+var _clock: RefCounted
+var _time_limit := 0.0
+var _scoring: Dictionary
+var _loadout: Dictionary
+var _context: Dictionary   # seed, weather_id gibi sonuca yazılacak bilgiler
+
+
+func _init(aircraft: Node2D, objectives: Array, clock: RefCounted, mission_rules: Dictionary,
+		scoring: Dictionary, loadout: Dictionary, context: Dictionary) -> void:
+	_aircraft = aircraft
+	_objectives = objectives
+	_clock = clock
+	_time_limit = float(mission_rules["time_limit_seconds"])
+	_scoring = scoring
+	_loadout = loadout
+	_context = context
+
+
+func get_time_limit() -> float:
+	return _time_limit
+
+
+## Devre dışı hedef sayısı ve toplam hedef sayısı.
+func get_objective_progress() -> Vector2i:
+	var down := 0
+	for obj in _objectives:
+		if obj.is_disabled:
+			down += 1
+	return Vector2i(down, _objectives.size())
+
+
+func all_objectives_done() -> bool:
+	var progress := get_objective_progress()
+	return progress.x == progress.y
+
+
+func check() -> void:
+	if status != Status.RUNNING:
+		return
+	if _aircraft.is_disabled:
+		_finish(false, "energy_depleted" if _aircraft.disabled_reason == "energy" else "aircraft_lost")
+	elif all_objectives_done() and _aircraft.is_docked() and _aircraft.state == _aircraft.State.READY:
+		_finish(true, "objectives_done")
+	elif _clock.elapsed >= _time_limit:
+		_finish(false, "time_up")
+
+
+func abandon() -> void:
+	if status == Status.RUNNING:
+		_finish(false, "abandoned")
+
+
+func _finish(success: bool, reason: String) -> void:
+	status = Status.COMPLETED if success else Status.FAILED
+	var progress := get_objective_progress()
+	var used := {}
+	for munition_id in _loadout:
+		var spent: int = int(_loadout[munition_id]) - _aircraft.get_ammo(str(munition_id))
+		if spent > 0:
+			used[str(munition_id)] = spent
+	var energy_left := int(_aircraft.energy)
+	var score := 0
+	if success:
+		score = progress.x * int(_scoring["points_per_target"]) + int(_scoring["survival_bonus"]) \
+			+ energy_left * int(_scoring["points_per_energy"])
+	finished.emit({
+		"success": success, "reason": reason, "elapsed": _clock.elapsed,
+		"aircraft_hp": _aircraft.hp, "aircraft_max_hp": _aircraft.max_hp,
+		"energy_left": energy_left, "targets_down": progress.x, "targets_total": progress.y,
+		"munitions_used": used, "score": score,
+		"seed": _context.get("seed", 0), "weather_id": _context.get("weather_id", ""),
+	})

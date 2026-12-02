@@ -27,6 +27,7 @@ func _init() -> void:
 	_test_seed_setting()
 	_test_air_defense_data()
 	_test_time_weather_data()
+	_test_mission_rule_data()
 	_test_multiple_errors_reported()
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -251,3 +252,20 @@ func _test_time_weather_data() -> void:
 	_expect_error("max_step_seconds 0 olamaz", errs, "max_step_seconds")
 	errs = _run({"settings": func(d): d["time_settings"]["max_step_seconds"] = 1.0})
 	_expect_error("adım üst sınırı kare sınırından büyük olamaz", errs, "max_frame_seconds")
+
+
+func _test_mission_rule_data() -> void:
+	var errs := _run({"aircraft": func(d): d["aircraft"][0]["game_stats"].erase("energy_per_unit")})
+	_expect_error("araç: eksik energy_per_unit", errs, "energy_per_unit")
+	errs = _run({"aircraft": func(d): d["aircraft"][0]["game_stats"]["low_energy_threshold"] = 100})
+	_expect_error("araç: eşik enerjiden küçük olmalı", errs, "low_energy_threshold")
+	errs = _run({"maps": func(d): d["maps"][0].erase("base_radius")})
+	_expect_error("harita: eksik base_radius", errs, "base_radius")
+	errs = _run({"maps": func(d): d["maps"][0]["visual"]["base_color"] = "mavi"})
+	_expect_error("harita: geçersiz base_color", errs, "base_color")
+	errs = _run({"settings": func(d): d["mission_rules"]["time_limit_seconds"] = 0})
+	_expect_error("süre sınırı 0 olamaz", errs, "time_limit_seconds")
+	errs = _run({"settings": func(d): d["scoring"].erase("survival_bonus")})
+	_expect_error("puanlama: eksik survival_bonus", errs, "survival_bonus")
+	errs = _run({"settings": func(d): d["scoring"]["points_per_target"] = 1.5})
+	_expect_error("puanlama: tam sayı olmalı", errs, "points_per_target")

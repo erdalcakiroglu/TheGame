@@ -7,6 +7,7 @@
       "asset_path": "",
       "world_size": [2048, 2048],
       "seed": 1001,
+      "base_radius": 60,
       "spawn_points": [
         { "id": "base", "position": [1024, 1450] }
       ],
@@ -26,6 +27,7 @@
         "road_color": "8a5a2b",
         "grid_color": "ffffff22",
         "border_color": "ff3b30",
+        "base_color": "3b5b7a",
         "grid_step": 256,
         "island_radius_ratio": 0.35,
         "island_noise": 0.15,
