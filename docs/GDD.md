@@ -1,0 +1,54 @@
+# Air Force Commander — Game Design Document
+
+**Sürüm:** 0.1 | **Tarih:** 2 Aralık 2026 | **Durum:** Başlangıç tasarım referansı
+
+## 1. Vizyon
+PC öncelikli, çevrimdışı, tek oyunculu, 2D kuş bakışı gerçek zamanlı taktik strateji oyunu. Oyuncu pilot değil komutandır; araçları seçer ve görev verir. Uzun vadede Android, iOS ve tablet desteği hedeflenir. Model C: kalıcı üs ve filo ile bağımsız görev haritalarının birleşimi. Sürekli çevrimiçi olma, bekleme veya gerçek para harcama zorunluluğu yoktur.
+
+## 2. Prototip kapsamı
+| Bileşen | v0.1.0 |
+|---|---|
+| Harita | Island-01, kurgusal ada, önerilen 2048×2048 oyun birimi |
+| Dost üs | 1 |
+| Hava aracı | 1 adet TB2 görsel referanslı oyun aracı |
+| Mühimmat | 3 kurgusal sınıf |
+| Yer hedefi | 3 kurgusal nesne |
+| Hava savunması | 1 kurgusal rakip nesne |
+| Hava durumu | Görev başında seçilen sabit koşul |
+| Zaman | Duraklatma, 1x, 2x, 5x |
+| Platform | Windows PC |
+
+Gerçek araç isimleri ve görselleri geçici referanstır; ticari kullanım hakları doğrulanmalıdır. Gerçek teknik bilgiler ansiklopedik katalogda ayrı tutulabilir; oyun sonuçları gerçek silah performansı veya operasyonel hesaplamalara dayanmaz.
+
+## 3. Oyun döngüsü
+Ana menü → görev hazırlığı → görev haritası → sonuç ekranı → ana üs. Prototipte üs dönüşü basit bir ekran geçişidir; kalıcı ekonomi ve filo daha sonra eklenir.
+
+### Görev hazırlığı
+Oyuncu aracı, ekipman seçeneklerini, görev amacını ve hava durumunu görür. Ekipman yüklemesi görev öncesinde yapılır; görev sırasında yalnızca mevcut seçenekler kullanılabilir.
+
+### Görev ekranı
+Harita ana alanı kaplar. Alt panel araç kartı, sağ panel seçili nesne bilgisi ve komutlar, üst panel zaman ve görev durumu içerir. Fareyle seçim, harita kaydırma, yakınlaştırma ve konum seçimi desteklenir. İleride dokunmatik giriş aynı komutları kullanır.
+
+### Görev sonucu
+Başarı/başarısızlık, süre, kalan can, kullanılan oyun ekipmanı ve puan gösterilir. Başarı koşulu senaryoda tanımlanır; araç kaybı veya görevi terk etme başarısızlık olarak işlenebilir. Yeniden deneme mümkündür.
+
+## 4. Harita ve görseller
+Kurgusal ada; deniz, orman, dağ, ova ve yollar. İlk sürümde arazi dekoratiftir. Gerçek koordinatlar, gerçek tesisler ve gerçek mesafe ölçeği kullanılmaz. Katmanlar: zemin, dekor, nesneler, efektler, arayüz. Görsel durumlar okunaklı ve renk dışında simgelerle de ayırt edilebilir olmalıdır.
+
+## 5. Hava aracı
+TB2 görselinden esinlenen tek 2D sprite. Kimlik, görsel, oyun canı, enerji, hareket hızı ve ekipman kapasitesi ayrı tanımlanır. Durumlar: hangarda, hazır, hareket halinde, görevde, dönüşte, bakımda, devre dışı. Prototipte kalkış/iniş ve bakım basit ekran veya durum geçişleri olabilir; ayrıntılı uçuş fiziği yoktur.
+
+## 6. Ekipman ve rastgelelik
+Üç kurgusal ekipman sınıfı: hafif, standart, ağır. Her biri oyun içi hasar, erişim seviyesi, isabet puanı, kapasite maliyeti ve görsel efekt kimliği gibi bağımsız katalog alanlarına sahip olabilir. Sayısal denge değerleri oyun testlerinde belirlenir; gerçek mühimmat özelliklerinden türetilmez. Rastgelelik sonuçlara çeşitlilik katar, oyuncuya sonuç açıkça bildirilir. Sabit seed ile test tekrarlanabilir. Prototipte karmaşık balistik veya gerçek hedefe özgü etkinlik modeli bulunmaz.
+
+## 7. Yer nesneleri ve rakip
+Üç kurgusal askeri oyun nesnesi: depo, komuta tesisi, radar dekoru. Can ve görsel hasar durumları: sağlam, hafif, orta, ağır hasarlı, devre dışı. Tek kurgusal savunma nesnesi genel görev zorluğu ve oyun içi tehdit oluşturur. Hawk görsel referansı kullanılabilir; gerçek angajman zarfı, irtifa veya sistem performansı uygulanmaz. İlk sürümde rakip davranışı basit ve okunabilir oyun kurallarıyla sınırlıdır.
+
+## 8. Hava şartları
+Açık, bulutlu, yağmurlu, sisli ve rüzgârlı koşullar için görsel atmosfer seçenekleri. İlk sürümde açık hava ve bir alternatif koşul yeterlidir. Genel görünürlük ve zorluk etkileri soyut oyun parametreleridir; gerçek meteorolojik silah/ uçuş hesaplamaları yoktur. Dinamik hava sonraki sürümdedir.
+
+## 9. Uzun vadeli Model C
+Kalıcı üs, hangar, araç satın alma, bakım, görev ödülleri, kredi, deneyim ve görev geçmişi. Görev sonucu kalıcı filoya yansır. Eğitim, keşif, taarruz, savunma, eskort ve karma görevler sonraki içerik seçenekleridir. Ekonomi gerçek para yerine kurgusal kredi kullanır. Yeni araçlar veri kataloglarıyla eklenir.
+
+## 10. Başarı ölçütleri ve açık kararlar
+İlk prototipte oyuncu yardım almadan görev başlatabilmeli, aracı seçip hareket ettirebilmeli, oyun etkileşimlerini anlayabilmeli ve sonuç ekranına ulaşabilmelidir. Önerilen hedef oturum 5–15 dakikadır; test edilmemiştir. Nihai isim, görsel stil, puan dengesi, lisanslar, mobil arayüz ve kesin görev koşulları açık kararlardır. Çok oyunculu, 3D, gerçek coğrafya, diplomasi ve ileri simülasyon kapsam dışıdır.

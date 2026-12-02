@@ -1,0 +1,83 @@
+# Air Force Commander — Oyun Kuralları (Kural Kağıdı)
+
+**Sürüm:** 0.1 taslak | **Tarih:** 2 Aralık 2026 | **Durum:** Önerilen başlangıç değerleri; oyun testinde ayarlanacak
+
+Bu doküman GDD'deki soyut kuralları somutlaştırır. Tüm sayılar kurgusal ve oyun içi birimlerle verilmiştir. Gerçek mühimmat, hedef, menzil veya performans verisi değildir. Değerler `data/` altındaki JSON dosyalarında tutulur, koda gömülmez.
+
+## 1. Zaman
+- Oyun zamanı saniye cinsinden ölçülür. Gerçek kare hızından bağımsızdır.
+- Hızlar: duraklatma, 1x, 2x, 5x.
+- Görev süre sınırı: **15 dakika oyun zamanı**.
+
+## 2. Hava aracı (TB2 benzeri kurgusal araç)
+| Alan | Değer |
+|---|---|
+| Can (HP) | 100 |
+| Enerji | 100 |
+| Hareket | 1 birim/sn, 1x hızda |
+| Enerji tüketimi | Hareket halinde 1 enerji / 10 birim |
+| Ekipman kapasitesi | 3 yuva (hafif=1, standart=2, ağır=3 maliyet; toplam ≤ 3) |
+
+- Enerji 20'nin altına düşerse araç otomatik olarak **RETURNING** durumuna geçer ve üsse döner.
+- Enerji 0 olursa araç **DISABLED** olur ve görev başarısız sayılır.
+
+## 3. Mühimmat sınıfları
+| Sınıf | Hasar | Temel isabet şansı | Kapasite maliyeti |
+|---|---|---|---|
+| Hafif | 20 | %80 | 1 |
+| Standart | 40 | %70 | 2 |
+| Ağır | 70 | %55 | 3 |
+
+- Her atış bir hedef gerektirir ve atış sonrası mühimmat tükenir (görev içinde yeniden yükleme yok).
+- Görev içinde atış için araç hedefe **menzil içinde** olmalıdır. Menzil: 250 birim.
+
+## 4. İsabet kuralı
+- İsabet şansı = mühimmat temel şansı + hava durumu değiştiricisi.
+- Hava durumu değiştiricisi: açık hava 0, alternatif koşul (bulutlu) −5.
+- Rastgelelik, görev seed'inden üretilen RandomNumberGenerator ile belirlenir. Aynı seed ve aynı komutlarla sonuç aynı çıkar.
+- Oyuncuya sonuç açıkça gösterilir: "İsabet" veya "Iska" ve hasar miktarı.
+
+## 5. Yer nesneleri
+| Nesne | Maksimum can | Not |
+|---|---|---|
+| Depo | 100 | Hedef sayılır |
+| Komuta tesisi | 150 | Hedef sayılır |
+| Radar (dekor) | 60 | Hedef sayılır |
+
+Hasar durumu, can yüzdesine göre:
+- Sağlam: %75 ve üzeri
+- Hafif hasarlı: %50–%74
+- Orta hasarlı: %25–%49
+- Ağır hasarlı: %1–%24
+- Devre dışı: 0
+
+## 6. Hava savunması (tek rakip nesne)
+| Alan | Değer |
+|---|---|
+| Can | 80 |
+| Menzil | 300 birim |
+| Atış aralığı | 10 sn oyun zamanı |
+| İsabet şansı | %50 |
+| Hasar (araca) | 30 |
+
+- Hava savunması devre dışı olduysa (0 can) ateş etmez.
+- Araç menzilde değilse ateş etmez.
+
+## 7. Görev başarı koşulu
+- **Başarı:** Üç yer nesnesinin tamamı devre dışı olur VE araç 15 dakika içinde hayatta kalıp üsse döner.
+- **Başarısızlık:**
+  - Araç can 0 ile düşer.
+  - Enerji 0 olur.
+  - Süre dolar (15 dakika).
+  - Oyuncu görevi terk eder.
+- Başarılı görevde puan: devre dışı bırakılan her nesne için 100 puan, hayatta kalma bonusu 50 puan, kalan enerji başına 1 puan.
+
+## 8. Test için kabul kriterleri (0.0.6'dan itibaren)
+- Aynı seed ve aynı komut dizisi, iki kez çalıştırıldığında aynı sonucu verir.
+- Her sınıf mühimmatın hasarı ve maliyeti kataloğa göre doğru uygulanır.
+- Hava savunması menzil dışındayken ateş etmez.
+- Başarı ve başarısızlık koşulları her biri için en az bir otomatik testte doğrulanır.
+
+## 9. Açık konular
+- Hava durumu değerlerinin dengesi test sonrası belirlenecek.
+- Sayısal değerler ilk oynanış testinde ayarlanacak; bu doküman o zaman güncellenecek.

@@ -1,0 +1,12 @@
+# Godot
+.godot/
+*.translation
+export_presets.cfg
+*.import~
+
+# Claude Code yerel ayarlari
+.claude/settings.local.json
+
+# Isletim sistemi / editor
+Thumbs.db
+.DS_Store

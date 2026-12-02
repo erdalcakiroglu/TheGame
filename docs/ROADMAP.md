@@ -1,0 +1,59 @@
+# Air Force Commander — Development Roadmap
+
+**Sürüm:** 0.1 | **Tarih:** 2 Aralık 2026 | **Durum:** Planlandı; hiçbir geliştirme tamamlanmadı
+
+## 1. Hedef ve çalışma yöntemi
+İlk kilometre taşı: tek kurgusal haritada tek TB2 referanslı aracın seçilmesi ve hareket etmesi. Sonraki hedef: görev hazırlığı, oyun etkileşimleri ve sonuç ekranı içeren v0.1.0. Her aşama önceki çalışan sürüm üzerine eklenir. AI'a tek seferde tüm oyun yazdırılmaz.
+
+## 2. Prototip aşamaları
+| Sürüm | İş paketi | Bağımlılık | Kabul kriteri |
+|---|---|---|---|
+| 0.0.1 | Godot kurulumu, proje, Git, dokümanlar | Yok | Boş proje Windows üzerinde açılır; ilk commit alınır |
+| 0.0.2 | Kurgusal harita, kamera, pan ve zoom | 0.0.1 | Harita görünür; kamera sınırları ve zoom çalışır |
+| 0.0.3 | Tek araç sprite, seçim, hareket | 0.0.2 | Fareyle seçilir, geçerli konuma hareket eder; UI tıklaması komut oluşturmaz |
+| 0.0.4 | JSON katalog yükleme ve doğrulama | 0.0.3 | Araç ve harita katalogdan yüklenir; bozuk veri açık hata verir |
+| 0.0.5 | Üç yer nesnesi, can ve görsel durum | 0.0.4 | Nesneler görünür; soyut hasar durumları test edilebilir |
+| 0.0.6 | Üç kurgusal ekipman seçeneği ve oyun etkileşimi | 0.0.5 | Hazırlık seçimi ve oyun içi durum güncellemeleri çalışır |
+| 0.0.7 | Seed, rastgele oyun sonuçları ve olay kaydı | 0.0.6 | Aynı seed ve komut dizisiyle test tekrarlanabilir |
+| 0.0.8 | Tek kurgusal savunma nesnesi | 0.0.7 | Rakip oyun durumu okunabilir; devre dışı durum işlenir |
+| 0.0.9 | Sabit hava seçenekleri ve zaman kontrolü | 0.0.8 | İki hava görünümü, pause, 1x, 2x, 5x doğrulanır |
+| 0.1.0 | Menü, hazırlık, görev, sonuç, temel ses/efekt | 0.0.9 | Baştan sona oynanabilir görev, tekrar deneme ve çevrimdışı Windows paketi |
+
+## 3. Her aşamanın tamamlanma koşulu
+- [ ] İlgili kabul kriterleri karşılandı.
+- [ ] Önceki özellikler yeniden test edildi.
+- [ ] Bilinen hatalar ve kapsam dışı konular kaydedildi.
+- [ ] Dokümanlar değişikliklerle uyumlu.
+- [ ] Git commit ve uygun sürüm etiketi oluşturuldu.
+
+Başarısız test varsa yeni aşamaya geçmeden düzeltme yapılır. Görsel kalite iyileştirmeleri temel oynanabilirliği engellememelidir.
+
+## 4. Sonraki sürümler
+| Sürüm | Hedef |
+|---|---|
+| 0.2 | Görev çeşitliliği, UI ve temel oyun dengesi |
+| 0.3 | Kalıcı üs, hangar, filo ve kayıt sistemi |
+| 0.4 | Kurgusal kredi, satın alma, bakım ve ödüller |
+| 0.5 | Gelişmiş kurgusal rakip davranışları ve zorluk |
+| 0.6 | Yeni hava araçları, haritalar ve görev katalogları |
+| 0.7 | Görsel, ses, erişilebilirlik ve performans iyileştirmeleri |
+| 1.0 | Test edilmiş PC sürümü, lisans ve dağıtım kontrolü |
+| 2.0 | Android/iOS/tablet uyarlaması ve cihaz testleri |
+
+Model C'nin kalıcı ilerleme döngüsü 0.3–0.4 aşamalarında tamamlanır. Mobil uyumluluk ilk tasarımdan dikkate alınır ancak mobil dağıtım ayrı iş paketidir.
+
+## 5. Riskler
+| Risk | Önlem |
+|---|---|
+| İlk oyun projesinde kapsam büyümesi | Tek harita, tek araç sınırı |
+| AI'ın tutarsız kod üretmesi | Küçük görev, sabit motor sürümü, doküman ve test |
+| Görsel lisans sorunları | Geçici varlıklar, kaynak ve lisans kaydı |
+| Mobil performans ve giriş sorunları | Esnek UI, InputMap, erken cihaz denemesi |
+| Oyun dengesinin eğlenceli olmaması | Kurgusal değerlerle kısa oynanış testleri |
+| Gerçekçi simülasyona kayma | Soyut oyun mekanikleri ve kurgusal harita |
+
+## 6. İlk çalışma oturumu
+Godot 4.x kararlı sürümünü seç, Windows ortamında kur, boş 2D proje oluştur, Git deposunu başlat, üç dokümanı ekle ve boş sahnenin çalıştığını doğrula. Bu doküman paketi kod veya kurulum içermez.
+
+## 7. Zaman ve maliyet
+Önceki görüşmede günde 1–2 saat varsayımıyla 2–4 haftalık prototip tahmini konuşuldu. Bu bir taahhüt değildir; ilk üç aşama tamamlandığında yeniden tahmin yapılmalıdır. Başlangıçta ücretli varlık, sunucu ve motor lisansı alınması planlanmaz; AI araçlarının ve ileride mobil yayınlamanın maliyeti ayrıca değerlendirilir.

@@ -1,0 +1,93 @@
+# Air Force Commander — Technical Design Document
+
+**Sürüm:** 0.1 | **Tarih:** 2 Aralık 2026 | **Durum:** Önerilen teknik mimari; henüz uygulanmadı
+
+## 1. Teknoloji
+Godot 4.x, GDScript, Windows PC, Git, JSON. Godot editörü temel araçtır; VS Code isteğe bağlıdır. Kesin Godot alt sürümü kurulumda seçilip sabitlenir. Harici sunucu veya veri tabanı yoktur. Mobil dışa aktarma daha sonra doğrulanacaktır. İlk prototipte üçüncü taraf eklenti zorunlu değildir.
+
+## 2. Mimari ilkeler
+- Sahne, arayüz, oyun kuralları ve veri kataloglarını ayır.
+- Gerçek teknik referans verilerini oyun parametrelerinden ayrı tut; gerçek sistem performansını simüle etme.
+- Küçük modüller, açık sorumluluklar, az sayıda global singleton.
+- UI doğrudan oyun durumunu değiştirmesin; komutlar ve sinyaller kullanılsın.
+- Tekrarlanabilir testler için seed ve olay kaydı; grafik animasyonu sonuç üretmesin.
+
+## 3. Önerilen dizin yapısı
+```
+project.godot
+scenes/
+  main/  preparation/  mission/  results/  base/
+  entities/  ui/
+scripts/
+  core/  entities/  systems/  ui/  data/
+data/
+  aircraft.json  munitions.json  ground_targets.json
+  air_defense.json  weather.json  maps.json  missions.json
+  game_settings.json
+assets/
+  maps/  sprites/  effects/  audio/  fonts/
+tests/
+docs/
+```
+Godot tarafından üretilen `.godot/` önbelleği Git dışında tutulur. Kaynak varlıklar ve lisans kayıtları sürümlenir. Belgeler proje kökünde veya docs altında tek kanonik kopya olarak tutulur.
+
+## 4. Sahne ve bileşenler
+| Bileşen | Sorumluluk |
+|---|---|
+| MainMenu / Preparation / Results | Ekran akışı ve kullanıcı girişleri |
+| MissionScene (Node2D) | Görev nesneleri ve yaşam döngüsü |
+| MapView / Camera2D | Harita, pan, zoom ve sınırlar |
+| Aircraft (Node2D) | Sprite, seçim, hareket ve durum |
+| GroundObject (Node2D) | Can ve görsel durum |
+| HUD (CanvasLayer / Control) | Zaman, seçili araç, görev bilgisi |
+| MissionController | Görev durumu, başlangıç ve bitiş |
+| CatalogLoader | JSON okuma, doğrulama, kimlik çözümleme |
+| GameClock | Duraklatma ve oyun zamanı |
+| RandomService | Seed ve oyun rastgeleliği |
+| Equipment / Weather / Defense systems | Soyut oyun kuralları; ihtiyaç oldukça eklenir |
+| SaveService | Sonraki aşamada kalıcı kayıt |
+
+Manager sınıflarının tümünü ilk gün oluşturmak gerekmez. Godot sinyalleri ile seçim, durum değişimi, görev bitişi ve UI güncellemesi ayrıştırılır.
+
+## 5. Veri modeli
+Katalog tanımı (değişmez şablon) ile görev örneği (değişebilir durum) ayrıdır. Tüm kimlikler benzersiz string; dosyalarda schema_version bulunur.
+
+| Katalog | Önerilen alanlar |
+|---|---|
+| aircraft | id, display_name, sprite_id, game_stats, equipment_ids |
+| munitions | id, display_name, class, game_stats, effect_id |
+| ground_targets | id, display_name, sprite_id, max_hp, visual_states |
+| air_defense | id, display_name, sprite_id, game_difficulty, status |
+| weather | id, display_name, visual_effect, difficulty_level |
+| maps | id, asset_path, world_size, spawn_points |
+| missions | id, map_id, aircraft_id, object_ids, objective_id, weather_id |
+| game_settings | schema_version, locale, time_modes, input_settings |
+
+Oyun değerleri boyutsuz veya kurgusal birimlerle tutulur. Gerçek koordinat, balistik ve gerçek angajman verileri yoktur. Zorunlu alan, tip, aralık, referans bütünlüğü ve varlık yolu doğrulanır. Geçersiz veri anlaşılır hata verir; sessiz varsayım yapılmaz.
+
+## 6. Durum ve zaman
+Araç durumları: READY, MOVING, ON_MISSION, RETURNING, MAINTENANCE, DISABLED. Görev durumları: PREPARING, RUNNING, PAUSED, COMPLETED, FAILED. Geçişler tek sorumlu bileşen tarafından doğrulanır. Oyun zamanı ile UI zamanı ayrıdır; duraklatmada UI kullanılabilir. Hareket kare hızından bağımsız olmalı; zaman çarpanı iki kez uygulanmamalıdır. Hızlandırılmış zaman ve düşük FPS ayrıca test edilir.
+
+## 7. Giriş ve grafik
+InputMap üzerinden select, move, pan, zoom, pause eylemleri tanımlanır. Ekran koordinatları dünya koordinatlarına dönüştürülür. UI üstündeki tıklamalar harita komutu üretmez. Önerilen 1280×720 tasarım çözünürlüğü, esnek Control yerleşimi ve 2048×2048 oyun alanı; bunlar testle değişebilir. Sprite yönü ve animasyonlar oyun durumundan beslenir. Mobil için fareye özel mantık yerine giriş adaptörü kullanılır.
+
+## 8. Rastgelelik ve test edilebilirlik
+Godot RandomNumberGenerator ile görev seed'i saklanır. Görsel rastgelelik ayrı akış kullanır. Aynı sürüm, aynı başlangıç durumu ve aynı komut dizisinde sonuçların tekrar üretilebilirliği test edilir. Olay kaydı: oyun zamanı, nesne kimliği, olay türü ve sonuç. Gerçek askeri doğruluk hedeflenmez.
+
+## 9. Kayıt ve hata yönetimi
+Prototipte ayarlar ve son görev özeti isteğe bağlı yerel JSON olarak user:// altında tutulur. Kalıcı filo sürümünde save_version, kredi, filo örnekleri ve görev geçmişi eklenir. Geçici dosya ve güvenli değiştirme yaklaşımıyla kayıt bozulması azaltılır; bozuk kayıt için anlaşılır hata ve yeni oyun seçeneği sağlanır. Kataloglar kayıt dosyasından ayrıdır.
+
+## 10. Test ve kalite
+- Katalog: eksik alan, yanlış tip, tekrarlı ID, geçersiz referans.
+- Harita: sınırlar, zoom, ekran-dünya dönüşümü, UI tıklama izolasyonu.
+- Araç: seçim, hareket, durum geçişleri, devre dışı nesne kontrolü.
+- Görev: başarı, başarısızlık, tekrar başlatma, duraklatma.
+- Rastgelelik: sabit seed ve sınır değerleri; sonuçlar geçerli aralıkta.
+- Performans: referans PC belirlendikten sonra ölçüm; 60 FPS hedefi öneridir, garanti değildir.
+- Dağıtım: temiz Windows ortamında başlatma, çevrimdışı çalışma, varlıkların paketlenmesi.
+
+## 11. AI geliştirme protokolü
+Her görev öncesi GDD, TDD ve ROADMAP okunur. AI yalnızca ilgili modülü değiştirir; yeni bağımlılık veya kapsam değişikliği için onay ister. Değişiklik özeti, etkilenen dosyalar, test adımları ve bilinen eksikler sunulur. Test edilmemiş kod çalışıyor diye raporlanmaz. Küçük Git commit'leri ve sürüm etiketleri kullanılır. Gizli anahtarlar veya kişisel dosyalar depoya eklenmez.
+
+## 12. Açık teknik kararlar
+Kesin Godot sürümü, test framework seçimi, hedef donanım, sprite kaynakları, lisanslar, nihai kayıt şeması ve mobil paketleme doğrulanmadı. İlk aşamada yalnızca gerekli bileşenler uygulanır.
