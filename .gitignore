@@ -14,3 +14,4 @@ Thumbs.db
 # Terrain3D denemesi (kullanilmiyor, simdilik surumlenmez)
 addons/terrain_3d/
 demo/
+build/
