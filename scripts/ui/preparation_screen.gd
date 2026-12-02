@@ -17,6 +17,7 @@ var _minus_buttons := {}           # mühimmat_id -> Button
 var _capacity_label: Label
 var _hint_label: Label
 var _start_button: Button
+var _weather_picker: OptionButton
 
 
 func _ready() -> void:
@@ -60,6 +61,18 @@ func _build_ui(aircraft: Dictionary) -> void:
 	column.add_child(equipment_label)
 	for equipment_id in aircraft["equipment_ids"]:
 		_add_munition_row(column, str(equipment_id))
+	var weather_label := Label.new()
+	weather_label.text = Texts.t("prep.weather")
+	weather_label.add_theme_font_size_override("font_size", 20)
+	column.add_child(weather_label)
+	_weather_picker = OptionButton.new()
+	var start_weather := str(_catalog.settings["start_weather_id"])
+	for weather in _catalog.get_all_weather():
+		_weather_picker.add_item(str(weather["display_name"]))
+		_weather_picker.set_item_metadata(_weather_picker.item_count - 1, str(weather["id"]))
+		if weather["id"] == start_weather:
+			_weather_picker.select(_weather_picker.item_count - 1)
+	column.add_child(_weather_picker)
 	_capacity_label = Label.new()
 	column.add_child(_capacity_label)
 	_hint_label = Label.new()
@@ -123,6 +136,7 @@ func _on_start_pressed() -> void:
 	var mission := MissionScene.instantiate()
 	mission.catalog = _catalog
 	mission.loadout = _loadout.duplicate()
+	mission.weather_id = str(_weather_picker.get_item_metadata(_weather_picker.selected))
 	var tree := get_tree()
 	tree.root.add_child.call_deferred(mission)
 	tree.set_deferred("current_scene", mission)

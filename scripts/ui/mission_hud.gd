@@ -14,15 +14,24 @@ var _button_row: HBoxContainer
 var _buttons := {}   # mühimmat_id -> Button
 var _group := ButtonGroup.new()
 var _message_token := 0
+var _clock: RefCounted
+var _time_label: Label
+var _speed_buttons := {}   # çarpan (float) -> Button
+var _speed_group := ButtonGroup.new()
 
 
-func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_settings: Dictionary, defense_system: RefCounted) -> void:
+func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_settings: Dictionary,
+		defense_system: RefCounted, clock: RefCounted, weather_name: String) -> void:
 	_aircraft = aircraft
 	_catalog = catalog
+	_clock = clock
 	_message_seconds = float(ui_settings["message_seconds"])
 	layer = 10
 	_build_message_label()
 	_build_bottom_panel()
+	_build_time_panel(weather_name)
+	clock.speed_changed.connect(func(_m): _refresh_speed_buttons())
+	_refresh_speed_buttons()
 	combat.attack_resolved.connect(_on_attack_resolved)
 	defense_system.defense_fired.connect(_on_defense_fired)
 	aircraft.hp_changed.connect(func(_hp, _max): _refresh_card())
@@ -73,6 +82,49 @@ func _build_bottom_panel() -> void:
 		button.pressed.connect(_on_button_pressed.bind(munition_id))
 		_button_row.add_child(button)
 		_buttons[munition_id] = button
+
+
+## Sağ üst: oyun süresi, hava durumu ve zaman düğmeleri (duraklat, 1x, 2x, 5x). Duraklatmada da kullanılabilir.
+func _build_time_panel(weather_name: String) -> void:
+	var panel := PanelContainer.new()
+	panel.anchor_left = 1.0
+	panel.anchor_right = 1.0
+	panel.anchor_top = 0.0
+	panel.anchor_bottom = 0.0
+	panel.offset_top = 8.0
+	panel.offset_right = -8.0
+	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	add_child(panel)
+	var column := VBoxContainer.new()
+	panel.add_child(column)
+	_time_label = Label.new()
+	column.add_child(_time_label)
+	var weather_label := Label.new()
+	weather_label.text = Texts.t("hud.weather", [weather_name])
+	column.add_child(weather_label)
+	var row := HBoxContainer.new()
+	column.add_child(row)
+	for mode in _clock.get_modes():
+		var button := Button.new()
+		button.toggle_mode = true
+		button.button_group = _speed_group
+		button.focus_mode = Control.FOCUS_NONE
+		button.text = Texts.t("time.pause") if float(mode) == 0.0 else Texts.t("time.speed", [int(mode)])
+		button.pressed.connect(func(): _clock.set_speed(float(mode)))
+		row.add_child(button)
+		_speed_buttons[float(mode)] = button
+
+
+func _refresh_speed_buttons() -> void:
+	for mode in _speed_buttons:
+		_speed_buttons[mode].set_pressed_no_signal(mode == _clock.multiplier)
+
+
+func _process(_delta: float) -> void:
+	if _clock == null:
+		return
+	var total := int(_clock.elapsed)
+	_time_label.text = Texts.t("hud.time", [total / 60, total % 60])
 
 
 func _on_button_pressed(munition_id: String) -> void:

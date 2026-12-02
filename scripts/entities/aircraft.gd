@@ -143,10 +143,11 @@ func command_move(target: Vector2) -> bool:
 	return true
 
 
-func _process(delta: float) -> void:
+## Oyun zamanı adımıyla ilerler (GameClock adımı; kare süresi değil).
+func tick(game_delta: float) -> void:
 	if state != State.MOVING:
 		return
-	var step := _move_speed * delta
+	var step := _move_speed * game_delta
 	var distance := position.distance_to(_target)
 	if distance <= step:
 		position = _target

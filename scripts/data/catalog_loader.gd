@@ -1,7 +1,7 @@
 extends RefCounted
 ## Katalog yükleyici: JSON dosyalarını okur, doğrular ve kimlikle çözümler.
 ## Hatalar `errors` içinde toplanır (hepsi birden); sessiz varsayım yapılmaz.
-## Kapsam (0.0.8): game_settings, maps, aircraft, ground_targets, munitions, air_defense.
+## Kapsam (0.0.9): game_settings, maps, aircraft, ground_targets, munitions, air_defense, weather.
 
 const SUPPORTED_SCHEMA_VERSION := 1
 const DEFAULT_PATHS := {
@@ -11,7 +11,9 @@ const DEFAULT_PATHS := {
 	"ground_targets": "res://data/ground_targets.json",
 	"munitions": "res://data/munitions.json",
 	"air_defense": "res://data/air_defense.json",
+	"weather": "res://data/weather.json",
 }
+const WEATHER_EFFECTS := ["none", "clouds"]
 const LOCALE_PATH_FORMAT := "res://data/locales/%s.json"
 const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "air_defense"]
 const MUNITION_CLASSES := ["light", "standard", "heavy"]
@@ -23,6 +25,7 @@ var _aircraft: Dictionary = {}
 var _ground_targets: Dictionary = {}
 var _munitions: Dictionary = {}
 var _air_defense: Dictionary = {}
+var _weather: Dictionary = {}
 
 
 ## Tüm katalogları yükler. Başarılıysa true; aksi halde `errors` dolu olur.
@@ -34,13 +37,17 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 	_ground_targets = {}
 	_munitions = {}
 	_air_defense = {}
+	_weather = {}
 	var maps_root := _read_root(paths["maps"])
+	var weather_root := _read_root(paths["weather"])
 	var aircraft_root := _read_root(paths["aircraft"])
 	var targets_root := _read_root(paths["ground_targets"])
 	var munitions_root := _read_root(paths["munitions"])
 	var defense_root := _read_root(paths["air_defense"])
 	var settings_root := _read_root(paths["settings"])
 	# Sıra önemli: haritalar yer hedeflerine ve hava savunmasına, araçlar mühimmatlara referans verir.
+	if not weather_root.is_empty():
+		_weather = _validate_list(weather_root, "weather", paths["weather"], _validate_weather)
 	if not defense_root.is_empty():
 		_air_defense = _validate_list(defense_root, "air_defense", paths["air_defense"], _validate_air_defense)
 	if not munitions_root.is_empty():
@@ -61,7 +68,17 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 		_ground_targets = {}
 		_munitions = {}
 		_air_defense = {}
+		_weather = {}
 	return errors.is_empty()
+
+
+func get_weather(weather_id: String) -> Dictionary:
+	return _weather.get(weather_id, {})
+
+
+## Hava durumu kayıtları, dosyadaki sırayla.
+func get_all_weather() -> Array:
+	return _weather.values()
 
 
 func get_air_defense(defense_id: String) -> Dictionary:
@@ -257,6 +274,24 @@ func _validate_spawn_list(m: Dictionary, ctx: String, world_size_ok: bool, list_
 				_err(octx, "position harita sınırları dışında: %s" % [pos])
 
 
+func _validate_weather(w: Dictionary, ctx: String) -> void:
+	_check_string(w, "display_name", ctx)
+	if _check_string(w, "visual_effect", ctx) and not WEATHER_EFFECTS.has(w["visual_effect"]):
+		_err(ctx, "'visual_effect' geçersiz: '%s' (izinli: %s)" % [w["visual_effect"], ", ".join(WEATHER_EFFECTS)])
+	_check_number(w, "difficulty_level", ctx, 0.0, INF, true)
+	var stats := _get_dict(w, "game_stats", ctx)
+	if not stats.is_empty():
+		_check_number(stats, "hit_modifier", ctx + " › game_stats", -100.0, 100.0)
+	var visual := _get_dict(w, "visual", ctx)
+	if not visual.is_empty():
+		var vctx := ctx + " › visual"
+		_check_color(visual, "tint", vctx)
+		_check_color(visual, "cloud_color", vctx)
+		_check_number(visual, "cloud_count", vctx, 0.0, INF, true)
+		_check_number(visual, "cloud_alpha", vctx, 0.0, 1.0)
+		_check_range(visual, "cloud_radius_range", vctx)
+
+
 ## Hava savunması: yer nesnesi alanları (can, görünüm, hasar durumları) + atış değerleri.
 func _validate_air_defense(d: Dictionary, ctx: String) -> void:
 	_validate_ground_target(d, ctx)
@@ -340,7 +375,9 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 		_err(ctx, "start_map_id geçersiz referans: '%s' (maps.json içinde yok)" % s["start_map_id"])
 	if _check_string(s, "start_aircraft_id", ctx) and not _aircraft.has(s["start_aircraft_id"]):
 		_err(ctx, "start_aircraft_id geçersiz referans: '%s' (aircraft.json içinde yok)" % s["start_aircraft_id"])
-	_check_number_array(s, "time_modes", ctx, 0, 0.0)
+	_validate_time_settings(s, ctx)
+	if _check_string(s, "start_weather_id", ctx) and not _weather.has(s["start_weather_id"]):
+		_err(ctx, "start_weather_id geçersiz referans: '%s' (weather.json içinde yok)" % s["start_weather_id"])
 	_validate_default_loadout(s, ctx)
 	var dbg := _get_dict(s, "debug_settings", ctx)
 	if not dbg.is_empty():
@@ -360,6 +397,24 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 			_err(ictx, "zoom_min (%s) zoom_max (%s) değerinden büyük olamaz" % [inp["zoom_min"], inp["zoom_max"]])
 		elif start_ok and (float(inp["zoom_start"]) < float(inp["zoom_min"]) or float(inp["zoom_start"]) > float(inp["zoom_max"])):
 			_err(ictx, "zoom_start zoom_min ile zoom_max arasında olmalı")
+
+
+## time_modes: 0 (duraklat) ile başlayan, artan çarpanlar. time_settings: adım ve kare üst sınırları.
+func _validate_time_settings(s: Dictionary, ctx: String) -> void:
+	if _check_number_array(s, "time_modes", ctx, 0, 0.0):
+		var modes: Array = s["time_modes"]
+		if modes.size() < 2 or float(modes[0]) != 0.0:
+			_err(ctx, "time_modes en az iki öğeli olmalı ve 0 (duraklat) ile başlamalı")
+		for i in range(1, modes.size()):
+			if float(modes[i]) <= float(modes[i - 1]):
+				_err(ctx, "time_modes artan sırada olmalı (değer: %s)" % modes[i])
+	var ts := _get_dict(s, "time_settings", ctx)
+	if not ts.is_empty():
+		var tctx := ctx + " › time_settings"
+		var step_ok := _check_number(ts, "max_step_seconds", tctx, 0.0, INF, false, true)
+		var frame_ok := _check_number(ts, "max_frame_seconds", tctx, 0.0, INF, false, true)
+		if step_ok and frame_ok and float(ts["max_step_seconds"]) > float(ts["max_frame_seconds"]):
+			_err(tctx, "max_step_seconds max_frame_seconds değerinden büyük olamaz")
 
 
 ## default_loadout: {mühimmat_id: adet}; kimlikler kayıtlı olmalı, toplam maliyet araç kapasitesini aşmamalı.

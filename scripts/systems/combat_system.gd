@@ -11,9 +11,11 @@ var hit_modifier := 0.0
 
 var _catalog: RefCounted
 var _random: RefCounted
+var _clock: RefCounted   # GameClock; null ise duraklatma denetlenmez
 
 
-func _init(catalog: RefCounted, random_service: RefCounted) -> void:
+func _init(catalog: RefCounted, random_service: RefCounted, clock: RefCounted = null) -> void:
+	_clock = clock
 	_catalog = catalog
 	_random = random_service
 
@@ -31,6 +33,8 @@ func request_attack(aircraft: Node2D, target: Node2D) -> Dictionary:
 	}
 	if aircraft.is_disabled:
 		return _reject(result, "aircraft_disabled")
+	if _clock != null and _clock.is_paused():
+		return _reject(result, "paused")
 	if munition_id == "":
 		return _reject(result, "no_munition_selected")
 	if aircraft.get_ammo(munition_id) <= 0:

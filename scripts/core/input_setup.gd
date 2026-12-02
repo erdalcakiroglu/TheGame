@@ -13,6 +13,10 @@ static func register_actions() -> void:
 	_add_mouse_action(&"pan_drag", MOUSE_BUTTON_MIDDLE)
 	_add_mouse_action(&"select", MOUSE_BUTTON_LEFT)
 	_add_mouse_action(&"move_command", MOUSE_BUTTON_RIGHT)
+	_add_key_action(&"pause_toggle", [KEY_SPACE])
+	_add_key_action(&"speed_1", [KEY_1])
+	_add_key_action(&"speed_2", [KEY_2])
+	_add_key_action(&"speed_3", [KEY_3])
 
 
 static func _ensure_action(action: StringName) -> void:

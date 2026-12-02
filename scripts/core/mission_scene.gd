@@ -1,7 +1,8 @@
 extends Node2D
 ## Görev sahnesinin kökü: katalogları kullanır (hazırlık ekranından gelmediyse kendisi yükler);
 ## başarısızsa hatayı ekranda gösterir, başarılıysa harita, yer nesneleri, araç, kamera, HUD, denetleyiciler,
-## seed'li rastgelelik ve olay kaydını kurar.
+## seed'li rastgelelik, hava durumu, oyun saati ve olay kaydını kurar.
+## Oyun zamanı tek yerden ilerler: GameClock adımları _advance() ile araç ve savunmaya verilir.
 
 const InputSetup := preload("res://scripts/core/input_setup.gd")
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
@@ -12,15 +13,19 @@ const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const RandomService := preload("res://scripts/systems/random_service.gd")
 const EventLog := preload("res://scripts/systems/event_log.gd")
 const AirDefenseSystem := preload("res://scripts/systems/air_defense_system.gd")
-const AirDefenseScene := preload("res://scenes/entities/air_defense.tscn")
-const DEFENSE_STREAM_SALT := 0x9E3779B1   # savunma zarları, oyuncunun zar akışından ayrı bir akış kullanır
+const GameClock := preload("res://scripts/core/game_clock.gd")
+const WeatherView := preload("res://scripts/entities/weather_view.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const GroundObjectScene := preload("res://scenes/entities/ground_object.tscn")
+const AirDefenseScene := preload("res://scenes/entities/air_defense.tscn")
 const EVENT_LOG_PATH := "user://last_mission_log.json"
+const DEFENSE_STREAM_SALT := 0x9E3779B1   # savunma zarları, oyuncunun zar akışından ayrı bir akış kullanır
+const WEATHER_VISUAL_SALT := 0x5A5A5A     # bulut yerleşimi: görsel akış, oyun zarlarından ayrı
 
-## Hazırlık ekranı başlatırken bu ikisini doldurur. Doğrudan açılırsa (F6) boş kalır ve varsayılanlar kullanılır.
+## Hazırlık ekranı başlatırken bunları doldurur. Doğrudan açılırsa (F6) boş kalır ve varsayılanlar kullanılır.
 var catalog: RefCounted = null
 var loadout: Dictionary = {}
+var weather_id := ""
 
 @onready var _map_view: Node2D = $MapView
 @onready var _ground_objects_root: Node2D = $GroundObjects
@@ -32,8 +37,9 @@ var loadout: Dictionary = {}
 var _ground_objects: Array = []   # oyuncunun ateş edebildiği tüm yer nesneleri (savunma dahil)
 var _air_defenses: Array = []
 var _defense_system: RefCounted
+var _clock: RefCounted
+var _speed_keys := {}             # eylem adı -> çarpan
 var _event_log := EventLog.new()
-var _mission_time := 0.0   # Geçici: GameClock (0.0.9) gelene kadar gerçek süre
 
 
 func _ready() -> void:
@@ -50,9 +56,15 @@ func _ready() -> void:
 		return
 	if loadout.is_empty():
 		loadout = settings["default_loadout"]
+	if weather_id == "":
+		weather_id = str(settings["start_weather_id"])
 	var input_settings: Dictionary = settings["input_settings"]
 	var map_data: Dictionary = catalog.get_map(str(settings["start_map_id"]))
 	var aircraft_data: Dictionary = catalog.get_aircraft(str(settings["start_aircraft_id"]))
+	var weather_data: Dictionary = catalog.get_weather(weather_id)
+	if weather_data.is_empty():
+		_show_errors(PackedStringArray(["Hava durumu bulunamadı: '%s'" % weather_id]))
+		return
 	var slots := int(aircraft_data["game_stats"]["equipment_slots"])
 	if LoadoutRules.total_cost(loadout, catalog) > slots:
 		_show_errors(PackedStringArray(["Yükleme maliyeti araç kapasitesini aşıyor."]))
@@ -65,30 +77,66 @@ func _ready() -> void:
 	_aircraft.setup(aircraft_data, Vector2(spawn[0], spawn[1]), world_size)
 	_aircraft.set_loadout(loadout)
 	_camera.setup(world_size, input_settings)
+	_setup_weather(weather_data, world_size, int(map_data["seed"]))
+	_clock = GameClock.new(settings["time_modes"], settings["time_settings"])
+	_setup_speed_keys(settings["time_modes"])
 	var mission_seed := int(settings["mission_seed"])
 	if mission_seed == 0:
 		mission_seed = RandomService.make_seed_from_clock()
-	var combat := CombatSystem.new(catalog, RandomService.new(mission_seed))
+	var combat := CombatSystem.new(catalog, RandomService.new(mission_seed), _clock)
+	combat.hit_modifier = float(weather_data["game_stats"]["hit_modifier"])
 	_command_controller.setup(_aircraft, _camera, input_settings, _ground_objects, combat)
 	_debug_damage_controller.setup(_ground_objects, _camera, settings["debug_settings"],
 		float(input_settings["select_min_screen_radius"]))
 	_defense_system = AirDefenseSystem.new(_air_defenses, _aircraft, RandomService.new(mission_seed ^ DEFENSE_STREAM_SALT))
 	var hud := MissionHud.new()
 	add_child(hud)
-	hud.setup(_aircraft, combat, catalog, settings["ui_settings"], _defense_system)
+	hud.setup(_aircraft, combat, catalog, settings["ui_settings"], _defense_system, _clock, str(weather_data["display_name"]))
 	hud.show_message(Texts.t("hud.seed", [mission_seed]))
-	_connect_event_log(combat, aircraft_data, mission_seed)
+	_connect_event_log(combat, aircraft_data, mission_seed, weather_id)
 
 
+## Gerçek kare süresi GameClock ile oyun adımlarına bölünür; çarpan yalnızca orada uygulanır.
 func _process(delta: float) -> void:
-	_mission_time += delta
-	if _defense_system != null:
-		_defense_system.tick(delta)   # 0.0.9: GameClock çarpanı burada uygulanacak
+	if _clock == null:
+		return
+	for step in _clock.steps(delta):
+		_advance(step)
+
+
+func _advance(game_step: float) -> void:
+	_aircraft.tick(game_step)
+	_defense_system.tick(game_step)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _clock == null:
+		return
+	if event.is_action_pressed(&"pause_toggle"):
+		_clock.toggle_pause()
+	else:
+		for action in _speed_keys:
+			if event.is_action_pressed(action):
+				_clock.set_speed(_speed_keys[action])
+
+
+## 1/2/3 tuşları, time_modes listesinde 0'dan sonraki ilk üç modu seçer.
+func _setup_speed_keys(time_modes: Array) -> void:
+	var actions := [&"speed_1", &"speed_2", &"speed_3"]
+	for i in actions.size():
+		if i + 1 < time_modes.size():
+			_speed_keys[actions[i]] = float(time_modes[i + 1])
 
 
 func _exit_tree() -> void:
 	if not _event_log.entries.is_empty():
 		_event_log.save(EVENT_LOG_PATH)
+
+
+func _setup_weather(weather_data: Dictionary, world_size: Vector2, map_seed: int) -> void:
+	var view: Node2D = WeatherView.new()
+	add_child(view)
+	view.setup(weather_data, world_size, map_seed ^ WEATHER_VISUAL_SALT)
 
 
 func _spawn_air_defenses(map_data: Dictionary) -> void:
@@ -113,26 +161,28 @@ func _spawn_ground_objects(map_data: Dictionary) -> void:
 
 
 ## Oyun olaylarını sinyallerden dinleyip olay kaydına yazar (kayıt oyun durumunu değiştirmez).
-func _connect_event_log(combat: RefCounted, aircraft_data: Dictionary, mission_seed: int) -> void:
+func _connect_event_log(combat: RefCounted, aircraft_data: Dictionary, mission_seed: int, used_weather_id: String) -> void:
 	var aircraft_id := str(aircraft_data["id"])
-	_event_log.record(_mission_time, "mission", "mission_started",
-		{"seed": mission_seed, "aircraft": aircraft_id, "loadout": loadout.duplicate()})
+	_event_log.record(_clock.elapsed, "mission", "mission_started",
+		{"seed": mission_seed, "aircraft": aircraft_id, "weather": used_weather_id, "loadout": loadout.duplicate()})
+	_clock.speed_changed.connect(func(multiplier: float):
+		_event_log.record(_clock.elapsed, "clock", "time_speed_changed", {"multiplier": multiplier}))
 	_aircraft.move_commanded.connect(func(target: Vector2):
-		_event_log.record(_mission_time, aircraft_id, "move_command", {"x": snappedf(target.x, 0.1), "y": snappedf(target.y, 0.1)}))
+		_event_log.record(_clock.elapsed, aircraft_id, "move_command", {"x": snappedf(target.x, 0.1), "y": snappedf(target.y, 0.1)}))
 	_aircraft.move_rejected.connect(func(target: Vector2):
-		_event_log.record(_mission_time, aircraft_id, "move_rejected", {"x": snappedf(target.x, 0.1), "y": snappedf(target.y, 0.1)}))
+		_event_log.record(_clock.elapsed, aircraft_id, "move_rejected", {"x": snappedf(target.x, 0.1), "y": snappedf(target.y, 0.1)}))
 	_aircraft.state_changed.connect(func(new_state: int):
-		_event_log.record(_mission_time, aircraft_id, "state_changed", {"state": _aircraft.State.keys()[new_state]}))
+		_event_log.record(_clock.elapsed, aircraft_id, "state_changed", {"state": _aircraft.State.keys()[new_state]}))
 	combat.attack_resolved.connect(func(result: Dictionary):
 		var event_type := "attack" if result["ok"] else "attack_rejected"
-		_event_log.record(_mission_time, aircraft_id, event_type, result.duplicate()))
+		_event_log.record(_clock.elapsed, aircraft_id, event_type, result.duplicate()))
 	_defense_system.defense_fired.connect(func(result: Dictionary):
-		_event_log.record(_mission_time, str(result["defense_id"]), "defense_attack", result.duplicate()))
+		_event_log.record(_clock.elapsed, str(result["defense_id"]), "defense_attack", result.duplicate()))
 	_aircraft.disabled.connect(func():
-		_event_log.record(_mission_time, aircraft_id, "aircraft_disabled", {}))
+		_event_log.record(_clock.elapsed, aircraft_id, "aircraft_disabled", {}))
 	for obj in _ground_objects:
 		obj.disabled.connect(func():
-			_event_log.record(_mission_time, obj.instance_id, "target_disabled", {}))
+			_event_log.record(_clock.elapsed, obj.instance_id, "target_disabled", {}))
 
 
 func _show_errors(messages: PackedStringArray) -> void:

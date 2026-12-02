@@ -132,3 +132,13 @@ Değerler `data/air_defense.json` ve `data/aircraft.json` içindedir; yerleşim 
 - Oyuncu savunmaya diğer yer nesneleri gibi ateş edebilir (sağ tık, menzil 250). Savunma 80 canlıdır; hasar durumları §5'teki eşiklerle aynıdır. Savunma, üç yer hedefinden biri sayılmaz.
 - Okunabilirlik: kırmızı menzil halkası, can çubuğu ve "Aktif — yeniden dolum N sn / atışa hazır / Devre dışı" yazısı.
 - Zaman: savunma oyun zamanıyla ilerler. Duraklatma ve 2x/5x 0.0.9'da `GameClock` ile bağlanacak.
+
+## 16. Hava durumu ve zaman kontrolü (0.0.9)
+Değerler `data/weather.json` ve `data/game_settings.json` (`start_weather_id`, `time_modes`, `time_settings`) içindedir.
+- **Hava seçenekleri:** Açık (isabet değiştiricisi 0) ve Bulutlu (−5, §4 ile aynı). Hazırlık ekranında görev başında seçilir, görev boyunca sabittir. Bulutlu görünümde dünya hafif grileşir ve yarı saydam bulutlar görünür; arayüz etkilenmez.
+- Değiştirici yalnızca oyuncunun atışlarına uygulanır (§14); hava savunmasının %50 isabeti hava durumundan etkilenmez.
+- **Zaman modları:** duraklat, 1x, 2x, 5x (`time_modes`). Düğmeler sağ üstte; klavye: Boşluk duraklat/devam, 1 = 1x, 2 = 2x, 3 = 5x.
+- **Duraklatma:** oyun zamanı ilerlemez (araç hareketi, savunma yeniden dolumu durur). Arayüz, kamera (pan/zoom) ve hareket komutu verme çalışır; komut duraklatma kalkınca uygulanır. **Duraklatmada atış yapılamaz** ("Oyun duraklatıldı").
+- **Çarpan yalnızca GameClock'ta uygulanır:** gerçek kare süresi oyun adımlarına bölünür (`max_step_seconds` = 0,1 sn). Böylece sonuçlar kare hızından bağımsızdır. Tek karenin gerçek süresi `max_frame_seconds` (0,5 sn) ile sınırlanır; daha uzun takılmalarda aradaki süre oyuna yansımaz.
+- Ekrandaki "Süre" oyun zamanıdır (2x'te iki kat hızlı akar). Olay kaydı oyun zamanını kullanır.
+- Kamera kaydırma ve zoom gerçek zamanlıdır, hızdan etkilenmez.

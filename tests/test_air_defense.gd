@@ -82,7 +82,7 @@ func _test_aircraft_hp() -> void:
 	m.command_move(Vector2(900, 500))
 	m.apply_damage(1000)
 	var before: Vector2 = m.position
-	m._process(1.0)
+	m.tick(1.0)
 	_check("hareket halindeki araç devre dışı kalınca durur", m.position == before and m.state == m.State.DISABLED, m.position)
 	m.free()
 	# Devre dışı araç ateş edemez
