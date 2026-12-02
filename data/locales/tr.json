@@ -12,6 +12,8 @@
   "state.ready": "Hazır",
   "state.moving": "Hareket halinde",
   "attack.hit": "İsabet: %s −%d (kalan %d/%d)",
+  "attack.miss": "Iska: %s — hasar yok (isabet şansı %%%d)",
+  "hud.seed": "Görev seed değeri: %d",
   "attack.out_of_range": "Menzil dışı (%d / %d)",
   "attack.no_ammo": "Seçili mühimmat kalmadı.",
   "attack.no_munition_selected": "Önce alttan bir mühimmat seç.",

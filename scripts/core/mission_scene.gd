@@ -1,6 +1,7 @@
 extends Node2D
 ## Görev sahnesinin kökü: katalogları kullanır (hazırlık ekranından gelmediyse kendisi yükler);
-## başarısızsa hatayı ekranda gösterir, başarılıysa harita, yer nesneleri, araç, kamera, HUD ve denetleyicileri kurar.
+## başarısızsa hatayı ekranda gösterir, başarılıysa harita, yer nesneleri, araç, kamera, HUD, denetleyiciler,
+## seed'li rastgelelik ve olay kaydını kurar.
 
 const InputSetup := preload("res://scripts/core/input_setup.gd")
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
@@ -8,8 +9,11 @@ const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
 const MissionHud := preload("res://scripts/ui/mission_hud.gd")
 const CombatSystem := preload("res://scripts/systems/combat_system.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
+const RandomService := preload("res://scripts/systems/random_service.gd")
+const EventLog := preload("res://scripts/systems/event_log.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const GroundObjectScene := preload("res://scenes/entities/ground_object.tscn")
+const EVENT_LOG_PATH := "user://last_mission_log.json"
 
 ## Hazırlık ekranı başlatırken bu ikisini doldurur. Doğrudan açılırsa (F6) boş kalır ve varsayılanlar kullanılır.
 var catalog: RefCounted = null
@@ -23,6 +27,8 @@ var loadout: Dictionary = {}
 @onready var _debug_damage_controller: Node = $DebugDamageController
 
 var _ground_objects: Array = []
+var _event_log := EventLog.new()
+var _mission_time := 0.0   # Geçici: GameClock (0.0.9) gelene kadar gerçek süre
 
 
 func _ready() -> void:
@@ -53,13 +59,27 @@ func _ready() -> void:
 	_aircraft.setup(aircraft_data, Vector2(spawn[0], spawn[1]), world_size)
 	_aircraft.set_loadout(loadout)
 	_camera.setup(world_size, input_settings)
-	var combat := CombatSystem.new(catalog)
+	var mission_seed := int(settings["mission_seed"])
+	if mission_seed == 0:
+		mission_seed = RandomService.make_seed_from_clock()
+	var combat := CombatSystem.new(catalog, RandomService.new(mission_seed))
 	_command_controller.setup(_aircraft, _camera, input_settings, _ground_objects, combat)
 	_debug_damage_controller.setup(_ground_objects, _camera, settings["debug_settings"],
 		float(input_settings["select_min_screen_radius"]))
 	var hud := MissionHud.new()
 	add_child(hud)
 	hud.setup(_aircraft, combat, catalog, settings["ui_settings"])
+	hud.show_message(Texts.t("hud.seed", [mission_seed]))
+	_connect_event_log(combat, aircraft_data, mission_seed)
+
+
+func _process(delta: float) -> void:
+	_mission_time += delta
+
+
+func _exit_tree() -> void:
+	if not _event_log.entries.is_empty():
+		_event_log.save(EVENT_LOG_PATH)
 
 
 func _spawn_ground_objects(map_data: Dictionary) -> void:
@@ -69,6 +89,25 @@ func _spawn_ground_objects(map_data: Dictionary) -> void:
 		var pos: Array = spawn["position"]
 		obj.setup(str(spawn["id"]), catalog.get_ground_target(str(spawn["target_id"])), Vector2(pos[0], pos[1]))
 		_ground_objects.append(obj)
+
+
+## Oyun olaylarını sinyallerden dinleyip olay kaydına yazar (kayıt oyun durumunu değiştirmez).
+func _connect_event_log(combat: RefCounted, aircraft_data: Dictionary, mission_seed: int) -> void:
+	var aircraft_id := str(aircraft_data["id"])
+	_event_log.record(_mission_time, "mission", "mission_started",
+		{"seed": mission_seed, "aircraft": aircraft_id, "loadout": loadout.duplicate()})
+	_aircraft.move_commanded.connect(func(target: Vector2):
+		_event_log.record(_mission_time, aircraft_id, "move_command", {"x": snappedf(target.x, 0.1), "y": snappedf(target.y, 0.1)}))
+	_aircraft.move_rejected.connect(func(target: Vector2):
+		_event_log.record(_mission_time, aircraft_id, "move_rejected", {"x": snappedf(target.x, 0.1), "y": snappedf(target.y, 0.1)}))
+	_aircraft.state_changed.connect(func(new_state: int):
+		_event_log.record(_mission_time, aircraft_id, "state_changed", {"state": _aircraft.State.keys()[new_state]}))
+	combat.attack_resolved.connect(func(result: Dictionary):
+		var event_type := "attack" if result["ok"] else "attack_rejected"
+		_event_log.record(_mission_time, aircraft_id, event_type, result.duplicate()))
+	for obj in _ground_objects:
+		obj.disabled.connect(func():
+			_event_log.record(_mission_time, obj.instance_id, "target_disabled", {}))
 
 
 func _show_errors(messages: PackedStringArray) -> void:

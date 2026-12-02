@@ -6,6 +6,8 @@ const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const CombatSystem := preload("res://scripts/systems/combat_system.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const Texts := preload("res://scripts/core/texts.gd")
+const RandomService := preload("res://scripts/systems/random_service.gd")
+const EventLog := preload("res://scripts/systems/event_log.gd")
 const AircraftScene := preload("res://scenes/entities/aircraft.tscn")
 const GroundObjectScene := preload("res://scenes/entities/ground_object.tscn")
 
@@ -22,6 +24,9 @@ func _init() -> void:
 	_test_attack_rules()
 	_test_each_munition_class()
 	_test_texts()
+	_test_seeded_randomness()
+	_test_hit_boundaries()
+	_test_event_log()
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -65,10 +70,10 @@ func _make_target(target_id: String, at: Vector2) -> Node2D:
 
 
 func _test_attack_rules() -> void:
-	var combat := CombatSystem.new(_catalog)
+	var combat := _always_hit_combat()
 	var target := _make_target("command_center", Vector2(1000, 1000))
 	var aircraft := _make_aircraft({"light": 1, "standard": 1}, Vector2(1000, 1100))
-	var r := combat.request_attack(aircraft, target)
+	var r: Dictionary = combat.request_attack(aircraft, target)
 	_check("mühimmat seçilmeden atış reddedilir", not r["ok"] and r["reason"] == "no_munition_selected", r)
 	_check("seçilmeyen yükleme: mühimmat yoksa seçilemez", not aircraft.select_munition("heavy"), [])
 	aircraft.select_munition("light")
@@ -99,14 +104,14 @@ func _test_attack_rules() -> void:
 
 ## Her sınıfın hasarı ve maliyeti kataloğa göre uygulanır (KURALLAR §8).
 func _test_each_munition_class() -> void:
-	var combat := CombatSystem.new(_catalog)
+	var combat := _always_hit_combat()
 	for munition in _catalog.get_all_munitions():
 		var id: String = munition["id"]
 		var damage := int(munition["game_stats"]["damage"])
 		var target := _make_target("command_center", Vector2(1000, 1000))
 		var aircraft := _make_aircraft({id: 1}, Vector2(1000, 1100))
 		aircraft.select_munition(id)
-		var r := combat.request_attack(aircraft, target)
+		var r: Dictionary = combat.request_attack(aircraft, target)
 		_check("%s: atış başarılı" % id, r["ok"], r)
 		_check("%s: hasar kataloğa göre (%d)" % [id, damage], target.hp == 150 - damage and r["damage"] == damage, target.hp)
 		_check("%s: bir mühimmat harcanır" % id, aircraft.get_ammo(id) == 0, [])
@@ -116,7 +121,7 @@ func _test_each_munition_class() -> void:
 	var radar := _make_target("radar", Vector2(500, 500))  # 60 can
 	var plane := _make_aircraft({"heavy": 1}, Vector2(500, 600))
 	plane.select_munition("heavy")
-	var res := combat.request_attack(plane, radar)
+	var res: Dictionary = combat.request_attack(plane, radar)
 	_check("ağır (70) radarı (60) devre dışı bırakır", res["ok"] and res["target_disabled"] and radar.is_disabled, res)
 	plane.free()
 	radar.free()
@@ -140,3 +145,123 @@ func _check(test_name: String, condition: bool, details: Variant) -> void:
 	else:
 		_failed += 1
 		print("FAIL  ", test_name, "  ", details)
+
+
+# --- 0.0.7: seed, rastgele sonuçlar, olay kaydı ---
+
+class StubRandom extends RefCounted:
+	var next_roll := 0.0
+	var calls := 0
+	func roll_percent() -> float:
+		calls += 1
+		return next_roll
+
+
+func _always_hit_combat() -> RefCounted:
+	var combat := CombatSystem.new(_catalog, RandomService.new(1))
+	combat.hit_modifier = 100.0
+	return combat
+
+
+## Aynı komut dizisini verilen seed ile çalıştırır; her atışın [isabet, zar] değerlerini döndürür.
+func _run_sequence(seed_value: int, munition_id: String, attacks: int, modifier := 0.0) -> Array:
+	var combat := CombatSystem.new(_catalog, RandomService.new(seed_value))
+	combat.hit_modifier = modifier
+	var target := _make_target("command_center", Vector2(1000, 1000))
+	var aircraft := _make_aircraft({munition_id: attacks}, Vector2(1000, 1100))
+	var outcomes: Array = []
+	for i in attacks:
+		target.repair(1000)  # hedef devre dışı kalıp atışı reddetmesin
+		aircraft.select_munition(munition_id)
+		var r: Dictionary = combat.request_attack(aircraft, target)
+		outcomes.append([r["hit"], r["roll"]])
+	aircraft.free()
+	target.free()
+	return outcomes
+
+
+func _test_seeded_randomness() -> void:
+	var a := _run_sequence(42, "light", 40)
+	var b := _run_sequence(42, "light", 40)
+	_check("aynı seed + aynı komutlar = aynı sonuçlar", a == b, [])
+	var c := _run_sequence(43, "light", 40)
+	_check("farklı seed farklı sonuç verir", a != c, [])
+	var in_range := true
+	for outcome in a:
+		if outcome[1] < 0.0 or outcome[1] >= 100.0:
+			in_range = false
+	_check("zar değerleri [0,100) aralığında", in_range, [])
+	var hits := 0
+	for outcome in _run_sequence(7, "standard", 400):
+		if outcome[0]:
+			hits += 1
+	_check("standart (%%70) 400 atışta yaklaşık %%70 isabet (%d)" % hits, hits >= 240 and hits <= 320, hits)
+	var never := 0
+	for outcome in _run_sequence(7, "heavy", 50, -100.0):
+		if outcome[0]:
+			never += 1
+	_check("şans 0'a sıkışınca hiç isabet olmaz", never == 0, never)
+	var always := 0
+	for outcome in _run_sequence(7, "heavy", 50, 100.0):
+		if outcome[0]:
+			always += 1
+	_check("şans 100'e sıkışınca hep isabet olur", always == 50, always)
+	_check("seed saatten üretilirse pozitif", RandomService.make_seed_from_clock() >= 1, [])
+	# Olay kaydı da aynı seed ile birebir aynı çıkar
+	var log_a := _log_for(a)
+	var log_b := _log_for(b)
+	_check("aynı seed: olay kaydı birebir aynı", log_a.to_json() == log_b.to_json(), [])
+
+
+func _log_for(outcomes: Array) -> RefCounted:
+	var log := EventLog.new()
+	for i in outcomes.size():
+		log.record(float(i), "uav_01", "attack", {"hit": outcomes[i][0], "roll": outcomes[i][1]})
+	return log
+
+
+## Zar eşiği: roll < şans isabet, roll >= şans ıska. Hafif mühimmat şansı %80.
+func _test_hit_boundaries() -> void:
+	var stub := StubRandom.new()
+	var combat := CombatSystem.new(_catalog, stub)
+	var target := _make_target("command_center", Vector2(1000, 1000))
+	var aircraft := _make_aircraft({"light": 5}, Vector2(1000, 1100))
+	aircraft.select_munition("light")
+	stub.next_roll = 79.99
+	var r: Dictionary = combat.request_attack(aircraft, target)
+	_check("zar 79.99 < 80: isabet", r["ok"] and r["hit"] and target.hp == 130, r)
+	stub.next_roll = 80.0
+	r = combat.request_attack(aircraft, target)
+	_check("zar 80.0 = şans: ıska", r["ok"] and not r["hit"] and target.hp == 130, r)
+	_check("ıska mühimmat harcar", aircraft.get_ammo("light") == 3, aircraft.get_ammo("light"))
+	_check("ıskada hasar 0", r["damage"] == 0, r)
+	var calls_before := stub.calls
+	aircraft.position = Vector2(1000, 2000)  # menzil dışı
+	combat.request_attack(aircraft, target)
+	_check("reddedilen atışta zar atılmaz", stub.calls == calls_before, stub.calls)
+	combat.hit_modifier = -5.0  # alternatif hava (bulutlu)
+	aircraft.position = Vector2(1000, 1100)
+	stub.next_roll = 75.0
+	r = combat.request_attack(aircraft, target)
+	_check("bulutlu (−5): şans 75, zar 75 = ıska", r["ok"] and not r["hit"] and r["hit_chance"] == 75.0, r)
+	aircraft.free()
+	target.free()
+
+
+func _test_event_log() -> void:
+	var log := EventLog.new()
+	log.record(1.234, "uav_01", "move_command", {"x": 10.0, "y": 20.0})
+	log.record(2.0, "uav_01", "attack", {"hit": true})
+	log.record(3.0, "depot_01", "target_disabled", {})
+	_check("olay sayısı", log.entries.size() == 3, [])
+	_check("olay türüne göre sayım", log.count_of("attack") == 1 and log.count_of("yok") == 0, [])
+	_check("zaman 0.01'e yuvarlanır", is_equal_approx(float(log.entries[0]["time"]), 1.23), log.entries[0]["time"])
+	var path := "user://test_event_log.json"
+	_check("kayıt dosyaya yazılır", log.save(path), [])
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	_check("kayıt geri okunur", typeof(parsed) == TYPE_DICTIONARY and parsed["entries"].size() == 3 and int(parsed["schema_version"]) == 1, [])
+	_check("üzerine yazma çalışır", log.save(path), [])
+	for entry in parsed["entries"]:
+		for key in ["time", "subject", "event", "data"]:
+			if not entry.has(key):
+				_check("kayıt alanı eksik: %s" % key, false, entry)

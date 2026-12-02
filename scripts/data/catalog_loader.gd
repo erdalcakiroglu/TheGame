@@ -302,6 +302,7 @@ func _validate_map_visual(v: Dictionary, ctx: String) -> void:
 func _validate_settings(s: Dictionary, ctx: String) -> void:
 	if _check_string(s, "locale", ctx) and not FileAccess.file_exists(LOCALE_PATH_FORMAT % s["locale"]):
 		_err(ctx, "locale dosyası bulunamadı: %s" % (LOCALE_PATH_FORMAT % s["locale"]))
+	_check_number(s, "mission_seed", ctx, 0.0, 2147483647.0, true)
 	var ui := _get_dict(s, "ui_settings", ctx)
 	if not ui.is_empty():
 		_check_number(ui, "message_seconds", ctx + " › ui_settings", 0.0, INF, false, true)

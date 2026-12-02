@@ -112,3 +112,12 @@ Değerler `data/munitions.json`, `data/aircraft.json` ve `data/game_settings.jso
 - Reddedilen atış (menzil dışı, mühimmat yok, hedef devre dışı, mühimmat seçilmemiş) mühimmat harcamaz.
 - **Geçici (0.0.7'ye kadar):** isabet şansı henüz uygulanmıyor, her atış isabet eder ve tam hasar verir. Hava durumu değiştiricisi ve seed'li rastgelelik 0.0.7'de gelecek.
 - Mühimmat biterse seçim kalkar. Görev içinde yeniden yükleme yoktur.
+
+## 14. Seed, isabet zarı ve olay kaydı (0.0.7)
+Değerler `data/game_settings.json` (`mission_seed`) ve `data/munitions.json` (`base_hit_chance`) içindedir.
+- **Seed:** `mission_seed` 0 ise görev başında saatten bir seed üretilir; sabit bir sayı (1 ve üstü) yazılırsa her görev aynı seed ile başlar. Seed görev başında ekranda gösterilir ve olay kaydına yazılır.
+- **İsabet zarı:** isabet şansı = mühimmat temel şansı + hava değiştiricisi, 0–100 arasına sıkıştırılır. [0,100) aralığında bir zar atılır; zar şanstan **küçükse** isabet, eşit veya büyükse ıska. Örnek: hafif (%80) için 79,99 isabet, 80,0 ıskadır.
+- Iska'da mühimmat harcanır, hasar 0'dır. Reddedilen atışta (menzil dışı vb.) zar atılmaz ve mühimmat harcanmaz.
+- Hava değiştiricisi şimdilik 0 (açık hava). Bulutlu −5 değeri hava seçenekleriyle 0.0.9'da bağlanacak.
+- **Aynı seed + aynı komut dizisi = aynı sonuçlar.** Rastgelelik yalnızca görev seed'inden üretilir.
+- **Olay kaydı:** oyun zamanı, nesne kimliği, olay türü ve veri tutulur (mission_started, move_command, move_rejected, state_changed, attack, attack_rejected, target_disabled). Görev kapanınca `user://last_mission_log.json` dosyasına yazılır (Windows: `%APPDATA%\Godot\app_userdata\Air Force Commander\`). Oyun zamanı şimdilik gerçek süredir, `GameClock` 0.0.9'da gelecek.

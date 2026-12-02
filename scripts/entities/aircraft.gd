@@ -9,6 +9,7 @@ signal state_changed(new_state: State)
 signal move_rejected(target: Vector2)
 signal ammo_changed
 signal munition_selected(munition_id: String)
+signal move_commanded(target: Vector2)
 
 var aircraft_id := ""
 var display_name := ""
@@ -115,6 +116,7 @@ func command_move(target: Vector2) -> bool:
 	_target = target
 	rotation = (target - position).angle() + PI / 2.0
 	_set_state(State.MOVING)
+	move_commanded.emit(target)
 	queue_redraw()
 	return true
 

@@ -3,6 +3,7 @@
   "locale": "tr",
   "start_map_id": "island_01",
   "start_aircraft_id": "uav_01",
+  "mission_seed": 0,
   "default_loadout": { "standard": 1, "light": 1 },
   "debug_settings": { "damage_per_click": 10 },
   "ui_settings": { "message_seconds": 4.0 },

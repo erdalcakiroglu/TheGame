@@ -24,6 +24,7 @@ func _init() -> void:
 	_test_ground_target_data()
 	_test_ground_object_states()
 	_test_munition_data()
+	_test_seed_setting()
 	_test_multiple_errors_reported()
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -205,3 +206,12 @@ func _test_munition_data() -> void:
 	_expect_error("locale dosyası yok", errs, "locale dosyası")
 	errs = _run({"aircraft": func(d): d["aircraft"][0]["game_stats"]["weapon_range"] = 0})
 	_expect_error("menzil 0 olamaz", errs, "weapon_range")
+
+
+func _test_seed_setting() -> void:
+	var errs := _run({"settings": func(d): d["mission_seed"] = -1})
+	_expect_error("mission_seed negatif olamaz", errs, "mission_seed")
+	errs = _run({"settings": func(d): d["mission_seed"] = 1.5})
+	_expect_error("mission_seed tam sayı olmalı", errs, "mission_seed")
+	errs = _run({"settings": func(d): d["mission_seed"] = 12345})
+	_check("mission_seed sabit değer geçerli", errs.is_empty(), errs)

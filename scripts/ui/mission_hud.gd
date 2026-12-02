@@ -99,7 +99,9 @@ func _refresh_buttons() -> void:
 
 
 func _on_attack_resolved(result: Dictionary) -> void:
-	if result["ok"]:
+	if result["ok"] and not result["hit"]:
+		_show_message(Texts.t("attack.miss", [result["target_name"], int(result["hit_chance"])]))
+	elif result["ok"]:
 		var text := Texts.t("attack.hit", [result["target_name"], result["damage"], result["target_hp"], result["target_max_hp"]])
 		if result["target_disabled"]:
 			text += "  " + Texts.t("attack.target_destroyed", [result["target_name"]])
@@ -117,3 +119,7 @@ func _show_message(text: String) -> void:
 	await get_tree().create_timer(_message_seconds).timeout
 	if token == _message_token:
 		_message_label.text = ""
+
+
+func show_message(text: String) -> void:
+	_show_message(text)
