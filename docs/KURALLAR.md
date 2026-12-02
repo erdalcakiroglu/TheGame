@@ -14,7 +14,7 @@ Bu doküman GDD'deki soyut kuralları somutlaştırır. Tüm sayılar kurgusal v
 |---|---|
 | Can (HP) | 100 |
 | Enerji | 100 |
-| Hareket | 1 birim/sn, 1x hızda |
+| Hareket | 40 birim/sn, 1x hızda (0.0.3: görünür test için 1 birim/sn değerinden yükseltildi, `data/aircraft.json`) |
 | Enerji tüketimi | Hareket halinde 1 enerji / 10 birim |
 | Ekipman kapasitesi | 3 yuva (hafif=1, standart=2, ağır=3 maliyet; toplam ≤ 3) |
 
@@ -89,3 +89,9 @@ Değerler `data/maps.json` ve `data/game_settings.json` içindedir.
 - Zoom: başlangıç 0.6, en az 0.35, en çok 2.0, tekerlek adımı ×1.1; imlecin altındaki nokta sabit kalır.
 - Kamera harita sınırlarının dışına çıkmaz.
 - Kontroller: WASD/ok tuşları kaydırma, orta fare tuşu sürükleme, tekerlek veya `=` / `-` zoom.
+
+## 11. Seçim ve hareket (0.0.3)
+- Sol tık: araca tıklanırsa seçilir, boşluğa tıklanırsa seçim kalkar. Seçim alanı araç boyutunun 1,3 katıdır; uzaklaştırınca ekranda en az 24 piksel (`select_min_screen_radius`).
+- Sağ tık: araç seçiliyse tıklanan noktaya hareket komutu. Hedef harita sınırları içinde olmalı, dışındaysa komut reddedilir.
+- Araç düz çizgide sabit hızla gider; hedefe varınca READY durumuna döner. Zaman çarpanı (2x, 5x) 0.0.9'da eklenecek.
+- Enerji tüketimi ve enerji kuralları henüz uygulanmıyor.

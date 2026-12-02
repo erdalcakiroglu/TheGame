@@ -2,12 +2,14 @@
   "schema_version": 1,
   "locale": "tr",
   "start_map_id": "island_01",
+  "start_aircraft_id": "uav_01",
   "time_modes": [0, 1, 2, 5],
   "input_settings": {
     "pan_speed": 600.0,
     "zoom_start": 0.6,
     "zoom_min": 0.35,
     "zoom_max": 2.0,
-    "zoom_step": 1.1
+    "zoom_step": 1.1,
+    "select_min_screen_radius": 24.0
   }
 }

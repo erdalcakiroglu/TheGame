@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "aircraft": [
+    {
+      "id": "uav_01",
+      "display_name": "TB2 benzeri İHA",
+      "sprite_id": "",
+      "game_stats": {
+        "hp": 100,
+        "energy": 100,
+        "move_speed": 40.0,
+        "equipment_slots": 3
+      },
+      "equipment_ids": [],
+      "visual": {
+        "size": 28,
+        "color": "e8eef2",
+        "outline_color": "1b1b1b",
+        "selection_color": "ffd60a",
+        "target_color": "ffd60a"
+      }
+    }
+  ]
+}

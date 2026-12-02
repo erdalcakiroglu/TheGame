@@ -11,6 +11,8 @@ static func register_actions() -> void:
 	_add_mouse_action(&"zoom_in", MOUSE_BUTTON_WHEEL_UP)
 	_add_mouse_action(&"zoom_out", MOUSE_BUTTON_WHEEL_DOWN)
 	_add_mouse_action(&"pan_drag", MOUSE_BUTTON_MIDDLE)
+	_add_mouse_action(&"select", MOUSE_BUTTON_LEFT)
+	_add_mouse_action(&"move_command", MOUSE_BUTTON_RIGHT)
 
 
 static func _ensure_action(action: StringName) -> void:
