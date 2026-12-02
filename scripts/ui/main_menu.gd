@@ -1,0 +1,65 @@
+extends Control
+## Ana menü: yeni görev başlatır veya oyundan çıkar. Katalogları açılışta doğrular (bozuk veri burada görünür).
+
+const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
+const Texts := preload("res://scripts/core/texts.gd")
+const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
+const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+
+var _catalog: RefCounted
+
+
+func _ready() -> void:
+	_catalog = CatalogLoader.new()
+	if not _catalog.load_all():
+		_show_errors(_catalog.errors)
+		return
+	var locale_error := Texts.load_locale(str(_catalog.settings["locale"]))
+	if locale_error != "":
+		_show_errors(PackedStringArray([locale_error]))
+		return
+	_build_ui()
+
+
+func _build_ui() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	var background := ColorRect.new()
+	background.color = Color(0.07, 0.1, 0.14)
+	background.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(background)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 16)
+	column.custom_minimum_size = Vector2(320, 0)
+	center.add_child(column)
+	var title := Label.new()
+	title.text = Texts.t("menu.title")
+	title.add_theme_font_size_override("font_size", 40)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title)
+	var new_button := Button.new()
+	new_button.text = Texts.t("menu.new_mission")
+	new_button.pressed.connect(_on_new_mission_pressed)
+	column.add_child(new_button)
+	var quit_button := Button.new()
+	quit_button.text = Texts.t("menu.quit")
+	quit_button.pressed.connect(_on_quit_pressed)
+	column.add_child(quit_button)
+
+
+func _on_new_mission_pressed() -> void:
+	SceneFlow.go_to_preparation(get_tree(), _catalog)
+
+
+func _on_quit_pressed() -> void:
+	get_tree().quit()
+
+
+func _show_errors(messages: PackedStringArray) -> void:
+	for message in messages:
+		push_error(message)
+	var overlay := ErrorOverlay.new()
+	overlay.setup("VERİ HATASI — oyun başlatılamadı (data/ klasörünü kontrol et):", messages)
+	add_child(overlay)

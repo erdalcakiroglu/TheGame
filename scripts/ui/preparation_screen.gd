@@ -7,6 +7,10 @@ const Texts := preload("res://scripts/core/texts.gd")
 const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const MissionScene := preload("res://scenes/mission/mission_scene.tscn")
+const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+
+## Menü yüklenmiş kataloğu verir; verilmezse (doğrudan açılırsa) hazırlık ekranı kendisi yükler.
+var catalog: RefCounted = null
 
 var _catalog: RefCounted
 var _slots := 0
@@ -18,13 +22,16 @@ var _capacity_label: Label
 var _hint_label: Label
 var _start_button: Button
 var _weather_picker: OptionButton
+var _back_button: Button
 
 
 func _ready() -> void:
-	_catalog = CatalogLoader.new()
-	if not _catalog.load_all():
-		_show_errors(_catalog.errors)
-		return
+	_catalog = catalog
+	if _catalog == null:
+		_catalog = CatalogLoader.new()
+		if not _catalog.load_all():
+			_show_errors(_catalog.errors)
+			return
 	var locale_error := Texts.load_locale(str(_catalog.settings["locale"]))
 	if locale_error != "":
 		_show_errors(PackedStringArray([locale_error]))
@@ -78,10 +85,14 @@ func _build_ui(aircraft: Dictionary) -> void:
 	_hint_label = Label.new()
 	_hint_label.add_theme_color_override("font_color", Color(1.0, 0.8, 0.3))
 	column.add_child(_hint_label)
+	_back_button = Button.new()
+	_back_button.text = Texts.t("prep.back")
+	_back_button.pressed.connect(func(): SceneFlow.go_to_menu(get_tree()))
 	_start_button = Button.new()
 	_start_button.text = Texts.t("prep.start")
 	_start_button.pressed.connect(_on_start_pressed)
 	column.add_child(_start_button)
+	column.add_child(_back_button)
 
 
 func _add_munition_row(parent: Control, munition_id: String) -> void:
@@ -137,10 +148,7 @@ func _on_start_pressed() -> void:
 	mission.catalog = _catalog
 	mission.loadout = _loadout.duplicate()
 	mission.weather_id = str(_weather_picker.get_item_metadata(_weather_picker.selected))
-	var tree := get_tree()
-	tree.root.add_child.call_deferred(mission)
-	tree.set_deferred("current_scene", mission)
-	queue_free()
+	SceneFlow.switch_to(get_tree(), mission)
 
 
 func _show_errors(messages: PackedStringArray) -> void:

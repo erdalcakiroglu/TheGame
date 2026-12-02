@@ -1,4 +1,8 @@
 {
+  "menu.title": "Air Force Commander",
+  "menu.new_mission": "Yeni Görev",
+  "menu.quit": "Çıkış",
+  "prep.back": "Geri",
   "prep.title": "Görev Hazırlığı",
   "prep.aircraft": "Araç: %s",
   "prep.equipment": "Ekipman seçimi",
