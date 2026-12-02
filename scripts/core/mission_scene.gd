@@ -1,11 +1,10 @@
 extends Node2D
-## Görev sahnesinin kökü: ayarları, haritayı ve aracı JSON'dan okur; harita, araç, kamera ve komut denetleyicisini kurar.
+## Görev sahnesinin kökü: katalogları yükler; başarısızsa hatayı ekranda gösterir,
+## başarılıysa harita, araç, kamera ve komut denetleyicisini kurar.
 
 const InputSetup := preload("res://scripts/core/input_setup.gd")
-const JsonLoader := preload("res://scripts/data/json_loader.gd")
-const SETTINGS_PATH := "res://data/game_settings.json"
-const MAPS_PATH := "res://data/maps.json"
-const AIRCRAFT_PATH := "res://data/aircraft.json"
+const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
+const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
 
 @onready var _map_view: Node2D = $MapView
 @onready var _aircraft: Node2D = $Aircraft
@@ -15,21 +14,13 @@ const AIRCRAFT_PATH := "res://data/aircraft.json"
 
 func _ready() -> void:
 	InputSetup.register_actions()
-	var settings := JsonLoader.load_dict(SETTINGS_PATH)
-	var maps := JsonLoader.load_dict(MAPS_PATH)
-	var aircraft_catalog := JsonLoader.load_dict(AIRCRAFT_PATH)
-	if settings.is_empty() or maps.is_empty() or aircraft_catalog.is_empty():
+	var catalog := CatalogLoader.new()
+	if not catalog.load_all():
+		_show_errors(catalog.errors)
 		return
-	var map_id := str(settings.get("start_map_id", ""))
-	var map_data := _find_by_id(maps.get("maps", []), map_id)
-	if map_data.is_empty():
-		push_error("Harita bulunamadı: start_map_id='%s'" % map_id)
-		return
-	var aircraft_id := str(settings.get("start_aircraft_id", ""))
-	var aircraft_data := _find_by_id(aircraft_catalog.get("aircraft", []), aircraft_id)
-	if aircraft_data.is_empty():
-		push_error("Araç bulunamadı: start_aircraft_id='%s'" % aircraft_id)
-		return
+	var settings := catalog.settings
+	var map_data := catalog.get_map(str(settings["start_map_id"]))
+	var aircraft_data := catalog.get_aircraft(str(settings["start_aircraft_id"]))
 	var world_size := Vector2(map_data["world_size"][0], map_data["world_size"][1])
 	var spawn: Array = map_data["spawn_points"][0]["position"]
 	_map_view.setup(map_data)
@@ -38,8 +29,10 @@ func _ready() -> void:
 	_command_controller.setup(_aircraft, _camera, settings["input_settings"])
 
 
-func _find_by_id(items: Array, item_id: String) -> Dictionary:
-	for item in items:
-		if item.get("id", "") == item_id:
-			return item
-	return {}
+func _show_errors(messages: PackedStringArray) -> void:
+	for message in messages:
+		push_error(message)
+	_aircraft.visible = false
+	var overlay := ErrorOverlay.new()
+	overlay.setup("VERİ HATASI — oyun başlatılamadı (data/ klasörünü kontrol et):", messages)
+	add_child(overlay)
