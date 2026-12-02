@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "ground_targets": [
+    {
+      "id": "depot",
+      "display_name": "Depo",
+      "sprite_id": "",
+      "max_hp": 100,
+      "visual": { "shape": "depot", "size": 36, "color": "b08d57", "outline_color": "1b1b1b" },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
+    },
+    {
+      "id": "command_center",
+      "display_name": "Komuta tesisi",
+      "sprite_id": "",
+      "max_hp": 150,
+      "visual": { "shape": "command", "size": 40, "color": "8d99a6", "outline_color": "1b1b1b" },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
+    },
+    {
+      "id": "radar",
+      "display_name": "Radar (dekor)",
+      "sprite_id": "",
+      "max_hp": 60,
+      "visual": { "shape": "radar", "size": 30, "color": "a9c4a0", "outline_color": "1b1b1b" },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
+    }
+  ]
+}

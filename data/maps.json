@@ -10,6 +10,11 @@
       "spawn_points": [
         { "id": "base", "position": [1024, 1450] }
       ],
+      "object_spawns": [
+        { "id": "depot_01", "target_id": "depot", "position": [800, 1150] },
+        { "id": "command_01", "target_id": "command_center", "position": [1250, 800] },
+        { "id": "radar_01", "target_id": "radar", "position": [1350, 1200] }
+      ],
       "visual": {
         "sea_color": "1f4e79",
         "land_color": "c9b27a",

@@ -1,19 +1,22 @@
 extends RefCounted
 ## Katalog yükleyici: JSON dosyalarını okur, doğrular ve kimlikle çözümler.
 ## Hatalar `errors` içinde toplanır (hepsi birden); sessiz varsayım yapılmaz.
-## Kapsam (0.0.4): game_settings.json, maps.json, aircraft.json.
+## Kapsam (0.0.5): game_settings.json, maps.json, aircraft.json, ground_targets.json.
 
 const SUPPORTED_SCHEMA_VERSION := 1
 const DEFAULT_PATHS := {
 	"settings": "res://data/game_settings.json",
 	"maps": "res://data/maps.json",
 	"aircraft": "res://data/aircraft.json",
+	"ground_targets": "res://data/ground_targets.json",
 }
+const GROUND_TARGET_SHAPES := ["depot", "command", "radar"]
 
 var errors: PackedStringArray = PackedStringArray()
 var settings: Dictionary = {}
 var _maps: Dictionary = {}
 var _aircraft: Dictionary = {}
+var _ground_targets: Dictionary = {}
 
 
 ## Tüm katalogları yükler. Başarılıysa true; aksi halde `errors` dolu olur.
@@ -22,9 +25,14 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 	settings = {}
 	_maps = {}
 	_aircraft = {}
+	_ground_targets = {}
 	var maps_root := _read_root(paths["maps"])
 	var aircraft_root := _read_root(paths["aircraft"])
+	var targets_root := _read_root(paths["ground_targets"])
 	var settings_root := _read_root(paths["settings"])
+	# Sıra önemli: haritalar yer hedeflerine referans verir.
+	if not targets_root.is_empty():
+		_ground_targets = _validate_list(targets_root, "ground_targets", paths["ground_targets"], _validate_ground_target)
 	if not maps_root.is_empty():
 		_maps = _validate_list(maps_root, "maps", paths["maps"], _validate_map)
 	if not aircraft_root.is_empty():
@@ -36,6 +44,7 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 	else:
 		_maps = {}
 		_aircraft = {}
+		_ground_targets = {}
 	return errors.is_empty()
 
 
@@ -45,6 +54,10 @@ func get_map(map_id: String) -> Dictionary:
 
 func get_aircraft(aircraft_id: String) -> Dictionary:
 	return _aircraft.get(aircraft_id, {})
+
+
+func get_ground_target(target_id: String) -> Dictionary:
+	return _ground_targets.get(target_id, {})
 
 
 # --- Dosya okuma ---------------------------------------------------------
@@ -134,6 +147,7 @@ func _validate_map(m: Dictionary, ctx: String) -> void:
 	var size_ok := _check_number_array(m, "world_size", ctx, 2, 0.0, true)
 	_check_number(m, "seed", ctx, -INF, INF, true)
 	_validate_spawn_points(m, ctx, size_ok)
+	_validate_object_spawns(m, ctx, size_ok)
 	var visual := _get_dict(m, "visual", ctx)
 	if not visual.is_empty():
 		_validate_map_visual(visual, ctx + " › visual")
@@ -162,6 +176,79 @@ func _validate_spawn_points(m: Dictionary, ctx: String, world_size_ok: bool) -> 
 				_err(sctx, "position harita sınırları dışında: %s" % [pos])
 
 
+## Haritadaki yer nesnesi yerleşimleri (geçici: görev kataloğu gelene kadar maps.json içinde).
+func _validate_object_spawns(m: Dictionary, ctx: String, world_size_ok: bool) -> void:
+	if typeof(m.get("object_spawns")) != TYPE_ARRAY:
+		_err(ctx, "'object_spawns' bir liste olmalı")
+		return
+	var seen := {}
+	var spawns: Array = m["object_spawns"]
+	for i in spawns.size():
+		var octx := "%s › object_spawns[%d]" % [ctx, i]
+		if typeof(spawns[i]) != TYPE_DICTIONARY:
+			_err(octx, "öğe bir nesne olmalı")
+			continue
+		var sp: Dictionary = spawns[i]
+		if _check_string(sp, "id", octx):
+			if seen.has(sp["id"]):
+				_err(octx, "tekrarlı nesne id: '%s'" % sp["id"])
+			seen[sp["id"]] = true
+		if _check_string(sp, "target_id", octx) and not _ground_targets.has(sp["target_id"]):
+			_err(octx, "target_id geçersiz referans: '%s' (ground_targets.json içinde yok)" % sp["target_id"])
+		if _check_number_array(sp, "position", octx, 2) and world_size_ok:
+			var pos: Array = sp["position"]
+			var size: Array = m["world_size"]
+			if float(pos[0]) < 0.0 or float(pos[0]) > float(size[0]) or float(pos[1]) < 0.0 or float(pos[1]) > float(size[1]):
+				_err(octx, "position harita sınırları dışında: %s" % [pos])
+
+
+func _validate_ground_target(t: Dictionary, ctx: String) -> void:
+	_check_string(t, "display_name", ctx)
+	_check_string(t, "sprite_id", ctx, true)
+	_check_number(t, "max_hp", ctx, 0.0, INF, true, true)
+	var visual := _get_dict(t, "visual", ctx)
+	if not visual.is_empty():
+		var vctx := ctx + " › visual"
+		if _check_string(visual, "shape", vctx) and not GROUND_TARGET_SHAPES.has(visual["shape"]):
+			_err(vctx, "'shape' geçersiz: '%s' (izinli: %s)" % [visual["shape"], ", ".join(GROUND_TARGET_SHAPES)])
+		_check_number(visual, "size", vctx, 0.0, INF, false, true)
+		_check_color(visual, "color", vctx)
+		_check_color(visual, "outline_color", vctx)
+	_validate_visual_states(t, ctx)
+
+
+## Hasar durumları: sağlamdan başlayıp azalan eşikler; sonuncusu 0 (devre dışı) olmalı.
+func _validate_visual_states(t: Dictionary, ctx: String) -> void:
+	if typeof(t.get("visual_states")) != TYPE_ARRAY or (t["visual_states"] as Array).size() < 2:
+		_err(ctx, "'visual_states' en az iki öğeli liste olmalı")
+		return
+	var states: Array = t["visual_states"]
+	var seen := {}
+	var previous := INF
+	var valid := true
+	for i in states.size():
+		var sctx := "%s › visual_states[%d]" % [ctx, i]
+		if typeof(states[i]) != TYPE_DICTIONARY:
+			_err(sctx, "öğe bir nesne olmalı")
+			valid = false
+			continue
+		var st: Dictionary = states[i]
+		if _check_string(st, "id", sctx):
+			if seen.has(st["id"]):
+				_err(sctx, "tekrarlı durum id: '%s'" % st["id"])
+			seen[st["id"]] = true
+		if _check_number(st, "min_hp_percent", sctx, 0.0, 100.0):
+			var v := float(st["min_hp_percent"])
+			if v >= previous:
+				_err(sctx, "min_hp_percent azalan sırada olmalı (değer: %s)" % v)
+				valid = false
+			previous = v
+		else:
+			valid = false
+	if valid and float(states[states.size() - 1]["min_hp_percent"]) != 0.0:
+		_err(ctx, "visual_states son öğesi min_hp_percent=0 (devre dışı) olmalı")
+
+
 func _validate_map_visual(v: Dictionary, ctx: String) -> void:
 	for color_key in ["sea_color", "land_color", "forest_color", "mountain_color", "road_color", "grid_color", "border_color"]:
 		_check_color(v, color_key, ctx)
@@ -182,6 +269,9 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 	if _check_string(s, "start_aircraft_id", ctx) and not _aircraft.has(s["start_aircraft_id"]):
 		_err(ctx, "start_aircraft_id geçersiz referans: '%s' (aircraft.json içinde yok)" % s["start_aircraft_id"])
 	_check_number_array(s, "time_modes", ctx, 0, 0.0)
+	var dbg := _get_dict(s, "debug_settings", ctx)
+	if not dbg.is_empty():
+		_check_number(dbg, "damage_per_click", ctx + " › debug_settings", 0.0, INF, true, true)
 	var inp := _get_dict(s, "input_settings", ctx)
 	if inp.is_empty():
 		return

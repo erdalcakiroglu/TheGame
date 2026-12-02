@@ -21,6 +21,8 @@ func _init() -> void:
 	_test_world_bounds_spawn()
 	_test_syntax_error()
 	_test_missing_file()
+	_test_ground_target_data()
+	_test_ground_object_states()
 	_test_multiple_errors_reported()
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -130,3 +132,58 @@ func _check(test_name: String, condition: bool, details: Variant) -> void:
 	else:
 		_failed += 1
 		print("FAIL  ", test_name, "  ", details)
+
+
+func _test_ground_target_data() -> void:
+	var errs := _run({"ground_targets": func(d): d["ground_targets"][0].erase("max_hp")})
+	_expect_error("yer hedefi: eksik max_hp", errs, "max_hp")
+	errs = _run({"ground_targets": func(d): d["ground_targets"][0]["visual"]["shape"] = "ucak"})
+	_expect_error("yer hedefi: geçersiz shape", errs, "shape")
+	errs = _run({"ground_targets": func(d): d["ground_targets"][0]["visual_states"][1]["min_hp_percent"] = 90})
+	_expect_error("yer hedefi: eşikler azalan değil", errs, "azalan")
+	errs = _run({"ground_targets": func(d): d["ground_targets"][0]["visual_states"][4]["min_hp_percent"] = 0.5})
+	_expect_error("yer hedefi: son eşik 0 değil", errs, "son öğesi")
+	errs = _run({"maps": func(d): d["maps"][0]["object_spawns"][0]["target_id"] = "yok"})
+	_expect_error("harita: geçersiz target_id", errs, "target_id")
+	errs = _run({"maps": func(d): d["maps"][0]["object_spawns"][1]["id"] = "depot_01"})
+	_expect_error("harita: tekrarlı nesne id", errs, "tekrarlı nesne id")
+
+
+## Hasar durumları KURALLAR.md §5 ile uyumlu mu: >=75 sağlam, 50-74 hafif, 25-49 orta, 1-24 ağır, 0 devre dışı.
+func _test_ground_object_states() -> void:
+	var loader := CatalogLoader.new()
+	loader.load_all()
+	var obj: Node2D = load("res://scenes/entities/ground_object.tscn").instantiate()
+	obj.setup("depot_01", loader.get_ground_target("depot"), Vector2.ZERO)  # max_hp 100
+	_check("başlangıç: tam can, sağlam", obj.hp == 100 and obj.state_id == "intact", obj.state_id)
+	obj.apply_damage(25)
+	_check("75 can: sağlam", obj.state_id == "intact", obj.state_id)
+	obj.apply_damage(1)
+	_check("74 can: hafif hasarlı", obj.state_id == "light_damage", obj.state_id)
+	obj.apply_damage(24)
+	_check("50 can: hafif hasarlı", obj.state_id == "light_damage", obj.state_id)
+	obj.apply_damage(1)
+	_check("49 can: orta hasarlı", obj.state_id == "moderate_damage", obj.state_id)
+	obj.apply_damage(25)
+	_check("24 can: ağır hasarlı", obj.state_id == "heavy_damage", obj.state_id)
+	obj.apply_damage(23)
+	_check("1 can: ağır hasarlı", obj.hp == 1 and obj.state_id == "heavy_damage", obj.state_id)
+	var fired := [0]
+	obj.disabled.connect(func(): fired[0] += 1)
+	obj.apply_damage(500)
+	_check("0 can: devre dışı", obj.hp == 0 and obj.is_disabled and obj.state_id == "disabled", obj.state_id)
+	_check("devre dışı sinyali bir kez", fired[0] == 1, fired)
+	obj.apply_damage(10)
+	_check("devre dışı nesne hasar almaz", obj.hp == 0 and fired[0] == 1, obj.hp)
+	obj.repair(1000)
+	_check("onarım can üst sınırı aşmaz", obj.hp == 100 and not obj.is_disabled, obj.hp)
+	var cmd := CatalogLoader.new()
+	cmd.load_all()
+	var big: Node2D = load("res://scenes/entities/ground_object.tscn").instantiate()
+	big.setup("command_01", cmd.get_ground_target("command_center"), Vector2.ZERO)  # max_hp 150
+	big.apply_damage(37)  # 113/150 = %75,3 -> sağlam
+	_check("150'lik nesne 113 can: sağlam", big.state_id == "intact", big.state_id)
+	big.apply_damage(1)  # 112/150 = %74,67 -> hafif (yuvarlama yok)
+	_check("150'lik nesne 112 can: hafif", big.state_id == "light_damage", big.state_id)
+	obj.free()
+	big.free()
