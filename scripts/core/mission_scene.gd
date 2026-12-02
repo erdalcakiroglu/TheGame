@@ -1,11 +1,19 @@
 extends Node2D
-## Görev sahnesinin kökü: katalogları yükler; başarısızsa hatayı ekranda gösterir,
-## başarılıysa harita, yer nesneleri, araç, kamera ve denetleyicileri kurar.
+## Görev sahnesinin kökü: katalogları kullanır (hazırlık ekranından gelmediyse kendisi yükler);
+## başarısızsa hatayı ekranda gösterir, başarılıysa harita, yer nesneleri, araç, kamera, HUD ve denetleyicileri kurar.
 
 const InputSetup := preload("res://scripts/core/input_setup.gd")
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
+const MissionHud := preload("res://scripts/ui/mission_hud.gd")
+const CombatSystem := preload("res://scripts/systems/combat_system.gd")
+const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
+const Texts := preload("res://scripts/core/texts.gd")
 const GroundObjectScene := preload("res://scenes/entities/ground_object.tscn")
+
+## Hazırlık ekranı başlatırken bu ikisini doldurur. Doğrudan açılırsa (F6) boş kalır ve varsayılanlar kullanılır.
+var catalog: RefCounted = null
+var loadout: Dictionary = {}
 
 @onready var _map_view: Node2D = $MapView
 @onready var _ground_objects_root: Node2D = $GroundObjects
@@ -19,26 +27,42 @@ var _ground_objects: Array = []
 
 func _ready() -> void:
 	InputSetup.register_actions()
-	var catalog := CatalogLoader.new()
-	if not catalog.load_all():
-		_show_errors(catalog.errors)
+	if catalog == null:
+		catalog = CatalogLoader.new()
+		if not catalog.load_all():
+			_show_errors(catalog.errors)
+			return
+	var settings: Dictionary = catalog.settings
+	var locale_error := Texts.load_locale(str(settings["locale"]))
+	if locale_error != "":
+		_show_errors(PackedStringArray([locale_error]))
 		return
-	var settings := catalog.settings
+	if loadout.is_empty():
+		loadout = settings["default_loadout"]
 	var input_settings: Dictionary = settings["input_settings"]
-	var map_data := catalog.get_map(str(settings["start_map_id"]))
-	var aircraft_data := catalog.get_aircraft(str(settings["start_aircraft_id"]))
+	var map_data: Dictionary = catalog.get_map(str(settings["start_map_id"]))
+	var aircraft_data: Dictionary = catalog.get_aircraft(str(settings["start_aircraft_id"]))
+	var slots := int(aircraft_data["game_stats"]["equipment_slots"])
+	if LoadoutRules.total_cost(loadout, catalog) > slots:
+		_show_errors(PackedStringArray(["Yükleme maliyeti araç kapasitesini aşıyor."]))
+		return
 	var world_size := Vector2(map_data["world_size"][0], map_data["world_size"][1])
 	var spawn: Array = map_data["spawn_points"][0]["position"]
 	_map_view.setup(map_data)
-	_spawn_ground_objects(catalog, map_data)
+	_spawn_ground_objects(map_data)
 	_aircraft.setup(aircraft_data, Vector2(spawn[0], spawn[1]), world_size)
+	_aircraft.set_loadout(loadout)
 	_camera.setup(world_size, input_settings)
-	_command_controller.setup(_aircraft, _camera, input_settings)
+	var combat := CombatSystem.new(catalog)
+	_command_controller.setup(_aircraft, _camera, input_settings, _ground_objects, combat)
 	_debug_damage_controller.setup(_ground_objects, _camera, settings["debug_settings"],
 		float(input_settings["select_min_screen_radius"]))
+	var hud := MissionHud.new()
+	add_child(hud)
+	hud.setup(_aircraft, combat, catalog, settings["ui_settings"])
 
 
-func _spawn_ground_objects(catalog: RefCounted, map_data: Dictionary) -> void:
+func _spawn_ground_objects(map_data: Dictionary) -> void:
 	for spawn in map_data["object_spawns"]:
 		var obj: Node2D = GroundObjectScene.instantiate()
 		_ground_objects_root.add_child(obj)

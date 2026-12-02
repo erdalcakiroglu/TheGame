@@ -23,6 +23,7 @@ func _init() -> void:
 	_test_missing_file()
 	_test_ground_target_data()
 	_test_ground_object_states()
+	_test_munition_data()
 	_test_multiple_errors_reported()
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -187,3 +188,20 @@ func _test_ground_object_states() -> void:
 	_check("150'lik nesne 112 can: hafif", big.state_id == "light_damage", big.state_id)
 	obj.free()
 	big.free()
+
+
+func _test_munition_data() -> void:
+	var errs := _run({"munitions": func(d): d["munitions"][0]["game_stats"].erase("damage")})
+	_expect_error("mühimmat: eksik damage", errs, "damage")
+	errs = _run({"munitions": func(d): d["munitions"][1]["class"] = "nukleer"})
+	_expect_error("mühimmat: geçersiz class", errs, "class")
+	errs = _run({"munitions": func(d): d["munitions"][2]["game_stats"]["base_hit_chance"] = 150})
+	_expect_error("mühimmat: isabet şansı %100 üstü", errs, "base_hit_chance")
+	errs = _run({"aircraft": func(d): d["aircraft"][0]["equipment_ids"] = ["light", "yok"]})
+	_expect_error("araç: geçersiz mühimmat referansı", errs, "geçersiz referans")
+	errs = _run({"settings": func(d): d["default_loadout"] = {"heavy": 2}})
+	_expect_error("varsayılan yükleme kapasiteyi aşıyor", errs, "kapasitesini")
+	errs = _run({"settings": func(d): d["locale"] = "xx"})
+	_expect_error("locale dosyası yok", errs, "locale dosyası")
+	errs = _run({"aircraft": func(d): d["aircraft"][0]["game_stats"]["weapon_range"] = 0})
+	_expect_error("menzil 0 olamaz", errs, "weapon_range")

@@ -3,7 +3,9 @@
   "locale": "tr",
   "start_map_id": "island_01",
   "start_aircraft_id": "uav_01",
+  "default_loadout": { "standard": 1, "light": 1 },
   "debug_settings": { "damage_per_click": 10 },
+  "ui_settings": { "message_seconds": 4.0 },
   "time_modes": [0, 1, 2, 5],
   "input_settings": {
     "pan_speed": 600.0,

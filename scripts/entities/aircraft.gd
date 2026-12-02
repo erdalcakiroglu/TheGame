@@ -1,5 +1,5 @@
 extends Node2D
-## Hava aracı: seçilebilir, hareket komutu alır. Durum geçişlerini yalnızca bu sınıf yapar.
+## Hava aracı: seçilebilir, hareket komutu alır, mühimmat taşır. Durum geçişlerini yalnızca bu sınıf yapar.
 ## Şimdilik sprite yerine kodla çizilen basit bir şekil kullanılır (sprite_id sonraki aşamalarda).
 
 enum State { READY, MOVING }
@@ -7,11 +7,17 @@ enum State { READY, MOVING }
 signal selected_changed(is_selected: bool)
 signal state_changed(new_state: State)
 signal move_rejected(target: Vector2)
+signal ammo_changed
+signal munition_selected(munition_id: String)
 
 var aircraft_id := ""
+var display_name := ""
 var state: State = State.READY
 var is_selected := false
+var weapon_range := 0.0
+var selected_munition_id := ""
 
+var _ammo: Dictionary = {}   # mühimmat_id -> kalan adet
 var _move_speed := 0.0
 var _world_rect := Rect2()
 var _target := Vector2.ZERO
@@ -24,7 +30,9 @@ var _target_color := Color.YELLOW
 
 func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vector2) -> void:
 	aircraft_id = str(aircraft_data["id"])
+	display_name = str(aircraft_data["display_name"])
 	_move_speed = float(aircraft_data["game_stats"]["move_speed"])
+	weapon_range = float(aircraft_data["game_stats"]["weapon_range"])
 	var visual: Dictionary = aircraft_data["visual"]
 	_size = float(visual["size"])
 	_color = Color.html(visual["color"])
@@ -34,6 +42,46 @@ func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vecto
 	_world_rect = Rect2(Vector2.ZERO, world_size)
 	position = start_position
 	queue_redraw()
+
+
+## Görev başında hazırlıkta seçilen yüklemeyi alır: {mühimmat_id: adet}.
+func set_loadout(loadout: Dictionary) -> void:
+	_ammo = {}
+	for munition_id in loadout:
+		if int(loadout[munition_id]) > 0:
+			_ammo[str(munition_id)] = int(loadout[munition_id])
+	selected_munition_id = ""
+	ammo_changed.emit()
+	munition_selected.emit("")
+
+
+func get_ammo(munition_id: String) -> int:
+	return int(_ammo.get(munition_id, 0))
+
+
+func get_ammo_ids() -> Array:
+	return _ammo.keys()
+
+
+## Mühimmat seçer (hedefe atış için). Mühimmat yoksa false döner; aynı mühimmatı tekrar seçmek seçimi kaldırmaz.
+func select_munition(munition_id: String) -> bool:
+	if get_ammo(munition_id) <= 0:
+		return false
+	selected_munition_id = munition_id
+	munition_selected.emit(munition_id)
+	return true
+
+
+## Bir mühimmat harcar. Seçili mühimmat biterse seçim kalkar.
+func consume_ammo(munition_id: String) -> bool:
+	if get_ammo(munition_id) <= 0:
+		return false
+	_ammo[munition_id] = get_ammo(munition_id) - 1
+	if _ammo[munition_id] == 0 and selected_munition_id == munition_id:
+		selected_munition_id = ""
+		munition_selected.emit("")
+	ammo_changed.emit()
+	return true
 
 
 ## Tıklamanın "araca isabet" sayılacağı dünya yarıçapı.

@@ -1,0 +1,137 @@
+extends Control
+## Görev hazırlığı: ekipman (mühimmat) seçimi. Seçim bitince görev sahnesini yükleme bilgisiyle başlatır.
+## Oyun durumunu değiştirmez; yalnızca yükleme listesi üretip göreve verir.
+
+const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
+const Texts := preload("res://scripts/core/texts.gd")
+const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
+const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
+const MissionScene := preload("res://scenes/mission/mission_scene.tscn")
+
+var _catalog: RefCounted
+var _slots := 0
+var _loadout := {}                 # mühimmat_id -> adet
+var _count_labels := {}            # mühimmat_id -> Label
+var _plus_buttons := {}            # mühimmat_id -> Button
+var _minus_buttons := {}           # mühimmat_id -> Button
+var _capacity_label: Label
+var _hint_label: Label
+var _start_button: Button
+
+
+func _ready() -> void:
+	_catalog = CatalogLoader.new()
+	if not _catalog.load_all():
+		_show_errors(_catalog.errors)
+		return
+	var locale_error := Texts.load_locale(str(_catalog.settings["locale"]))
+	if locale_error != "":
+		_show_errors(PackedStringArray([locale_error]))
+		return
+	var aircraft: Dictionary = _catalog.get_aircraft(str(_catalog.settings["start_aircraft_id"]))
+	_slots = int(aircraft["game_stats"]["equipment_slots"])
+	_build_ui(aircraft)
+	_refresh()
+
+
+func _build_ui(aircraft: Dictionary) -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	var background := ColorRect.new()
+	background.color = Color(0.09, 0.12, 0.16)
+	background.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(background)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 14)
+	column.custom_minimum_size = Vector2(520, 0)
+	center.add_child(column)
+	var title := Label.new()
+	title.text = Texts.t("prep.title")
+	title.add_theme_font_size_override("font_size", 32)
+	column.add_child(title)
+	var aircraft_label := Label.new()
+	aircraft_label.text = Texts.t("prep.aircraft", [aircraft["display_name"]])
+	column.add_child(aircraft_label)
+	var equipment_label := Label.new()
+	equipment_label.text = Texts.t("prep.equipment")
+	equipment_label.add_theme_font_size_override("font_size", 20)
+	column.add_child(equipment_label)
+	for equipment_id in aircraft["equipment_ids"]:
+		_add_munition_row(column, str(equipment_id))
+	_capacity_label = Label.new()
+	column.add_child(_capacity_label)
+	_hint_label = Label.new()
+	_hint_label.add_theme_color_override("font_color", Color(1.0, 0.8, 0.3))
+	column.add_child(_hint_label)
+	_start_button = Button.new()
+	_start_button.text = Texts.t("prep.start")
+	_start_button.pressed.connect(_on_start_pressed)
+	column.add_child(_start_button)
+
+
+func _add_munition_row(parent: Control, munition_id: String) -> void:
+	var munition: Dictionary = _catalog.get_munition(munition_id)
+	var stats: Dictionary = munition["game_stats"]
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+	var name_label := Label.new()
+	name_label.text = Texts.t("prep.munition_row", [munition["display_name"], int(stats["damage"]), int(stats["capacity_cost"])])
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(name_label)
+	var minus := Button.new()
+	minus.text = "−"
+	minus.pressed.connect(_change_count.bind(munition_id, -1))
+	row.add_child(minus)
+	var count := Label.new()
+	count.custom_minimum_size = Vector2(32, 0)
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	row.add_child(count)
+	var plus := Button.new()
+	plus.text = "+"
+	plus.pressed.connect(_change_count.bind(munition_id, 1))
+	row.add_child(plus)
+	_count_labels[munition_id] = count
+	_minus_buttons[munition_id] = minus
+	_plus_buttons[munition_id] = plus
+
+
+func _change_count(munition_id: String, delta: int) -> void:
+	var current := int(_loadout.get(munition_id, 0))
+	if delta > 0 and not LoadoutRules.can_add(_loadout, munition_id, _catalog, _slots):
+		return
+	if delta < 0 and current == 0:
+		return
+	_loadout[munition_id] = current + delta
+	_refresh()
+
+
+func _refresh() -> void:
+	for munition_id in _count_labels:
+		_count_labels[munition_id].text = str(int(_loadout.get(munition_id, 0)))
+		_minus_buttons[munition_id].disabled = int(_loadout.get(munition_id, 0)) == 0
+		_plus_buttons[munition_id].disabled = not LoadoutRules.can_add(_loadout, munition_id, _catalog, _slots)
+	_capacity_label.text = Texts.t("prep.capacity", [LoadoutRules.total_cost(_loadout, _catalog), _slots])
+	var empty := LoadoutRules.count(_loadout) == 0
+	_hint_label.text = Texts.t("prep.need_one") if empty else ""
+	_start_button.disabled = empty
+
+
+func _on_start_pressed() -> void:
+	var mission := MissionScene.instantiate()
+	mission.catalog = _catalog
+	mission.loadout = _loadout.duplicate()
+	var tree := get_tree()
+	tree.root.add_child.call_deferred(mission)
+	tree.set_deferred("current_scene", mission)
+	queue_free()
+
+
+func _show_errors(messages: PackedStringArray) -> void:
+	for message in messages:
+		push_error(message)
+	var overlay := ErrorOverlay.new()
+	overlay.setup("VERİ HATASI — oyun başlatılamadı (data/ klasörünü kontrol et):", messages)
+	add_child(overlay)

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Katalog yükleyici: JSON dosyalarını okur, doğrular ve kimlikle çözümler.
 ## Hatalar `errors` içinde toplanır (hepsi birden); sessiz varsayım yapılmaz.
-## Kapsam (0.0.5): game_settings.json, maps.json, aircraft.json, ground_targets.json.
+## Kapsam (0.0.6): game_settings, maps, aircraft, ground_targets, munitions.
 
 const SUPPORTED_SCHEMA_VERSION := 1
 const DEFAULT_PATHS := {
@@ -9,14 +9,18 @@ const DEFAULT_PATHS := {
 	"maps": "res://data/maps.json",
 	"aircraft": "res://data/aircraft.json",
 	"ground_targets": "res://data/ground_targets.json",
+	"munitions": "res://data/munitions.json",
 }
+const LOCALE_PATH_FORMAT := "res://data/locales/%s.json"
 const GROUND_TARGET_SHAPES := ["depot", "command", "radar"]
+const MUNITION_CLASSES := ["light", "standard", "heavy"]
 
 var errors: PackedStringArray = PackedStringArray()
 var settings: Dictionary = {}
 var _maps: Dictionary = {}
 var _aircraft: Dictionary = {}
 var _ground_targets: Dictionary = {}
+var _munitions: Dictionary = {}
 
 
 ## Tüm katalogları yükler. Başarılıysa true; aksi halde `errors` dolu olur.
@@ -26,11 +30,15 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 	_maps = {}
 	_aircraft = {}
 	_ground_targets = {}
+	_munitions = {}
 	var maps_root := _read_root(paths["maps"])
 	var aircraft_root := _read_root(paths["aircraft"])
 	var targets_root := _read_root(paths["ground_targets"])
+	var munitions_root := _read_root(paths["munitions"])
 	var settings_root := _read_root(paths["settings"])
-	# Sıra önemli: haritalar yer hedeflerine referans verir.
+	# Sıra önemli: haritalar yer hedeflerine, araçlar mühimmatlara referans verir.
+	if not munitions_root.is_empty():
+		_munitions = _validate_list(munitions_root, "munitions", paths["munitions"], _validate_munition)
 	if not targets_root.is_empty():
 		_ground_targets = _validate_list(targets_root, "ground_targets", paths["ground_targets"], _validate_ground_target)
 	if not maps_root.is_empty():
@@ -45,6 +53,7 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 		_maps = {}
 		_aircraft = {}
 		_ground_targets = {}
+		_munitions = {}
 	return errors.is_empty()
 
 
@@ -58,6 +67,15 @@ func get_aircraft(aircraft_id: String) -> Dictionary:
 
 func get_ground_target(target_id: String) -> Dictionary:
 	return _ground_targets.get(target_id, {})
+
+
+func get_munition(munition_id: String) -> Dictionary:
+	return _munitions.get(munition_id, {})
+
+
+## Mühimmat kayıtları, dosyadaki sırayla.
+func get_all_munitions() -> Array:
+	return _munitions.values()
 
 
 # --- Dosya okuma ---------------------------------------------------------
@@ -123,19 +141,38 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 		_check_number(stats, "energy", sctx, 0.0, INF, false, true)
 		_check_number(stats, "move_speed", sctx, 0.0, INF, false, true)
 		_check_number(stats, "equipment_slots", sctx, 0.0, INF, true)
-	# Mühimmat referansları munitions.json geldiğinde (0.0.6) çözülecek; şimdilik yalnızca biçim denetlenir.
+		_check_number(stats, "weapon_range", sctx, 0.0, INF, false, true)
 	if typeof(a.get("equipment_ids")) != TYPE_ARRAY:
 		_err(ctx, "'equipment_ids' bir liste olmalı")
 	else:
+		var seen_equipment := {}
 		for e in a["equipment_ids"]:
 			if typeof(e) != TYPE_STRING or e == "":
 				_err(ctx, "'equipment_ids' yalnızca dolu string içermeli")
+			elif not _munitions.has(e):
+				_err(ctx, "equipment_ids geçersiz referans: '%s' (munitions.json içinde yok)" % e)
+			elif seen_equipment.has(e):
+				_err(ctx, "equipment_ids içinde tekrar: '%s'" % e)
+			seen_equipment[e] = true
 	var visual := _get_dict(a, "visual", ctx)
 	if not visual.is_empty():
 		var vctx := ctx + " › visual"
 		_check_number(visual, "size", vctx, 0.0, INF, false, true)
 		for color_key in ["color", "outline_color", "selection_color", "target_color"]:
 			_check_color(visual, color_key, vctx)
+
+
+func _validate_munition(m: Dictionary, ctx: String) -> void:
+	_check_string(m, "display_name", ctx)
+	if _check_string(m, "class", ctx) and not MUNITION_CLASSES.has(m["class"]):
+		_err(ctx, "'class' geçersiz: '%s' (izinli: %s)" % [m["class"], ", ".join(MUNITION_CLASSES)])
+	_check_string(m, "effect_id", ctx, true)
+	var stats := _get_dict(m, "game_stats", ctx)
+	if not stats.is_empty():
+		var sctx := ctx + " › game_stats"
+		_check_number(stats, "damage", sctx, 0.0, INF, true, true)
+		_check_number(stats, "base_hit_chance", sctx, 0.0, 100.0)
+		_check_number(stats, "capacity_cost", sctx, 0.0, INF, true, true)
 
 
 func _validate_map(m: Dictionary, ctx: String) -> void:
@@ -263,12 +300,17 @@ func _validate_map_visual(v: Dictionary, ctx: String) -> void:
 
 
 func _validate_settings(s: Dictionary, ctx: String) -> void:
-	_check_string(s, "locale", ctx)
+	if _check_string(s, "locale", ctx) and not FileAccess.file_exists(LOCALE_PATH_FORMAT % s["locale"]):
+		_err(ctx, "locale dosyası bulunamadı: %s" % (LOCALE_PATH_FORMAT % s["locale"]))
+	var ui := _get_dict(s, "ui_settings", ctx)
+	if not ui.is_empty():
+		_check_number(ui, "message_seconds", ctx + " › ui_settings", 0.0, INF, false, true)
 	if _check_string(s, "start_map_id", ctx) and not _maps.has(s["start_map_id"]):
 		_err(ctx, "start_map_id geçersiz referans: '%s' (maps.json içinde yok)" % s["start_map_id"])
 	if _check_string(s, "start_aircraft_id", ctx) and not _aircraft.has(s["start_aircraft_id"]):
 		_err(ctx, "start_aircraft_id geçersiz referans: '%s' (aircraft.json içinde yok)" % s["start_aircraft_id"])
 	_check_number_array(s, "time_modes", ctx, 0, 0.0)
+	_validate_default_loadout(s, ctx)
 	var dbg := _get_dict(s, "debug_settings", ctx)
 	if not dbg.is_empty():
 		_check_number(dbg, "damage_per_click", ctx + " › debug_settings", 0.0, INF, true, true)
@@ -287,6 +329,30 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 			_err(ictx, "zoom_min (%s) zoom_max (%s) değerinden büyük olamaz" % [inp["zoom_min"], inp["zoom_max"]])
 		elif start_ok and (float(inp["zoom_start"]) < float(inp["zoom_min"]) or float(inp["zoom_start"]) > float(inp["zoom_max"])):
 			_err(ictx, "zoom_start zoom_min ile zoom_max arasında olmalı")
+
+
+## default_loadout: {mühimmat_id: adet}; kimlikler kayıtlı olmalı, toplam maliyet araç kapasitesini aşmamalı.
+func _validate_default_loadout(s: Dictionary, ctx: String) -> void:
+	var loadout := _get_dict(s, "default_loadout", ctx)
+	if loadout.is_empty():
+		return
+	var lctx := ctx + " › default_loadout"
+	var total := 0
+	var valid := true
+	for munition_id in loadout:
+		if not _munitions.has(munition_id):
+			_err(lctx, "geçersiz referans: '%s' (munitions.json içinde yok)" % munition_id)
+			valid = false
+		elif not _check_number(loadout, munition_id, lctx, 0.0, INF, true, true):
+			valid = false
+		else:
+			total += int(loadout[munition_id]) * int(_munitions[munition_id]["game_stats"]["capacity_cost"])
+	var aircraft_id := str(s.get("start_aircraft_id", ""))
+	var stats: Variant = _aircraft.get(aircraft_id, {}).get("game_stats")
+	if valid and typeof(stats) == TYPE_DICTIONARY and stats.has("equipment_slots"):
+		var slots := int(stats["equipment_slots"])
+		if total > slots:
+			_err(lctx, "toplam maliyet (%d) araç kapasitesini (%d) aşıyor" % [total, slots])
 
 
 # --- Küçük denetim yardımcıları -------------------------------------------

@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "munitions": [
+    {
+      "id": "light",
+      "display_name": "Hafif",
+      "class": "light",
+      "game_stats": { "damage": 20, "base_hit_chance": 80, "capacity_cost": 1 },
+      "effect_id": ""
+    },
+    {
+      "id": "standard",
+      "display_name": "Standart",
+      "class": "standard",
+      "game_stats": { "damage": 40, "base_hit_chance": 70, "capacity_cost": 2 },
+      "effect_id": ""
+    },
+    {
+      "id": "heavy",
+      "display_name": "Ağır",
+      "class": "heavy",
+      "game_stats": { "damage": 70, "base_hit_chance": 55, "capacity_cost": 3 },
+      "effect_id": ""
+    }
+  ]
+}

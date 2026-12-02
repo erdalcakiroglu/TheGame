@@ -103,3 +103,12 @@ Değerler `data/ground_targets.json` ve `data/maps.json` (`object_spawns`) için
 - Durumlar renk dışında da ayırt edilir: çatlak çizgisi sayısı artar, devre dışı iken büyük çarpı çizilir. Can çubuğu ve "ad can/maks" yazısı nesnenin üstünde görünür.
 - Island-01 yerleşimi: Depo (800, 1150), Komuta tesisi (1250, 800), Radar (1350, 1200).
 - **Test aracı (yalnızca debug sürüm):** Ctrl + sol tık nesneye 10 hasar verir (`debug_settings.damage_per_click`), Ctrl + sağ tık 10 can yeniler. Oyuncu özelliği değildir.
+
+## 13. Ekipman, hazırlık ve atış (0.0.6)
+Değerler `data/munitions.json`, `data/aircraft.json` ve `data/game_settings.json` içindedir.
+- Mühimmat sınıfları §3'teki tabloyla aynıdır (hafif 20/%80/1, standart 40/%70/2, ağır 70/%55/3). Aynı sınıftan birden fazla alınabilir; toplam maliyet araç kapasitesini (3) aşamaz.
+- Hazırlık ekranında en az bir mühimmat seçilmelidir. Varsayılan yükleme (hazırlık ekranı olmadan doğrudan görev açılırsa): 1 standart + 1 hafif.
+- Atış: araç seçili, alttaki panelden bir mühimmat seçili ve araç hedefe ≤ 250 birim (`weapon_range`) uzaklıkta iken yer nesnesine **sağ tık**. Boşluğa sağ tık hareket komutudur.
+- Reddedilen atış (menzil dışı, mühimmat yok, hedef devre dışı, mühimmat seçilmemiş) mühimmat harcamaz.
+- **Geçici (0.0.7'ye kadar):** isabet şansı henüz uygulanmıyor, her atış isabet eder ve tam hasar verir. Hava durumu değiştiricisi ve seed'li rastgelelik 0.0.7'de gelecek.
+- Mühimmat biterse seçim kalkar. Görev içinde yeniden yükleme yoktur.

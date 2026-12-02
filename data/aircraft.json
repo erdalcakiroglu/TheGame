@@ -9,9 +9,10 @@
         "hp": 100,
         "energy": 100,
         "move_speed": 40.0,
-        "equipment_slots": 3
+        "equipment_slots": 3,
+        "weapon_range": 250.0
       },
-      "equipment_ids": [],
+      "equipment_ids": ["light", "standard", "heavy"],
       "visual": {
         "size": 28,
         "color": "e8eef2",
