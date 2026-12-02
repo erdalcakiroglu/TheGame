@@ -4,7 +4,7 @@
 
 ## Godot sürümü
 
-**Kurulu sürüm:** _(buraya yazılacak, örn. 4.3-stable)_
+**Kurulu sürüm:** Godot Engine v4.7.2
 
 Sürüm sabittir; değiştirmeden önce sorulmalıdır.
 
