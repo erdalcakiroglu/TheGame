@@ -287,3 +287,10 @@ Değer `data/missions.json` (`air_defense_spawns` içinde isteğe bağlı `activ
 - Yarıçap savunma menzilinden küçük olamaz.
 - Şu an yalnızca "3. Korunan Komuta" görevinde ikinci savunma gizlidir (330).
 
+## 33. Devriye gezen savunma (0.5, iş paketi 4)
+Değer `data/missions.json` (`air_defense_spawns` içinde isteğe bağlı `patrol`: `to`, `speed`).
+- Savunma başlangıç konumu ile `to` arasında `speed` (birim/sn, oyun zamanı) hızıyla gidip gelir. Menzil halkası onunla taşınır; hareket ederken kilitlenir ve ateş eder.
+- Devre dışı kalınca durur. Zorluk seçimi hızı değiştirmez.
+- Sis: bir kez görülen savunma sonradan nereye giderse gitsin görünür kalır. Görülmemiş savunma açılmış bölgeye girince görünür. Görülmüş devriye savunması sisin üstünde çizilir.
+- Şu an yalnızca "3. Korunan Komuta" görevinde ilk savunma devriyededir: (1000, 950) ↔ (800, 950), 8 birim/sn.
+

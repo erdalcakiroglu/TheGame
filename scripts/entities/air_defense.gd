@@ -15,6 +15,11 @@ var lock_left := 0.0      # kilide kalan süre (yalnızca araç menzildeyken aza
 var is_tracking := false  # araç menzilde ve izleniyor
 var is_dormant := false   # kapalı: halka, uyarı ve ateş yok
 var activation_range := 0.0
+var patrol_speed := 0.0   # 0 ise sabit
+
+var _patrol_from := Vector2.ZERO
+var _patrol_to := Vector2.ZERO
+var _patrol_travelled := 0.0
 
 var _last_shown_lock := -1
 
@@ -30,6 +35,23 @@ func configure(game_stats: Dictionary) -> void:
 	reset_lock()
 	cooldown = fire_interval   # görev başında ilk atış bir aralık sonra
 	queue_redraw()
+
+
+## Bulunduğu konum ile `to` arasında devriye başlatır (konum ayarlandıktan sonra çağrılır).
+func set_patrol(to: Vector2, speed: float) -> void:
+	_patrol_from = position
+	_patrol_to = to
+	_patrol_travelled = 0.0
+	patrol_speed = speed
+
+
+## Devriyeyi oyun zamanıyla ilerletir: uçlarda geri döner. Devre dışı savunma durur.
+func patrol_step(game_delta: float) -> void:
+	var length := _patrol_from.distance_to(_patrol_to)
+	if patrol_speed <= 0.0 or is_disabled or length <= 0.0:
+		return
+	_patrol_travelled = fposmod(_patrol_travelled + patrol_speed * game_delta, length * 2.0)
+	position = _patrol_from.lerp(_patrol_to, pingpong(_patrol_travelled, length) / length)
 
 
 ## Savunmayı kapalı başlatır; araç `radius` içine girince AirDefenseSystem açar.

@@ -65,6 +65,7 @@ func _init() -> void:
 	var result := {"success": false, "reason": "abandoned", "elapsed": 1.0, "aircraft_hp": 100, "aircraft_max_hp": 100,
 		"energy_left": 90, "targets_down": 0, "targets_total": 3, "munitions_used": {}, "score": 0, "seed": 1,
 		"weather_id": "clear", "mission_id": "guarded_command"}
+	await _test_mobile_visibility(catalog)
 	SceneFlow.go_to_results(self, result, catalog, {"light": 2}, "clear")
 	for i in 3:
 		await process_frame
@@ -76,6 +77,23 @@ func _init() -> void:
 
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
+
+
+## Devriye savunması: görülünce sisin üstüne alınır, uzaklaşıp hareket etse de görünür kalır.
+func _test_mobile_visibility(catalog: RefCounted) -> void:
+	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "guarded_command")
+	for i in 3:
+		await process_frame
+	var scene := current_scene
+	var patrol: Node2D = scene._air_defenses[0]
+	var start := patrol.position
+	scene._aircraft.position = patrol.position + Vector2(0, 120)
+	scene._update_fog(false)
+	_check("devriye savunması görülünce sisin üstünde, araç onun üstünde", patrol.visible and patrol.z_index == 1 and scene._aircraft.z_index == 2, [patrol.visible, patrol.z_index])
+	scene._aircraft.position = Vector2(1024, 1450)
+	patrol.patrol_step(20.0)
+	scene._update_fog(false)
+	_check("hareket etse de görünür ve tıklanır", patrol.position != start and patrol.visible and scene._command_controller._ground_object_at(patrol.position) == patrol, patrol.position)
 
 
 func _check(test_name: String, condition: bool, details: Variant) -> void:

@@ -336,6 +336,7 @@ func _validate_mission(m: Dictionary, ctx: String) -> void:
 	_validate_spawn_list(placed, ctx, size_ok, "object_spawns", "target_id", _ground_targets, "ground_targets.json", seen)
 	_validate_spawn_list(placed, ctx, size_ok, "air_defense_spawns", "defense_id", _air_defense, "air_defense.json", seen)
 	_validate_activation_ranges(placed, ctx)
+	_validate_patrols(placed, ctx, size_ok)
 	if typeof(m.get("object_spawns")) == TYPE_ARRAY and (m["object_spawns"] as Array).is_empty():
 		_err(ctx, "'object_spawns' en az bir hedef içermeli")
 	if typeof(m.get("fog_zones")) != TYPE_ARRAY:
@@ -363,6 +364,26 @@ func _validate_activation_ranges(m: Dictionary, ctx: String) -> void:
 		if _check_number(spawn, "activation_range", sctx, 0.0, INF, false, true) and typeof(stats) == TYPE_DICTIONARY \
 				and stats.has("range") and float(spawn["activation_range"]) < float(stats["range"]):
 			_err(sctx, "activation_range savunma menzilinden küçük olamaz")
+
+
+## İsteğe bağlı `patrol`: savunma başlangıç konumu ile `to` arasında `speed` hızıyla gidip gelir.
+func _validate_patrols(m: Dictionary, ctx: String, world_size_ok: bool) -> void:
+	if typeof(m.get("air_defense_spawns")) != TYPE_ARRAY:
+		return
+	for spawn in m["air_defense_spawns"]:
+		if typeof(spawn) != TYPE_DICTIONARY or not spawn.has("patrol"):
+			continue
+		var sctx := ctx + " › air_defense_spawns › " + str(spawn.get("id", "?")) + " › patrol"
+		var patrol: Variant = spawn["patrol"]
+		if typeof(patrol) != TYPE_DICTIONARY:
+			_err(sctx, "bir nesne olmalı")
+			continue
+		_check_number(patrol, "speed", sctx, 0.0, INF, false, true)
+		if _check_number_array(patrol, "to", sctx, 2) and world_size_ok:
+			var to: Array = patrol["to"]
+			var size: Array = m["world_size"]
+			if to[0] < 0 or to[1] < 0 or to[0] > size[0] or to[1] > size[1]:
+				_err(sctx, "'to' harita sınırları dışında")
 
 
 func _validate_spawn_list(m: Dictionary, ctx: String, world_size_ok: bool, list_key: String, ref_key: String,

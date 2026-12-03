@@ -33,6 +33,7 @@ func _init() -> void:
 	_test_defense_fire_rules()
 	_test_lock()
 	_test_dormant()
+	_test_patrol()
 	_test_defense_hit_boundary()
 	_test_disabled_states()
 	_test_player_can_disable_defense()
@@ -198,6 +199,40 @@ func _test_dormant() -> void:
 	_check("açılan savunma yeniden kapanmaz", not defense.is_dormant and opened[0] == 1, [])
 	aircraft.free()
 	defense.free()
+
+
+## Devriye: iki nokta arasında gidip gelir, menzil onunla taşınır, devre dışı kalınca durur.
+func _test_patrol() -> void:
+	var aircraft := _make_aircraft(Vector2(400, 1000))
+	var defense := _make_defense(Vector2(1000, 1000))
+	defense.set_patrol(Vector2(800, 1000), 8.0)
+	var system := AirDefenseSystem.new([defense], aircraft, StubRandom.new())
+	system.tick(10.0)
+	_check("10 sn'de 80 birim ilerler", defense.position.is_equal_approx(Vector2(920, 1000)), defense.position)
+	_check("menzil dışında izlemez", not defense.is_tracking, [])
+	system.tick(15.0)
+	_check("25 sn'de uca varır", defense.position.is_equal_approx(Vector2(800, 1000)), defense.position)
+	system.tick(10.0)
+	_check("uçtan geri döner", defense.position.is_equal_approx(Vector2(880, 1000)), defense.position)
+	aircraft.position = Vector2(700, 1000)
+	system.tick(0.1)
+	_check("menzil savunmayla taşınır: yaklaşınca kilitlenir", defense.is_tracking, defense.position)
+	system.tick(15.0)
+	_check("başlangıca döner", defense.position.is_equal_approx(Vector2(999.2, 1000)), defense.position)
+	defense.apply_damage(1000)
+	var stopped: Vector2 = defense.position
+	system.tick(10.0)
+	_check("devre dışı savunma durur", defense.position == stopped, defense.position)
+	var a := _make_defense(Vector2(1000, 1000))
+	var b := _make_defense(Vector2(1000, 1000))
+	a.set_patrol(Vector2(800, 1000), 8.0)
+	b.set_patrol(Vector2(800, 1000), 8.0)
+	for i in 600:
+		a.patrol_step(0.1)
+	b.patrol_step(60.0)
+	_check("adım boyu konumu değiştirmez", a.position.distance_to(b.position) < 0.01, [a.position, b.position])
+	for node in [aircraft, defense, a, b]:
+		node.free()
 
 
 func _test_defense_hit_boundary() -> void:

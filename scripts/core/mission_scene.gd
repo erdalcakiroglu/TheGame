@@ -227,6 +227,9 @@ func _spawn_air_defenses(mission_data: Dictionary) -> void:
 		var pos: Array = spawn["position"]
 		defense.setup(str(spawn["id"]), data, Vector2(pos[0], pos[1]))
 		defense.configure(DifficultyRules.defense_stats(data["game_stats"], catalog.get_difficulty(difficulty_id)))
+		if spawn.has("patrol"):
+			var to: Array = spawn["patrol"]["to"]
+			defense.set_patrol(Vector2(to[0], to[1]), float(spawn["patrol"]["speed"]))
 		if spawn.has("activation_range"):
 			defense.set_dormant(float(spawn["activation_range"]))
 		_air_defenses.append(defense)
@@ -249,6 +252,7 @@ func _setup_fog(mission_data: Dictionary, world_size: Vector2, fog_settings: Dic
 	add_child(view)
 	move_child(view, _aircraft.get_index())
 	view.setup(_fog, Color.html(fog_settings["color"]))
+	_aircraft.z_index = 2   # görülmüş devriye savunmasının (z 1) üstünde kalır
 	for obj in _ground_objects:
 		obj.visible = _fog.is_revealed(obj.position)
 	_update_fog(false)
@@ -256,14 +260,19 @@ func _setup_fog(mission_data: Dictionary, world_size: Vector2, fog_settings: Dic
 
 ## Sensör ve kamera ile sisi açar; yeni ortaya çıkan nesneyi duyurur.
 func _update_fog(announce: bool) -> void:
-	if _aircraft.is_disabled or not _fog.reveal(_aircraft.position, _aircraft.get_forward(), _aircraft.sensors):
-		return
+	if not _aircraft.is_disabled:
+		_fog.reveal(_aircraft.position, _aircraft.get_forward(), _aircraft.sensors)
+	# Her adımda bakılır: devriyedeki savunma daha önce açılmış bölgeye de girebilir.
 	for obj in _ground_objects:
 		if not obj.visible and _fog.is_revealed(obj.position):
 			obj.visible = true
 			if announce:
 				_hud.show_message(Texts.t("fog.spotted", [obj.display_name]))
 				_event_log.record(_clock.elapsed, obj.instance_id, "target_spotted", {})
+	# Bir kez görülen devriye savunması, açılmamış sise girse de sisin üstünde çizilir.
+	for defense in _air_defenses:
+		if defense.visible and defense.patrol_speed > 0.0:
+			defense.z_index = 1
 
 
 ## Oyun olaylarını sinyallerden dinleyip olay kaydına yazar (kayıt oyun durumunu değiştirmez).
