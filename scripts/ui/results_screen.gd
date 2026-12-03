@@ -2,6 +2,7 @@ extends Control
 ## Görev sonuç ekranı: başarı/başarısızlık, süre, kalan can, kullanılan ekipman ve puan.
 ## Tekrar dene, hazırlığa dön ve ana menü seçenekleri sunar. Oyun durumunu değiştirmez.
 
+const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
@@ -65,9 +66,9 @@ func _ready() -> void:
 	retry.text = Texts.t("result.retry")
 	retry.pressed.connect(func(): SceneFlow.start_mission(get_tree(), catalog, loadout, weather_id, mission_id, aircraft_uid))
 	column.add_child(retry)
-	# Tamirdeki veya kaybedilen uçakla tekrar uçulamaz.
+	# Tamirdeki veya kaybedilen uçakla tekrar uçulamaz; aynı yükleme için kredi de yetmelidir.
 	var unavailable: bool = fleet.get("status", "ok") != "ok"
-	retry.disabled = unavailable
+	retry.disabled = unavailable or (not fleet.is_empty() and LoadoutRules.credit_cost(loadout, catalog) > int(fleet["credits"]))
 	var to_prep := Button.new()
 	to_prep.text = Texts.t("result.to_prep")
 	to_prep.pressed.connect(func(): SceneFlow.go_to_preparation(get_tree(), catalog, mission_id, aircraft_uid))
@@ -96,7 +97,7 @@ func _add_fleet_lines(parent: Control, fleet: Dictionary) -> void:
 	_add_line(parent, text)
 	if int(fleet["delivery_days"]) > 0:
 		_add_line(parent, Texts.t("result.fleet_delivery", [fleet["delivery_days"]]))
-	_add_line(parent, Texts.t("result.credits", [fleet["reward"], fleet["credits"]]))
+	_add_line(parent, Texts.t("result.credits", [fleet["reward"], fleet["ammo_cost"], fleet["repair_cost"], fleet["credits"]]))
 
 
 func _add_line(parent: Control, text: String) -> void:

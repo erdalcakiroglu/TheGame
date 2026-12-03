@@ -245,4 +245,11 @@ Değerler `data/game_settings.json` (`economy_settings`) içindedir.
 - Kredi kurgusaldır; kayıtta tutulur, üs ekranında gösterilir. Yeni oyun `starting_credits` (500) ile başlar.
 - **Ödül:** hangardan uçulan **başarılı** görev, puan × `credits_per_score_point` (1) kredi verir (aşağı yuvarlanır). Başarısız görev kredi vermez.
 - Kayıt sürümü 2'dir. 0.3 kaydı (sürüm 1) silinmez; başlangıç kredisiyle devam eder.
-- Harcama (tamir, mühimmat) iş paketi 2'de, satın alma iş paketi 3'tedir.
+- Satın alma iş paketi 3'tedir.
+
+### Giderler (iş paketi 2)
+- **Mühimmat** (`data/munitions.json` `credit_cost`): hafif 0, standart 20, ağır 40. Yalnızca **kullanılan** mühimmat, görev sonunda ödenir (isabet veya ıska fark etmez).
+- **Tamir:** hasar × `repair_cost_per_hp` (2). Düşen uçak için tamir ödenmez.
+- Sıra: ödül eklenir, mühimmat ödenir, tamir ödenir. Kredi eksiye düşmez: yetmezse eldeki kadar alınır, tamir süresi aynı kalır.
+- Hazırlıkta yüklemenin tam bedeli eldeki krediyi aşamaz. Görevdeki ikmal, o ana kadar harcananlar düşüldükten sonra ödenemeyecek mühimmatı yüklemez (hafif her zaman yüklenir).
+- Sonuç ekranında aynı yükleme için kredi yetmiyorsa "Tekrar Dene" kapalıdır.

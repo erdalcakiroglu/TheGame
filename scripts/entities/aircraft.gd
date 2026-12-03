@@ -28,6 +28,7 @@ signal returning_started
 signal move_blocked(reason: String)
 signal service_started(seconds: float)
 signal serviced
+signal ammo_shortage   # ikmalde kredi yetmediği için mühimmat eksik yüklendi
 
 var aircraft_id := ""
 var display_name := ""
@@ -50,6 +51,8 @@ var _wind_min_factor := 1.0
 var _energy_per_second := 0.0
 var _loadout: Dictionary = {}   # hazırlıkta seçilen yükleme; üste ikmal buna tamamlar
 var _used: Dictionary = {}   # mühimmat_id -> görev boyunca harcanan adet
+var _ammo_prices: Dictionary = {}   # mühimmat_id -> kredi bedeli
+var _ammo_budget := -1              # görevde mühimmata harcanabilecek kredi; -1 sınırsız
 var _low_energy_threshold := 0.0
 var _service_seconds := 0.0
 var _service_left := 0.0
@@ -223,6 +226,12 @@ func get_range_rings() -> Array:
 			rings.append({"id": munition_id, "radius": float(_munition_ranges[munition_id]),
 				"active": munition_id == selected_munition_id})
 	return rings
+
+
+## Hangardan uçulan görevde mühimmat bütçesi: ikmal, ödenemeyecek mühimmatı yüklemez.
+func set_ammo_budget(prices: Dictionary, budget: int) -> void:
+	_ammo_prices = prices.duplicate()
+	_ammo_budget = budget
 
 
 ## Görev boyunca harcanan mühimmat (ikmallerden bağımsız toplam).
@@ -448,10 +457,36 @@ func _start_service() -> void:
 func _finish_service() -> void:
 	_set_state(State.READY)
 	_set_energy(max_energy)
-	_ammo = _loadout.duplicate()
+	var short := _reload_ammo()
 	ammo_changed.emit()
 	serviced.emit()
+	if short:
+		ammo_shortage.emit()
 	queue_redraw()
+
+
+## Mühimmatı hazırlıktaki yüklemeye tamamlar. Bütçe, harcananlar düşüldükten sonra yetmiyorsa eksik yükler
+## (bedelsiz mühimmat her zaman tam yüklenir). Eksik kaldıysa true döner.
+func _reload_ammo() -> bool:
+	_ammo = _loadout.duplicate()
+	if _ammo_budget < 0:
+		return false
+	var left := _ammo_budget
+	for munition_id in _used:
+		left -= int(_used[munition_id]) * int(_ammo_prices.get(munition_id, 0))
+	var short := false
+	for munition_id in _ammo:
+		var price := int(_ammo_prices.get(munition_id, 0))
+		if price <= 0:
+			continue
+		var count := mini(int(_ammo[munition_id]), maxi(0, left) / price)
+		short = short or count < int(_ammo[munition_id])
+		_ammo[munition_id] = count
+		left -= count * price
+	if selected_munition_id != "" and get_ammo(selected_munition_id) <= 0:
+		selected_munition_id = ""
+		munition_selected.emit("")
+	return short
 
 
 func _set_energy(value: float) -> void:

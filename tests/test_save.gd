@@ -7,6 +7,7 @@ const FleetState := preload("res://scripts/core/fleet_state.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
+const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 
 const PATH := "user://test_save.json"
@@ -84,6 +85,7 @@ func _init() -> void:
 	_test_credits(catalog)
 	_test_fleet_rules(catalog)
 	await _test_mission_updates_fleet(catalog)
+	await _test_credit_limits(catalog)
 
 	_clean()
 	print("\n%d test, %d başarısız" % [_total, _failed])
@@ -142,6 +144,48 @@ func _test_credits(catalog: RefCounted) -> void:
 	_check("başarılı görev: puan kadar kredi", o["reward"] == 400 and o["credits"] == 900 and s.credits == 900, o)
 	o = FleetRules.apply_mission_result(s, _result("ac_2", false, "abandoned", 100, 200), catalog)
 	_check("başarısız görev: kredi yok", o["reward"] == 0 and s.credits == 900, o)
+	_check("mühimmat bedelleri: hafif 0, standart 20, ağır 40", LoadoutRules.credit_cost({"light": 5, "standard": 1, "heavy": 1}, catalog) == 60, [])
+	var r := _result("ac_3", false, "abandoned", 70)
+	r["munitions_used"] = {"light": 3, "standard": 2, "heavy": 1}
+	o = FleetRules.apply_mission_result(s, r, catalog)
+	_check("kullanılan mühimmat ve tamir ödenir: 80 + 60", o["ammo_cost"] == 80 and o["repair_cost"] == 60 and s.credits == 760, o)
+	s.credits = 30
+	r = _result("ac_1", false, "abandoned", 50)
+	r["munitions_used"] = {"standard": 1}
+	o = FleetRules.apply_mission_result(s, r, catalog)
+	_check("kredi eksiye düşmez: eldeki kadar ödenir", o["ammo_cost"] == 20 and o["repair_cost"] == 10 and s.credits == 0, o)
+	r = _result("ac_2", false, "aircraft_lost", 0)
+	r["munitions_used"] = {"heavy": 1}
+	s.credits = 100
+	o = FleetRules.apply_mission_result(s, r, catalog)
+	_check("düşen uçak: mühimmat ödenir, tamir yok", o["ammo_cost"] == 40 and o["repair_cost"] == 0 and s.credits == 60, o)
+
+
+## Kredi sınırı: hazırlıkta yükleme, görevde ikmal.
+func _test_credit_limits(catalog: RefCounted) -> void:
+	var poor: RefCounted = FleetState.new_game(catalog)
+	poor.credits = 50
+	SaveService.save(poor)
+	SceneFlow.go_to_preparation(self, catalog, "first_sortie", "ac_1")
+	for i in 3:
+		await process_frame
+	var prep := current_scene
+	prep._fill_buttons["heavy"].pressed.emit()
+	_check("50 krediyle yalnızca 1 ağır yüklenir", int(prep._loadout["heavy"]) == 1 and prep._plus_buttons["heavy"].disabled and prep._plus_buttons["standard"].disabled, prep._loadout)
+	prep._fill_buttons["light"].pressed.emit()
+	_check("bedelsiz hafif kalan yuvaları doldurur", int(prep._loadout["light"]) > 0, prep._loadout)
+	_check("hazırlık yükleme bedelini yazar", _all_text(prep).contains("Yükleme bedeli: 40 kredi (kullanılırsa) · Eldeki: 50"), _all_text(prep))
+	SceneFlow.start_mission(self, catalog, {"standard": 2, "light": 1}, "clear", "first_sortie", "ac_1")
+	for i in 3:
+		await process_frame
+	var aircraft: Node2D = current_scene._aircraft
+	var shortages := [0]
+	aircraft.ammo_shortage.connect(func(): shortages[0] += 1)
+	aircraft.consume_ammo("standard")
+	aircraft.consume_ammo("standard")
+	aircraft.consume_ammo("light")
+	aircraft._finish_service()
+	_check("ikmal bütçeyi aşmaz: 50-40=10, standart yüklenmez, hafif yüklenir", aircraft.get_ammo("standard") == 0 and aircraft.get_ammo("light") == 1 and shortages[0] == 1, [aircraft.get_ammo("standard"), aircraft.get_ammo("light"), shortages])
 
 
 ## Uçtan uca: hangardaki uçakla görev → hasar → kayıt → sonuç ekranı.
@@ -158,7 +202,7 @@ func _test_mission_updates_fleet(catalog: RefCounted) -> void:
 	_check("görev sonrası kayıt: 30 hasar = 2 gün", saved.get_aircraft("ac_3")["repair_days"] == 2 and saved.get_aircraft("ac_3")["hp"] == 70 and saved.day == 2, saved.to_dict())
 	var text := _all_text(current_scene)
 	_check("sonuç ekranı tamiri yazar", text.contains("İHA-03 hasarlı döndü: 2 gün tamirde."), text)
-	_check("sonuç ekranı krediyi yazar", text.contains("Kazanılan kredi: 0 (toplam 500)"), text)
+	_check("sonuç ekranı krediyi yazar", text.contains("Kredi: ödül +0 · mühimmat −0 · tamir −60 · toplam 440"), text)
 	_check("tamirdeki uçakla tekrar denenemez", _button(current_scene, Texts.t("result.retry")).disabled, [])
 	# Düşen uçak
 	SceneFlow.start_mission(self, catalog, {"light": 1}, "clear", "first_sortie", "ac_1")

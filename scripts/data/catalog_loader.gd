@@ -261,6 +261,7 @@ func _validate_munition(m: Dictionary, ctx: String) -> void:
 		_check_number(stats, "base_hit_chance", sctx, 0.0, 100.0)
 		_check_number(stats, "range", sctx, 0.0, INF, false, true)
 		_check_number(stats, "capacity_cost", sctx, 0.0, INF, true, true)
+		_check_number(stats, "credit_cost", sctx, 0.0, INF, true)
 
 
 func _validate_map(m: Dictionary, ctx: String) -> void:
@@ -497,6 +498,7 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 	if not economy.is_empty():
 		_check_number(economy, "starting_credits", ctx + " › economy_settings", 0.0, INF, true)
 		_check_number(economy, "credits_per_score_point", ctx + " › economy_settings", 0.0, INF)
+		_check_number(economy, "repair_cost_per_hp", ctx + " › economy_settings", 0.0, INF, true)
 	var wind := _get_dict(s, "wind_settings", ctx)
 	if not wind.is_empty():
 		_check_number(wind, "speed_effect_per_unit", ctx + " › wind_settings", 0.0, 0.05)

@@ -207,6 +207,8 @@ func _test_munition_data() -> void:
 	_expect_error("varsayılan yükleme kapasiteyi aşıyor", errs, "kapasitesini")
 	errs = _run({"settings": func(d): d["economy_settings"]["starting_credits"] = -5})
 	_expect_error("ayarlar: negatif başlangıç kredisi", errs, "starting_credits")
+	errs = _run({"munitions": func(d): d["munitions"][1]["game_stats"].erase("credit_cost")})
+	_expect_error("mühimmat: kredi bedeli zorunlu", errs, "credit_cost")
 	errs = _run({"settings": func(d): d["locale"] = "xx"})
 	_expect_error("locale dosyası yok", errs, "locale dosyası")
 	errs = _run({"munitions": func(d): d["munitions"][0]["game_stats"]["range"] = 0})

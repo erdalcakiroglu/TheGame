@@ -56,6 +56,7 @@ func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_setting
 	aircraft.move_rejected.connect(func(_t): _show_message(Texts.t("move.rejected")))
 	aircraft.service_started.connect(func(seconds: float): _show_message(Texts.t("aircraft.service_started", [ceili(seconds)])))
 	aircraft.serviced.connect(func(): _show_message(Texts.t("aircraft.serviced")))
+	aircraft.ammo_shortage.connect(func(): _show_message(Texts.t("aircraft.ammo_shortage")))
 	aircraft.state_changed.connect(func(_s): _refresh_card())
 	aircraft.selected_changed.connect(func(_s): _refresh_card())
 	aircraft.ammo_changed.connect(_refresh_buttons)

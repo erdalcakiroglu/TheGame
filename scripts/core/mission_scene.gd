@@ -81,8 +81,11 @@ func _ready() -> void:
 	var type_id := str(settings["start_aircraft_id"])
 	var aircraft_name := ""
 	var aircraft_hp := 0
+	var credits := -1   # hangar dışı görevde kredi sınırı yoktur
 	if aircraft_uid != "":
-		var entry: Dictionary = SaveService.load_or_create(catalog)["state"].get_aircraft(aircraft_uid)
+		var state: RefCounted = SaveService.load_or_create(catalog)["state"]
+		var entry: Dictionary = state.get_aircraft(aircraft_uid)
+		credits = state.credits
 		if entry.is_empty():
 			_show_errors(PackedStringArray(["Hangarda uçak bulunamadı: '%s'" % aircraft_uid]))
 			return
@@ -101,6 +104,9 @@ func _ready() -> void:
 	if LoadoutRules.total_cost(loadout, catalog) > slots:
 		_show_errors(PackedStringArray(["Yükleme maliyeti araç kapasitesini aşıyor."]))
 		return
+	if credits >= 0 and LoadoutRules.credit_cost(loadout, catalog) > credits:
+		_show_errors(PackedStringArray(["Yükleme bedeli eldeki krediyi aşıyor."]))
+		return
 	var world_size := Vector2(map_data["world_size"][0], map_data["world_size"][1])
 	var spawn: Array = map_data["spawn_points"][0]["position"]
 	_map_view.setup(map_data)
@@ -111,6 +117,10 @@ func _ready() -> void:
 		_aircraft.display_name = aircraft_name
 	_aircraft.set_runway(float(map_data["runway_heading_deg"]))
 	_aircraft.set_loadout(loadout)
+	var prices := {}
+	for munition in catalog.get_all_munitions():
+		prices[str(munition["id"])] = int(munition["game_stats"]["credit_cost"])
+	_aircraft.set_ammo_budget(prices, credits)
 	if aircraft_hp > 0:
 		_aircraft.hp = mini(aircraft_hp, _aircraft.max_hp)
 	var wind: Dictionary = weather_data["wind"]

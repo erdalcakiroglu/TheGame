@@ -2,11 +2,13 @@ extends RefCounted
 ## Filo kuralları (KURALLAR §28): görev sonucunun hangara işlenmesi, tamir, kayıp ve tedarik.
 ## Yalnızca FleetState'i değiştirir; kaydetme çağıranın işidir.
 
+const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
+
 const LOSS_REASONS := ["aircraft_lost", "energy_depleted"]   # uçak düştü
 
 
 ## Biten görevi işler. Dönen sözlük: {name, status: "ok" | "damaged" | "lost", repair_days, delivery_days,
-## reward, credits}.
+## reward, ammo_cost, repair_cost, credits}. Giderler ödenen tutardır: kredi eksiye düşmez.
 ## delivery_days yalnızca uçak kaybedilip yenisi sipariş edildiyse 0'dan büyüktür. Uçak hangarda yoksa boş sözlük.
 static func apply_mission_result(state: RefCounted, result: Dictionary, catalog: RefCounted) -> Dictionary:
 	var uid := str(result.get("aircraft_uid", ""))
@@ -15,7 +17,7 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 		return {}
 	var rules: Dictionary = catalog.settings["fleet_settings"]
 	var outcome := {"name": str(entry["name"]), "status": "ok", "repair_days": 0, "delivery_days": 0,
-		"reward": 0, "credits": 0}
+		"reward": 0, "ammo_cost": 0, "repair_cost": 0, "credits": 0}
 	state.history.append({"day": state.day, "mission_id": str(result["mission_id"]), "success": bool(result["success"]),
 		"score": int(result["score"]), "aircraft_uid": uid, "aircraft_name": str(entry["name"])})
 	if result["success"]:
@@ -23,6 +25,8 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 		state.best_scores[mission_id] = maxi(int(state.best_scores.get(mission_id, 0)), int(result["score"]))
 		outcome["reward"] = mission_reward(int(result["score"]), catalog)
 		state.credits += outcome["reward"]
+	var used: Dictionary = result.get("munitions_used", {})
+	outcome["ammo_cost"] = _pay(state, LoadoutRules.credit_cost(used, catalog))
 	outcome["credits"] = state.credits
 	# Görev bir üs günü sayılır: önce gün ilerler (diğer tamirler), sonra bu görevin hasarı yazılır.
 	advance_day(state, catalog)
@@ -38,7 +42,16 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 		entry["repair_days"] = repair_days(damage, int(rules["repair_hp_per_day"]))
 		outcome["status"] = "damaged"
 		outcome["repair_days"] = entry["repair_days"]
+		outcome["repair_cost"] = _pay(state, damage * int(catalog.settings["economy_settings"]["repair_cost_per_hp"]))
+		outcome["credits"] = state.credits
 	return outcome
+
+
+## Krediden öder; yetmiyorsa eldeki kadar alınır (borç yok). Ödenen tutarı döndürür.
+static func _pay(state: RefCounted, amount: int) -> int:
+	var paid := mini(amount, state.credits)
+	state.credits -= paid
+	return paid
 
 
 ## Başarılı görevin kredi ödülü: puan × katsayı (aşağı yuvarlanır).

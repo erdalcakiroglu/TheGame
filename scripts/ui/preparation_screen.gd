@@ -18,6 +18,8 @@ var mission_id := ""
 ## Hangardan seçilen uçağın kimliği; boşsa (doğrudan açılış) varsayılan tip kullanılır.
 var aircraft_uid := ""
 var _aircraft_name := ""
+var _credits := -1   # hangar dışında kredi sınırı yoktur
+var _credit_label: Label
 
 var _catalog: RefCounted
 var _slots := 0
@@ -49,7 +51,9 @@ func _ready() -> void:
 	var type_id := str(_catalog.settings["start_aircraft_id"])
 	var entry: Dictionary = {}
 	if aircraft_uid != "":
-		entry = SaveService.load_or_create(_catalog)["state"].get_aircraft(aircraft_uid)
+		var state: RefCounted = SaveService.load_or_create(_catalog)["state"]
+		entry = state.get_aircraft(aircraft_uid)
+		_credits = state.credits
 		if not entry.is_empty():
 			type_id = str(entry["type_id"])
 	var aircraft: Dictionary = _catalog.get_aircraft(type_id)
@@ -105,6 +109,9 @@ func _build_ui(aircraft: Dictionary) -> void:
 	column.add_child(_weather_picker)
 	_capacity_label = Label.new()
 	column.add_child(_capacity_label)
+	_credit_label = Label.new()
+	_credit_label.visible = _credits >= 0
+	column.add_child(_credit_label)
 	_hint_label = Label.new()
 	_hint_label.add_theme_color_override("font_color", Color(1.0, 0.8, 0.3))
 	column.add_child(_hint_label)
@@ -155,7 +162,7 @@ func _add_munition_row(parent: Control, munition_id: String) -> void:
 	parent.add_child(row)
 	var name_label := Label.new()
 	name_label.text = Texts.t("prep.munition_row", [munition["display_name"], int(stats["damage"]), int(stats["base_hit_chance"]),
-		int(stats["range"]), int(stats["capacity_cost"])])
+		int(stats["range"]), int(stats["capacity_cost"]), int(stats["credit_cost"])])
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(name_label)
 	var minus := Button.new()
@@ -182,7 +189,7 @@ func _add_munition_row(parent: Control, munition_id: String) -> void:
 
 func _change_count(munition_id: String, delta: int) -> void:
 	var current := int(_loadout.get(munition_id, 0))
-	if delta > 0 and not LoadoutRules.can_add(_loadout, munition_id, _catalog, _slots):
+	if delta > 0 and not _can_add(munition_id):
 		return
 	if delta < 0 and current == 0:
 		return
@@ -192,18 +199,29 @@ func _change_count(munition_id: String, delta: int) -> void:
 
 ## Kalan kapasiteyi bu mühimmatla doldurur.
 func _fill(munition_id: String) -> void:
-	while LoadoutRules.can_add(_loadout, munition_id, _catalog, _slots):
+	while _can_add(munition_id):
 		_loadout[munition_id] = int(_loadout.get(munition_id, 0)) + 1
 	_refresh()
+
+
+## Yuva ve (hangar görevinde) kredi sınırı.
+func _can_add(munition_id: String) -> bool:
+	if not LoadoutRules.can_add(_loadout, munition_id, _catalog, _slots):
+		return false
+	if _credits < 0:
+		return true
+	var price := int(_catalog.get_munition(munition_id)["game_stats"]["credit_cost"])
+	return LoadoutRules.credit_cost(_loadout, _catalog) + price <= _credits
 
 
 func _refresh() -> void:
 	for munition_id in _count_labels:
 		_count_labels[munition_id].text = str(int(_loadout.get(munition_id, 0)))
 		_minus_buttons[munition_id].disabled = int(_loadout.get(munition_id, 0)) == 0
-		_plus_buttons[munition_id].disabled = not LoadoutRules.can_add(_loadout, munition_id, _catalog, _slots)
+		_plus_buttons[munition_id].disabled = not _can_add(munition_id)
 		_fill_buttons[munition_id].disabled = _plus_buttons[munition_id].disabled
 	_capacity_label.text = Texts.t("prep.capacity", [LoadoutRules.total_cost(_loadout, _catalog), _slots])
+	_credit_label.text = Texts.t("prep.credits", [LoadoutRules.credit_cost(_loadout, _catalog), _credits])
 	var empty := LoadoutRules.count(_loadout) == 0
 	_hint_label.text = Texts.t("prep.need_one") if empty else ""
 	_start_button.disabled = empty
