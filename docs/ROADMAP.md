@@ -145,3 +145,17 @@ Godot 4.x kararlı sürümünü seç, Windows ortamında kur, boş 2D proje olu�
 - Ağır mühimmat menzili (320) savunma menzilinden (300) uzun.
 - Paket imzasız ve simgesiz; `export_presets.cfg` yerelde.
 
+## 12. 0.5.0 sürüm notu
+**Tamamlananlar:** ana menüde onaylı "Yeni Oyun", zorluk seçimi (Kolay/Normal/Zor), savunma kilitlenme süresi ve uyarısı, gizli savunma, devriye gezen savunma.
+
+**Otomatik testler (headless):** katalog 73, oynanış 78, hava savunma 63, zaman/hava 57, akış 12, görev 95, ses 54, görevler/sis 38, arayüz 43, kayıt/filo/ekonomi 75 (toplam 588) — hepsi geçti.
+
+**Bilinen eksikler / kapsam dışı:**
+- Zorluk ve ekonomi dengesi yalnızca sınırlı oynanışla sınandı.
+- Zorluk puanı ve en iyi puan tablosunu ayırmaz.
+- Gizli ve devriye savunmaları yalnızca "3. Korunan Komuta" görevindedir.
+- Ağır mühimmat menzili (320) savunma menzilinden (300) uzundur.
+- Deneyim puanı yok (GDD §9; planlanmadı).
+- Görev sırasında oyun kapatılırsa görev kayda işlenmez.
+- Paket imzasız ve simgesiz; `export_presets.cfg` yerelde.
+
