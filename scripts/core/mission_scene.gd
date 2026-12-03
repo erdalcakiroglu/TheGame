@@ -27,6 +27,7 @@ const FogView := preload("res://scripts/entities/fog_view.gd")
 const EffectView := preload("res://scripts/entities/effect_view.gd")
 const WeatherView := preload("res://scripts/entities/weather_view.gd")
 const Texts := preload("res://scripts/core/texts.gd")
+const UiTheme := preload("res://scripts/ui/ui_theme.gd")
 const GroundObjectScene := preload("res://scenes/entities/ground_object.tscn")
 const AirDefenseScene := preload("res://scenes/entities/air_defense.tscn")
 const EVENT_LOG_PATH := "user://last_mission_log.json"
@@ -63,6 +64,7 @@ var _event_log := EventLog.new()
 
 
 func _ready() -> void:
+	UiTheme.apply()
 	InputSetup.register_actions()
 	if catalog == null:
 		catalog = CatalogLoader.new()

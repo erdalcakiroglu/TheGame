@@ -4,6 +4,8 @@ extends Control
 
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const Texts := preload("res://scripts/core/texts.gd")
+const UiTheme := preload("res://scripts/ui/ui_theme.gd")
+const CommandBackground := preload("res://scripts/ui/command_background.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
 
@@ -15,17 +17,17 @@ var weather_id := ""
 
 
 func _ready() -> void:
-	var background := ColorRect.new()
-	background.color = Color(0.07, 0.1, 0.14)
-	background.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(background)
+	UiTheme.apply()
+	add_child(CommandBackground.new())
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
-	column.custom_minimum_size = Vector2(460, 0)
-	center.add_child(column)
+	column.custom_minimum_size = Vector2(500, 0)
+	var frame := PanelContainer.new()
+	center.add_child(frame)
+	frame.add_child(column)
 	var success: bool = result["success"]
 	var title := Label.new()
 	title.text = Texts.t("result.success" if success else "result.failed")
@@ -66,6 +68,7 @@ func _ready() -> void:
 	var difficulty_id := str(result.get("difficulty_id", ""))
 	var to_base := Button.new()
 	to_base.text = Texts.t("result.to_base")
+	to_base.theme_type_variation = &"PrimaryButton"
 	to_base.pressed.connect(func(): SceneFlow.go_to_base(get_tree(), catalog))
 	column.add_child(to_base)
 	var retry := Button.new()

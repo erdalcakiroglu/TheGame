@@ -37,6 +37,7 @@ Başarısız test varsa yeni aşamaya geçmeden düzeltme yapılır. Görsel kal
 | 0.5 | Gelişmiş kurgusal rakip davranışları ve zorluk |
 | 0.6 | Yeni hava araçları, haritalar ve görev katalogları |
 | 0.7 | Görsel, ses, erişilebilirlik ve performans iyileştirmeleri |
+| 0.8 | Görsel yenileme: arayüz teması, arazi, hareket hissi |
 | 1.0 | Test edilmiş PC sürümü, lisans ve dağıtım kontrolü |
 | 2.0 | Android/iOS/tablet uyarlaması ve cihaz testleri |
 
@@ -89,6 +90,12 @@ Pist doğrultusunda kalkış ve iniş, sınırlı dönüş hızı, havada durmad
 - İş paketleri: 1) okunabilirlik (harita ve panel yazıları, panelde kilit süresi), 2) ses (ses seviyesi ayarı, basit motor sesi), 3) görsel (uçak tipine göre şekil, vuruş ve patlama efektleri), 4) performans (sis çizimi ölçülür, gerekirse iyileştirilir).
 - Görsel ve sesler kodla üretilir; dış dosya eklenmez.
 - Performans ölçümü (Intel Iris Xe, 1280×720, bulutlu, 5x hız): ortalama kare 1,7–2,2 ms; oyun adımı 0,5 ms altı; sis resmi yenileme 1,5 ms. 60 FPS sınırı (16,7 ms) çok altında olduğundan sis çizimi değiştirilmedi. Tek iyileştirme: sesler (toplam ~155 ms) ilk çalışta değil ana menüde üretilir.
+
+### 0.8 kararları (kullanıcı onaylı)
+- Tarz: renkli harita, "komuta ekranı" arayüzü. Dağ, orman ve nehir hissi istenir.
+- Görseller kodla çizilir; dış resim eklenmez; 2D kalınır.
+- İş paketleri: A) arayüz teması, B) arazi (dağ, orman, nehir, kıyı, yumuşak sis), C) hareket hissi (uçak gölgesi, iz, uçan mühimmat, duman).
+- Yalnızca görünümdür; oyun kuralları ve sayıları değişmez.
 
 ### Dağıtım kararları (kullanıcı, Aralık 2026)
 - Şimdilik oyunu yalnızca kullanıcı oynayacak; dağıtım yok.

@@ -3,6 +3,8 @@ extends Control
 
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const Texts := preload("res://scripts/core/texts.gd")
+const UiTheme := preload("res://scripts/ui/ui_theme.gd")
+const CommandBackground := preload("res://scripts/ui/command_background.gd")
 const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
@@ -20,6 +22,7 @@ var _new_game_dialog: ConfirmationDialog
 
 
 func _ready() -> void:
+	UiTheme.apply()
 	_catalog = CatalogLoader.new()
 	if not _catalog.load_all():
 		_show_errors(_catalog.errors)
@@ -42,25 +45,30 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var background := ColorRect.new()
-	background.color = Color(0.07, 0.1, 0.14)
-	background.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(background)
+	add_child(CommandBackground.new())
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var column := VBoxContainer.new()
 	_column = column
 	column.add_theme_constant_override("separation", 16)
-	column.custom_minimum_size = Vector2(320, 0)
-	center.add_child(column)
+	column.custom_minimum_size = Vector2(360, 0)
+	var frame := PanelContainer.new()
+	var padding := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		padding.add_theme_constant_override("margin_" + side, 20)
+	center.add_child(frame)
+	frame.add_child(padding)
+	padding.add_child(column)
 	var title := Label.new()
+	title.theme_type_variation = &"HeaderLabel"
 	title.text = Texts.t("menu.title")
 	title.add_theme_font_size_override("font_size", 40)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
 	var new_button := Button.new()
 	new_button.text = Texts.t("menu.go_base")
+	new_button.theme_type_variation = &"PrimaryButton"
 	new_button.pressed.connect(_on_base_pressed)
 	column.add_child(new_button)
 	_new_game_button = Button.new()

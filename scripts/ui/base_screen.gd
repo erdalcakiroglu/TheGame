@@ -8,6 +8,8 @@ const InfoCard := preload("res://scripts/ui/info_card.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const Texts := preload("res://scripts/core/texts.gd")
+const UiTheme := preload("res://scripts/ui/ui_theme.gd")
+const CommandBackground := preload("res://scripts/ui/command_background.gd")
 const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
 const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
 
@@ -33,6 +35,7 @@ var _sfx: Node
 
 
 func _ready() -> void:
+	UiTheme.apply()
 	if catalog == null:
 		catalog = CatalogLoader.new()
 		if not catalog.load_all():
@@ -56,14 +59,11 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var background := ColorRect.new()
-	background.color = Color(0.08, 0.11, 0.15)
-	background.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(background)
+	add_child(CommandBackground.new())
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 32)
+		margin.add_theme_constant_override("margin_" + side, 24)
 	add_child(margin)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 16)
@@ -73,6 +73,7 @@ func _build_ui() -> void:
 	column.add_child(header)
 	var title := Label.new()
 	title.text = Texts.t("base.title")
+	title.theme_type_variation = &"HeaderLabel"
 	title.add_theme_font_size_override("font_size", 36)
 	header.add_child(title)
 	_day_label = Label.new()
@@ -92,18 +93,22 @@ func _build_ui() -> void:
 	_back_button.pressed.connect(func(): SceneFlow.go_to_menu(get_tree()))
 	header.add_child(_back_button)
 	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 48)
+	body.add_theme_constant_override("separation", 20)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(body)
 	_hangar = VBoxContainer.new()
-	_hangar.add_theme_constant_override("separation", 10)
-	_hangar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_hangar.size_flags_stretch_ratio = 1.6
-	body.add_child(_hangar)
+	_hangar.add_theme_constant_override("separation", 6)
+	var hangar_frame := PanelContainer.new()
+	hangar_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hangar_frame.size_flags_stretch_ratio = 1.6
+	body.add_child(hangar_frame)
+	hangar_frame.add_child(_hangar)
 	_info = VBoxContainer.new()
 	_info.add_theme_constant_override("separation", 6)
-	_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_child(_info)
+	var info_frame := PanelContainer.new()
+	info_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(info_frame)
+	info_frame.add_child(_info)
 
 
 func _refresh() -> void:
@@ -136,9 +141,12 @@ func _refresh() -> void:
 
 
 func _add_aircraft_row(entry: Dictionary) -> void:
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"CardPanel"
+	_hangar.add_child(card)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
-	_hangar.add_child(row)
+	card.add_child(row)
 	var type: Dictionary = catalog.get_aircraft(entry["type_id"])
 	var repairing: bool = int(entry["repair_days"]) > 0
 	var label := Label.new()
@@ -240,8 +248,8 @@ func _clear(container: Node) -> void:
 func _add_heading(parent: Control, text: String) -> void:
 	var label := Label.new()
 	label.text = text
+	label.theme_type_variation = &"HeaderLabel"
 	label.add_theme_font_size_override("font_size", 22)
-	label.add_theme_color_override("font_color", Color(0.5, 1.0, 0.7))
 	parent.add_child(label)
 
 

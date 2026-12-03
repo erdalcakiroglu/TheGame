@@ -7,6 +7,8 @@ const InfoCard := preload("res://scripts/ui/info_card.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const Texts := preload("res://scripts/core/texts.gd")
+const UiTheme := preload("res://scripts/ui/ui_theme.gd")
+const CommandBackground := preload("res://scripts/ui/command_background.gd")
 const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const MissionScene := preload("res://scenes/mission/mission_scene.tscn")
@@ -48,6 +50,7 @@ var _back_button: Button
 
 
 func _ready() -> void:
+	UiTheme.apply()
 	_catalog = catalog
 	if _catalog == null:
 		_catalog = CatalogLoader.new()
@@ -80,35 +83,38 @@ func _ready() -> void:
 
 func _build_ui(aircraft: Dictionary) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var background := ColorRect.new()
-	background.color = Color(0.09, 0.12, 0.16)
-	background.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(background)
+	add_child(CommandBackground.new())
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	# İki sütun: solda görev ve koşullar, sağda araç ve ekipman.
 	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override("separation", 40)
+	columns.add_theme_constant_override("separation", 20)
 	center.add_child(columns)
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 8)
 	left.custom_minimum_size = Vector2(430, 0)
-	columns.add_child(left)
+	var left_frame := PanelContainer.new()
+	columns.add_child(left_frame)
+	left_frame.add_child(left)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	column.custom_minimum_size = Vector2(700, 0)
-	columns.add_child(column)
+	var right_frame := PanelContainer.new()
+	columns.add_child(right_frame)
+	right_frame.add_child(column)
 	_info_card = InfoCard.new()
 	add_child(_info_card)
 
 	var title := Label.new()
 	title.text = Texts.t("prep.title")
+	title.theme_type_variation = &"HeaderLabel"
 	title.add_theme_font_size_override("font_size", 32)
 	left.add_child(title)
 	_add_mission_picker(left)
 	var weather_label := Label.new()
 	weather_label.text = Texts.t("prep.weather")
+	weather_label.theme_type_variation = &"HeaderLabel"
 	weather_label.add_theme_font_size_override("font_size", 20)
 	left.add_child(weather_label)
 	_weather_picker = OptionButton.new()
@@ -136,6 +142,7 @@ func _build_ui(aircraft: Dictionary) -> void:
 	var aircraft_label := Label.new()
 	aircraft_label.text = Texts.t("prep.aircraft", [aircraft["display_name"] if _aircraft_name == ""
 		else "%s — %s" % [_aircraft_name, aircraft["display_name"]]])
+	aircraft_label.theme_type_variation = &"HeaderLabel"
 	aircraft_label.add_theme_font_size_override("font_size", 20)
 	aircraft_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(aircraft_label)
@@ -145,6 +152,7 @@ func _build_ui(aircraft: Dictionary) -> void:
 	header.add_child(_aircraft_info_button)
 	var equipment_label := Label.new()
 	equipment_label.text = Texts.t("prep.equipment")
+	equipment_label.theme_type_variation = &"HeaderLabel"
 	equipment_label.add_theme_font_size_override("font_size", 20)
 	column.add_child(equipment_label)
 	for equipment_id in aircraft["equipment_ids"]:
@@ -162,6 +170,7 @@ func _build_ui(aircraft: Dictionary) -> void:
 	_back_button.pressed.connect(func(): SceneFlow.go_to_base(get_tree(), _catalog))
 	_start_button = Button.new()
 	_start_button.text = Texts.t("prep.start")
+	_start_button.theme_type_variation = &"PrimaryButton"
 	_start_button.pressed.connect(_on_start_pressed)
 	column.add_child(_start_button)
 	column.add_child(_back_button)
@@ -170,6 +179,7 @@ func _build_ui(aircraft: Dictionary) -> void:
 func _add_mission_picker(parent: Control) -> void:
 	var header := Label.new()
 	header.text = Texts.t("prep.mission")
+	header.theme_type_variation = &"HeaderLabel"
 	header.add_theme_font_size_override("font_size", 20)
 	parent.add_child(header)
 	_mission_picker = OptionButton.new()
@@ -194,6 +204,7 @@ func _add_difficulty_picker(parent: Control) -> void:
 	parent.add_child(box)
 	var header := Label.new()
 	header.text = Texts.t("prep.difficulty")
+	header.theme_type_variation = &"HeaderLabel"
 	header.add_theme_font_size_override("font_size", 20)
 	box.add_child(header)
 	_difficulty_picker = OptionButton.new()

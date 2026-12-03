@@ -36,7 +36,7 @@ Başarı/başarısızlık, süre, kalan can, kullanılan oyun ekipmanı ve puan 
 Aynı adada veri dosyasından tanımlanan üç görev vardır; oyuncu hazırlık ekranında seçer. Hedef bölge sisle kaplıdır; aracın kamera ve sensörleri sisi açtıkça hedef ve savunmalar görünür. İkinci harita 0.6 hedefindedir.
 
 ## 4. Harita ve görseller
-Kurgusal ada; deniz, orman, dağ, ova ve yollar. İlk sürümde arazi dekoratiftir. Gerçek koordinatlar, gerçek tesisler ve gerçek mesafe ölçeği kullanılmaz. Katmanlar: zemin, dekor, nesneler, efektler, arayüz. Görsel durumlar okunaklı ve renk dışında simgelerle de ayırt edilebilir olmalıdır.
+Kurgusal ada; deniz, orman, dağ, ova, nehir ve yollar. İlk sürümde arazi dekoratiftir. Gerçek koordinatlar, gerçek tesisler ve gerçek mesafe ölçeği kullanılmaz. Katmanlar: zemin, dekor, nesneler, efektler, arayüz. Görsel durumlar okunaklı ve renk dışında simgelerle de ayırt edilebilir olmalıdır.
 
 ## 5. Hava aracı
 TB2 görselinden esinlenen tek 2D sprite. Kimlik, görsel, oyun canı, enerji, hareket hızı ve ekipman kapasitesi ayrı tanımlanır. Durumlar: hangarda, hazır, hareket halinde, görevde, dönüşte, bakımda, devre dışı. Prototipte kalkış/iniş ve bakım basit ekran veya durum geçişleri olabilir; ayrıntılı uçuş fiziği yoktur. Hareket yine de uçak gibi görünür: pist doğrultusunda kalkış ve iniş, sınırlı dönüş hızı ve havada durmadan daire çizerek bekleme.
