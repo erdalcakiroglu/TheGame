@@ -7,7 +7,11 @@ const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
+const VolumeControl := preload("res://scripts/ui/volume_control.gd")
 
+var volume_control: HBoxContainer
+
+var _column: VBoxContainer
 var _catalog: RefCounted
 var _status_label: Label
 var _new_game_button: Button
@@ -29,6 +33,9 @@ func _ready() -> void:
 	sfx.setup(_catalog)
 	add_child(sfx)
 	sfx.attach_buttons(self)
+	volume_control = VolumeControl.new()
+	_column.add_child(volume_control)
+	_column.move_child(volume_control, _status_label.get_index())
 
 
 func _build_ui() -> void:
@@ -41,6 +48,7 @@ func _build_ui() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var column := VBoxContainer.new()
+	_column = column
 	column.add_theme_constant_override("separation", 16)
 	column.custom_minimum_size = Vector2(320, 0)
 	center.add_child(column)

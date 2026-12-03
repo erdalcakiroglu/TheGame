@@ -335,3 +335,8 @@ Her görevin `data/missions.json` içinde `objective` alanı vardır: `strike` (
 - Harita yazıları yakınlaştırmadan bağımsız, ekranda aynı boyuttadır ve koyu dış çizgilidir; kilit uyarısı daha büyüktür.
 - Görülen yer nesnesi ve yazıları sisin üstünde çizilir.
 - Kokpit paneli yazıları büyütüldü; kilit lambası kalan saniyeyi gösterir (§31).
+
+## 38. Ses seviyesi ve motor sesi (0.7, iş paketi 2)
+- Ana menüde ve görev ekranında "Ses" kaydırıcısı (0–100, varsayılan `audio_settings.default_volume_percent`). Seçim `user://options.json` dosyasında saklanır; "Yeni Oyun" sıfırlamaz. M tuşu geçici olarak susturur.
+- Motor sesi kodla üretilir (`data/sounds.json` › `engines`): `engine_prop` (TB2, ANKA, Akıncı) ve `engine_jet` (ANKA-3, Kızılelma); uçak `engine_sound` ile seçer.
+- Motor yalnızca araç pistte hareket ederken veya havadayken duyulur; perde hıza göre `min_pitch`–`max_pitch` arasında değişir. Duraklatma, devre dışı kalma ve sessizlikte susar. Zaman hızlandırma perdeyi değiştirmez.

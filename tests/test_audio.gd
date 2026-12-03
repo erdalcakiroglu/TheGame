@@ -5,12 +5,18 @@ extends SceneTree
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const SoundBank := preload("res://scripts/core/sound_bank.gd")
 const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
+const OptionsService := preload("res://scripts/core/options_service.gd")
+const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const Texts := preload("res://scripts/core/texts.gd")
+const TEST_OPTIONS := "user://test_options.json"
 
 var _failed := 0
 var _total := 0
 
 
 func _init() -> void:
+	OptionsService.path = TEST_OPTIONS
+	DirAccess.remove_absolute(TEST_OPTIONS)
 	var catalog := CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
 	var rate := int(catalog.settings["audio_settings"]["mix_rate"])
@@ -50,6 +56,9 @@ func _init() -> void:
 	sfx.attach_buttons(holder)
 	_check("düğmeye tıklama sesi bağlanır", button.pressed.get_connections().size() == 1, [])
 
+	_test_volume(sfx)
+	await _test_engine(catalog, rate)
+
 	var bad := CatalogLoader.new()
 	var path := "user://bad_sounds.json"
 	var f := FileAccess.open(path, FileAccess.WRITE)
@@ -60,8 +69,67 @@ func _init() -> void:
 	_check("bozuk ses verisi reddedilir", not bad.load_all(paths), [])
 	_check("hatalar raporlanır", bad.errors.size() >= 2, bad.errors)
 
+	DirAccess.remove_absolute(TEST_OPTIONS)
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
+
+
+func _test_volume(sfx: Node) -> void:
+	_check("varsayılan ses %100", SfxPlayer.volume_percent == 100, SfxPlayer.volume_percent)
+	SfxPlayer.set_volume(50)
+	_check("ses seviyesi kaydedilir", OptionsService.load_volume_percent(100) == 50, [])
+	sfx.play("click")
+	var player: AudioStreamPlayer = sfx._players[(sfx._next_voice + sfx._players.size() - 1) % sfx._players.size()]
+	_check("yarı seviye yaklaşık 6 dB kısar", absf(player.volume_db - (-6.0 + linear_to_db(0.5))) < 0.01, player.volume_db)
+	SfxPlayer.set_volume(0)
+	_check("sıfır seviyede çalmaz", not sfx.play("click"), [])
+	var file := FileAccess.open(TEST_OPTIONS, FileAccess.WRITE)
+	file.store_string("bozuk{")
+	file.close()
+	_check("bozuk seçenek dosyası varsayılana döner", OptionsService.load_volume_percent(100) == 100, [])
+	SfxPlayer.set_volume(100)
+
+
+func _test_engine(catalog: RefCounted, rate: int) -> void:
+	_check("iki motor sesi tanımlı", catalog.get_all_engines().size() == 2, [])
+	for engine in catalog.get_all_engines():
+		var stream := SoundBank.synthesize_loop(engine, rate)
+		var peak := 0
+		var clipped := 0
+		for i in range(0, stream.data.size(), 2):
+			var value := absi(stream.data.decode_s16(i))
+			peak = maxi(peak, value)
+			if value >= 32767:
+				clipped += 1
+		_check("%s: döngülü ve süresi doğru" % engine["id"], stream.loop_mode == AudioStreamWAV.LOOP_FORWARD
+			and stream.loop_end == int(float(engine["duration"]) * rate), stream.loop_end)
+		_check("%s: sessiz değil, taşma yok" % engine["id"], peak > 3000 and clipped == 0, [peak, clipped])
+	Texts.load_locale("tr")
+	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "three_targets")
+	for i in 3:
+		await process_frame
+	var scene := current_scene
+	var engine: Node = scene._engine_sound
+	engine.update()
+	_check("yerdeyken motor susar", not engine.player.playing, [])
+	scene._aircraft.command_move(scene._aircraft.position + Vector2(0, -500))
+	for i in 20:
+		scene._aircraft.tick(0.1)
+	engine.update()
+	_check("havadayken motor çalar", engine.player.playing, [])
+	_check("seyirde perde en yüksek", is_equal_approx(engine.player.pitch_scale, 1.05), engine.player.pitch_scale)
+	scene._clock.set_speed(0.0)
+	engine.update()
+	_check("duraklatınca susar", not engine.player.playing, [])
+	scene._clock.set_speed(1.0)
+	SfxPlayer.muted = true
+	engine.update()
+	_check("ses kapalıyken susar", not engine.player.playing, [])
+	SfxPlayer.muted = false
+	_check("görevde ses ayarı var", scene._hud.volume_control != null and scene._hud.volume_control.slider.value == 100, [])
+	scene.queue_free()
+	current_scene = null
+	await process_frame
 
 
 func _check(test_name: String, condition: bool, details: Variant) -> void:

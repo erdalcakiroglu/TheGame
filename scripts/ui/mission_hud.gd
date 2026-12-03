@@ -23,6 +23,7 @@ var _speed_buttons := {}   # çarpan (float) -> Button
 var _speed_group := ButtonGroup.new()
 var _controller: RefCounted
 var _objectives_label: Label
+var volume_control: Control
 var _mission_label: Label
 var instrument_panel: PanelContainer
 var target_info: PanelContainer
@@ -251,6 +252,12 @@ func show_mission_name(mission_name: String) -> void:
 
 
 ## Gösterge paneli, hedef bilgisi ve kontrol yardımını ekler. setup() sonrasında çağrılır.
+## Ses ayarı sağ üst panelin altına eklenir (SfxPlayer kurulduktan sonra çağrılır).
+func add_volume_control(control: Control) -> void:
+	volume_control = control
+	_time_column.add_child(control)
+
+
 func add_panels(clock: RefCounted, aircraft_data: Dictionary, weather: Dictionary, command_controller: Node,
 		defenses: Array) -> void:
 	instrument_panel = InstrumentPanel.new()

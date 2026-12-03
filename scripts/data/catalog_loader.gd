@@ -31,6 +31,7 @@ var _munitions: Dictionary = {}
 var _air_defense: Dictionary = {}
 var _weather: Dictionary = {}
 var _sounds: Dictionary = {}
+var _engines: Dictionary = {}
 var _missions: Dictionary = {}
 
 
@@ -45,6 +46,7 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 	_air_defense = {}
 	_weather = {}
 	_sounds = {}
+	_engines = {}
 	_missions = {}
 	var missions_root := _read_root(paths["missions"])
 	var maps_root := _read_root(paths["maps"])
@@ -58,6 +60,7 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 	# Sıra önemli: haritalar yer hedeflerine ve hava savunmasına, araçlar mühimmatlara referans verir.
 	if not sounds_root.is_empty():
 		_sounds = _validate_list(sounds_root, "sounds", paths["sounds"], _validate_sound)
+		_engines = _validate_list(sounds_root, "engines", paths["sounds"], _validate_engine)
 	if not weather_root.is_empty():
 		_weather = _validate_list(weather_root, "weather", paths["weather"], _validate_weather)
 	if not defense_root.is_empty():
@@ -84,6 +87,7 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 		_air_defense = {}
 		_weather = {}
 		_sounds = {}
+		_engines = {}
 		_missions = {}
 	return errors.is_empty()
 
@@ -112,6 +116,14 @@ func get_all_difficulties() -> Array:
 
 func get_sound(sound_id: String) -> Dictionary:
 	return _sounds.get(sound_id, {})
+
+
+func get_engine(engine_id: String) -> Dictionary:
+	return _engines.get(engine_id, {})
+
+
+func get_all_engines() -> Array:
+	return _engines.values()
 
 
 func get_all_sounds() -> Array:
@@ -213,6 +225,8 @@ func _validate_list(root: Dictionary, key: String, path: String, validator: Call
 func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 	_check_string(a, "display_name", ctx)
 	_check_string(a, "sprite_id", ctx, true)
+	if _check_string(a, "engine_sound", ctx) and not _engines.has(a["engine_sound"]):
+		_err(ctx, "engine_sound geçersiz referans: '%s' (sounds.json içinde yok)" % a["engine_sound"])
 	_check_number(a, "price", ctx, 0.0, INF, true)
 	_validate_info_card(a, ctx)
 	var stats := _get_dict(a, "game_stats", ctx)
@@ -460,6 +474,39 @@ func _validate_sound(s: Dictionary, ctx: String) -> void:
 		_check_number(seg, "volume", sctx, 0.0, 1.0)
 
 
+## Motor sesi döngüsü: katmanlar birlikte çalınır; döngü eklerinde tıkırtı olmaması için
+## süre içinde her frekans tam sayıda devir yapmalıdır.
+func _validate_engine(e: Dictionary, ctx: String) -> void:
+	var duration_ok := _check_number(e, "duration", ctx, 0.0, 10.0, false, true)
+	_check_number(e, "volume_db", ctx, -80.0, 12.0)
+	_check_number(e, "min_pitch", ctx, 0.0, 4.0, false, true)
+	_check_number(e, "max_pitch", ctx, 0.0, 4.0, false, true)
+	_check_number(e, "tremolo_depth", ctx, 0.0, 1.0)
+	if _check_number(e, "tremolo_freq", ctx, 0.0, 20000.0) and duration_ok:
+		_check_whole_cycles(float(e["tremolo_freq"]), float(e["duration"]), ctx)
+	if typeof(e.get("layers")) != TYPE_ARRAY or (e["layers"] as Array).is_empty():
+		_err(ctx, "'layers' en az bir öğeli liste olmalı")
+		return
+	var layers: Array = e["layers"]
+	for i in layers.size():
+		var lctx := "%s › layers[%d]" % [ctx, i]
+		if typeof(layers[i]) != TYPE_DICTIONARY:
+			_err(lctx, "öğe bir nesne olmalı")
+			continue
+		var layer: Dictionary = layers[i]
+		if _check_string(layer, "waveform", lctx) and not SOUND_WAVEFORMS.has(layer["waveform"]):
+			_err(lctx, "'waveform' geçersiz: '%s' (izinli: %s)" % [layer["waveform"], ", ".join(SOUND_WAVEFORMS)])
+		_check_number(layer, "volume", lctx, 0.0, 1.0)
+		_check_number(layer, "smoothing", lctx, 0.0, 0.99)
+		if _check_number(layer, "freq", lctx, 0.0, 20000.0) and duration_ok:
+			_check_whole_cycles(float(layer["freq"]), float(e["duration"]), lctx)
+
+
+func _check_whole_cycles(freq: float, duration: float, ctx: String) -> void:
+	if not is_equal_approx(freq * duration, roundf(freq * duration)):
+		_err(ctx, "frekans × süre tam sayı olmalı (döngü): %s × %s" % [freq, duration])
+
+
 func _validate_weather(w: Dictionary, ctx: String) -> void:
 	_check_string(w, "display_name", ctx)
 	if _check_string(w, "visual_effect", ctx) and not WEATHER_EFFECTS.has(w["visual_effect"]):
@@ -611,6 +658,7 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 	if not audio.is_empty():
 		var actx := ctx + " › audio_settings"
 		_check_number(audio, "master_volume_db", actx, -80.0, 12.0)
+		_check_number(audio, "default_volume_percent", actx, 0.0, 100.0, true)
 		_check_number(audio, "voices", actx, 0.0, 64.0, true, true)
 		_check_number(audio, "mix_rate", actx, 8000.0, 48000.0, true)
 	var scoring := _get_dict(s, "scoring", ctx)

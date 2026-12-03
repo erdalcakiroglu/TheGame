@@ -55,6 +55,53 @@ static func _wave(waveform: String, phase: float, rng: RandomNumberGenerator) ->
 			return rng.randf_range(-1.0, 1.0)
 
 
+## Döngüsel motor sesi (önbellekli).
+static func get_loop(engine: Dictionary, mix_rate: int) -> AudioStreamWAV:
+	var key := "%s@%d" % [engine["id"], mix_rate]
+	if not _cache.has(key):
+		_cache[key] = synthesize_loop(engine, mix_rate)
+	return _cache[key]
+
+
+## Katmanları toplar; `smoothing` gürültüyü yumuşatır, tremolo pervane vuruşu gibi seviye dalgalandırır.
+static func synthesize_loop(engine: Dictionary, mix_rate: int) -> AudioStreamWAV:
+	var count := int(float(engine["duration"]) * mix_rate)
+	var mix := PackedFloat32Array()
+	mix.resize(count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = str(engine["id"]).hash()
+	for layer in engine["layers"]:
+		var samples := PackedFloat32Array()
+		samples.resize(count)
+		for i in count:
+			samples[i] = _wave(layer["waveform"], float(layer["freq"]) * i / mix_rate, rng)
+		var smoothing := float(layer["smoothing"])
+		if smoothing > 0.0:
+			var gain := sqrt((1.0 + smoothing) / (1.0 - smoothing))   # süzgeçte kaybolan seviyeyi geri verir
+			var held := 0.0
+			for value in samples:   # ilk geçiş: döngü başı sonuyla uyuşsun
+				held = lerpf(value, held, smoothing)
+			for i in count:
+				held = lerpf(samples[i], held, smoothing)
+				samples[i] = held * gain
+		for i in count:
+			mix[i] += samples[i] * float(layer["volume"])
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	var depth := float(engine["tremolo_depth"])
+	for i in count:
+		var beat := 1.0 - depth * 0.5 * (1.0 - cos(TAU * float(engine["tremolo_freq"]) * i / mix_rate))
+		data.encode_s16(i * 2, int(clampf(mix[i] * beat, -1.0, 1.0) * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = mix_rate
+	stream.stereo = false
+	stream.data = data
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_end = count
+	return stream
+
+
 ## Beklenen örnek sayısı (test ve süre hesabı için).
 static func sample_count(sound: Dictionary, mix_rate: int) -> int:
 	var total := 0

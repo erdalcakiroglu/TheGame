@@ -1,5 +1,17 @@
 {
   "schema_version": 1,
+  "engines": [
+    { "id": "engine_prop", "duration": 1.0, "volume_db": -12, "min_pitch": 0.8, "max_pitch": 1.05, "tremolo_freq": 24, "tremolo_depth": 0.35,
+      "layers": [
+        { "waveform": "triangle", "freq": 96, "volume": 0.4, "smoothing": 0 },
+        { "waveform": "sine", "freq": 48, "volume": 0.35, "smoothing": 0 },
+        { "waveform": "noise", "freq": 0, "volume": 0.08, "smoothing": 0.7 } ] },
+    { "id": "engine_jet", "duration": 1.0, "volume_db": -14, "min_pitch": 0.85, "max_pitch": 1.15, "tremolo_freq": 0, "tremolo_depth": 0,
+      "layers": [
+        { "waveform": "noise", "freq": 0, "volume": 0.25, "smoothing": 0.85 },
+        { "waveform": "sine", "freq": 220, "volume": 0.12, "smoothing": 0 },
+        { "waveform": "sine", "freq": 331, "volume": 0.07, "smoothing": 0 } ] }
+  ],
   "sounds": [
     { "id": "click", "segments": [
       { "waveform": "sine", "start_freq": 1200, "end_freq": 1200, "duration": 0.04, "volume": 0.4, "fade": "linear" } ] },

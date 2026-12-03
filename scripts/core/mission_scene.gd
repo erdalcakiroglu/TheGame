@@ -20,6 +20,8 @@ const GameClock := preload("res://scripts/core/game_clock.gd")
 const MissionController := preload("res://scripts/systems/mission_controller.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
+const EngineSound := preload("res://scripts/systems/engine_sound.gd")
+const VolumeControl := preload("res://scripts/ui/volume_control.gd")
 const FogSystem := preload("res://scripts/systems/fog_system.gd")
 const FogView := preload("res://scripts/entities/fog_view.gd")
 const WeatherView := preload("res://scripts/entities/weather_view.gd")
@@ -52,6 +54,7 @@ var _controller: RefCounted      # MissionController
 var _clock: RefCounted
 var _fog: RefCounted             # FogSystem
 var _hud: CanvasLayer
+var _engine_sound: Node
 var _speed_keys := {}             # eylem adı -> çarpan
 var _event_log := EventLog.new()
 
@@ -171,6 +174,11 @@ func _ready() -> void:
 	hud.abandon_requested.connect(_controller.abandon)
 	hud.show_message(Texts.t("hud.seed", [mission_seed]))
 	_setup_sfx(combat, hud)
+	_engine_sound = EngineSound.new()
+	add_child(_engine_sound)
+	_engine_sound.setup(_aircraft, _clock, catalog.get_engine(str(aircraft_data["engine_sound"])), settings["audio_settings"],
+		float(aircraft_data["game_stats"]["move_speed"]))
+	hud.add_volume_control(VolumeControl.new())
 	_defense_system.activated.connect(func(defense_id: String):
 		_hud.show_message(Texts.t("defense.activated"))
 		_event_log.record(_clock.elapsed, defense_id, "defense_activated", {}))
