@@ -167,3 +167,18 @@ Godot 4.x kararlı sürümünü seç, Windows ortamında kur, boş 2D proje olu�
 - Görev sırasında oyun kapatılırsa görev kayda işlenmez.
 - Paket imzasız ve simgesiz; `export_presets.cfg` yerelde.
 
+## 13. 0.6.0 sürüm notu
+**Tamamlananlar:** beş hava aracı (TB2, ANKA, Akıncı, ANKA-3, Kızılelma) ve tipe göre sipariş, beş mühimmat (MAM-C, MAM-L, MAM-T, Teber-82, TOLUN), bilgi kartı, ikinci harita (Takımada-02), "4. Takımada Baskını" ve keşif görev türüyle "5. Takımada Keşfi".
+
+**Otomatik testler (headless):** katalog 77, oynanış 84, hava savunma 63, zaman/hava 57, akış 12, görev 95, ses 54, görevler/sis 68, arayüz 43, kayıt/filo/ekonomi 94 (toplam 647) — hepsi geçti.
+
+**Bilinen eksikler / kapsam dışı:**
+- Beş araç ve mühimmatın dengesi yalnızca sınırlı oynanışla sınandı.
+- Keşif ödülü (450 + enerji) üç hedefli taarruzdan (350 + enerji) yüksektir.
+- Bilgi kartındaki teknik bilgiler doğrulanmamıştır.
+- Gerçek ürün adlarının kullanım hakkı dağıtımdan önce netleştirilmelidir (1.0 lisans kontrolü).
+- Hava-hava füzeleri, SOM/Çakır, Cirit/UMTAS/Bozok, TB3 ve Aksungur kapsam dışı.
+- ANKA-3'ün uçan kanat görünümü yok.
+- Deneyim puanı yok (planlanmadı).
+- Görev sırasında oyun kapatılırsa görev kayda işlenmez.
+- Paket imzasız ve simgesiz; `export_presets.cfg` yerelde.
