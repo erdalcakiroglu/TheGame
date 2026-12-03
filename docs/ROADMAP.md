@@ -102,3 +102,16 @@ Godot 4.x kararlı sürümünü seç, Windows ortamında kur, boş 2D proje olu�
 - Paket imzasız ve simgesiz; `export_presets.cfg` yerelde.
 - Kayıt/kalıcı ilerleme yok (0.3 hedefi).
 
+## 10. 0.3.0 sürüm notu
+**Tamamlananlar:** kayıt sistemi (`user://save.json`), üs ekranı ve hangar (3 uçak), görev geçmişi ve en iyi puanlar, hasara bağlı tamir, uçak kaybı ve tedarik. 0.2.1 uçuş davranışı bu sürüme dahildir (pistten kalkış/iniş, açılı dönüş, bekleme dairesi, süzülüş). Hava savunma isabeti %65'e çıkarıldı.
+
+**Otomatik testler (headless):** katalog 65, oynanış 78, hava savunma 43, zaman/hava 57, akış 12, görev 95, ses 51, görevler/sis 36, arayüz 40, kayıt/filo 43 (toplam 520) — hepsi geçti.
+
+**Bilinen eksikler / kapsam dışı:**
+- Görev sırasında oyun kapatılırsa görev kayda işlenmez (hasar ve kayıp silinir).
+- "Yeni oyun" düğmesi yok; sıfırlamak için `save.json` elle silinir.
+- Satın alma, kredi ve bakım ücreti yok (0.4 hedefi).
+- Ağır mühimmat menzili (320) savunma menzilinden (300) uzun; savunma risksiz vurulabilir.
+- Denge yalnızca sınırlı oynanışla ayarlandı.
+- Paket imzasız ve simgesiz; `export_presets.cfg` yerelde.
+
