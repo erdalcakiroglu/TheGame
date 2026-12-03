@@ -494,6 +494,10 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 			_err(flctx, "aircraft_id geçersiz referans: '%s' (aircraft.json içinde yok)" % fleet["aircraft_id"])
 		for key in ["starting_aircraft", "repair_hp_per_day", "replacement_days"]:
 			_check_number(fleet, key, flctx, 0.0, INF, true, true)
+		_check_number(fleet, "aircraft_price", flctx, 0.0, INF, true)
+		if _check_number(fleet, "max_aircraft", flctx, 0.0, INF, true, true) and fleet.has("starting_aircraft") \
+				and float(fleet["max_aircraft"]) < float(fleet["starting_aircraft"]):
+			_err(flctx, "max_aircraft, starting_aircraft'tan küçük olamaz")
 	var economy := _get_dict(s, "economy_settings", ctx)
 	if not economy.is_empty():
 		_check_number(economy, "starting_credits", ctx + " › economy_settings", 0.0, INF, true)

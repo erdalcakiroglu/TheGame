@@ -236,7 +236,7 @@ Değerler `data/game_settings.json` → `fleet_settings`.
 - **Hasar:** can eksiği varsa uçak tamire girer; süre = hasar / `repair_hp_per_day` (25), yukarı yuvarlanır (1–25 hasar 1 gün, 80 hasar 4 gün). Tamir bitince can tam dolar. Tamirdeki uçak seçilemez.
 - **Kayıp:** uçak düşerse (can 0 veya enerji 0) hangardan kalıcı olarak silinir.
 - **Görevi Bırak / süre dolması:** uçak üsse dönmüş sayılır; aldığı hasar kalır, kaybedilmez.
-- **Tedarik:** düşen her uçağın yerine yenisi sipariş edilir; `replacement_days` (5) üs günü sonra gelir. Kural: eldeki + yoldaki uçak `starting_aircraft` (3) altına düşerse eksik kadar sipariş verilir. Bütün uçaklar kaybedilirse teslimat beklenir.
+- **Tedarik:** düşen uçağın yerine otomatik uçak gelmez; krediyle sipariş edilir (§29, satın alma).
 - Üste ikmal canı onarmaz; onarım yalnızca görevler arası tamirdedir.
 - **Bilinen açık:** görev sırasında oyun kapatılırsa görev kayda işlenmez.
 
@@ -245,11 +245,17 @@ Değerler `data/game_settings.json` (`economy_settings`) içindedir.
 - Kredi kurgusaldır; kayıtta tutulur, üs ekranında gösterilir. Yeni oyun `starting_credits` (500) ile başlar.
 - **Ödül:** hangardan uçulan **başarılı** görev, puan × `credits_per_score_point` (1) kredi verir (aşağı yuvarlanır). Başarısız görev kredi vermez.
 - Kayıt sürümü 2'dir. 0.3 kaydı (sürüm 1) silinmez; başlangıç kredisiyle devam eder.
-- Satın alma iş paketi 3'tedir.
-
 ### Giderler (iş paketi 2)
 - **Mühimmat** (`data/munitions.json` `credit_cost`): hafif 0, standart 20, ağır 40. Yalnızca **kullanılan** mühimmat, görev sonunda ödenir (isabet veya ıska fark etmez).
 - **Tamir:** hasar × `repair_cost_per_hp` (2). Düşen uçak için tamir ödenmez.
 - Sıra: ödül eklenir, mühimmat ödenir, tamir ödenir. Kredi eksiye düşmez: yetmezse eldeki kadar alınır, tamir süresi aynı kalır.
 - Hazırlıkta yüklemenin tam bedeli eldeki krediyi aşamaz. Görevdeki ikmal, o ana kadar harcananlar düşüldükten sonra ödenemeyecek mühimmatı yüklemez (hafif her zaman yüklenir).
 - Sonuç ekranında aynı yükleme için kredi yetmiyorsa "Tekrar Dene" kapalıdır.
+
+### Satın alma ve tıkanma önlemi (iş paketi 3)
+Değerler `data/game_settings.json` (`fleet_settings`).
+- Üs ekranından uçak sipariş edilir: `aircraft_price` (600) hemen ödenir, uçak `replacement_days` (5) üs günü sonra gelir.
+- Eldeki + yoldaki uçak sayısı `max_aircraft` (6) değerini aşamaz.
+- **Tıkanma önlemi:** hiç uçak ve sipariş yoksa **ve** kredi uçak fiyatına yetmiyorsa 1 uçak ücretsiz gönderilir (yine 5 gün sonra). Kredi yetiyorsa oyuncu kendisi sipariş verir.
+- 0.3'te verilmiş, yoldaki ücretsiz teslimatlar iptal edilmez.
+

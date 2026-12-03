@@ -1,6 +1,6 @@
 extends Control
 ## Üs ekranı: üs günü, hangar (uçak seçimi), yoldaki uçaklar, görev geçmişi ve en iyi puanlar.
-## Kaydı okur; "Sonraki Gün" komutu dışında kalıcı durumu değiştirmez.
+## Kaydı okur; "Sonraki Gün" ve "Uçak Sipariş Et" komutları dışında kalıcı durumu değiştirmez.
 
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
@@ -22,6 +22,7 @@ var _hangar: VBoxContainer
 var _info: VBoxContainer
 var _select_buttons := {}   # uid -> Button
 var _next_day_button: Button
+var _order_button: Button
 var _back_button: Button
 var _sfx: Node
 
@@ -111,6 +112,7 @@ func _refresh() -> void:
 		_add_label(_hangar, Texts.t("base.hangar_empty"))
 	for delivery in state.deliveries:
 		_add_label(_hangar, Texts.t("base.delivery", [delivery["days_left"]]))
+	_add_order_button()
 	_add_heading(_info, Texts.t("base.history"))
 	if state.history.is_empty():
 		_add_label(_info, Texts.t("base.history_empty"))
@@ -145,6 +147,29 @@ func _add_aircraft_row(entry: Dictionary) -> void:
 	select.pressed.connect(_on_select_pressed.bind(str(entry["uid"])))
 	row.add_child(select)
 	_select_buttons[entry["uid"]] = select
+
+
+func _add_order_button() -> void:
+	var rules: Dictionary = catalog.settings["fleet_settings"]
+	var reason: String = FleetRules.order_block_reason(state, catalog)
+	_order_button = Button.new()
+	_order_button.text = Texts.t("base.order", [int(rules["aircraft_price"]), int(rules["replacement_days"])])
+	_order_button.disabled = reason != ""
+	_order_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_order_button.pressed.connect(_on_order_pressed)
+	_hangar.add_child(_order_button)
+	if reason == "full":
+		_add_label(_hangar, Texts.t("base.order_full", [int(rules["max_aircraft"])]))
+	elif reason == "credits":
+		_add_label(_hangar, Texts.t("base.order_credits"))
+
+
+func _on_order_pressed() -> void:
+	if not FleetRules.order_aircraft(state, catalog):
+		return
+	_sfx.play("click")
+	SaveService.save(state)
+	_refresh()
 
 
 func _on_select_pressed(uid: String) -> void:

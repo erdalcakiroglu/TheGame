@@ -97,6 +97,8 @@ func _add_fleet_lines(parent: Control, fleet: Dictionary) -> void:
 	_add_line(parent, text)
 	if int(fleet["delivery_days"]) > 0:
 		_add_line(parent, Texts.t("result.fleet_delivery", [fleet["delivery_days"]]))
+	elif fleet["status"] == "lost":
+		_add_line(parent, Texts.t("result.fleet_order_hint"))
 	_add_line(parent, Texts.t("result.credits", [fleet["reward"], fleet["ammo_cost"], fleet["repair_cost"], fleet["credits"]]))
 
 

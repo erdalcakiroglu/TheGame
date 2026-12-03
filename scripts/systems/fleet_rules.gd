@@ -1,5 +1,5 @@
 extends RefCounted
-## Filo kuralları (KURALLAR §28): görev sonucunun hangara işlenmesi, tamir, kayıp ve tedarik.
+## Filo kuralları (KURALLAR §28, §29): görev sonucunun hangara işlenmesi, tamir, kayıp, satın alma ve tedarik.
 ## Yalnızca FleetState'i değiştirir; kaydetme çağıranın işidir.
 
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
@@ -9,7 +9,7 @@ const LOSS_REASONS := ["aircraft_lost", "energy_depleted"]   # uçak düştü
 
 ## Biten görevi işler. Dönen sözlük: {name, status: "ok" | "damaged" | "lost", repair_days, delivery_days,
 ## reward, ammo_cost, repair_cost, credits}. Giderler ödenen tutardır: kredi eksiye düşmez.
-## delivery_days yalnızca uçak kaybedilip yenisi sipariş edildiyse 0'dan büyüktür. Uçak hangarda yoksa boş sözlük.
+## delivery_days yalnızca bu görevden sonra ücretsiz acil uçak sipariş edildiyse 0'dan büyüktür. Uçak hangarda yoksa boş sözlük.
 static func apply_mission_result(state: RefCounted, result: Dictionary, catalog: RefCounted) -> Dictionary:
 	var uid := str(result.get("aircraft_uid", ""))
 	var entry: Dictionary = state.get_aircraft(uid)
@@ -33,7 +33,7 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 	if LOSS_REASONS.has(str(result["reason"])):
 		state.aircraft.erase(entry)
 		outcome["status"] = "lost"
-		outcome["delivery_days"] = _order_missing(state, rules)
+		outcome["delivery_days"] = _order_emergency(state, rules)
 		return outcome
 	var max_hp := int(catalog.get_aircraft(entry["type_id"])["game_stats"]["hp"])
 	var damage := max_hp - int(result["aircraft_hp"])
@@ -81,14 +81,34 @@ static func advance_day(state: RefCounted, catalog: RefCounted) -> void:
 		else:
 			state.add_aircraft(catalog, str(rules["aircraft_id"]))
 	state.deliveries = pending
-	_order_missing(state, rules)
+	_order_emergency(state, rules)
 
 
-## Eldeki ve yoldaki uçak sayısı başlangıç filosunun altındaysa eksik her uçak için sipariş verir.
-## Yeni sipariş verildiyse teslim süresini, verilmediyse 0 döndürür.
-static func _order_missing(state: RefCounted, rules: Dictionary) -> int:
-	var days := 0
-	while state.aircraft.size() + state.deliveries.size() < int(rules["starting_aircraft"]):
-		days = int(rules["replacement_days"])
-		state.deliveries.append({"days_left": days})
+## Satın alma engeli: "full" (filo sınırı), "credits" (kredi yetmiyor) veya "" (sipariş verilebilir).
+static func order_block_reason(state: RefCounted, catalog: RefCounted) -> String:
+	var rules: Dictionary = catalog.settings["fleet_settings"]
+	if state.aircraft.size() + state.deliveries.size() >= int(rules["max_aircraft"]):
+		return "full"
+	if state.credits < int(rules["aircraft_price"]):
+		return "credits"
+	return ""
+
+
+## Krediyle uçak sipariş eder; `replacement_days` üs günü sonra gelir. Engel varsa false.
+static func order_aircraft(state: RefCounted, catalog: RefCounted) -> bool:
+	if order_block_reason(state, catalog) != "":
+		return false
+	var rules: Dictionary = catalog.settings["fleet_settings"]
+	_pay(state, int(rules["aircraft_price"]))
+	state.deliveries.append({"days_left": int(rules["replacement_days"])})
+	return true
+
+
+## Tıkanma önlemi: uçak ve sipariş yok, kredi de yetmiyorsa 1 ücretsiz uçak gönderilir.
+## Sipariş verildiyse teslim süresini, verilmediyse 0 döndürür.
+static func _order_emergency(state: RefCounted, rules: Dictionary) -> int:
+	if not state.aircraft.is_empty() or not state.deliveries.is_empty() or state.credits >= int(rules["aircraft_price"]):
+		return 0
+	var days := int(rules["replacement_days"])
+	state.deliveries.append({"days_left": days})
 	return days
