@@ -33,6 +33,8 @@ func request_attack(aircraft: Node2D, target: Node2D) -> Dictionary:
 	}
 	if aircraft.is_disabled:
 		return _reject(result, "aircraft_disabled")
+	if aircraft.state == aircraft.State.SERVICING:
+		return _reject(result, "servicing")
 	if _clock != null and _clock.is_paused():
 		return _reject(result, "paused")
 	if munition_id == "":

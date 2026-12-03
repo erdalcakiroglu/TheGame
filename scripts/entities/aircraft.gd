@@ -2,7 +2,7 @@ extends Node2D
 ## Hava aracı: seçilebilir, hareket komutu alır, mühimmat taşır. Durum geçişlerini yalnızca bu sınıf yapar.
 ## Şimdilik sprite yerine kodla çizilen basit bir şekil kullanılır (sprite_id sonraki aşamalarda).
 
-enum State { READY, MOVING, RETURNING, DISABLED }
+enum State { READY, MOVING, RETURNING, DISABLED, SERVICING }
 
 signal selected_changed(is_selected: bool)
 signal state_changed(new_state: State)
@@ -15,6 +15,8 @@ signal disabled
 signal energy_changed(energy: float, max_energy: float)
 signal returning_started
 signal move_blocked(reason: String)
+signal service_started(seconds: float)
+signal serviced
 
 var aircraft_id := ""
 var display_name := ""
@@ -28,11 +30,16 @@ var is_disabled := false
 var disabled_reason := ""   # "hp" veya "energy"
 var max_energy := 0.0
 var energy := 0.0
+var landing_energy := 0.0   # son inişte, ikmalden önce kalan enerji (puan için)
 
 var _ammo: Dictionary = {}   # mühimmat_id -> kalan adet
 var _move_speed := 0.0
-var _energy_per_unit := 0.0
+var _energy_per_second := 0.0
+var _loadout: Dictionary = {}   # hazırlıkta seçilen yükleme; üste ikmal buna tamamlar
+var _used: Dictionary = {}   # mühimmat_id -> görev boyunca harcanan adet
 var _low_energy_threshold := 0.0
+var _service_seconds := 0.0
+var _service_left := 0.0
 var _base_position := Vector2.ZERO
 var _base_radius := 1.0
 var _world_rect := Rect2()
@@ -54,8 +61,10 @@ func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vecto
 	hp = max_hp
 	max_energy = float(aircraft_data["game_stats"]["energy"])
 	energy = max_energy
-	_energy_per_unit = float(aircraft_data["game_stats"]["energy_per_unit"])
+	landing_energy = max_energy
+	_energy_per_second = float(aircraft_data["game_stats"]["energy_per_second"])
 	_low_energy_threshold = float(aircraft_data["game_stats"]["low_energy_threshold"])
+	_service_seconds = float(aircraft_data["game_stats"]["service_seconds"])
 	_base_position = start_position
 	_base_radius = base_radius
 	var visual: Dictionary = aircraft_data["visual"]
@@ -75,6 +84,8 @@ func set_loadout(loadout: Dictionary) -> void:
 	for munition_id in loadout:
 		if int(loadout[munition_id]) > 0:
 			_ammo[str(munition_id)] = int(loadout[munition_id])
+	_loadout = _ammo.duplicate()
+	_used = {}
 	selected_munition_id = ""
 	ammo_changed.emit()
 	munition_selected.emit("")
@@ -102,11 +113,17 @@ func consume_ammo(munition_id: String) -> bool:
 	if get_ammo(munition_id) <= 0:
 		return false
 	_ammo[munition_id] = get_ammo(munition_id) - 1
+	_used[munition_id] = int(_used.get(munition_id, 0)) + 1
 	if _ammo[munition_id] == 0 and selected_munition_id == munition_id:
 		selected_munition_id = ""
 		munition_selected.emit("")
 	ammo_changed.emit()
 	return true
+
+
+## Görev boyunca harcanan mühimmat (ikmallerden bağımsız toplam).
+func get_used_ammo() -> Dictionary:
+	return _used.duplicate()
 
 
 ## Tıklamanın "araca isabet" sayılacağı dünya yarıçapı.
@@ -157,6 +174,9 @@ func command_move(target: Vector2) -> bool:
 	if state == State.RETURNING:
 		move_blocked.emit("returning")
 		return false
+	if state == State.SERVICING:
+		move_blocked.emit("servicing")
+		return false
 	if not _world_rect.has_point(target):
 		move_rejected.emit(target)
 		return false
@@ -171,28 +191,69 @@ func command_move(target: Vector2) -> bool:
 
 
 ## Oyun zamanı adımıyla ilerler (GameClock adımı; kare süresi değil).
-## Hareket enerji tüketir (yol başına, zamandan bağımsız). Enerji 20'nin altına inince araç otomatik üsse döner,
-## 0 olunca devre dışı kalır (KURALLAR §2).
+## Araç havadayken (hareket ederken veya üs dışında beklerken) enerji zamanla sürekli azalır.
+## Enerji eşiğin altına inince araç otomatik üsse döner, 0 olunca devre dışı kalır.
+## Uçuş üste bitince ikmal başlar ve `service_seconds` oyun zamanı sürer (KURALLAR §17).
 func tick(game_delta: float) -> void:
-	if state != State.MOVING and state != State.RETURNING:
+	if state == State.SERVICING:
+		_service_left -= game_delta
+		if _service_left <= 0.000001:
+			_finish_service()
 		return
-	var step := _move_speed * game_delta
-	var distance := position.distance_to(_target)
-	var arrived := distance <= step
-	var moved := distance if arrived else step
-	var affordable := energy / _energy_per_unit
-	if moved >= affordable:   # enerji yetmiyor: son metreye kadar gider, düşer
-		position += position.direction_to(_target) * affordable
+	if is_disabled or not is_airborne():
+		return
+	var moving := state == State.MOVING or state == State.RETURNING
+	var duration := game_delta
+	# Bu adımda üsse iniyorsa yalnızca iniş anına kadar enerji harcanır.
+	if moving and _target.distance_to(_base_position) <= _base_radius:
+		duration = minf(game_delta, position.distance_to(_target) / _move_speed)
+	var needed := duration * _energy_per_second
+	if needed >= energy:   # enerji yetmiyor: yettiği yere kadar gider, düşer
+		if moving:
+			position = position.move_toward(_target, _move_speed * energy / _energy_per_second)
 		_set_energy(0.0)
 		_disable("energy")
 		queue_redraw()
 		return
-	position = _target if arrived else position + position.direction_to(_target) * step
-	_set_energy(energy - moved * _energy_per_unit)
-	if arrived:
+	if moving:
+		position = position.move_toward(_target, _move_speed * game_delta)
+	_set_energy(energy - needed)
+	if moving and position.is_equal_approx(_target):
+		position = _target
 		_set_state(State.READY)
+		if is_docked():
+			_start_service()
 	_check_low_energy()
 	queue_redraw()
+
+
+## Üs dışında veya hareket halindeyken araç havadadır.
+func is_airborne() -> bool:
+	return state == State.MOVING or state == State.RETURNING or not is_docked()
+
+
+## İkmalin kalan süresi (oyun saniyesi); ikmal yoksa 0.
+func get_service_remaining() -> float:
+	return maxf(0.0, _service_left) if state == State.SERVICING else 0.0
+
+
+## İkmal süresince araç hareket edemez ve atış yapamaz.
+func _start_service() -> void:
+	landing_energy = energy
+	_service_left = _service_seconds
+	_set_state(State.SERVICING)
+	service_started.emit(_service_seconds)
+	if _service_seconds <= 0.0:
+		_finish_service()
+
+
+## İkmal sonu: enerji dolar, mühimmat hazırlıkta seçilen yüklemeye tamamlanır. Can onarılmaz.
+func _finish_service() -> void:
+	_set_state(State.READY)
+	_set_energy(max_energy)
+	_ammo = _loadout.duplicate()
+	ammo_changed.emit()
+	serviced.emit()
 
 
 func _set_energy(value: float) -> void:

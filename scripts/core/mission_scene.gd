@@ -194,6 +194,8 @@ func _connect_event_log(combat: RefCounted, aircraft_data: Dictionary, mission_s
 		_event_log.record(_clock.elapsed, str(result["defense_id"]), "defense_attack", result.duplicate()))
 	_aircraft.returning_started.connect(func():
 		_event_log.record(_clock.elapsed, aircraft_id, "returning_started", {"energy": int(_aircraft.energy)}))
+	_aircraft.serviced.connect(func():
+		_event_log.record(_clock.elapsed, aircraft_id, "serviced", {"landing_energy": int(_aircraft.landing_energy)}))
 	_aircraft.disabled.connect(func():
 		_event_log.record(_clock.elapsed, aircraft_id, "aircraft_disabled", {}))
 	for obj in _ground_objects:
@@ -231,6 +233,7 @@ func _setup_sfx(combat: RefCounted, hud: Node) -> void:
 	_aircraft.move_blocked.connect(func(_reason): sfx.play("error"))
 	_aircraft.returning_started.connect(func(): sfx.play("warning"))
 	_aircraft.disabled.connect(func(): sfx.play("aircraft_down"))
+	_aircraft.serviced.connect(func(): sfx.play("select"))
 	combat.attack_resolved.connect(func(result: Dictionary):
 		if not result["ok"]:
 			sfx.play("error")

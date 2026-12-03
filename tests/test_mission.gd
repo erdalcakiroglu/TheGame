@@ -4,6 +4,8 @@ extends SceneTree
 
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const MissionController := preload("res://scripts/systems/mission_controller.gd")
+const CombatSystem := preload("res://scripts/systems/combat_system.gd")
+const RandomService := preload("res://scripts/systems/random_service.gd")
 const GameClock := preload("res://scripts/core/game_clock.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const Texts := preload("res://scripts/core/texts.gd")
@@ -24,6 +26,7 @@ func _init() -> void:
 	_test_energy()
 	_test_low_energy_return()
 	_test_energy_depleted()
+	_test_attack_while_moving()
 	_test_success_and_score()
 	_test_failures()
 	_test_single_finish()
@@ -65,7 +68,7 @@ func _test_rules_values() -> void:
 	_check("süre sınırı 15 dk (900 sn)", float(s["mission_rules"]["time_limit_seconds"]) == 900.0, [])
 	_check("puan: hedef 100, hayatta kalma 50, enerji 1", int(s["scoring"]["points_per_target"]) == 100 and int(s["scoring"]["survival_bonus"]) == 50 and int(s["scoring"]["points_per_energy"]) == 1, s["scoring"])
 	var stats: Dictionary = _catalog.get_aircraft("uav_01")["game_stats"]
-	_check("enerji 100, 10 birimde 1 enerji, eşik 20", float(stats["energy"]) == 100.0 and float(stats["energy_per_unit"]) == 0.1 and float(stats["low_energy_threshold"]) == 20.0, stats)
+	_check("enerji 100, saniyede 1 enerji, eşik 20, ikmal 10 sn", float(stats["energy"]) == 100.0 and float(stats["energy_per_second"]) == 1.0 and float(stats["service_seconds"]) == 10.0 and float(stats["low_energy_threshold"]) == 20.0, stats)
 
 
 func _test_energy() -> void:
@@ -75,7 +78,7 @@ func _test_energy() -> void:
 	a.command_move(Vector2(1000, 1050))   # 400 birim
 	for i in 100:
 		a.tick(0.1)   # 10 sn x 40 = 400 birim
-	_check("400 birim = 40 enerji", is_equal_approx(a.energy, 60.0), a.energy)
+	_check("10 sn uçuş = 10 enerji", is_equal_approx(a.energy, 90.0), a.energy)
 	_check("hedefte hazır, üste değil", a.state == a.State.READY and not a.is_docked(), a.state)
 	# Hız çarpanından bağımsız: aynı yol, farklı adım büyüklüğü, aynı enerji
 	var b := _make_aircraft()
@@ -83,6 +86,40 @@ func _test_energy() -> void:
 	for i in 4:
 		b.tick(2.5)
 	_check("enerji adım büyüklüğünden bağımsız", is_equal_approx(b.energy, a.energy), [a.energy, b.energy])
+	# Havada beklerken de enerji azalır; üste beklerken azalmaz
+	for i in 50:
+		a.tick(0.1)
+	_check("havada beklerken enerji azalır", is_equal_approx(a.energy, 85.0), a.energy)
+	var docked := _make_aircraft()
+	for i in 50:
+		docked.tick(0.1)
+	_check("üste beklerken enerji azalmaz", docked.energy == 100.0 and not docked.is_airborne(), docked.energy)
+	docked.free()
+	# Üste inişte ikmal: enerji ve mühimmat dolar, harcanan sayaç korunur
+	var landed := [0]
+	a.serviced.connect(func(): landed[0] += 1)
+	a.set_loadout({"light": 2})
+	a.consume_ammo("light")
+	a.consume_ammo("light")
+	a.apply_damage(30)
+	a.command_move(a.get_base_position())
+	for i in 400:
+		a.tick(0.1)
+		if a.state == a.State.SERVICING:
+			break
+	_check("üse inince ikmal başlar, henüz dolmaz", a.state == a.State.SERVICING and a.energy < a.max_energy and a.get_ammo("light") == 0, [a.state, a.energy])
+	_check("ikmalde hareket reddedilir", not a.command_move(Vector2(500, 500)), [])
+	for i in 99:
+		a.tick(0.1)
+	_check("ikmal 10 sn dolmadan bitmez", a.state == a.State.SERVICING and landed[0] == 0, a.get_service_remaining())
+	a.tick(0.1)
+	_check("10 sn sonunda hazır", a.state == a.State.READY, a.state)
+	_check("inişte ikmal bir kez", landed[0] == 1, landed[0])
+	_check("ikmal: enerji tam", a.energy == a.max_energy, a.energy)
+	_check("ikmal: mühimmat tam", a.get_ammo("light") == 2, a.get_ammo("light"))
+	_check("ikmal: can onarılmaz", a.hp == a.max_hp - 30, a.hp)
+	_check("inişteki enerji kaydedilir", is_equal_approx(a.landing_energy, 75.0), a.landing_energy)
+	_check("harcanan mühimmat korunur", a.get_used_ammo() == {"light": 2}, a.get_used_ammo())
 	a.free()
 	b.free()
 
@@ -102,16 +139,16 @@ func _test_low_energy_return() -> void:
 	_check("üsse dönerken komut reddedilir", not a.command_move(Vector2(500, 500)), [])
 	for i in 400:
 		a.tick(0.1)
-		if a.state != a.State.RETURNING:
+		if a.state == a.State.READY:
 			break
 	_check("üsse varınca hazır ve üstte", a.state == a.State.READY and a.is_docked() and not a.is_disabled, [a.state, a.position])
-	_check("enerji 0'ın üstünde kaldı", a.energy > 0.0, a.energy)
+	_check("inişte enerji 0'ın üstündeydi ve dolduruldu", a.landing_energy > 0.0 and a.energy == a.max_energy, [a.landing_energy, a.energy])
 	a.free()
 
 
 func _test_energy_depleted() -> void:
 	var a := _make_aircraft(Vector2(200, 200))
-	a.energy = 5.0   # yalnızca 50 birimlik yol
+	a.energy = 1.25   # 1,25 sn uçuş = 50 birimlik yol
 	a.command_move(Vector2(1000, 200))
 	var disabled_count := [0]
 	a.disabled.connect(func(): disabled_count[0] += 1)
@@ -125,6 +162,31 @@ func _test_energy_depleted() -> void:
 	a.command_move(Vector2(300, 300))
 	_check("devre dışı araç komutu reddedilir ('disabled')", blocked[0] == "disabled", blocked[0])
 	a.free()
+
+
+## Hareket halinde ve üsse dönerken atış yapılabilir; atış hareketi durdurmaz. İkmalde atış reddedilir.
+func _test_attack_while_moving() -> void:
+	var combat := CombatSystem.new(_catalog, RandomService.new(7))
+	var target: Node2D = _make_targets()[1]   # komuta tesisi, (900, 900)
+	var a := _make_aircraft(Vector2(900, 1300))
+	a.set_loadout({"light": 3})
+	a.select_munition("light")
+	a.command_move(Vector2(900, 900))
+	for i in 60:
+		a.tick(0.1)   # 240 birim: hedefe 160 kaldı, menzil içinde
+	var r: Dictionary = combat.request_attack(a, target)
+	_check("hareket halinde atış yapılır", a.state == a.State.MOVING and r["ok"], r)
+	var y := a.position.y
+	a.tick(0.1)
+	_check("atış hareketi durdurmaz", a.state == a.State.MOVING and a.position.y < y, a.position)
+	a.state = a.State.RETURNING
+	r = combat.request_attack(a, target)
+	_check("üsse dönerken atış yapılır", r["ok"], r)
+	a.state = a.State.SERVICING
+	r = combat.request_attack(a, target)
+	_check("ikmalde atış reddedilir", not r["ok"] and r["reason"] == "servicing" and a.get_ammo("light") == 1, r)
+	a.free()
+	target.free()
 
 
 func _test_success_and_score() -> void:
@@ -154,7 +216,7 @@ func _test_success_and_score() -> void:
 			break
 	_check("hedefler bitti ve araç üste döndü: BAŞARI", c.status == c.Status.COMPLETED and _last_result["success"], _last_result)
 	_check("neden: objectives_done", _last_result["reason"] == "objectives_done", _last_result.get("reason"))
-	var energy_left := int(a.energy)
+	var energy_left := int(a.landing_energy)
 	var expected := 3 * 100 + 50 + energy_left * 1
 	_check("puan = 3×100 + 50 + kalan enerji (%d)" % expected, _last_result["score"] == expected, _last_result["score"])
 	_check("sonuç: devre dışı hedef 3/3", _last_result["targets_down"] == 3 and _last_result["targets_total"] == 3, [])

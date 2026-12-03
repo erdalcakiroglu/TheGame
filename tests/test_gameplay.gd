@@ -134,7 +134,7 @@ func _test_texts() -> void:
 	_check("eksik anahtar görünür kalır", Texts.t("yok.anahtar") == "[yok.anahtar]", [])
 	_check("olmayan dil hata verir", Texts.load_locale("xx") != "", [])
 	Texts.load_locale("tr")
-	for key in ["attack.hit", "attack.out_of_range", "attack.no_ammo", "attack.no_munition_selected", "attack.target_disabled", "attack.target_destroyed", "move.rejected", "state.ready", "state.moving"]:
+	for key in ["attack.hit", "attack.out_of_range", "attack.no_ammo", "attack.no_munition_selected", "attack.target_disabled", "attack.target_destroyed", "move.rejected", "state.ready", "state.moving", "state.servicing", "attack.servicing", "move.blocked_servicing", "aircraft.service_started"]:
 		_check("metin anahtarı var: %s" % key, Texts.has_key(key), [])
 
 

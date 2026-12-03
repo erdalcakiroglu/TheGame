@@ -15,11 +15,12 @@ Bu doküman GDD'deki soyut kuralları somutlaştırır. Tüm sayılar kurgusal v
 | Can (HP) | 100 |
 | Enerji | 100 |
 | Hareket | 40 birim/sn, 1x hızda (0.0.3: görünür test için 1 birim/sn değerinden yükseltildi, `data/aircraft.json`) |
-| Enerji tüketimi | Hareket halinde 1 enerji / 10 birim |
-| Ekipman kapasitesi | 3 yuva (hafif=1, standart=2, ağır=3 maliyet; toplam ≤ 3) |
+| Enerji tüketimi | Havadayken saniyede 1 enerji (`energy_per_second`) |
+| Ekipman kapasitesi | 12 yuva, `data/aircraft.json` → `equipment_slots` (hafif=1, standart=2, ağır=3 maliyet) |
 
 - Enerji 20'nin altına düşerse araç otomatik olarak **RETURNING** durumuna geçer ve üsse döner.
 - Enerji 0 olursa araç **DISABLED** olur ve görev başarısız sayılır.
+- Üsse inişte enerji ve mühimmat yeniden yüklenir (§17).
 
 ## 3. Mühimmat sınıfları
 | Sınıf | Hasar | Temel isabet şansı | Kapasite maliyeti |
@@ -28,7 +29,7 @@ Bu doküman GDD'deki soyut kuralları somutlaştırır. Tüm sayılar kurgusal v
 | Standart | 40 | %70 | 2 |
 | Ağır | 70 | %55 | 3 |
 
-- Her atış bir hedef gerektirir ve atış sonrası mühimmat tükenir (görev içinde yeniden yükleme yok).
+- Her atış bir hedef gerektirir ve atış sonrası mühimmat tükenir. Yeniden yükleme yalnızca üste yapılır (§17).
 - Görev içinde atış için araç hedefe **menzil içinde** olmalıdır. Menzil: 250 birim.
 
 ## 4. İsabet kuralı
@@ -106,12 +107,12 @@ Değerler `data/ground_targets.json` ve `data/maps.json` (`object_spawns`) için
 
 ## 13. Ekipman, hazırlık ve atış (0.0.6)
 Değerler `data/munitions.json`, `data/aircraft.json` ve `data/game_settings.json` içindedir.
-- Mühimmat sınıfları §3'teki tabloyla aynıdır (hafif 20/%80/1, standart 40/%70/2, ağır 70/%55/3). Aynı sınıftan birden fazla alınabilir; toplam maliyet araç kapasitesini (3) aşamaz.
+- Mühimmat sınıfları §3'teki tabloyla aynıdır (hafif 20/%80/1, standart 40/%70/2, ağır 70/%55/3). Aynı sınıftan birden fazla alınabilir; toplam maliyet araç kapasitesini (`equipment_slots`, 12) aşamaz.
 - Hazırlık ekranında en az bir mühimmat seçilmelidir. Varsayılan yükleme (hazırlık ekranı olmadan doğrudan görev açılırsa): 1 standart + 1 hafif.
 - Atış: araç seçili, alttaki panelden bir mühimmat seçili ve araç hedefe ≤ 250 birim (`weapon_range`) uzaklıkta iken yer nesnesine **sağ tık**. Boşluğa sağ tık hareket komutudur.
 - Reddedilen atış (menzil dışı, mühimmat yok, hedef devre dışı, mühimmat seçilmemiş) mühimmat harcamaz.
 - **Geçici (0.0.7'ye kadar):** isabet şansı henüz uygulanmıyor, her atış isabet eder ve tam hasar verir. Hava durumu değiştiricisi ve seed'li rastgelelik 0.0.7'de gelecek.
-- Mühimmat biterse seçim kalkar. Görev içinde yeniden yükleme yoktur.
+- Mühimmat biterse seçim kalkar. Yeniden yükleme yalnızca üste yapılır (§17).
 
 ## 14. Seed, isabet zarı ve olay kaydı (0.0.7)
 Değerler `data/game_settings.json` (`mission_seed`) ve `data/munitions.json` (`base_hit_chance`) içindedir.
@@ -144,16 +145,18 @@ Değerler `data/weather.json` ve `data/game_settings.json` (`start_weather_id`, 
 - Kamera kaydırma ve zoom gerçek zamanlıdır, hızdan etkilenmez.
 
 ## 17. Enerji ve görev sonucu (0.1.0, iş paketi 2)
-Değerler `data/aircraft.json` (`energy`, `energy_per_unit`, `low_energy_threshold`), `data/maps.json` (`base_radius`) ve `data/game_settings.json` (`mission_rules`, `scoring`) içindedir.
-- **Enerji:** 100. Hareket yol başına tüketir: 10 birimde 1 enerji (`energy_per_unit` 0,1). Tüketim zaman çarpanından bağımsızdır. Enerji görev içinde yenilenmez.
-- **Otomatik dönüş:** enerji 20'nin altına inince araç RETURNING durumuna geçer ve üsse gider; bu sırada komut kabul etmez. Üsse varınca hazır olur. Önemli: 20 enerji yalnızca ~200 birimlik yol demektir; araç üsten bundan daha uzaktayken eşiği geçerse dönüşe enerjisi yetmez ve düşer.
+Değerler `data/aircraft.json` (`energy`, `energy_per_second`, `low_energy_threshold`), `data/maps.json` (`base_radius`) ve `data/game_settings.json` (`mission_rules`, `scoring`) içindedir.
+- **Enerji (yakıt):** 100. Araç **havadayken** saniyede 1 enerji azalır (`energy_per_second`, oyun zamanı). Havada = hareket ediyor veya üs dairesi dışında bekliyor. Üste beklerken ve duraklatmada azalmaz.
+- **Üste ikmal:** uçuş üs dairesi içinde bitince enerji tamamen dolar ve mühimmat hazırlıkta seçilen yüklemeye tamamlanır. İkmal **10 sn** oyun zamanı sürer (`service_seconds`); bu sırada araç hareket edemez ve atış yapamaz, süre bitince enerji ve mühimmat birlikte dolar. Duraklatmada ikmal ilerlemez. Hedefler bitmişse üse iniş anında görev başarılıdır, ikmal beklenmez. Can onarılmaz. Üssün üzerinden durmadan geçmek ikmal sayılmaz.
+- **Otomatik dönüş:** enerji 20'nin altına inince araç RETURNING durumuna geçer ve üsse gider; bu sırada komut kabul etmez. Üsse varınca hazır olur. 20 enerji ~800 birimlik yola yeter; araç bundan uzaktayken eşiği geçerse düşer.
+- **Hareket halinde atış:** araç hareket ederken veya üsse dönerken de menzildeki hedefe ateş edebilir; atış hareketi durdurmaz.
 - **Enerji 0:** araç, enerjisinin yettiği son noktada DEVRE DIŞI kalır; görev başarısızdır.
 - **Üs:** Island-01'de (1024, 1450), yarıçap 60. Araç bu daire içindeyken "üste" sayılır; harita üzerinde işaretlidir.
 - **Başarı:** üç yer hedefinin tamamı devre dışı VE araç hayatta, hazır durumda ve üste (süre sınırı içinde). Hava savunması hedef sayılmaz.
 - **Başarısızlık nedenleri:** araç düştü (can 0), enerji bitti, süre doldu (900 sn oyun zamanı = 15 dk), oyuncu "Görevi Bırak"ı onayladı. İlk gerçekleşen koşul görevi bitirir. Süre tam dolduğu anda araç hedefler bitmiş şekilde üsteyse görev başarılıdır.
-- **Puan (yalnızca başarıda):** devre dışı hedef × 100 + hayatta kalma bonusu 50 + kalan enerji × 1 (kalan enerji tam sayıya aşağı yuvarlanır). Başarısız görevde puan 0.
+- **Puan (yalnızca başarıda):** devre dışı hedef × 100 + hayatta kalma bonusu 50 + son inişteki (ikmalden önceki) enerji × 1 (tam sayıya aşağı yuvarlanır). Başarısız görevde puan 0.
 - **Sonuç ekranı:** başarı/başarısızlık ve nedeni, süre, kalan can, kalan enerji, devre dışı hedef, kullanılan ekipman, puan ve seed. Seçenekler: Tekrar Dene (aynı yükleme ve hava, yeni görev), Hazırlığa Dön, Ana Menü.
-- **Denge notu (açık):** enerji bütçesi dar. Üç hedefi vurup dönmek yaklaşık 900–1000 birimlik yol ister ve savunma halkasından geçmek gerekir. İlk oynanış testinde `energy_per_unit` veya eşik değeri ayarlanabilir.
+- **Denge notu (açık):** bir sorti yaklaşık 100 sn uçuş verir. Üç hedefin toplam canı 310'dur; ıskalar hesaba katılınca birden fazla sorti gerekebilir. `energy_per_second` ve `equipment_slots` test sonrası ayarlanabilir.
 
 ## 18. Ses efektleri (0.1.0)
 

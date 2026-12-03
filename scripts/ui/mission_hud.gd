@@ -46,6 +46,8 @@ func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_setting
 	aircraft.returning_started.connect(func(): _show_message(Texts.t("aircraft.returning")))
 	aircraft.move_blocked.connect(func(reason: String): _show_message(Texts.t("move.blocked_" + reason)))
 	aircraft.move_rejected.connect(func(_t): _show_message(Texts.t("move.rejected")))
+	aircraft.service_started.connect(func(seconds: float): _show_message(Texts.t("aircraft.service_started", [ceili(seconds)])))
+	aircraft.serviced.connect(func(): _show_message(Texts.t("aircraft.serviced")))
 	aircraft.state_changed.connect(func(_s): _refresh_card())
 	aircraft.selected_changed.connect(func(_s): _refresh_card())
 	aircraft.ammo_changed.connect(_refresh_buttons)
@@ -144,6 +146,8 @@ func _refresh_speed_buttons() -> void:
 func _process(_delta: float) -> void:
 	if _clock == null:
 		return
+	if _aircraft.state == _aircraft.State.SERVICING:
+		_refresh_card()
 	var total := int(_clock.elapsed)
 	var limit := int(_controller.get_time_limit())
 	_time_label.text = Texts.t("hud.time", [total / 60, total % 60, limit / 60, limit % 60])
@@ -174,7 +178,10 @@ func _refresh_card() -> void:
 		state_key = "state.returning"
 	elif _aircraft.state == _aircraft.State.DISABLED:
 		state_key = "state.disabled"
-	_card_label.text = Texts.t("hud.card", [_aircraft.display_name, Texts.t(state_key), _aircraft.hp, _aircraft.max_hp, int(_aircraft.energy)])
+	var state_text := Texts.t(state_key)
+	if _aircraft.state == _aircraft.State.SERVICING:
+		state_text = Texts.t("state.servicing", [ceili(_aircraft.get_service_remaining())])
+	_card_label.text = Texts.t("hud.card", [_aircraft.display_name, state_text, _aircraft.hp, _aircraft.max_hp, int(_aircraft.energy)])
 
 
 func _on_defense_fired(result: Dictionary) -> void:

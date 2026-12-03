@@ -9,9 +9,10 @@
         "hp": 100,
         "energy": 100,
         "move_speed": 40.0,
-        "energy_per_unit": 0.1,
+        "energy_per_second": 1.0,
+        "service_seconds": 10.0,
         "low_energy_threshold": 20,
-        "equipment_slots": 3,
+        "equipment_slots": 12,
         "weapon_range": 250.0
       },
       "equipment_ids": ["light", "standard", "heavy"],

@@ -24,7 +24,7 @@ Gerçek araç isimleri ve görselleri geçici referanstır; ticari kullanım hak
 Ana menü → görev hazırlığı → görev haritası → sonuç ekranı → ana üs. Prototipte üs dönüşü basit bir ekran geçişidir; kalıcı ekonomi ve filo daha sonra eklenir.
 
 ### Görev hazırlığı
-Oyuncu aracı, ekipman seçeneklerini, görev amacını ve hava durumunu görür. Ekipman yüklemesi görev öncesinde yapılır; görev sırasında yalnızca mevcut seçenekler kullanılabilir.
+Oyuncu aracı, ekipman seçeneklerini, görev amacını ve hava durumunu görür. Ekipman yüklemesi görev öncesinde yapılır; görev sırasında yalnızca mevcut seçenekler kullanılabilir. Araç havadayken enerji zamanla azalır; üsse dönünce enerji ve seçilen yükleme yenilenir.
 
 ### Görev ekranı
 Harita ana alanı kaplar. Alt panel araç kartı, sağ panel seçili nesne bilgisi ve komutlar, üst panel zaman ve görev durumu içerir. Fareyle seçim, harita kaydırma, yakınlaştırma ve konum seçimi desteklenir. İleride dokunmatik giriş aynı komutları kullanır.

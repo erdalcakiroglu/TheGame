@@ -54,7 +54,8 @@ func check() -> void:
 		return
 	if _aircraft.is_disabled:
 		_finish(false, "energy_depleted" if _aircraft.disabled_reason == "energy" else "aircraft_lost")
-	elif all_objectives_done() and _aircraft.is_docked() and _aircraft.state == _aircraft.State.READY:
+	elif all_objectives_done() and _aircraft.is_docked() \
+			and (_aircraft.state == _aircraft.State.READY or _aircraft.state == _aircraft.State.SERVICING):
 		_finish(true, "objectives_done")
 	elif _clock.elapsed >= _time_limit:
 		_finish(false, "time_up")
@@ -68,12 +69,8 @@ func abandon() -> void:
 func _finish(success: bool, reason: String) -> void:
 	status = Status.COMPLETED if success else Status.FAILED
 	var progress := get_objective_progress()
-	var used := {}
-	for munition_id in _loadout:
-		var spent: int = int(_loadout[munition_id]) - _aircraft.get_ammo(str(munition_id))
-		if spent > 0:
-			used[str(munition_id)] = spent
-	var energy_left := int(_aircraft.energy)
+	# Başarıda araç üste ikmal almıştır; puanda inişteki enerji sayılır.
+	var energy_left := int(_aircraft.landing_energy if success else _aircraft.energy)
 	var score := 0
 	if success:
 		score = progress.x * int(_scoring["points_per_target"]) + int(_scoring["survival_bonus"]) \
@@ -82,6 +79,6 @@ func _finish(success: bool, reason: String) -> void:
 		"success": success, "reason": reason, "elapsed": _clock.elapsed,
 		"aircraft_hp": _aircraft.hp, "aircraft_max_hp": _aircraft.max_hp,
 		"energy_left": energy_left, "targets_down": progress.x, "targets_total": progress.y,
-		"munitions_used": used, "score": score,
+		"munitions_used": _aircraft.get_used_ammo(), "score": score,
 		"seed": _context.get("seed", 0), "weather_id": _context.get("weather_id", ""),
 	})

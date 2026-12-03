@@ -203,7 +203,7 @@ func _test_munition_data() -> void:
 	_expect_error("mühimmat: isabet şansı %100 üstü", errs, "base_hit_chance")
 	errs = _run({"aircraft": func(d): d["aircraft"][0]["equipment_ids"] = ["light", "yok"]})
 	_expect_error("araç: geçersiz mühimmat referansı", errs, "geçersiz referans")
-	errs = _run({"settings": func(d): d["default_loadout"] = {"heavy": 2}})
+	errs = _run({"settings": func(d): d["default_loadout"] = {"heavy": 5}})
 	_expect_error("varsayılan yükleme kapasiteyi aşıyor", errs, "kapasitesini")
 	errs = _run({"settings": func(d): d["locale"] = "xx"})
 	_expect_error("locale dosyası yok", errs, "locale dosyası")
@@ -255,8 +255,8 @@ func _test_time_weather_data() -> void:
 
 
 func _test_mission_rule_data() -> void:
-	var errs := _run({"aircraft": func(d): d["aircraft"][0]["game_stats"].erase("energy_per_unit")})
-	_expect_error("araç: eksik energy_per_unit", errs, "energy_per_unit")
+	var errs := _run({"aircraft": func(d): d["aircraft"][0]["game_stats"].erase("energy_per_second")})
+	_expect_error("araç: eksik energy_per_second", errs, "energy_per_second")
 	errs = _run({"aircraft": func(d): d["aircraft"][0]["game_stats"]["low_energy_threshold"] = 100})
 	_expect_error("araç: eşik enerjiden küçük olmalı", errs, "low_energy_threshold")
 	errs = _run({"maps": func(d): d["maps"][0].erase("base_radius")})

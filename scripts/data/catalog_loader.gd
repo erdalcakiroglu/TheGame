@@ -188,7 +188,8 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 		_check_number(stats, "equipment_slots", sctx, 0.0, INF, true)
 		_check_number(stats, "weapon_range", sctx, 0.0, INF, false, true)
 		var energy_ok := _check_number(stats, "energy", sctx, 0.0, INF, false, true)
-		_check_number(stats, "energy_per_unit", sctx, 0.0, INF, false, true)
+		_check_number(stats, "energy_per_second", sctx, 0.0, INF, false, true)
+		_check_number(stats, "service_seconds", sctx, 0.0, INF)
 		if _check_number(stats, "low_energy_threshold", sctx, 0.0, INF) and energy_ok \
 				and float(stats["low_energy_threshold"]) >= float(stats["energy"]):
 			_err(sctx, "low_energy_threshold energy değerinden küçük olmalı")
