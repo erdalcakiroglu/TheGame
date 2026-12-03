@@ -187,3 +187,18 @@ Godot 4.x kararlı sürümünü seç, Windows ortamında kur, boş 2D proje olu�
 - Deneyim puanı yok (planlanmadı).
 - Görev sırasında oyun kapatılırsa görev kayda işlenmez.
 - Paket imzasız ve simgesiz; `export_presets.cfg` yerelde.
+
+## 14. 0.7.0 sürüm notu
+**Tamamlananlar:** yakınlaştırmadan bağımsız harita yazıları ve büyütülmüş panel yazıları, panelde kilit geri sayımı, kaydedilen ses seviyesi ayarı, pervane ve jet motor sesi, beş uçağa ayrı siluet (ANKA-3 uçan kanat), atış/isabet/ıska/patlama efektleri, seslerin menüde hazırlanması.
+
+**Otomatik testler (headless):** katalog 77, oynanış 84, hava savunma 63, zaman/hava 57, akış 12, görev 95, ses 71, görevler/sis 68, arayüz 44, kayıt/filo/ekonomi 94, görseller 16 (toplam 681) — hepsi geçti.
+
+**Bilinen eksikler / kapsam dışı:**
+- Erişilebilirlik yalnızca yazı okunurluğu ve ses seviyesiyle sınırlı; yazı boyutu ayarı yok.
+- Çok uzak görünümde yakın nesnelerin yazıları üst üste binebilir; siluetler küçülür.
+- Motor ve efektler için ayrı seviye yok; müzik yok.
+- Mühimmatın hedefe uçuş süresi yok; devre dışı hedeflerde kalıcı duman yok.
+- Performans yalnızca geliştirme bilgisayarında ölçüldü.
+- Denge ve ekonomi yalnızca sınırlı oynanışla sınandı.
+- Bilgi kartındaki teknik bilgiler doğrulanmamıştır; gerçek ürün adlarının kullanım hakkı dağıtımdan önce netleştirilmelidir.
+- Paket imzasız ve simgesiz; `export_presets.cfg` yerelde.
