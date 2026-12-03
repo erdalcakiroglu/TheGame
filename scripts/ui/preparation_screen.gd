@@ -2,6 +2,7 @@ extends Control
 ## Görev hazırlığı: ekipman (mühimmat) seçimi. Seçim bitince görev sahnesini yükleme bilgisiyle başlatır.
 ## Oyun durumunu değiştirmez; yalnızca yükleme listesi üretip göreve verir.
 
+const SaveService := preload("res://scripts/core/save_service.gd")
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
@@ -14,6 +15,9 @@ const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
 var catalog: RefCounted = null
 ## Sonuç ekranından dönülürse son oynanan görev; boşsa ayarlardaki başlangıç görevi.
 var mission_id := ""
+## Hangardan seçilen uçağın kimliği; boşsa (doğrudan açılış) varsayılan tip kullanılır.
+var aircraft_uid := ""
+var _aircraft_name := ""
 
 var _catalog: RefCounted
 var _slots := 0
@@ -42,7 +46,14 @@ func _ready() -> void:
 	if locale_error != "":
 		_show_errors(PackedStringArray([locale_error]))
 		return
-	var aircraft: Dictionary = _catalog.get_aircraft(str(_catalog.settings["start_aircraft_id"]))
+	var type_id := str(_catalog.settings["start_aircraft_id"])
+	var entry: Dictionary = {}
+	if aircraft_uid != "":
+		entry = SaveService.load_or_create(_catalog)["state"].get_aircraft(aircraft_uid)
+		if not entry.is_empty():
+			type_id = str(entry["type_id"])
+	var aircraft: Dictionary = _catalog.get_aircraft(type_id)
+	_aircraft_name = str(entry.get("name", ""))
 	_slots = int(aircraft["game_stats"]["equipment_slots"])
 	_build_ui(aircraft)
 	var sfx := SfxPlayer.new()
@@ -71,7 +82,8 @@ func _build_ui(aircraft: Dictionary) -> void:
 	column.add_child(title)
 	_add_mission_picker(column)
 	var aircraft_label := Label.new()
-	aircraft_label.text = Texts.t("prep.aircraft", [aircraft["display_name"]])
+	aircraft_label.text = Texts.t("prep.aircraft", [aircraft["display_name"] if _aircraft_name == ""
+		else "%s — %s" % [_aircraft_name, aircraft["display_name"]]])
 	column.add_child(aircraft_label)
 	var equipment_label := Label.new()
 	equipment_label.text = Texts.t("prep.equipment")
@@ -98,7 +110,7 @@ func _build_ui(aircraft: Dictionary) -> void:
 	column.add_child(_hint_label)
 	_back_button = Button.new()
 	_back_button.text = Texts.t("prep.back")
-	_back_button.pressed.connect(func(): SceneFlow.go_to_menu(get_tree()))
+	_back_button.pressed.connect(func(): SceneFlow.go_to_base(get_tree(), _catalog))
 	_start_button = Button.new()
 	_start_button.text = Texts.t("prep.start")
 	_start_button.pressed.connect(_on_start_pressed)
@@ -199,7 +211,7 @@ func _refresh() -> void:
 
 func _on_start_pressed() -> void:
 	SceneFlow.start_mission(get_tree(), _catalog, _loadout, str(_weather_picker.get_item_metadata(_weather_picker.selected)),
-		_selected_mission_id())
+		_selected_mission_id(), aircraft_uid)
 
 
 func _show_errors(messages: PackedStringArray) -> void:

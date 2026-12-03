@@ -5,6 +5,7 @@ extends Node2D
 ## Oyun zamanı tek yerden ilerler: GameClock adımları _advance() ile araç ve savunmaya verilir.
 
 const InputSetup := preload("res://scripts/core/input_setup.gd")
+const SaveService := preload("res://scripts/core/save_service.gd")
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
 const MissionHud := preload("res://scripts/ui/mission_hud.gd")
@@ -32,6 +33,7 @@ var catalog: RefCounted = null
 var loadout: Dictionary = {}
 var weather_id := ""
 var mission_id := ""
+var aircraft_uid := ""   # hangardan seçilen uçak; boşsa varsayılan tip
 
 @onready var _map_view: Node2D = $MapView
 @onready var _ground_objects_root: Node2D = $GroundObjects
@@ -75,7 +77,16 @@ func _ready() -> void:
 		return
 	var input_settings: Dictionary = settings["input_settings"]
 	var map_data: Dictionary = catalog.get_map(str(mission_data["map_id"]))
-	var aircraft_data: Dictionary = catalog.get_aircraft(str(settings["start_aircraft_id"]))
+	var type_id := str(settings["start_aircraft_id"])
+	var aircraft_name := ""
+	if aircraft_uid != "":
+		var entry: Dictionary = SaveService.load_or_create(catalog)["state"].get_aircraft(aircraft_uid)
+		if entry.is_empty():
+			_show_errors(PackedStringArray(["Hangarda uçak bulunamadı: '%s'" % aircraft_uid]))
+			return
+		type_id = str(entry["type_id"])
+		aircraft_name = str(entry["name"])
+	var aircraft_data: Dictionary = catalog.get_aircraft(type_id)
 	var weather_data: Dictionary = catalog.get_weather(weather_id)
 	if weather_data.is_empty():
 		_show_errors(PackedStringArray(["Hava durumu bulunamadı: '%s'" % weather_id]))
@@ -90,6 +101,8 @@ func _ready() -> void:
 	_spawn_ground_objects(mission_data)
 	_spawn_air_defenses(mission_data)
 	_aircraft.setup(aircraft_data, Vector2(spawn[0], spawn[1]), world_size, float(map_data["base_radius"]))
+	if aircraft_name != "":
+		_aircraft.display_name = aircraft_name
 	_aircraft.set_runway(float(map_data["runway_heading_deg"]))
 	_aircraft.set_loadout(loadout)
 	var wind: Dictionary = weather_data["wind"]
@@ -116,7 +129,7 @@ func _ready() -> void:
 	# Görev hedefleri: savunma hariç tüm yer nesneleri. Savunma hedef sayılmaz (KURALLAR §15).
 	var objectives: Array = _ground_objects.filter(func(o): return not _air_defenses.has(o))
 	_controller = MissionController.new(_aircraft, objectives, _clock, mission_data, settings["scoring"],
-		loadout, {"seed": mission_seed, "weather_id": weather_id, "mission_id": mission_id})
+		loadout, {"seed": mission_seed, "weather_id": weather_id, "mission_id": mission_id, "aircraft_uid": aircraft_uid})
 	_controller.finished.connect(_on_mission_finished)
 	var hud := MissionHud.new()
 	add_child(hud)

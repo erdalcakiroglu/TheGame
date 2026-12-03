@@ -82,4 +82,5 @@ func _finish(success: bool, reason: String) -> void:
 		"munitions_used": _aircraft.get_used_ammo(), "score": score,
 		"seed": _context.get("seed", 0), "weather_id": _context.get("weather_id", ""),
 		"mission_id": _context.get("mission_id", ""),
+		"aircraft_uid": _context.get("aircraft_uid", ""),
 	})

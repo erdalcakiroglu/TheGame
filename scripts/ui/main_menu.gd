@@ -1,5 +1,5 @@
 extends Control
-## Ana menü: yeni görev başlatır veya oyundan çıkar. Katalogları açılışta doğrular (bozuk veri burada görünür).
+## Ana menü: üsse geçer veya oyundan çıkar. Katalogları açılışta doğrular (bozuk veri burada görünür).
 
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const Texts := preload("res://scripts/core/texts.gd")
@@ -48,8 +48,8 @@ func _build_ui() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
 	var new_button := Button.new()
-	new_button.text = Texts.t("menu.new_mission")
-	new_button.pressed.connect(_on_new_mission_pressed)
+	new_button.text = Texts.t("menu.go_base")
+	new_button.pressed.connect(_on_base_pressed)
 	column.add_child(new_button)
 	var quit_button := Button.new()
 	quit_button.text = Texts.t("menu.quit")
@@ -72,8 +72,8 @@ func _show_base_status() -> void:
 		_status_label.text = Texts.t("menu.save_corrupt") + "\n" + _status_label.text
 
 
-func _on_new_mission_pressed() -> void:
-	SceneFlow.go_to_preparation(get_tree(), _catalog)
+func _on_base_pressed() -> void:
+	SceneFlow.go_to_base(get_tree(), _catalog)
 
 
 func _on_quit_pressed() -> void:

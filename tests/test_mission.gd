@@ -356,7 +356,7 @@ func _test_single_finish() -> void:
 func _test_texts() -> void:
 	var keys := ["result.success", "result.failed", "result.time", "result.hp", "result.energy", "result.targets",
 		"result.munitions", "result.munition_row", "result.none_used", "result.score", "result.seed", "result.retry",
-		"result.to_prep", "result.to_menu", "hud.abandon", "hud.abandon_confirm", "hud.objectives", "objectives.done",
+		"result.to_prep", "result.to_menu", "result.to_base", "hud.abandon", "hud.abandon_confirm", "hud.objectives", "objectives.done",
 		"aircraft.returning", "move.blocked_returning", "move.blocked_disabled", "state.returning"]
 	for reason in ["objectives_done", "aircraft_lost", "energy_depleted", "time_up", "abandoned"]:
 		keys.append("result.reason." + reason)

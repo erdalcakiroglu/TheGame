@@ -36,6 +36,11 @@ func add_aircraft(catalog: RefCounted, type_id: String) -> Dictionary:
 	return entry
 
 
+## Üs gününü ilerletir. Tamir ve teslimat sayaçları iş paketi 3'te bağlanacak.
+func advance_day() -> void:
+	day += 1
+
+
 ## Kimliğe göre uçak kaydı; yoksa boş sözlük.
 func get_aircraft(uid: String) -> Dictionary:
 	for entry in aircraft:

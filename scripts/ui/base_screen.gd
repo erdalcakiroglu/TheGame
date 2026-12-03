@@ -1,0 +1,186 @@
+extends Control
+## Üs ekranı: üs günü, hangar (uçak seçimi), yoldaki uçaklar, görev geçmişi ve en iyi puanlar.
+## Kaydı okur; "Sonraki Gün" komutu dışında kalıcı durumu değiştirmez.
+
+const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
+const SaveService := preload("res://scripts/core/save_service.gd")
+const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const Texts := preload("res://scripts/core/texts.gd")
+const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
+const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
+
+const HISTORY_ROWS := 5
+
+## Menü yüklenmiş kataloğu verir; verilmezse (doğrudan açılırsa) ekran kendisi yükler.
+var catalog: RefCounted = null
+
+var state: RefCounted    # FleetState
+var _day_label: Label
+var _hangar: VBoxContainer
+var _info: VBoxContainer
+var _select_buttons := {}   # uid -> Button
+var _next_day_button: Button
+var _back_button: Button
+var _sfx: Node
+
+
+func _ready() -> void:
+	if catalog == null:
+		catalog = CatalogLoader.new()
+		if not catalog.load_all():
+			_show_errors(catalog.errors)
+			return
+	var locale_error := Texts.load_locale(str(catalog.settings["locale"]))
+	if locale_error != "":
+		_show_errors(PackedStringArray([locale_error]))
+		return
+	state = SaveService.load_or_create(catalog)["state"]
+	_build_ui()
+	_sfx = SfxPlayer.new()
+	_sfx.setup(catalog)
+	add_child(_sfx)
+	_next_day_button.pressed.connect(func(): _sfx.play("click"))
+	_back_button.pressed.connect(func(): _sfx.play("click"))
+	_refresh()
+
+
+func _build_ui() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	var background := ColorRect.new()
+	background.color = Color(0.08, 0.11, 0.15)
+	background.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(background)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 32)
+	add_child(margin)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 16)
+	margin.add_child(column)
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 24)
+	column.add_child(header)
+	var title := Label.new()
+	title.text = Texts.t("base.title")
+	title.add_theme_font_size_override("font_size", 36)
+	header.add_child(title)
+	_day_label = Label.new()
+	_day_label.add_theme_font_size_override("font_size", 24)
+	_day_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(_day_label)
+	_next_day_button = Button.new()
+	_next_day_button.text = Texts.t("base.next_day")
+	_next_day_button.pressed.connect(_on_next_day_pressed)
+	header.add_child(_next_day_button)
+	_back_button = Button.new()
+	_back_button.text = Texts.t("result.to_menu")
+	_back_button.pressed.connect(func(): SceneFlow.go_to_menu(get_tree()))
+	header.add_child(_back_button)
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 48)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(body)
+	_hangar = VBoxContainer.new()
+	_hangar.add_theme_constant_override("separation", 10)
+	_hangar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hangar.size_flags_stretch_ratio = 1.6
+	body.add_child(_hangar)
+	_info = VBoxContainer.new()
+	_info.add_theme_constant_override("separation", 6)
+	_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(_info)
+
+
+func _refresh() -> void:
+	_day_label.text = Texts.t("base.day", [state.day])
+	_clear(_hangar)
+	_clear(_info)
+	_select_buttons = {}
+	_add_heading(_hangar, Texts.t("base.hangar", [state.aircraft.size()]))
+	for entry in state.aircraft:
+		_add_aircraft_row(entry)
+	if state.aircraft.is_empty():
+		_add_label(_hangar, Texts.t("base.hangar_empty"))
+	for delivery in state.deliveries:
+		_add_label(_hangar, Texts.t("base.delivery", [delivery["days_left"]]))
+	_add_heading(_info, Texts.t("base.history"))
+	if state.history.is_empty():
+		_add_label(_info, Texts.t("base.history_empty"))
+	for i in range(state.history.size() - 1, maxi(-1, state.history.size() - 1 - HISTORY_ROWS), -1):
+		var item: Dictionary = state.history[i]
+		_add_label(_info, Texts.t("base.history_row", [int(item.get("day", 0)), _mission_name(str(item.get("mission_id", ""))),
+			Texts.t("base.success" if item.get("success", false) else "base.failure"), int(item.get("score", 0))]))
+	_add_heading(_info, Texts.t("base.best"))
+	for mission in catalog.get_all_missions():
+		var best: Variant = state.best_scores.get(mission["id"])
+		_add_label(_info, Texts.t("base.best_row", [mission["display_name"], str(best) if best != null else "—"]))
+
+
+func _add_aircraft_row(entry: Dictionary) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	_hangar.add_child(row)
+	var type: Dictionary = catalog.get_aircraft(entry["type_id"])
+	var repairing: bool = int(entry["repair_days"]) > 0
+	var label := Label.new()
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.text = Texts.t("base.aircraft_row", [entry["name"], type["display_name"], int(entry["hp"]),
+		int(type["game_stats"]["hp"]),
+		Texts.t("base.repairing", [int(entry["repair_days"])]) if repairing else Texts.t("base.ready")])
+	if repairing:
+		label.add_theme_color_override("font_color", Color(1.0, 0.7, 0.35))
+	row.add_child(label)
+	var select := Button.new()
+	select.text = Texts.t("base.select")
+	select.disabled = repairing   # tamirdeki uçak seçilemez
+	select.pressed.connect(_on_select_pressed.bind(str(entry["uid"])))
+	row.add_child(select)
+	_select_buttons[entry["uid"]] = select
+
+
+func _on_select_pressed(uid: String) -> void:
+	var entry: Dictionary = state.get_aircraft(uid)
+	if entry.is_empty() or int(entry["repair_days"]) > 0:
+		return
+	_sfx.play("click")
+	SceneFlow.go_to_preparation(get_tree(), catalog, "", uid)
+
+
+func _on_next_day_pressed() -> void:
+	state.advance_day()
+	SaveService.save(state)
+	_refresh()
+
+
+func _mission_name(mission_id: String) -> String:
+	var mission: Dictionary = catalog.get_mission(mission_id)
+	return str(mission.get("display_name", mission_id))
+
+
+func _clear(container: Node) -> void:
+	for child in container.get_children():
+		container.remove_child(child)
+		child.queue_free()
+
+
+func _add_heading(parent: Control, text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", 22)
+	label.add_theme_color_override("font_color", Color(0.5, 1.0, 0.7))
+	parent.add_child(label)
+
+
+func _add_label(parent: Control, text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	parent.add_child(label)
+
+
+func _show_errors(messages: PackedStringArray) -> void:
+	for message in messages:
+		push_error(message)
+	var overlay := ErrorOverlay.new()
+	overlay.setup("VERİ HATASI — oyun başlatılamadı (data/ klasörünü kontrol et):", messages)
+	add_child(overlay)

@@ -225,3 +225,9 @@ Değerler `data/game_settings.json` → `fleet_settings`.
 - **Kayıt dosyası:** `user://save.json` (Windows: `%APPDATA%\Godot\app_userdata\Air Force Commander\`). Önce geçici dosyaya yazılır. Okunamayan kayıt `save.json.bak` olarak saklanır ve yeni oyun açılır.
 - `repair_hp_per_day` (25) ve `replacement_days` (5) tamir/tedarik kurallarında kullanılacaktır (iş paketi 3). Şimdilik görevler kaydı değiştirmez.
 
+## 27. Üs ekranı ve hangar (0.3, iş paketi 2)
+- **Akış:** ana menü → üs → (uçak seç) → görev hazırlığı → görev → sonuç → üs.
+- **Hangar:** her uçağın adı, tipi, canı ve durumu (Hazır / Tamirde N gün). Tamirdeki uçak seçilemez.
+- **Sağ sütun:** son 5 görev kaydı ve görev başına en iyi puanlar.
+- **Sonraki Gün:** üs gününü 1 artırır ve kaydeder. Tamir ve teslimat sayaçları ile görev sonuçlarının kayda işlenmesi iş paketi 3'tedir.
+
