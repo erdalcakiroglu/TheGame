@@ -2,6 +2,9 @@ extends Node
 ## Fare girdisini komuta çevirir: sol tık seçer; sağ tık yer nesnesine ise atış, boşluğa ise hareket komutu verir.
 ## Yalnızca _unhandled_input kullanır; UI (Control) tıkı tüketirse buraya ulaşmaz.
 
+## Sol tıkla bir nesne incelendi (null: bilgi paneli kapansın).
+signal inspected(target: Node2D)
+
 var _aircraft: Node2D
 var _camera: Camera2D
 var _ground_objects: Array = []
@@ -22,10 +25,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"select"):
 		var point := _camera.get_global_mouse_position()
-		if _is_over(_aircraft, point):
-			_aircraft.select()
-		else:
-			_aircraft.deselect()
+		left_click(point)
 	elif event.is_action_pressed(&"move_command"):
 		if not _aircraft.is_selected:
 			return
@@ -35,6 +35,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			_combat.request_attack(_aircraft, target)
 		else:
 			_aircraft.command_move(point)
+
+
+## Sol tık: araç → seçer; görünür nesne → bilgisini gösterir (araç seçimi korunur); boşluk → seçimi kaldırır.
+func left_click(point: Vector2) -> void:
+	if _is_over(_aircraft, point):
+		_aircraft.select()
+		return
+	var target := _ground_object_at(point)
+	if target == null:
+		_aircraft.deselect()
+	inspected.emit(target)
 
 
 ## Uzaklaştırınca nesneler küçülür; seçimi kolay tutmak için ekranda en az N piksellik alan kullanılır.

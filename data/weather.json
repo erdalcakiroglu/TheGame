@@ -7,6 +7,7 @@
       "visual_effect": "none",
       "difficulty_level": 0,
       "game_stats": { "hit_modifier": 0 },
+      "wind": { "speed": 8, "direction_deg": 270 },
       "visual": {
         "tint": "ffffff",
         "cloud_color": "ffffff",
@@ -21,6 +22,7 @@
       "visual_effect": "clouds",
       "difficulty_level": 1,
       "game_stats": { "hit_modifier": -5 },
+      "wind": { "speed": 24, "direction_deg": 315 },
       "visual": {
         "tint": "c3cbd6",
         "cloud_color": "eef2f6",

@@ -3,6 +3,9 @@ extends CanvasLayer
 ## Oyun durumunu doğrudan değiştirmez: mühimmat seçimi için aracın komut metodunu çağırır,
 ## olayları sinyallerden dinler.
 
+const InstrumentPanel := preload("res://scripts/ui/instrument_panel.gd")
+const TargetInfoPanel := preload("res://scripts/ui/target_info_panel.gd")
+const ControlsHelp := preload("res://scripts/ui/controls_help.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 
 var _aircraft: Node2D
@@ -21,6 +24,10 @@ var _speed_group := ButtonGroup.new()
 var _controller: RefCounted
 var _objectives_label: Label
 var _mission_label: Label
+var instrument_panel: PanelContainer
+var target_info: PanelContainer
+var controls_help: PanelContainer
+var _time_column: VBoxContainer
 var _objectives_announced := false
 
 ## Oyuncu "Görevi Bırak"ı onayladı. Kararı görev sahnesi verir; HUD oyun durumunu değiştirmez.
@@ -59,7 +66,8 @@ func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_setting
 
 func _build_message_label() -> void:
 	_message_label = Label.new()
-	_message_label.position = Vector2(16, 12)
+	# Mesaj üst ortada: sol üstte gösterge paneli var.
+	_message_label.position = Vector2(280, 12)
 	_message_label.add_theme_font_size_override("font_size", 20)
 	_message_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	_message_label.add_theme_constant_override("outline_size", 6)
@@ -110,6 +118,7 @@ func _build_time_panel(weather_name: String) -> void:
 	add_child(panel)
 	var column := VBoxContainer.new()
 	panel.add_child(column)
+	_time_column = column
 	_mission_label = Label.new()
 	column.add_child(_mission_label)
 	_time_label = Label.new()
@@ -238,3 +247,22 @@ func show_message(text: String) -> void:
 func show_mission_name(mission_name: String) -> void:
 	_mission_label.text = mission_name
 
+
+## Gösterge paneli, hedef bilgisi ve kontrol yardımını ekler. setup() sonrasında çağrılır.
+func add_panels(clock: RefCounted, aircraft_data: Dictionary, weather: Dictionary, command_controller: Node,
+		defenses: Array) -> void:
+	instrument_panel = InstrumentPanel.new()
+	add_child(instrument_panel)
+	instrument_panel.setup(_aircraft, clock, aircraft_data["instrument_display"], weather, defenses)
+	target_info = TargetInfoPanel.new()
+	add_child(target_info)
+	target_info.setup(_aircraft, _catalog)
+	command_controller.inspected.connect(target_info.show_target)
+	controls_help = ControlsHelp.new()
+	add_child(controls_help)
+	controls_help.setup()
+	var help_button := Button.new()
+	help_button.text = Texts.t("help.button")
+	help_button.focus_mode = Control.FOCUS_NONE
+	help_button.pressed.connect(controls_help.toggle)
+	_time_column.add_child(help_button)

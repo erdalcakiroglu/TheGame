@@ -1,0 +1,61 @@
+extends PanelContainer
+## Sağda, tıklanan nesnenin bilgisi (GDD §3 görev ekranı). Yalnızca okur; komut vermez.
+
+const Texts := preload("res://scripts/core/texts.gd")
+
+var _aircraft: Node2D
+var _catalog: RefCounted
+var _target: Node2D = null
+var _label: Label
+
+
+func setup(aircraft: Node2D, catalog: RefCounted) -> void:
+	_aircraft = aircraft
+	_catalog = catalog
+	anchor_left = 1.0
+	anchor_right = 1.0
+	offset_right = -8.0
+	offset_top = 250.0
+	grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_label = Label.new()
+	_label.add_theme_font_size_override("font_size", 14)
+	add_child(_label)
+	visible = false
+
+
+## null verilirse panel kapanır.
+func show_target(target: Node2D) -> void:
+	_target = target
+	visible = target != null
+	refresh()
+
+
+func get_text() -> String:
+	return _label.text
+
+
+func _process(_delta: float) -> void:
+	if visible:
+		refresh()
+
+
+func refresh() -> void:
+	if _target == null:
+		return
+	var distance: float = _aircraft.position.distance_to(_target.position)
+	var lines := PackedStringArray([
+		_target.display_name,
+		Texts.t("info.hp", [_target.hp, _target.max_hp]),
+		Texts.t("info.state", [Texts.t("damage." + _target.state_id)]),
+		Texts.t("info.distance", [int(distance)]),
+	])
+	var munition_id: String = _aircraft.selected_munition_id
+	if munition_id == "":
+		lines.append(Texts.t("info.no_munition"))
+	else:
+		var munition: Dictionary = _catalog.get_munition(munition_id)
+		var in_range := distance <= float(munition["game_stats"]["range"])
+		lines.append(Texts.t("info.in_range" if in_range else "info.out_of_range", [munition["display_name"]]))
+	if "fire_interval" in _target:   # hava savunması
+		lines.append(Texts.t("info.defense", [int(_target.weapon_range), int(_target.hit_chance), _target.damage_to_aircraft]))
+	_label.text = "\n".join(lines)

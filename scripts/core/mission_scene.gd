@@ -91,6 +91,9 @@ func _ready() -> void:
 	_spawn_air_defenses(mission_data)
 	_aircraft.setup(aircraft_data, Vector2(spawn[0], spawn[1]), world_size, float(map_data["base_radius"]))
 	_aircraft.set_loadout(loadout)
+	var wind: Dictionary = weather_data["wind"]
+	_aircraft.set_wind(float(wind["speed"]), float(wind["direction_deg"]),
+		float(settings["wind_settings"]["speed_effect_per_unit"]), float(settings["wind_settings"]["min_speed_factor"]))
 	var ranges := {}
 	for munition in catalog.get_all_munitions():
 		ranges[str(munition["id"])] = float(munition["game_stats"]["range"])
@@ -118,6 +121,7 @@ func _ready() -> void:
 	add_child(hud)
 	hud.setup(_aircraft, combat, catalog, settings["ui_settings"], _defense_system, _clock, str(weather_data["display_name"]), _controller)
 	_hud = hud
+	hud.add_panels(_clock, aircraft_data, weather_data, _command_controller, _air_defenses)
 	hud.show_mission_name(str(mission_data["display_name"]))
 	hud.abandon_requested.connect(_controller.abandon)
 	hud.show_message(Texts.t("hud.seed", [mission_seed]))
@@ -268,6 +272,7 @@ func _setup_sfx(combat: RefCounted, hud: Node) -> void:
 	sfx.setup(catalog)
 	add_child(sfx)
 	sfx.attach_buttons(hud)
+	hud.instrument_panel.threat_started.connect(func(): sfx.play("warning"))
 	_aircraft.selected_changed.connect(func(is_selected: bool):
 		if is_selected:
 			sfx.play("select"))

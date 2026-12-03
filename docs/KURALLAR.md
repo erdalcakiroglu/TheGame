@@ -193,3 +193,18 @@ Değerler `data/missions.json` (`fog_zones`), `data/aircraft.json` (`sensors`) v
 - Simülasyonda "2. Üç Hedef" (savunma hariç, tek tür yükleme) artık neredeyse her zaman en çok 2 sortide biter; tek sorti olasılığı yaklaşık %25–45.
 - Yan etki: ağır mühimmat savunmayı (80 can) tek isabetle devre dışı bırakır.
 
+## 23. Gösterge paneli, hedef bilgisi ve yardım (0.2)
+- **Gösterge paneli (sol üst):** durum, hız, yükseklik, yön, üs mesafesi, kalan uçuş süresi, hava, rüzgar, enerji ve can.
+- Yükseklik, hız birimi ve yapay ufuk **kurgusal gösterge değerleridir; oyun sonuçlarını etkilemez.** Rüzgar ise uçuş hızını etkiler (§24). Değerler: `aircraft.json` → `instrument_display` (`speed_scale` 3,25: 40 birim/sn → 130 km/sa; `cruise_altitude` 4000 m; `climb_rate` 800 m/sn), `weather.json` → `wind` (Açık 8 km/sa 270°, Bulutlu 24 km/sa 315°).
+- Yükseklik araç havadayken seyir değerine tırmanır, üste 0'a iner; devre dışı araçta 0'dır.
+- **Hedef bilgisi (sağ):** görünür bir nesneye sol tık can, durum, mesafe ve seçili mühimmatın menzilde olup olmadığını gösterir; savunmada menzil, isabet ve hasar da yazar. Nesneye sol tık araç seçimini kaldırmaz.
+- **Yardım:** H tuşu veya "Kontroller (H)" düğmesi.
+- Hazırlıkta "Doldur" düğmesi kalan kapasiteyi o mühimmatla doldurur.
+
+## 24. Rüzgar, pusula ve uyarılar (0.2)
+- **Rüzgarın etkisi:** yer hızı = hareket hızı × (1 + `speed_effect_per_unit` × rüzgar hızı × cos açı); arkadan esen hızlandırır, karşıdan esen yavaşlatır, yandan esen etkisizdir. Alt sınır `min_speed_factor` (0,5). `speed_effect_per_unit` 0,005: Açık (8) en çok ±%4, Bulutlu (24) en çok ±%12. Enerji süreyle harcandığı için karşı rüzgar aynı yolu daha pahalı yapar. Rüzgar yönü "geldiği yön"dür; atışlar etkilenmez, araç sürüklenmez.
+- **Pusula:** kırmızı iğne uçuş yönü, sarı nokta üs yönü, mavi ok rüzgarın geldiği yön.
+- **Yapay ufuk:** süsleme; tırmanış/alçalış ve dönüşü gösterir.
+- **ENERJİ uyarısı:** araç havada ve enerji `energy_warning` (35) altındayken yanıp söner. Otomatik dönüş eşiği 20'dir.
+- **TEHDİT uyarısı:** araç etkin bir hava savunmasının menzilindeyken yanıp söner ve bir uyarı sesi çalar. Savunma sis altında olsa da uyarır, yerini göstermez.
+

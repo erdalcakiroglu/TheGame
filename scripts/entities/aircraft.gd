@@ -33,6 +33,9 @@ var landing_energy := 0.0   # son inişte, ikmalden önce kalan enerji (puan iç
 
 var _ammo: Dictionary = {}   # mühimmat_id -> kalan adet
 var _move_speed := 0.0
+var _wind_to := Vector2.ZERO   # rüzgarın estiği yön × rüzgar hızı
+var _wind_effect := 0.0
+var _wind_min_factor := 1.0
 var _energy_per_second := 0.0
 var _loadout: Dictionary = {}   # hazırlıkta seçilen yükleme; üste ikmal buna tamamlar
 var _used: Dictionary = {}   # mühimmat_id -> görev boyunca harcanan adet
@@ -126,6 +129,34 @@ func consume_ammo(munition_id: String) -> bool:
 	ammo_changed.emit()
 	queue_redraw()
 	return true
+
+
+func get_move_speed() -> float:
+	return _move_speed
+
+
+## Rüzgar: from_deg rüzgarın geldiği pusula yönü. Arkadan esen rüzgar hızlandırır, karşıdan esen yavaşlatır.
+func set_wind(wind_speed: float, from_deg: float, effect_per_unit: float, min_factor: float) -> void:
+	_wind_to = -Vector2.UP.rotated(deg_to_rad(from_deg)) * wind_speed
+	_wind_effect = effect_per_unit
+	_wind_min_factor = min_factor
+
+
+## Verilen uçuş yönünde yere göre hız (birim/sn).
+func get_ground_speed(direction: Vector2) -> float:
+	return _move_speed * maxf(_wind_min_factor, 1.0 + _wind_effect * _wind_to.dot(direction.normalized()))
+
+
+## Hareket halindeyken anlık yer hızı; dururken 0.
+func get_current_speed() -> float:
+	if state != State.MOVING and state != State.RETURNING:
+		return 0.0
+	return get_ground_speed(position.direction_to(_target))
+
+
+## Mevcut enerjiyle havada kalınabilecek oyun süresi (sn).
+func get_endurance_seconds() -> float:
+	return energy / _energy_per_second
 
 
 ## Burnun (kameranın) baktığı yön, dünya koordinatında.
@@ -234,19 +265,20 @@ func tick(game_delta: float) -> void:
 		return
 	var moving := state == State.MOVING or state == State.RETURNING
 	var duration := game_delta
+	var speed := get_ground_speed(position.direction_to(_target)) if moving else 0.0
 	# Bu adımda üsse iniyorsa yalnızca iniş anına kadar enerji harcanır.
 	if moving and _target.distance_to(_base_position) <= _base_radius:
-		duration = minf(game_delta, position.distance_to(_target) / _move_speed)
+		duration = minf(game_delta, position.distance_to(_target) / speed)
 	var needed := duration * _energy_per_second
 	if needed >= energy:   # enerji yetmiyor: yettiği yere kadar gider, düşer
 		if moving:
-			position = position.move_toward(_target, _move_speed * energy / _energy_per_second)
+			position = position.move_toward(_target, speed * energy / _energy_per_second)
 		_set_energy(0.0)
 		_disable("energy")
 		queue_redraw()
 		return
 	if moving:
-		position = position.move_toward(_target, _move_speed * game_delta)
+		position = position.move_toward(_target, speed * game_delta)
 	_set_energy(energy - needed)
 	if moving and position.is_equal_approx(_target):
 		position = _target

@@ -214,6 +214,11 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 		_check_number(sensors, "scan_radius", ssctx, 0.0, INF, false, true)
 		_check_number(sensors, "camera_range", ssctx, 0.0, INF, false, true)
 		_check_number(sensors, "camera_angle_deg", ssctx, 0.0, 360.0, false, true)
+	var instruments := _get_dict(a, "instrument_display", ctx)
+	if not instruments.is_empty():
+		var ictx := ctx + " › instrument_display"
+		for key in ["speed_scale", "cruise_altitude", "climb_rate", "energy_warning"]:
+			_check_number(instruments, key, ictx, 0.0, INF, false, true)
 	if typeof(a.get("equipment_ids")) != TYPE_ARRAY:
 		_err(ctx, "'equipment_ids' bir liste olmalı")
 	else:
@@ -371,6 +376,10 @@ func _validate_weather(w: Dictionary, ctx: String) -> void:
 	if _check_string(w, "visual_effect", ctx) and not WEATHER_EFFECTS.has(w["visual_effect"]):
 		_err(ctx, "'visual_effect' geçersiz: '%s' (izinli: %s)" % [w["visual_effect"], ", ".join(WEATHER_EFFECTS)])
 	_check_number(w, "difficulty_level", ctx, 0.0, INF, true)
+	var wind := _get_dict(w, "wind", ctx)
+	if not wind.is_empty():
+		_check_number(wind, "speed", ctx + " › wind", 0.0, INF)
+		_check_number(wind, "direction_deg", ctx + " › wind", 0.0, 360.0)
 	var stats := _get_dict(w, "game_stats", ctx)
 	if not stats.is_empty():
 		_check_number(stats, "hit_modifier", ctx + " › game_stats", -100.0, 100.0)
@@ -465,6 +474,10 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 		_check_number(ui, "message_seconds", ctx + " › ui_settings", 0.0, INF, false, true)
 	if _check_string(s, "start_mission_id", ctx) and not _missions.has(s["start_mission_id"]):
 		_err(ctx, "start_mission_id geçersiz referans: '%s' (missions.json içinde yok)" % s["start_mission_id"])
+	var wind := _get_dict(s, "wind_settings", ctx)
+	if not wind.is_empty():
+		_check_number(wind, "speed_effect_per_unit", ctx + " › wind_settings", 0.0, 0.05)
+		_check_number(wind, "min_speed_factor", ctx + " › wind_settings", 0.0, 1.0, false, true)
 	var fog := _get_dict(s, "fog_settings", ctx)
 	if not fog.is_empty():
 		_check_number(fog, "cell_size", ctx + " › fog_settings", 8.0, 256.0)

@@ -15,6 +15,7 @@
         "equipment_slots": 12
       },
       "sensors": { "scan_radius": 150, "camera_range": 350, "camera_angle_deg": 60 },
+      "instrument_display": { "speed_scale": 3.25, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
       "equipment_ids": ["light", "standard", "heavy"],
       "visual": {
         "size": 28,
