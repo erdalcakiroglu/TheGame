@@ -225,6 +225,8 @@ func _test_munition_data() -> void:
 	_expect_error("araç: fiyat zorunlu", errs, "price")
 	errs = _run({"munitions": func(d): d["munitions"][0]["info_card"]["rows"] = [["tek"]]})
 	_expect_error("mühimmat: bilgi kartı satırı iki metin olmalı", errs, "satır")
+	errs = _run({"maps": func(d): d["maps"][1]["visual"]["islands"][0]["radius"] = 0})
+	_expect_error("harita: ada yarıçapı pozitif olmalı", errs, "radius")
 	errs = _run({"settings": func(d): d["locale"] = "xx"})
 	_expect_error("locale dosyası yok", errs, "locale dosyası")
 	errs = _run({"munitions": func(d): d["munitions"][0]["game_stats"]["range"] = 0})

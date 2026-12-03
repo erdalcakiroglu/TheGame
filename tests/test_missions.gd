@@ -18,9 +18,10 @@ func _init() -> void:
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
 	Texts.load_locale("tr")
 	var missions: Array = catalog.get_all_missions()
-	_check("üç görev", missions.size() == 3, missions.size())
-	var base := Vector2(1024, 1450)
+	_check("dört görev", missions.size() == 4, missions.size())
 	for m in missions:
+		var spawn_point: Array = catalog.get_map(str(m["map_id"]))["spawn_points"][0]["position"]
+		var base := Vector2(spawn_point[0], spawn_point[1])
 		var fog := FogSystem.new(Vector2(2048, 2048), m["fog_zones"], 24.0)
 		var spawns: Array = m["object_spawns"] + m["air_defense_spawns"]
 		_check("%s: tüm nesneler başta sisli" % m["id"], spawns.all(func(s): return not fog.is_revealed(Vector2(s["position"][0], s["position"][1]))), spawns)
@@ -66,6 +67,7 @@ func _init() -> void:
 		"energy_left": 90, "targets_down": 0, "targets_total": 3, "munitions_used": {}, "score": 0, "seed": 1,
 		"weather_id": "clear", "mission_id": "guarded_command"}
 	await _test_mobile_visibility(catalog)
+	await _test_second_map(catalog)
 	SceneFlow.go_to_results(self, result, catalog, {"light": 2}, "clear")
 	for i in 3:
 		await process_frame
@@ -94,6 +96,22 @@ func _test_mobile_visibility(catalog: RefCounted) -> void:
 	patrol.patrol_step(20.0)
 	scene._update_fog(false)
 	_check("hareket etse de görünür ve tıklanır", patrol.position != start and patrol.visible and scene._command_controller._ground_object_at(patrol.position) == patrol, patrol.position)
+
+
+## İkinci harita: pist doğuya bakar, uçak oradan kalkar; ada listesi çizilir.
+func _test_second_map(catalog: RefCounted) -> void:
+	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "archipelago_strike")
+	for i in 3:
+		await process_frame
+	var scene := current_scene
+	var aircraft: Node2D = scene._aircraft
+	_check("takımada: 4 ada çizilir", scene._map_view._islands.size() == 4, scene._map_view._islands.size())
+	_check("takımada: üs konumu", aircraft.position == Vector2(400, 1450), aircraft.position)
+	aircraft.command_move(Vector2(520, 560))
+	for i in 20:
+		aircraft.tick(0.1)
+	_check("takımada: kalkış doğuya", aircraft.position.x > 405.0 and absf(aircraft.position.y - 1450.0) < 1.0, aircraft.position)
+	_check("takımada: üs savunma menzilinde değil", scene._air_defenses.all(func(d): return d.position.distance_to(Vector2(400, 1450)) > d.weapon_range + 200.0), [])
 
 
 func _check(test_name: String, condition: bool, details: Variant) -> void:

@@ -46,6 +46,27 @@
         { "id": "defense_02", "defense_id": "sam_01", "position": [1300, 650], "activation_range": 330 }
       ],
       "fog_zones": [ { "position": [1060, 820], "radius": 420 } ]
+    },
+    {
+      "id": "archipelago_strike",
+      "display_name": "4. Takımada Baskını",
+      "description": "Adalara dağılmış komuta tesisi, depo ve radarı bul, devre dışı bırak ve üsse dön. Pist doğuya bakıyor; hedefler iki hava savunmasıyla korunuyor. Görev derecesi: zor.",
+      "map_id": "island_02",
+      "time_limit_seconds": 900,
+      "object_spawns": [
+        { "id": "command_01", "target_id": "command_center", "position": [520, 560] },
+        { "id": "depot_01", "target_id": "depot", "position": [1060, 880] },
+        { "id": "radar_01", "target_id": "radar", "position": [1450, 1350] }
+      ],
+      "air_defense_spawns": [
+        { "id": "defense_01", "defense_id": "sam_01", "position": [1180, 760] },
+        { "id": "defense_02", "defense_id": "sam_01", "position": [1320, 1430] }
+      ],
+      "fog_zones": [
+        { "position": [520, 560], "radius": 240 },
+        { "position": [1120, 820], "radius": 340 },
+        { "position": [1390, 1390], "radius": 290 }
+      ]
     }
   ]
 }

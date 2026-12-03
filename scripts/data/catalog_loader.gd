@@ -551,6 +551,22 @@ func _validate_map_visual(v: Dictionary, ctx: String) -> void:
 	_check_range(v, "forest_radius_range", ctx)
 	_check_number(v, "mountain_count", ctx, 0.0, INF, true)
 	_check_range(v, "mountain_size_range", ctx)
+	if v.has("islands"):
+		_validate_islands(v["islands"], ctx)
+
+
+## İsteğe bağlı ada listesi: her biri {position: [x, y], radius}.
+func _validate_islands(islands: Variant, ctx: String) -> void:
+	if typeof(islands) != TYPE_ARRAY or (islands as Array).is_empty():
+		_err(ctx, "'islands' boş olmayan bir liste olmalı")
+		return
+	for i in (islands as Array).size():
+		var ictx := ctx + " › islands[%d]" % i
+		if typeof(islands[i]) != TYPE_DICTIONARY:
+			_err(ictx, "bir nesne olmalı")
+			continue
+		_check_number_array(islands[i], "position", ictx, 2)
+		_check_number(islands[i], "radius", ictx, 0.0, INF, false, true)
 
 
 func _validate_settings(s: Dictionary, ctx: String) -> void:
