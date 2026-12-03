@@ -17,7 +17,7 @@ var _clock: RefCounted
 var _time_limit := 0.0
 var _scoring: Dictionary
 var _loadout: Dictionary
-var _context: Dictionary   # seed, weather_id gibi sonuca yazılacak bilgiler
+var _context: Dictionary   # seed, weather_id, mission_id gibi sonuca yazılacak bilgiler
 
 
 func _init(aircraft: Node2D, objectives: Array, clock: RefCounted, mission_rules: Dictionary,
@@ -81,4 +81,5 @@ func _finish(success: bool, reason: String) -> void:
 		"energy_left": energy_left, "targets_down": progress.x, "targets_total": progress.y,
 		"munitions_used": _aircraft.get_used_ammo(), "score": score,
 		"seed": _context.get("seed", 0), "weather_id": _context.get("weather_id", ""),
+		"mission_id": _context.get("mission_id", ""),
 	})

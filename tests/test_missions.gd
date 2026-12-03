@@ -1,0 +1,87 @@
+extends SceneTree
+## Görev kataloğu ve sis testleri. Çalıştırma:
+##   godot --headless --path . --script tests/test_missions.gd
+
+const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
+const FogSystem := preload("res://scripts/systems/fog_system.gd")
+const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const Texts := preload("res://scripts/core/texts.gd")
+
+const SENSORS := {"scan_radius": 100, "camera_range": 300, "camera_angle_deg": 60}
+
+var _failed := 0
+var _total := 0
+
+
+func _init() -> void:
+	var catalog := CatalogLoader.new()
+	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
+	Texts.load_locale("tr")
+	var missions: Array = catalog.get_all_missions()
+	_check("üç görev", missions.size() == 3, missions.size())
+	var base := Vector2(1024, 1450)
+	for m in missions:
+		var fog := FogSystem.new(Vector2(2048, 2048), m["fog_zones"], 24.0)
+		var spawns: Array = m["object_spawns"] + m["air_defense_spawns"]
+		_check("%s: tüm nesneler başta sisli" % m["id"], spawns.all(func(s): return not fog.is_revealed(Vector2(s["position"][0], s["position"][1]))), spawns)
+		_check("%s: üs sis dışında" % m["id"], fog.is_revealed(base), [])
+		_check("%s: savunmalar üssü vurmaz" % m["id"], m["air_defense_spawns"].all(func(s): return base.distance_to(Vector2(s["position"][0], s["position"][1])) > 300.0), [])
+
+	# Sensör ve kamera
+	var f := FogSystem.new(Vector2(1000, 1000), [{"position": [500, 500], "radius": 600}], 20.0)
+	var changes := [0]
+	f.changed.connect(func(): changes[0] += 1)
+	_check("başta sisli", not f.is_revealed(Vector2(500, 500)), [])
+	f.reveal(Vector2(500, 800), Vector2.UP, SENSORS)
+	_check("çevresel sensör arkayı da açar", f.is_revealed(Vector2(500, 870)), [])
+	_check("kamera ileriyi açar", f.is_revealed(Vector2(500, 540)), [])
+	_check("kamera menzili ötesi sisli", not f.is_revealed(Vector2(500, 440)), [])
+	_check("koni dışı (yan) sisli", not f.is_revealed(Vector2(700, 800)), [])
+	_check("arkada sensör ötesi sisli", not f.is_revealed(Vector2(500, 960)), [])
+	_check("değişiklik bir kez bildirilir", changes[0] == 1 and not f.reveal(Vector2(500, 800), Vector2.UP, SENSORS) and changes[0] == 1, changes)
+	f.reveal(Vector2(100, 100), Vector2.RIGHT, SENSORS)
+	_check("açılan yer açık kalır", f.is_revealed(Vector2(500, 540)), [])
+
+	# Görev sahnesi: her görev kendi yerleşimiyle açılır, nesneler gizlidir
+	for m in missions:
+		SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", str(m["id"]))
+		for i in 3:
+			await process_frame
+		var scene := current_scene
+		var count: int = m["object_spawns"].size() + m["air_defense_spawns"].size()
+		_check("%s: sahne açılır, %d nesne" % [m["id"], count], scene.name == "MissionScene" and scene._ground_objects.size() == count, scene._ground_objects.size())
+		_check("%s: nesneler gizli" % m["id"], scene._ground_objects.all(func(o): return not o.visible), [])
+		_check("%s: hedef sayısı" % m["id"], scene._controller.get_objective_progress() == Vector2i(0, m["object_spawns"].size()), [])
+		var target: Node2D = scene._ground_objects[0]
+		_check("%s: gizli nesne tıklanamaz" % m["id"], scene._command_controller._ground_object_at(target.position) == null, [])
+		scene._aircraft.position = target.position + Vector2(0, 120)
+		scene._update_fog(true)
+		_check("%s: yaklaşınca görünür ve tıklanır" % m["id"], target.visible and scene._command_controller._ground_object_at(target.position) == target, [])
+		scene.queue_free()
+		current_scene = null
+		await process_frame
+
+	# Sonuç ekranı → tekrar dene aynı görevi açar; hazırlığa dön görevi seçili getirir
+	var result := {"success": false, "reason": "abandoned", "elapsed": 1.0, "aircraft_hp": 100, "aircraft_max_hp": 100,
+		"energy_left": 90, "targets_down": 0, "targets_total": 3, "munitions_used": {}, "score": 0, "seed": 1,
+		"weather_id": "clear", "mission_id": "guarded_command"}
+	SceneFlow.go_to_results(self, result, catalog, {"light": 2}, "clear")
+	for i in 3:
+		await process_frame
+	SceneFlow.go_to_preparation(self, catalog, "guarded_command")
+	for i in 3:
+		await process_frame
+	_check("hazırlık: son görev seçili", current_scene._selected_mission_id() == "guarded_command", current_scene._selected_mission_id())
+	_check("hazırlık: açıklama görünür", current_scene._mission_description.text.contains("hava savunması"), current_scene._mission_description.text)
+
+	print("\n%d test, %d başarısız" % [_total, _failed])
+	quit(1 if _failed > 0 else 0)
+
+
+func _check(test_name: String, condition: bool, details: Variant) -> void:
+	_total += 1
+	if condition:
+		print("PASS  ", test_name)
+	else:
+		_failed += 1
+		print("FAIL  ", test_name, "  ", details)

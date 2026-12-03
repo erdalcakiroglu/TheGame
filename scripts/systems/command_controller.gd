@@ -45,6 +45,6 @@ func _is_over(node: Node2D, world_point: Vector2) -> bool:
 
 func _ground_object_at(world_point: Vector2) -> Node2D:
 	for obj in _ground_objects:
-		if _is_over(obj, world_point):
+		if obj.visible and _is_over(obj, world_point):
 			return obj
 	return null

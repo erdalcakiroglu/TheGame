@@ -100,7 +100,7 @@ Değerler `data/maps.json` ve `data/game_settings.json` içindedir.
 - Enerji tüketimi ve enerji kuralları henüz uygulanmıyor.
 
 ## 12. Yer nesneleri: yerleşim ve hasar durumu (0.0.5)
-Değerler `data/ground_targets.json` ve `data/maps.json` (`object_spawns`) içindedir.
+Değerler `data/ground_targets.json` ve `data/missions.json` (`object_spawns`) içindedir.
 - Hasar durumu **tam** can yüzdesinden hesaplanır, yuvarlama yoktur: ≥%75 sağlam, ≥%50 hafif, ≥%25 orta, kalan (can > 0) ağır, can 0 ise devre dışı. Örnek: 150 canlı nesnede 112 can = %74,67 → hafif hasarlı.
 - Devre dışı nesne hasar almaz. Oyunda onarım yoktur.
 - Durumlar renk dışında da ayırt edilir: çatlak çizgisi sayısı artar, devre dışı iken büyük çarpı çizilir. Can çubuğu ve "ad can/maks" yazısı nesnenin üstünde görünür.
@@ -126,7 +126,7 @@ Değerler `data/game_settings.json` (`mission_seed`) ve `data/munitions.json` (`
 - **Olay kaydı:** oyun zamanı, nesne kimliği, olay türü ve veri tutulur (mission_started, move_command, move_rejected, state_changed, attack, attack_rejected, target_disabled). Görev kapanınca `user://last_mission_log.json` dosyasına yazılır (Windows: `%APPDATA%\Godot\app_userdata\Air Force Commander\`). Oyun zamanı şimdilik gerçek süredir, `GameClock` 0.0.9'da gelecek.
 
 ## 15. Hava savunması ve araç canı (0.0.8)
-Değerler `data/air_defense.json` ve `data/aircraft.json` içindedir; yerleşim `data/maps.json` (`air_defense_spawns`).
+Değerler `data/air_defense.json` ve `data/aircraft.json` içindedir; yerleşim `data/missions.json` (`air_defense_spawns`).
 - **Savunma değerleri (§6 ile aynı):** can 80, menzil 300, atış aralığı 10 sn, isabet şansı %50, araca hasar 30. Island-01'de (1000, 1000) konumunda tek savunma vardır.
 - **Atış kuralı:** yeniden dolum 0 olunca ve araç menzildeyse (≤ 300) savunma ateş eder; zar şanstan küçükse isabet (aynı zar kuralı: §14). Görev başında ilk atış 10 sn sonradır. Menzil dışındayken savunma "hazır" bekler ve araç menzile girer girmez ateş eder; sonra süre yeniden başlar.
 - Devre dışı savunma ateş etmez. Devre dışı araca ateş edilmez.
@@ -147,7 +147,7 @@ Değerler `data/weather.json` ve `data/game_settings.json` (`start_weather_id`, 
 - Kamera kaydırma ve zoom gerçek zamanlıdır, hızdan etkilenmez.
 
 ## 17. Enerji ve görev sonucu (0.1.0, iş paketi 2)
-Değerler `data/aircraft.json` (`energy`, `energy_per_second`, `low_energy_threshold`), `data/maps.json` (`base_radius`) ve `data/game_settings.json` (`mission_rules`, `scoring`) içindedir.
+Değerler `data/aircraft.json` (`energy`, `energy_per_second`, `low_energy_threshold`), `data/maps.json` (`base_radius`) ve `data/game_settings.json` (`scoring`) içindedir.
 - **Enerji (yakıt):** 100. Araç **havadayken** saniyede 1 enerji azalır (`energy_per_second`, oyun zamanı). Havada = hareket ediyor veya üs dairesi dışında bekliyor. Üste beklerken ve duraklatmada azalmaz.
 - **Üste ikmal:** uçuş üs dairesi içinde bitince enerji tamamen dolar ve mühimmat hazırlıkta seçilen yüklemeye tamamlanır. İkmal **10 sn** oyun zamanı sürer (`service_seconds`); bu sırada araç hareket edemez ve atış yapamaz, süre bitince enerji ve mühimmat birlikte dolar. Duraklatmada ikmal ilerlemez. Hedefler bitmişse üse iniş anında görev başarılıdır, ikmal beklenmez. Can onarılmaz. Üssün üzerinden durmadan geçmek ikmal sayılmaz.
 - **Otomatik dönüş:** enerji 20'nin altına inince araç RETURNING durumuna geçer ve üsse gider; bu sırada komut kabul etmez. Üsse varınca hazır olur. 20 enerji ~800 birimlik yola yeter; araç bundan uzaktayken eşiği geçerse düşer.
@@ -170,3 +170,21 @@ Değerler `data/aircraft.json` (`energy`, `energy_per_second`, `low_energy_thres
 
 ## 19. Menzil halkaları (0.2)
 - Araç seçiliyken, elde bulunan her mühimmat türü için menzil halkası çizilir; seçili mühimmatınki kalın ve parlak, diğerleri soluktur. Biten mühimmatın halkası gösterilmez. Renk: `aircraft.json` → `visual.range_color`.
+
+## 20. Görevler (0.2)
+Değerler `data/missions.json` içindedir; başlangıçta seçili görev `game_settings.json` → `start_mission_id`. Yerleşimler artık haritada değil görevdedir (§12 ve §15'teki yerleşimler "2. Üç Hedef" görevine aittir).
+- Tek görev türü vardır: görevdeki tüm yer hedeflerini devre dışı bırak ve üsse dön (§7). Savunmalar hedef sayılmaz.
+| Görev | Hedefler | Hava savunması | Süre |
+|---|---|---|---|
+| 1. İlk Sorti | depo, radar | yok | 900 sn |
+| 2. Üç Hedef | depo, komuta, radar | 1 | 900 sn |
+| 3. Korunan Komuta | komuta, radar, depo | 2 | 900 sn |
+
+## 21. Sis ve keşif (0.2)
+Değerler `data/missions.json` (`fog_zones`), `data/aircraft.json` (`sensors`) ve `game_settings.json` (`fog_settings`) içindedir.
+- Görevin hedef bölgesi başta sisle kaplıdır. Sis altındaki hedef ve savunmalar **görünmez ve hedeflenemez** (sağ tık hareket komutu sayılır).
+- Sis iki yolla açılır: **çevresel sensör** (aracın her yanında 150 birim) ve **kamera** (burnun baktığı yönde 350 birim, 60°). Açılan yer görev boyunca açık kalır.
+- Gizli hava savunması yine ateş eder; menzil halkası ancak tespit edilince görünür.
+- Sis yalnızca oyun zamanı ilerlerken açılır (duraklatmada açılmaz). Araç devre dışıysa açılmaz.
+- Hava durumu şimdilik sensör menzilini etkilemez.
+

@@ -148,9 +148,9 @@ func _test_ground_target_data() -> void:
 	_expect_error("yer hedefi: eşikler azalan değil", errs, "azalan")
 	errs = _run({"ground_targets": func(d): d["ground_targets"][0]["visual_states"][4]["min_hp_percent"] = 0.5})
 	_expect_error("yer hedefi: son eşik 0 değil", errs, "son öğesi")
-	errs = _run({"maps": func(d): d["maps"][0]["object_spawns"][0]["target_id"] = "yok"})
+	errs = _run({"missions": func(d): d["missions"][0]["object_spawns"][0]["target_id"] = "yok"})
 	_expect_error("harita: geçersiz target_id", errs, "target_id")
-	errs = _run({"maps": func(d): d["maps"][0]["object_spawns"][1]["id"] = "depot_01"})
+	errs = _run({"missions": func(d): d["missions"][0]["object_spawns"][1]["id"] = "depot_01"})
 	_expect_error("harita: tekrarlı nesne id", errs, "tekrarlı nesne id")
 
 
@@ -227,11 +227,11 @@ func _test_air_defense_data() -> void:
 	_expect_error("savunma: isabet şansı %100 üstü", errs, "hit_chance")
 	errs = _run({"air_defense": func(d): d["air_defense"][0].erase("max_hp")})
 	_expect_error("savunma: eksik max_hp", errs, "max_hp")
-	errs = _run({"maps": func(d): d["maps"][0]["air_defense_spawns"][0]["defense_id"] = "yok"})
+	errs = _run({"missions": func(d): d["missions"][1]["air_defense_spawns"][0]["defense_id"] = "yok"})
 	_expect_error("harita: geçersiz defense_id", errs, "defense_id")
-	errs = _run({"maps": func(d): d["maps"][0]["air_defense_spawns"][0]["id"] = "depot_01"})
+	errs = _run({"missions": func(d): d["missions"][1]["air_defense_spawns"][0]["id"] = "depot_01"})
 	_expect_error("harita: savunma ve nesne id çakışması", errs, "tekrarlı nesne id")
-	errs = _run({"maps": func(d): d["maps"][0].erase("air_defense_spawns")})
+	errs = _run({"missions": func(d): d["missions"][0].erase("air_defense_spawns")})
 	_expect_error("harita: air_defense_spawns zorunlu", errs, "air_defense_spawns")
 
 
@@ -263,7 +263,7 @@ func _test_mission_rule_data() -> void:
 	_expect_error("harita: eksik base_radius", errs, "base_radius")
 	errs = _run({"maps": func(d): d["maps"][0]["visual"]["base_color"] = "mavi"})
 	_expect_error("harita: geçersiz base_color", errs, "base_color")
-	errs = _run({"settings": func(d): d["mission_rules"]["time_limit_seconds"] = 0})
+	errs = _run({"missions": func(d): d["missions"][0]["time_limit_seconds"] = 0})
 	_expect_error("süre sınırı 0 olamaz", errs, "time_limit_seconds")
 	errs = _run({"settings": func(d): d["scoring"].erase("survival_bonus")})
 	_expect_error("puanlama: eksik survival_bonus", errs, "survival_bonus")

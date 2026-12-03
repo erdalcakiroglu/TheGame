@@ -17,6 +17,8 @@ const GameClock := preload("res://scripts/core/game_clock.gd")
 const MissionController := preload("res://scripts/systems/mission_controller.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
+const FogSystem := preload("res://scripts/systems/fog_system.gd")
+const FogView := preload("res://scripts/entities/fog_view.gd")
 const WeatherView := preload("res://scripts/entities/weather_view.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const GroundObjectScene := preload("res://scenes/entities/ground_object.tscn")
@@ -29,6 +31,7 @@ const WEATHER_VISUAL_SALT := 0x5A5A5A     # bulut yerleşimi: görsel akış, oy
 var catalog: RefCounted = null
 var loadout: Dictionary = {}
 var weather_id := ""
+var mission_id := ""
 
 @onready var _map_view: Node2D = $MapView
 @onready var _ground_objects_root: Node2D = $GroundObjects
@@ -42,6 +45,8 @@ var _air_defenses: Array = []
 var _defense_system: RefCounted
 var _controller: RefCounted      # MissionController
 var _clock: RefCounted
+var _fog: RefCounted             # FogSystem
+var _hud: CanvasLayer
 var _speed_keys := {}             # eylem adı -> çarpan
 var _event_log := EventLog.new()
 
@@ -62,8 +67,14 @@ func _ready() -> void:
 		loadout = settings["default_loadout"]
 	if weather_id == "":
 		weather_id = str(settings["start_weather_id"])
+	if mission_id == "":
+		mission_id = str(settings["start_mission_id"])
+	var mission_data: Dictionary = catalog.get_mission(mission_id)
+	if mission_data.is_empty():
+		_show_errors(PackedStringArray(["Görev bulunamadı: '%s'" % mission_id]))
+		return
 	var input_settings: Dictionary = settings["input_settings"]
-	var map_data: Dictionary = catalog.get_map(str(settings["start_map_id"]))
+	var map_data: Dictionary = catalog.get_map(str(mission_data["map_id"]))
 	var aircraft_data: Dictionary = catalog.get_aircraft(str(settings["start_aircraft_id"]))
 	var weather_data: Dictionary = catalog.get_weather(weather_id)
 	if weather_data.is_empty():
@@ -76,14 +87,15 @@ func _ready() -> void:
 	var world_size := Vector2(map_data["world_size"][0], map_data["world_size"][1])
 	var spawn: Array = map_data["spawn_points"][0]["position"]
 	_map_view.setup(map_data)
-	_spawn_ground_objects(map_data)
-	_spawn_air_defenses(map_data)
+	_spawn_ground_objects(mission_data)
+	_spawn_air_defenses(mission_data)
 	_aircraft.setup(aircraft_data, Vector2(spawn[0], spawn[1]), world_size, float(map_data["base_radius"]))
 	_aircraft.set_loadout(loadout)
 	var ranges := {}
 	for munition in catalog.get_all_munitions():
 		ranges[str(munition["id"])] = float(munition["game_stats"]["range"])
 	_aircraft.set_munition_ranges(ranges)
+	_setup_fog(mission_data, world_size, settings["fog_settings"])
 	_camera.setup(world_size, input_settings)
 	_setup_weather(weather_data, world_size, int(map_data["seed"]))
 	_clock = GameClock.new(settings["time_modes"], settings["time_settings"])
@@ -99,12 +111,14 @@ func _ready() -> void:
 	_defense_system = AirDefenseSystem.new(_air_defenses, _aircraft, RandomService.new(mission_seed ^ DEFENSE_STREAM_SALT))
 	# Görev hedefleri: savunma hariç tüm yer nesneleri. Savunma hedef sayılmaz (KURALLAR §15).
 	var objectives: Array = _ground_objects.filter(func(o): return not _air_defenses.has(o))
-	_controller = MissionController.new(_aircraft, objectives, _clock, settings["mission_rules"], settings["scoring"],
-		loadout, {"seed": mission_seed, "weather_id": weather_id})
+	_controller = MissionController.new(_aircraft, objectives, _clock, mission_data, settings["scoring"],
+		loadout, {"seed": mission_seed, "weather_id": weather_id, "mission_id": mission_id})
 	_controller.finished.connect(_on_mission_finished)
 	var hud := MissionHud.new()
 	add_child(hud)
 	hud.setup(_aircraft, combat, catalog, settings["ui_settings"], _defense_system, _clock, str(weather_data["display_name"]), _controller)
+	_hud = hud
+	hud.show_mission_name(str(mission_data["display_name"]))
 	hud.abandon_requested.connect(_controller.abandon)
 	hud.show_message(Texts.t("hud.seed", [mission_seed]))
 	_setup_sfx(combat, hud)
@@ -124,6 +138,7 @@ func _process(delta: float) -> void:
 func _advance(game_step: float) -> void:
 	_aircraft.tick(game_step)
 	_defense_system.tick(game_step)
+	_update_fog(true)
 	_controller.check()
 
 
@@ -157,8 +172,8 @@ func _setup_weather(weather_data: Dictionary, world_size: Vector2, map_seed: int
 	view.setup(weather_data, world_size, map_seed ^ WEATHER_VISUAL_SALT)
 
 
-func _spawn_air_defenses(map_data: Dictionary) -> void:
-	for spawn in map_data["air_defense_spawns"]:
+func _spawn_air_defenses(mission_data: Dictionary) -> void:
+	for spawn in mission_data["air_defense_spawns"]:
 		var defense: Node2D = AirDefenseScene.instantiate()
 		_ground_objects_root.add_child(defense)
 		var data: Dictionary = catalog.get_air_defense(str(spawn["defense_id"]))
@@ -169,8 +184,8 @@ func _spawn_air_defenses(map_data: Dictionary) -> void:
 		_ground_objects.append(defense)
 
 
-func _spawn_ground_objects(map_data: Dictionary) -> void:
-	for spawn in map_data["object_spawns"]:
+func _spawn_ground_objects(mission_data: Dictionary) -> void:
+	for spawn in mission_data["object_spawns"]:
 		var obj: Node2D = GroundObjectScene.instantiate()
 		_ground_objects_root.add_child(obj)
 		var pos: Array = spawn["position"]
@@ -178,11 +193,35 @@ func _spawn_ground_objects(map_data: Dictionary) -> void:
 		_ground_objects.append(obj)
 
 
+## Sis aracın altında, yer nesnelerinin üstünde çizilir; sis altındaki nesneler görünmez ve hedeflenemez.
+func _setup_fog(mission_data: Dictionary, world_size: Vector2, fog_settings: Dictionary) -> void:
+	_fog = FogSystem.new(world_size, mission_data["fog_zones"], float(fog_settings["cell_size"]))
+	var view: Node2D = FogView.new()
+	add_child(view)
+	move_child(view, _aircraft.get_index())
+	view.setup(_fog, Color.html(fog_settings["color"]))
+	for obj in _ground_objects:
+		obj.visible = _fog.is_revealed(obj.position)
+	_update_fog(false)
+
+
+## Sensör ve kamera ile sisi açar; yeni ortaya çıkan nesneyi duyurur.
+func _update_fog(announce: bool) -> void:
+	if _aircraft.is_disabled or not _fog.reveal(_aircraft.position, _aircraft.get_forward(), _aircraft.sensors):
+		return
+	for obj in _ground_objects:
+		if not obj.visible and _fog.is_revealed(obj.position):
+			obj.visible = true
+			if announce:
+				_hud.show_message(Texts.t("fog.spotted", [obj.display_name]))
+				_event_log.record(_clock.elapsed, obj.instance_id, "target_spotted", {})
+
+
 ## Oyun olaylarını sinyallerden dinleyip olay kaydına yazar (kayıt oyun durumunu değiştirmez).
 func _connect_event_log(combat: RefCounted, aircraft_data: Dictionary, mission_seed: int, used_weather_id: String) -> void:
 	var aircraft_id := str(aircraft_data["id"])
 	_event_log.record(_clock.elapsed, "mission", "mission_started",
-		{"seed": mission_seed, "aircraft": aircraft_id, "weather": used_weather_id, "loadout": loadout.duplicate()})
+		{"seed": mission_seed, "mission": mission_id, "aircraft": aircraft_id, "weather": used_weather_id, "loadout": loadout.duplicate()})
 	_clock.speed_changed.connect(func(multiplier: float):
 		_event_log.record(_clock.elapsed, "clock", "time_speed_changed", {"multiplier": multiplier}))
 	_aircraft.move_commanded.connect(func(target: Vector2):

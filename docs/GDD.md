@@ -32,6 +32,9 @@ Harita ana alanı kaplar. Alt panel araç kartı, sağ panel seçili nesne bilgi
 ### Görev sonucu
 Başarı/başarısızlık, süre, kalan can, kullanılan oyun ekipmanı ve puan gösterilir. Başarı koşulu senaryoda tanımlanır; araç kaybı veya görevi terk etme başarısızlık olarak işlenebilir. Yeniden deneme mümkündür.
 
+### Görev çeşitliliği ve keşif (0.2)
+Aynı adada veri dosyasından tanımlanan üç görev vardır; oyuncu hazırlık ekranında seçer. Hedef bölge sisle kaplıdır; aracın kamera ve sensörleri sisi açtıkça hedef ve savunmalar görünür. İkinci harita 0.6 hedefindedir.
+
 ## 4. Harita ve görseller
 Kurgusal ada; deniz, orman, dağ, ova ve yollar. İlk sürümde arazi dekoratiftir. Gerçek koordinatlar, gerçek tesisler ve gerçek mesafe ölçeği kullanılmaz. Katmanlar: zemin, dekor, nesneler, efektler, arayüz. Görsel durumlar okunaklı ve renk dışında simgelerle de ayırt edilebilir olmalıdır.
 

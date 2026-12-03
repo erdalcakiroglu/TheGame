@@ -14,6 +14,7 @@
         "low_energy_threshold": 20,
         "equipment_slots": 12
       },
+      "sensors": { "scan_radius": 150, "camera_range": 350, "camera_angle_deg": 60 },
       "equipment_ids": ["light", "standard", "heavy"],
       "visual": {
         "size": 28,
@@ -21,7 +22,8 @@
         "outline_color": "1b1b1b",
         "selection_color": "ffd60a",
         "target_color": "ffd60a",
-        "range_color": "7fe3ff"
+        "range_color": "7fe3ff",
+        "sensor_color": "fff3a0"
       }
     }
   ]

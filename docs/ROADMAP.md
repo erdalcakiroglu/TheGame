@@ -42,6 +42,14 @@ Başarısız test varsa yeni aşamaya geçmeden düzeltme yapılır. Görsel kal
 
 Model C'nin kalıcı ilerleme döngüsü 0.3–0.4 aşamalarında tamamlanır. Mobil uyumluluk ilk tasarımdan dikkate alınır ancak mobil dağıtım ayrı iş paketidir.
 
+### 0.2 iş paketleri
+| Paket | Kabul kriteri |
+|---|---|
+| Üste ikmal, sürekli enerji, mühimmata göre menzil, menzil halkaları | Tamamlandı |
+| Üç görev ve görev seçimi | Hazırlıkta seçilen görev kendi yerleşimiyle açılır |
+| Sis ve keşif | Hedef bölge sisli başlar; sensör ve kamera açar; gizli hedefe atış yapılamaz |
+| Denge ayarı | Oynanış notlarına göre |
+
 ## 5. Riskler
 | Risk | Önlem |
 |---|---|

@@ -12,6 +12,8 @@ const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
 
 ## Menü yüklenmiş kataloğu verir; verilmezse (doğrudan açılırsa) hazırlık ekranı kendisi yükler.
 var catalog: RefCounted = null
+## Sonuç ekranından dönülürse son oynanan görev; boşsa ayarlardaki başlangıç görevi.
+var mission_id := ""
 
 var _catalog: RefCounted
 var _slots := 0
@@ -23,6 +25,8 @@ var _capacity_label: Label
 var _hint_label: Label
 var _start_button: Button
 var _weather_picker: OptionButton
+var _mission_picker: OptionButton
+var _mission_description: Label
 var _back_button: Button
 
 
@@ -57,13 +61,14 @@ func _build_ui(aircraft: Dictionary) -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 14)
+	column.add_theme_constant_override("separation", 8)
 	column.custom_minimum_size = Vector2(520, 0)
 	center.add_child(column)
 	var title := Label.new()
 	title.text = Texts.t("prep.title")
 	title.add_theme_font_size_override("font_size", 32)
 	column.add_child(title)
+	_add_mission_picker(column)
 	var aircraft_label := Label.new()
 	aircraft_label.text = Texts.t("prep.aircraft", [aircraft["display_name"]])
 	column.add_child(aircraft_label)
@@ -98,6 +103,35 @@ func _build_ui(aircraft: Dictionary) -> void:
 	_start_button.pressed.connect(_on_start_pressed)
 	column.add_child(_start_button)
 	column.add_child(_back_button)
+
+
+func _add_mission_picker(parent: Control) -> void:
+	var header := Label.new()
+	header.text = Texts.t("prep.mission")
+	header.add_theme_font_size_override("font_size", 20)
+	parent.add_child(header)
+	_mission_picker = OptionButton.new()
+	parent.add_child(_mission_picker)
+	var selected := mission_id if mission_id != "" else str(_catalog.settings["start_mission_id"])
+	for mission in _catalog.get_all_missions():
+		_mission_picker.add_item(str(mission["display_name"]))
+		_mission_picker.set_item_metadata(_mission_picker.item_count - 1, str(mission["id"]))
+		if mission["id"] == selected:
+			_mission_picker.select(_mission_picker.item_count - 1)
+	_mission_description = Label.new()
+	_mission_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_mission_description.custom_minimum_size = Vector2(520, 48)
+	parent.add_child(_mission_description)
+	_mission_picker.item_selected.connect(func(_i): _show_mission_description())
+	_show_mission_description()
+
+
+func _selected_mission_id() -> String:
+	return str(_mission_picker.get_item_metadata(_mission_picker.selected))
+
+
+func _show_mission_description() -> void:
+	_mission_description.text = str(_catalog.get_mission(_selected_mission_id())["description"])
 
 
 func _add_munition_row(parent: Control, munition_id: String) -> void:
@@ -150,7 +184,8 @@ func _refresh() -> void:
 
 
 func _on_start_pressed() -> void:
-	SceneFlow.start_mission(get_tree(), _catalog, _loadout, str(_weather_picker.get_item_metadata(_weather_picker.selected)))
+	SceneFlow.start_mission(get_tree(), _catalog, _loadout, str(_weather_picker.get_item_metadata(_weather_picker.selected)),
+		_selected_mission_id())
 
 
 func _show_errors(messages: PackedStringArray) -> void:

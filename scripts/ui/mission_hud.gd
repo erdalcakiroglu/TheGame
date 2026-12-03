@@ -20,6 +20,7 @@ var _speed_buttons := {}   # çarpan (float) -> Button
 var _speed_group := ButtonGroup.new()
 var _controller: RefCounted
 var _objectives_label: Label
+var _mission_label: Label
 var _objectives_announced := false
 
 ## Oyuncu "Görevi Bırak"ı onayladı. Kararı görev sahnesi verir; HUD oyun durumunu değiştirmez.
@@ -109,6 +110,8 @@ func _build_time_panel(weather_name: String) -> void:
 	add_child(panel)
 	var column := VBoxContainer.new()
 	panel.add_child(column)
+	_mission_label = Label.new()
+	column.add_child(_mission_label)
 	_time_label = Label.new()
 	column.add_child(_time_label)
 	var weather_label := Label.new()
@@ -230,3 +233,8 @@ func _show_message(text: String) -> void:
 
 func show_message(text: String) -> void:
 	_show_message(text)
+
+
+func show_mission_name(mission_name: String) -> void:
+	_mission_label.text = mission_name
+

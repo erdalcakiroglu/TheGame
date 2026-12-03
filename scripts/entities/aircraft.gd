@@ -49,6 +49,8 @@ var _outline_color := Color.BLACK
 var _selection_color := Color.YELLOW
 var _target_color := Color.YELLOW
 var _range_color := Color.CYAN
+var _sensor_color := Color.YELLOW
+var sensors: Dictionary = {}   # sis açma değerleri: scan_radius, camera_range, camera_angle_deg
 var _munition_ranges: Dictionary = {}   # mühimmat_id -> menzil (yalnızca çizim için)
 
 
@@ -74,6 +76,8 @@ func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vecto
 	_selection_color = Color.html(visual["selection_color"])
 	_target_color = Color.html(visual["target_color"])
 	_range_color = Color.html(visual["range_color"])
+	_sensor_color = Color.html(visual["sensor_color"])
+	sensors = aircraft_data["sensors"]
 	_world_rect = Rect2(Vector2.ZERO, world_size)
 	position = start_position
 	queue_redraw()
@@ -122,6 +126,11 @@ func consume_ammo(munition_id: String) -> bool:
 	ammo_changed.emit()
 	queue_redraw()
 	return true
+
+
+## Burnun (kameranın) baktığı yön, dünya koordinatında.
+func get_forward() -> Vector2:
+	return Vector2.UP.rotated(rotation)
 
 
 ## Menzil halkaları için mühimmat menzillerini alır. Atış kuralı menzili katalogdan okur.
@@ -309,6 +318,8 @@ func _set_state(new_state: State) -> void:
 
 func _draw() -> void:
 	var s := _size
+	if is_selected and not is_disabled:
+		_draw_sensors()
 	for ring in get_range_rings():
 		var alpha := 0.9 if ring["active"] else 0.3
 		draw_arc(Vector2.ZERO, ring["radius"], 0.0, TAU, 96, Color(_range_color, alpha), 3.0 if ring["active"] else 1.5)
@@ -328,3 +339,15 @@ func _draw() -> void:
 	draw_polyline(outline, _outline_color, 2.0)
 	if is_selected:
 		draw_arc(Vector2.ZERO, get_pick_radius(), 0.0, TAU, 48, _selection_color, 3.0)
+
+
+## Kamera konisi (yerel eksende ileri = yukarı) ve çevresel tarama dairesi.
+func _draw_sensors() -> void:
+	var half := deg_to_rad(float(sensors["camera_angle_deg"])) / 2.0
+	var points := PackedVector2Array([Vector2.ZERO])
+	for i in 17:
+		var angle := lerpf(-half, half, i / 16.0)
+		points.append(Vector2.UP.rotated(angle) * float(sensors["camera_range"]))
+	draw_colored_polygon(points, Color(_sensor_color, 0.10))
+	draw_arc(Vector2.ZERO, float(sensors["scan_radius"]), 0.0, TAU, 64, Color(_sensor_color, 0.35), 1.0)
+

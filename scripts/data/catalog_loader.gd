@@ -7,6 +7,7 @@ const SUPPORTED_SCHEMA_VERSION := 1
 const DEFAULT_PATHS := {
 	"settings": "res://data/game_settings.json",
 	"maps": "res://data/maps.json",
+	"missions": "res://data/missions.json",
 	"aircraft": "res://data/aircraft.json",
 	"ground_targets": "res://data/ground_targets.json",
 	"munitions": "res://data/munitions.json",
@@ -30,6 +31,7 @@ var _munitions: Dictionary = {}
 var _air_defense: Dictionary = {}
 var _weather: Dictionary = {}
 var _sounds: Dictionary = {}
+var _missions: Dictionary = {}
 
 
 ## Tüm katalogları yükler. Başarılıysa true; aksi halde `errors` dolu olur.
@@ -43,6 +45,8 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 	_air_defense = {}
 	_weather = {}
 	_sounds = {}
+	_missions = {}
+	var missions_root := _read_root(paths["missions"])
 	var maps_root := _read_root(paths["maps"])
 	var weather_root := _read_root(paths["weather"])
 	var sounds_root := _read_root(paths["sounds"])
@@ -64,6 +68,8 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 		_ground_targets = _validate_list(targets_root, "ground_targets", paths["ground_targets"], _validate_ground_target)
 	if not maps_root.is_empty():
 		_maps = _validate_list(maps_root, "maps", paths["maps"], _validate_map)
+	if not missions_root.is_empty():
+		_missions = _validate_list(missions_root, "missions", paths["missions"], _validate_mission)
 	if not aircraft_root.is_empty():
 		_aircraft = _validate_list(aircraft_root, "aircraft", paths["aircraft"], _validate_aircraft)
 	if not settings_root.is_empty():
@@ -78,7 +84,17 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 		_air_defense = {}
 		_weather = {}
 		_sounds = {}
+		_missions = {}
 	return errors.is_empty()
+
+
+func get_mission(mission_id: String) -> Dictionary:
+	return _missions.get(mission_id, {})
+
+
+## Görev kayıtları, dosyadaki sırayla.
+func get_all_missions() -> Array:
+	return _missions.values()
 
 
 func get_sound(sound_id: String) -> Dictionary:
@@ -192,6 +208,12 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 		if _check_number(stats, "low_energy_threshold", sctx, 0.0, INF) and energy_ok \
 				and float(stats["low_energy_threshold"]) >= float(stats["energy"]):
 			_err(sctx, "low_energy_threshold energy değerinden küçük olmalı")
+	var sensors := _get_dict(a, "sensors", ctx)
+	if not sensors.is_empty():
+		var ssctx := ctx + " › sensors"
+		_check_number(sensors, "scan_radius", ssctx, 0.0, INF, false, true)
+		_check_number(sensors, "camera_range", ssctx, 0.0, INF, false, true)
+		_check_number(sensors, "camera_angle_deg", ssctx, 0.0, 360.0, false, true)
 	if typeof(a.get("equipment_ids")) != TYPE_ARRAY:
 		_err(ctx, "'equipment_ids' bir liste olmalı")
 	else:
@@ -208,7 +230,7 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 	if not visual.is_empty():
 		var vctx := ctx + " › visual"
 		_check_number(visual, "size", vctx, 0.0, INF, false, true)
-		for color_key in ["color", "outline_color", "selection_color", "target_color", "range_color"]:
+		for color_key in ["color", "outline_color", "selection_color", "target_color", "range_color", "sensor_color"]:
 			_check_color(visual, color_key, vctx)
 
 
@@ -236,7 +258,6 @@ func _validate_map(m: Dictionary, ctx: String) -> void:
 	_check_number(m, "seed", ctx, -INF, INF, true)
 	_check_number(m, "base_radius", ctx, 0.0, INF, false, true)
 	_validate_spawn_points(m, ctx, size_ok)
-	_validate_object_spawns(m, ctx, size_ok)
 	var visual := _get_dict(m, "visual", ctx)
 	if not visual.is_empty():
 		_validate_map_visual(visual, ctx + " › visual")
@@ -265,12 +286,37 @@ func _validate_spawn_points(m: Dictionary, ctx: String, world_size_ok: bool) -> 
 				_err(sctx, "position harita sınırları dışında: %s" % [pos])
 
 
-## Haritadaki yer nesnesi yerleşimleri (geçici: görev kataloğu gelene kadar maps.json içinde).
-func _validate_object_spawns(m: Dictionary, ctx: String, world_size_ok: bool) -> void:
-	# Nesne kimlikleri yer nesneleri ve hava savunmaları arasında benzersiz olmalı (olay kaydı için).
+## Görev: harita, süre sınırı, hedef ve savunma yerleşimi, sis bölgeleri.
+func _validate_mission(m: Dictionary, ctx: String) -> void:
+	_check_string(m, "display_name", ctx)
+	_check_string(m, "description", ctx)
+	_check_number(m, "time_limit_seconds", ctx, 0.0, INF, false, true)
+	var placed := m.duplicate()   # yerleşim denetimi harita boyutunu da ister
+	var size_ok := false
+	if _check_string(m, "map_id", ctx):
+		if _maps.has(m["map_id"]):
+			var size: Variant = _maps[m["map_id"]].get("world_size")
+			size_ok = typeof(size) == TYPE_ARRAY and (size as Array).size() == 2
+			placed["world_size"] = size
+		else:
+			_err(ctx, "map_id geçersiz referans: '%s' (maps.json içinde yok)" % m["map_id"])
+	# Nesne kimlikleri hedefler ve hava savunmaları arasında benzersiz olmalı (olay kaydı için).
 	var seen := {}
-	_validate_spawn_list(m, ctx, world_size_ok, "object_spawns", "target_id", _ground_targets, "ground_targets.json", seen)
-	_validate_spawn_list(m, ctx, world_size_ok, "air_defense_spawns", "defense_id", _air_defense, "air_defense.json", seen)
+	_validate_spawn_list(placed, ctx, size_ok, "object_spawns", "target_id", _ground_targets, "ground_targets.json", seen)
+	_validate_spawn_list(placed, ctx, size_ok, "air_defense_spawns", "defense_id", _air_defense, "air_defense.json", seen)
+	if typeof(m.get("object_spawns")) == TYPE_ARRAY and (m["object_spawns"] as Array).is_empty():
+		_err(ctx, "'object_spawns' en az bir hedef içermeli")
+	if typeof(m.get("fog_zones")) != TYPE_ARRAY:
+		_err(ctx, "'fog_zones' bir liste olmalı")
+		return
+	var zones: Array = m["fog_zones"]
+	for i in zones.size():
+		var zctx := "%s › fog_zones[%d]" % [ctx, i]
+		if typeof(zones[i]) != TYPE_DICTIONARY:
+			_err(zctx, "öğe bir nesne olmalı")
+			continue
+		_check_number_array(zones[i], "position", zctx, 2)
+		_check_number(zones[i], "radius", zctx, 0.0, INF, false, true)
 
 
 func _validate_spawn_list(m: Dictionary, ctx: String, world_size_ok: bool, list_key: String, ref_key: String,
@@ -417,8 +463,12 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 	var ui := _get_dict(s, "ui_settings", ctx)
 	if not ui.is_empty():
 		_check_number(ui, "message_seconds", ctx + " › ui_settings", 0.0, INF, false, true)
-	if _check_string(s, "start_map_id", ctx) and not _maps.has(s["start_map_id"]):
-		_err(ctx, "start_map_id geçersiz referans: '%s' (maps.json içinde yok)" % s["start_map_id"])
+	if _check_string(s, "start_mission_id", ctx) and not _missions.has(s["start_mission_id"]):
+		_err(ctx, "start_mission_id geçersiz referans: '%s' (missions.json içinde yok)" % s["start_mission_id"])
+	var fog := _get_dict(s, "fog_settings", ctx)
+	if not fog.is_empty():
+		_check_number(fog, "cell_size", ctx + " › fog_settings", 8.0, 256.0)
+		_check_color(fog, "color", ctx + " › fog_settings")
 	if _check_string(s, "start_aircraft_id", ctx) and not _aircraft.has(s["start_aircraft_id"]):
 		_err(ctx, "start_aircraft_id geçersiz referans: '%s' (aircraft.json içinde yok)" % s["start_aircraft_id"])
 	_validate_time_settings(s, ctx)
@@ -428,9 +478,6 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 		_check_number(audio, "master_volume_db", actx, -80.0, 12.0)
 		_check_number(audio, "voices", actx, 0.0, 64.0, true, true)
 		_check_number(audio, "mix_rate", actx, 8000.0, 48000.0, true)
-	var rules := _get_dict(s, "mission_rules", ctx)
-	if not rules.is_empty():
-		_check_number(rules, "time_limit_seconds", ctx + " › mission_rules", 0.0, INF, false, true)
 	var scoring := _get_dict(s, "scoring", ctx)
 	if not scoring.is_empty():
 		var scx := ctx + " › scoring"

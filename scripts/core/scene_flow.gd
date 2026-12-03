@@ -20,9 +20,10 @@ static func go_to_menu(tree: SceneTree) -> void:
 
 
 ## Yüklenmiş kataloğu verirseniz hazırlık ekranı yeniden yüklemez.
-static func go_to_preparation(tree: SceneTree, catalog: RefCounted = null) -> void:
+static func go_to_preparation(tree: SceneTree, catalog: RefCounted = null, mission_id := "") -> void:
 	var prep: Node = (load(PREPARATION_PATH) as PackedScene).instantiate()
 	prep.catalog = catalog
+	prep.mission_id = mission_id
 	switch_to(tree, prep)
 
 
@@ -31,11 +32,12 @@ const RESULTS_PATH := "res://scenes/results/results_screen.tscn"
 
 
 ## Yeni görev başlatır (hazırlık ekranından veya "tekrar dene" ile). Her görev yeni bir sahne örneğidir.
-static func start_mission(tree: SceneTree, catalog: RefCounted, loadout: Dictionary, weather_id: String) -> void:
+static func start_mission(tree: SceneTree, catalog: RefCounted, loadout: Dictionary, weather_id: String, mission_id := "") -> void:
 	var mission: Node = (load(MISSION_PATH) as PackedScene).instantiate()
 	mission.catalog = catalog
 	mission.loadout = loadout.duplicate()
 	mission.weather_id = weather_id
+	mission.mission_id = mission_id
 	switch_to(tree, mission)
 
 
