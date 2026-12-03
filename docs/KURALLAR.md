@@ -16,21 +16,23 @@ Bu doküman GDD'deki soyut kuralları somutlaştırır. Tüm sayılar kurgusal v
 | Enerji | 100 |
 | Hareket | 40 birim/sn, 1x hızda (0.0.3: görünür test için 1 birim/sn değerinden yükseltildi, `data/aircraft.json`) |
 | Enerji tüketimi | Havadayken saniyede 1 enerji (`energy_per_second`) |
-| Ekipman kapasitesi | 12 yuva, `data/aircraft.json` → `equipment_slots` (hafif=1, standart=2, ağır=3 maliyet) |
+| Ekipman kapasitesi | 24 yuva, `data/aircraft.json` → `equipment_slots` (hafif=1, standart=2, ağır=3 maliyet) |
 
 - Enerji 20'nin altına düşerse araç otomatik olarak **RETURNING** durumuna geçer ve üsse döner.
 - Enerji 0 olursa araç **DISABLED** olur ve görev başarısız sayılır.
 - Üsse inişte enerji ve mühimmat yeniden yüklenir (§17).
 
 ## 3. Mühimmat sınıfları
-| Sınıf | Hasar | Temel isabet şansı | Kapasite maliyeti |
-|---|---|---|---|
-| Hafif | 20 | %80 | 1 |
-| Standart | 40 | %70 | 2 |
-| Ağır | 70 | %55 | 3 |
+| Sınıf | Hasar | Temel isabet şansı | Menzil | Kapasite maliyeti |
+|---|---|---|---|---|
+| Hafif | 20 | %80 | 180 | 1 |
+| Standart | 40 | %70 | 250 | 2 |
+| Ağır | 70 | %55 | 320 | 3 |
+
+Ağır mühimmatın menzili hava savunma menzilinden (300) uzundur: 300–320 birim arasından savunmaya güvenle ateş edilebilir.
 
 - Her atış bir hedef gerektirir ve atış sonrası mühimmat tükenir. Yeniden yükleme yalnızca üste yapılır (§17).
-- Görev içinde atış için araç hedefe **menzil içinde** olmalıdır. Menzil: 250 birim.
+- Görev içinde atış için araç hedefe **menzil içinde** olmalıdır. Menzil mühimmata göre değişir (`data/munitions.json` → `range`).
 
 ## 4. İsabet kuralı
 - İsabet şansı = mühimmat temel şansı + hava durumu değiştiricisi.
@@ -107,9 +109,9 @@ Değerler `data/ground_targets.json` ve `data/maps.json` (`object_spawns`) için
 
 ## 13. Ekipman, hazırlık ve atış (0.0.6)
 Değerler `data/munitions.json`, `data/aircraft.json` ve `data/game_settings.json` içindedir.
-- Mühimmat sınıfları §3'teki tabloyla aynıdır (hafif 20/%80/1, standart 40/%70/2, ağır 70/%55/3). Aynı sınıftan birden fazla alınabilir; toplam maliyet araç kapasitesini (`equipment_slots`, 12) aşamaz.
+- Mühimmat sınıfları §3'teki tabloyla aynıdır (hafif 20/%80/1, standart 40/%70/2, ağır 70/%55/3). Aynı sınıftan birden fazla alınabilir; toplam maliyet araç kapasitesini (`equipment_slots`, 24) aşamaz.
 - Hazırlık ekranında en az bir mühimmat seçilmelidir. Varsayılan yükleme (hazırlık ekranı olmadan doğrudan görev açılırsa): 1 standart + 1 hafif.
-- Atış: araç seçili, alttaki panelden bir mühimmat seçili ve araç hedefe ≤ 250 birim (`weapon_range`) uzaklıkta iken yer nesnesine **sağ tık**. Boşluğa sağ tık hareket komutudur.
+- Atış: araç seçili, alttaki panelden bir mühimmat seçili ve araç hedefe seçili mühimmatın menzili (`range`) kadar veya daha yakınken yer nesnesine **sağ tık**. Boşluğa sağ tık hareket komutudur.
 - Reddedilen atış (menzil dışı, mühimmat yok, hedef devre dışı, mühimmat seçilmemiş) mühimmat harcamaz.
 - **Geçici (0.0.7'ye kadar):** isabet şansı henüz uygulanmıyor, her atış isabet eder ve tam hasar verir. Hava durumu değiştiricisi ve seed'li rastgelelik 0.0.7'de gelecek.
 - Mühimmat biterse seçim kalkar. Yeniden yükleme yalnızca üste yapılır (§17).
@@ -130,7 +132,7 @@ Değerler `data/air_defense.json` ve `data/aircraft.json` içindedir; yerleşim 
 - Devre dışı savunma ateş etmez. Devre dışı araca ateş edilmez.
 - Savunmanın zarları ayrı bir rastgelelik akışındandır (`mission_seed` ^ sabit tuz), böylece oyuncunun atış sonuçları savunmanın atış zamanından etkilenmez.
 - Araç canı 100. Can 0 olunca araç DEVRE DIŞI olur: hareket edemez, atış yapamaz. (Görevin başarısız sayılması 0.1.0'da bağlanacak.)
-- Oyuncu savunmaya diğer yer nesneleri gibi ateş edebilir (sağ tık, menzil 250). Savunma 80 canlıdır; hasar durumları §5'teki eşiklerle aynıdır. Savunma, üç yer hedefinden biri sayılmaz.
+- Oyuncu savunmaya diğer yer nesneleri gibi ateş edebilir (sağ tık, mühimmat menzili). Savunma 80 canlıdır; hasar durumları §5'teki eşiklerle aynıdır. Savunma, üç yer hedefinden biri sayılmaz.
 - Okunabilirlik: kırmızı menzil halkası, can çubuğu ve "Aktif — yeniden dolum N sn / atışa hazır / Devre dışı" yazısı.
 - Zaman: savunma oyun zamanıyla ilerler. Duraklatma ve 2x/5x 0.0.9'da `GameClock` ile bağlanacak.
 
@@ -165,3 +167,6 @@ Değerler `data/aircraft.json` (`energy`, `energy_per_second`, `low_energy_thres
 - Ses yalnızca geri bildirimdir; oyun sonucunu ve görev seed'ini etkilemez. Gürültü, ses kimliğinden türetilen sabit seed kullanır.
 - **M** tuşu sesi kapatır/açar (tüm ekranlarda).
 - Olay → ses: düğme=click, araç seçimi=select, hareket=move, isabet=hit, ıska=miss, geçersiz komut=error, nesne yıkıldı=explosion, hava savunma ateşi=defense_fire (+aircraft_hit), araç devre dışı=aircraft_down, enerji düşük/üsse dönüş=warning, sonuç ekranı=success/failure.
+
+## 19. Menzil halkaları (0.2)
+- Araç seçiliyken, elde bulunan her mühimmat türü için menzil halkası çizilir; seçili mühimmatınki kalın ve parlak, diğerleri soluktur. Biten mühimmatın halkası gösterilmez. Renk: `aircraft.json` → `visual.range_color`.

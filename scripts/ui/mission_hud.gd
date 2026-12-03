@@ -199,7 +199,9 @@ func _refresh_buttons() -> void:
 	for munition_id in _buttons:
 		var button: Button = _buttons[munition_id]
 		var ammo: int = _aircraft.get_ammo(munition_id)
-		button.text = Texts.t("hud.munition", [_catalog.get_munition(munition_id)["display_name"], ammo])
+		var munition: Dictionary = _catalog.get_munition(munition_id)
+		button.text = Texts.t("hud.munition", [munition["display_name"], ammo,
+			int(munition["game_stats"]["range"]), int(munition["game_stats"]["base_hit_chance"])])
 		button.disabled = ammo <= 0
 
 

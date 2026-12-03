@@ -49,10 +49,10 @@ func _test_loadout_rules() -> void:
 
 ## KURALLAR §3 tablosuyla katalog değerleri aynı mı.
 func _test_munition_catalog_values() -> void:
-	var expected := {"light": [20, 80, 1], "standard": [40, 70, 2], "heavy": [70, 55, 3]}
+	var expected := {"light": [20, 80, 1, 180], "standard": [40, 70, 2, 250], "heavy": [70, 55, 3, 320]}
 	for id in expected:
 		var s: Dictionary = _catalog.get_munition(id)["game_stats"]
-		var got := [int(s["damage"]), int(s["base_hit_chance"]), int(s["capacity_cost"])]
+		var got := [int(s["damage"]), int(s["base_hit_chance"]), int(s["capacity_cost"]), int(s["range"])]
 		_check("KURALLAR §3 değerleri: %s" % id, got == expected[id], got)
 
 
@@ -77,18 +77,35 @@ func _test_attack_rules() -> void:
 	_check("mühimmat seçilmeden atış reddedilir", not r["ok"] and r["reason"] == "no_munition_selected", r)
 	_check("seçilmeyen yükleme: mühimmat yoksa seçilemez", not aircraft.select_munition("heavy"), [])
 	aircraft.select_munition("light")
-	aircraft.position = Vector2(1000, 1000 + 251)
+	aircraft.position = Vector2(1000, 1000 + 181)
 	r = combat.request_attack(aircraft, target)
-	_check("menzil dışı (251) reddedilir", not r["ok"] and r["reason"] == "out_of_range", r)
+	_check("hafif menzil dışı (181) reddedilir", not r["ok"] and r["reason"] == "out_of_range", r)
 	_check("reddedilen atış mühimmat harcamaz", aircraft.get_ammo("light") == 1 and target.hp == 150, [])
-	aircraft.position = Vector2(1000, 1000 + 250)
+	aircraft.position = Vector2(1000, 1000 + 180)
 	r = combat.request_attack(aircraft, target)
-	_check("tam menzilde (250) atış olur", r["ok"], r)
+	_check("hafif tam menzilde (180) atış olur", r["ok"], r)
 	_check("hafif hasar 20 uygulanır", target.hp == 130, target.hp)
 	_check("mühimmat 1 azalır", aircraft.get_ammo("light") == 0, aircraft.get_ammo("light"))
 	_check("biten mühimmatın seçimi kalkar", aircraft.selected_munition_id == "", aircraft.selected_munition_id)
 	aircraft.select_munition("light")
 	_check("biten mühimmat seçilemez", aircraft.selected_munition_id == "", [])
+	# Menzil mühimmata göre değişir
+	var far := _make_target("command_center", Vector2(1000, 1000))
+	var gunner := _make_aircraft({"light": 1, "standard": 1, "heavy": 1}, Vector2(1000, 1300))
+	for case in [["light", false, 180], ["standard", false, 250], ["heavy", true, 320]]:
+		gunner.select_munition(case[0])
+		r = combat.request_attack(gunner, far)
+		_check("300 birimden %s: %s" % [case[0], "atış olur" if case[1] else "menzil dışı"], r["ok"] == case[1] and r["range"] == case[2], r)
+	# Menzil halkaları yalnızca seçiliyken ve eldeki mühimmatlar için
+	gunner.set_munition_ranges({"light": 180.0, "standard": 250.0, "heavy": 320.0})
+	_check("seçili değilken halka yok", gunner.get_range_rings().is_empty(), [])
+	gunner.select()
+	gunner.select_munition("standard")
+	var rings: Array = gunner.get_range_rings()
+	_check("biten mühimmatın halkası yok", rings.size() == 2, rings)
+	_check("seçili mühimmatın halkası vurgulu", rings.filter(func(x): return x["active"]).map(func(x): return x["radius"]) == [250.0], rings)
+	gunner.free()
+	far.free()
 	# Devre dışı hedefe atış
 	var weak := _make_target("radar", Vector2(500, 500))
 	weak.apply_damage(1000)

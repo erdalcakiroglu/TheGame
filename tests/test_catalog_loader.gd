@@ -203,12 +203,12 @@ func _test_munition_data() -> void:
 	_expect_error("mühimmat: isabet şansı %100 üstü", errs, "base_hit_chance")
 	errs = _run({"aircraft": func(d): d["aircraft"][0]["equipment_ids"] = ["light", "yok"]})
 	_expect_error("araç: geçersiz mühimmat referansı", errs, "geçersiz referans")
-	errs = _run({"settings": func(d): d["default_loadout"] = {"heavy": 5}})
+	errs = _run({"settings": func(d): d["default_loadout"] = {"heavy": 1000}})
 	_expect_error("varsayılan yükleme kapasiteyi aşıyor", errs, "kapasitesini")
 	errs = _run({"settings": func(d): d["locale"] = "xx"})
 	_expect_error("locale dosyası yok", errs, "locale dosyası")
-	errs = _run({"aircraft": func(d): d["aircraft"][0]["game_stats"]["weapon_range"] = 0})
-	_expect_error("menzil 0 olamaz", errs, "weapon_range")
+	errs = _run({"munitions": func(d): d["munitions"][0]["game_stats"]["range"] = 0})
+	_expect_error("menzil 0 olamaz", errs, "range")
 
 
 func _test_seed_setting() -> void:

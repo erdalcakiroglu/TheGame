@@ -107,7 +107,8 @@ func _add_munition_row(parent: Control, munition_id: String) -> void:
 	row.add_theme_constant_override("separation", 8)
 	parent.add_child(row)
 	var name_label := Label.new()
-	name_label.text = Texts.t("prep.munition_row", [munition["display_name"], int(stats["damage"]), int(stats["capacity_cost"])])
+	name_label.text = Texts.t("prep.munition_row", [munition["display_name"], int(stats["damage"]), int(stats["base_hit_chance"]),
+		int(stats["range"]), int(stats["capacity_cost"])])
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(name_label)
 	var minus := Button.new()

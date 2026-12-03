@@ -29,7 +29,7 @@ func request_attack(aircraft: Node2D, target: Node2D) -> Dictionary:
 		"target_id": target.instance_id, "target_name": target.display_name,
 		"damage": 0, "hit_chance": 0.0, "roll": -1.0,
 		"target_hp": target.hp, "target_max_hp": target.max_hp, "target_disabled": target.is_disabled,
-		"distance": int(aircraft.position.distance_to(target.position)), "range": int(aircraft.weapon_range),
+		"distance": int(aircraft.position.distance_to(target.position)), "range": 0,
 	}
 	if aircraft.is_disabled:
 		return _reject(result, "aircraft_disabled")
@@ -43,9 +43,10 @@ func request_attack(aircraft: Node2D, target: Node2D) -> Dictionary:
 		return _reject(result, "no_ammo")
 	if target.is_disabled:
 		return _reject(result, "target_disabled")
-	if aircraft.position.distance_to(target.position) > aircraft.weapon_range:
-		return _reject(result, "out_of_range")
 	var stats: Dictionary = _catalog.get_munition(munition_id)["game_stats"]
+	result["range"] = int(stats["range"])
+	if aircraft.position.distance_to(target.position) > float(stats["range"]):
+		return _reject(result, "out_of_range")
 	var chance := clampf(float(stats["base_hit_chance"]) + hit_modifier, 0.0, 100.0)
 	var roll: float = _random.roll_percent()
 	aircraft.consume_ammo(munition_id)

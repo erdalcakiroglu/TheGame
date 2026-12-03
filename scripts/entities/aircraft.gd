@@ -22,7 +22,6 @@ var aircraft_id := ""
 var display_name := ""
 var state: State = State.READY
 var is_selected := false
-var weapon_range := 0.0
 var selected_munition_id := ""
 var max_hp := 0
 var hp := 0
@@ -49,6 +48,8 @@ var _color := Color.WHITE
 var _outline_color := Color.BLACK
 var _selection_color := Color.YELLOW
 var _target_color := Color.YELLOW
+var _range_color := Color.CYAN
+var _munition_ranges: Dictionary = {}   # mühimmat_id -> menzil (yalnızca çizim için)
 
 
 ## Araç üssün (başlangıç noktasının) üzerinde başlar; üs yarıçapı içindeyken "üste" sayılır.
@@ -56,7 +57,6 @@ func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vecto
 	aircraft_id = str(aircraft_data["id"])
 	display_name = str(aircraft_data["display_name"])
 	_move_speed = float(aircraft_data["game_stats"]["move_speed"])
-	weapon_range = float(aircraft_data["game_stats"]["weapon_range"])
 	max_hp = int(aircraft_data["game_stats"]["hp"])
 	hp = max_hp
 	max_energy = float(aircraft_data["game_stats"]["energy"])
@@ -73,6 +73,7 @@ func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vecto
 	_outline_color = Color.html(visual["outline_color"])
 	_selection_color = Color.html(visual["selection_color"])
 	_target_color = Color.html(visual["target_color"])
+	_range_color = Color.html(visual["range_color"])
 	_world_rect = Rect2(Vector2.ZERO, world_size)
 	position = start_position
 	queue_redraw()
@@ -105,6 +106,7 @@ func select_munition(munition_id: String) -> bool:
 		return false
 	selected_munition_id = munition_id
 	munition_selected.emit(munition_id)
+	queue_redraw()
 	return true
 
 
@@ -118,7 +120,26 @@ func consume_ammo(munition_id: String) -> bool:
 		selected_munition_id = ""
 		munition_selected.emit("")
 	ammo_changed.emit()
+	queue_redraw()
 	return true
+
+
+## Menzil halkaları için mühimmat menzillerini alır. Atış kuralı menzili katalogdan okur.
+func set_munition_ranges(ranges: Dictionary) -> void:
+	_munition_ranges = ranges
+	queue_redraw()
+
+
+## Çizilecek halkalar: araç seçiliyken eldeki her mühimmat için bir menzil; seçili mühimmatınki vurgulu.
+func get_range_rings() -> Array:
+	var rings: Array = []
+	if not is_selected or is_disabled:
+		return rings
+	for munition_id in _ammo:
+		if get_ammo(munition_id) > 0 and _munition_ranges.has(munition_id):
+			rings.append({"id": munition_id, "radius": float(_munition_ranges[munition_id]),
+				"active": munition_id == selected_munition_id})
+	return rings
 
 
 ## Görev boyunca harcanan mühimmat (ikmallerden bağımsız toplam).
@@ -254,6 +275,7 @@ func _finish_service() -> void:
 	_ammo = _loadout.duplicate()
 	ammo_changed.emit()
 	serviced.emit()
+	queue_redraw()
 
 
 func _set_energy(value: float) -> void:
@@ -287,6 +309,9 @@ func _set_state(new_state: State) -> void:
 
 func _draw() -> void:
 	var s := _size
+	for ring in get_range_rings():
+		var alpha := 0.9 if ring["active"] else 0.3
+		draw_arc(Vector2.ZERO, ring["radius"], 0.0, TAU, 96, Color(_range_color, alpha), 3.0 if ring["active"] else 1.5)
 	if state == State.MOVING or state == State.RETURNING:
 		var local_target := to_local(_target)
 		draw_line(Vector2.ZERO, local_target, _target_color, 2.0)

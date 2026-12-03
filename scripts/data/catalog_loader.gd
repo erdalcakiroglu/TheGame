@@ -186,7 +186,6 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 		_check_number(stats, "energy", sctx, 0.0, INF, false, true)
 		_check_number(stats, "move_speed", sctx, 0.0, INF, false, true)
 		_check_number(stats, "equipment_slots", sctx, 0.0, INF, true)
-		_check_number(stats, "weapon_range", sctx, 0.0, INF, false, true)
 		var energy_ok := _check_number(stats, "energy", sctx, 0.0, INF, false, true)
 		_check_number(stats, "energy_per_second", sctx, 0.0, INF, false, true)
 		_check_number(stats, "service_seconds", sctx, 0.0, INF)
@@ -209,7 +208,7 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 	if not visual.is_empty():
 		var vctx := ctx + " › visual"
 		_check_number(visual, "size", vctx, 0.0, INF, false, true)
-		for color_key in ["color", "outline_color", "selection_color", "target_color"]:
+		for color_key in ["color", "outline_color", "selection_color", "target_color", "range_color"]:
 			_check_color(visual, color_key, vctx)
 
 
@@ -223,6 +222,7 @@ func _validate_munition(m: Dictionary, ctx: String) -> void:
 		var sctx := ctx + " › game_stats"
 		_check_number(stats, "damage", sctx, 0.0, INF, true, true)
 		_check_number(stats, "base_hit_chance", sctx, 0.0, 100.0)
+		_check_number(stats, "range", sctx, 0.0, INF, false, true)
 		_check_number(stats, "capacity_cost", sctx, 0.0, INF, true, true)
 
 

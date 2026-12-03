@@ -80,6 +80,10 @@ func _ready() -> void:
 	_spawn_air_defenses(map_data)
 	_aircraft.setup(aircraft_data, Vector2(spawn[0], spawn[1]), world_size, float(map_data["base_radius"]))
 	_aircraft.set_loadout(loadout)
+	var ranges := {}
+	for munition in catalog.get_all_munitions():
+		ranges[str(munition["id"])] = float(munition["game_stats"]["range"])
+	_aircraft.set_munition_ranges(ranges)
 	_camera.setup(world_size, input_settings)
 	_setup_weather(weather_data, world_size, int(map_data["seed"]))
 	_clock = GameClock.new(settings["time_modes"], settings["time_settings"])
