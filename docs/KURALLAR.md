@@ -346,3 +346,10 @@ Her görevin `data/missions.json` içinde `objective` alanı vardır: `strike` (
 - Efektler: atış izi, isabet, ıska, hedef/uçak patlaması, uçağa isabet parlaması. Yalnızca görseldir; isabet atış anında belirlenir.
 - Sis altında görülmemiş savunmanın atış izi çizilmez.
 - Uçak düşünce sonuç ekranı `ui_settings.wreck_delay_seconds` (1,5 sn) sonra açılır; kayıt hemen yazılır.
+
+## 40. Arazi görünümü (0.8, iş paketi B)
+- Dağ, orman, nehir, kumsal, sığ su ve kıyı köpüğü **yalnızca görünümdür**: uçuşu, tespiti, atışı ve puanı etkilemez.
+- `data/maps.json` → `visual`: `ridges` (sırt çizgisi noktaları + `size_range`), `forests` (`position`, `radius`), `rivers` (kontrol noktaları + `width` [kaynak, ağız]), `tree_spacing` (22), `snow_min_size` (iki haritada 70) ve renkler.
+- Ayrıntılar harita seed'inden üretilir; aynı harita her zaman aynı görünür.
+- Üs ve pist çevresine dağ ve ağaç konmaz. Nehirler denize ulaştığı yerde biter.
+- Sisin kenarı gölgelendiriciyle (`fog.gdshader`) yumuşatılır ve yavaşça dalgalanır. Neyin görüldüğü değişmez; görünen kenar kare sınırından yaklaşık bir iki kare sapabilir.

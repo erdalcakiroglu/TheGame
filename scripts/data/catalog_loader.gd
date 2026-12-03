@@ -593,21 +593,46 @@ func _validate_visual_states(t: Dictionary, ctx: String) -> void:
 
 
 func _validate_map_visual(v: Dictionary, ctx: String) -> void:
-	for color_key in ["sea_color", "land_color", "forest_color", "mountain_color", "road_color", "grid_color", "border_color", "base_color", "runway_color"]:
+	for color_key in ["sea_color", "shallow_color", "foam_color", "sand_color", "land_color", "land_light_color", "land_dark_color",
+			"forest_color", "forest_light_color", "mountain_color", "mountain_light_color", "mountain_shadow_color", "snow_color",
+			"river_color", "road_color", "grid_color", "border_color", "base_color", "runway_color"]:
 		_check_color(v, color_key, ctx)
 	_check_number(v, "grid_step", ctx, 0.0, INF, false, true)
 	_check_number(v, "island_radius_ratio", ctx, 0.0, 0.5, false, true)
 	_check_number(v, "island_noise", ctx, 0.0, 0.5)
 	_check_number(v, "island_point_count", ctx, 8.0, INF, true)
-	_check_number(v, "forest_count", ctx, 0.0, INF, true)
-	_check_range(v, "forest_radius_range", ctx)
-	_check_number(v, "mountain_count", ctx, 0.0, INF, true)
-	_check_range(v, "mountain_size_range", ctx)
+	_check_number(v, "tree_spacing", ctx, 8.0, INF)   # çok sık ağaç harita açılışını yavaşlatır
+	_check_number(v, "snow_min_size", ctx, 0.0, INF)
+	_validate_terrain(v, ctx)
 	if v.has("islands"):
 		_validate_islands(v["islands"], ctx)
 
 
 ## İsteğe bağlı ada listesi: her biri {position: [x, y], radius}.
+## Arazi süsleri: dağ sırtları {points, size_range}, ormanlar {position, radius}, nehirler {points, width}.
+func _validate_terrain(v: Dictionary, ctx: String) -> void:
+	for key in ["ridges", "forests", "rivers"]:
+		if typeof(v.get(key)) != TYPE_ARRAY:
+			_err(ctx, "'%s' bir liste olmalı" % key)
+			continue
+		var items: Array = v[key]
+		for i in items.size():
+			var ictx := "%s › %s[%d]" % [ctx, key, i]
+			if typeof(items[i]) != TYPE_DICTIONARY:
+				_err(ictx, "bir nesne olmalı")
+				continue
+			var item: Dictionary = items[i]
+			if key == "forests":
+				_check_number_array(item, "position", ictx, 2)
+				_check_number(item, "radius", ictx, 0.0, INF, false, true)
+				continue
+			_check_range(item, "size_range" if key == "ridges" else "width", ictx)
+			var points: Variant = item.get("points")
+			if typeof(points) != TYPE_ARRAY or (points as Array).size() < 2 \
+					or not (points as Array).all(func(p): return typeof(p) == TYPE_ARRAY and (p as Array).size() == 2):
+				_err(ictx, "'points' en az iki [x, y] noktası içermeli")
+
+
 func _validate_islands(islands: Variant, ctx: String) -> void:
 	if typeof(islands) != TYPE_ARRAY or (islands as Array).is_empty():
 		_err(ctx, "'islands' boş olmayan bir liste olmalı")

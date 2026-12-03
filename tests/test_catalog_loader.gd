@@ -90,6 +90,8 @@ func _test_missing_file() -> void:
 
 
 func _test_multiple_errors_reported() -> void:
+	_expect_error("tek noktalı nehir reddedilir",
+		_run({"maps": func(d): d["maps"][0]["visual"]["rivers"] = [{"points": [[1, 1]], "width": [4, 8]}]}), "'points'")
 	_expect_error("geçersiz görev türü reddedilir",
 		_run({"missions": func(d): d["missions"][0]["objective"] = "escort"}), "'objective'")
 	var errs := _run({

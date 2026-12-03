@@ -7,6 +7,7 @@ const AircraftShapes := preload("res://scripts/entities/aircraft_shapes.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const Texts := preload("res://scripts/core/texts.gd")
+const MapView := preload("res://scripts/entities/map_view.gd")
 const UiTheme := preload("res://scripts/ui/ui_theme.gd")
 const CommandBackground := preload("res://scripts/ui/command_background.gd")
 
@@ -30,6 +31,7 @@ func _init() -> void:
 	_check("beş uçağın silueti farklı", used.size() == 5, used.keys())
 
 	await _test_theme(catalog)
+	_test_terrain(catalog)
 
 	SceneFlow.start_mission(self, catalog, {"light": 3}, "clear", "three_targets")
 	for i in 3:
@@ -98,6 +100,26 @@ func _test_theme(catalog: RefCounted) -> void:
 	label.theme_type_variation = &"HeaderLabel"
 	prep.add_child(label)
 	_check("başlıklar vurgu renginde", label.get_theme_color("font_color") == UiTheme.ACCENT, label.get_theme_color("font_color"))
+
+
+## Arazi: her haritada dağ, orman ve nehir vardır; üs ve pist boştur; aynı seed aynı araziyi verir.
+func _test_terrain(catalog: RefCounted) -> void:
+	for map_id in ["island_01", "island_02"]:
+		var data: Dictionary = catalog.get_map(map_id)
+		var view: Node2D = MapView.new()
+		view.setup(data)
+		var base := Vector2(data["spawn_points"][0]["position"][0], data["spawn_points"][0]["position"][1])
+		_check("%s: dağ, orman, nehir var" % map_id, view._ridges.size() >= 2 and view._trees.size() > 200 and view._rivers.size() == 2,
+			[view._ridges.size(), view._trees.size(), view._rivers.size()])
+		_check("%s: üs çevresinde dağ ve ağaç yok" % map_id,
+			view._ridges.all(func(r): return r.all(func(c): return c["top"].distance_to(base) > 190.0)) and view._trees.all(func(t): return t[0].distance_to(base) > 140.0), [])
+		_check("%s: nehirler karada doğup denize ulaşır" % map_id, view._rivers.all(func(r):
+			return view.is_on_land(r["path"][0]) and not view.is_on_land(r["path"][-1])), view._rivers.map(func(r): return [r["path"][0], r["path"][-1]]))
+		var again: Node2D = MapView.new()
+		again.setup(data)
+		_check("%s: aynı seed aynı arazi" % map_id, again._trees == view._trees and again._rivers == view._rivers, [])
+		view.free()
+		again.free()
 
 
 func _check(test_name: String, condition: bool, details: Variant) -> void:
