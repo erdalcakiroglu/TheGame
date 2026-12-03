@@ -7,6 +7,10 @@ signal hp_changed(hp: int, max_hp: int)
 signal state_changed(state_id: String)
 signal disabled
 
+## Harita yazıları yakınlaştırmadan bağımsız, ekranda hep bu boyutta çizilir.
+const LABEL_FONT_SIZE := 15
+const LABEL_OUTLINE_SIZE := 4
+
 var instance_id := ""
 var target_id := ""
 var display_name := ""
@@ -15,6 +19,7 @@ var hp := 0
 var state_id := ""
 var is_disabled := false
 
+var _label_zoom := 1.0   # yazılar son çizildiğinde kameranın yakınlaştırması
 var _states: Array = []
 var _state_index := 0
 var _shape := ""
@@ -39,6 +44,16 @@ func setup(spawn_id: String, target_data: Dictionary, world_position: Vector2) -
 	_state_index = _compute_state_index()
 	state_id = str(_states[_state_index]["id"])
 	queue_redraw()
+
+
+## Yakınlaştırma değişince yazılar yeniden ölçeklensin diye tekrar çizilir.
+func _process(_delta: float) -> void:
+	if not is_equal_approx(get_view_zoom(), _label_zoom):
+		queue_redraw()
+
+
+func get_view_zoom() -> float:
+	return get_viewport().get_canvas_transform().get_scale().x
 
 
 func get_pick_radius() -> float:
@@ -143,11 +158,17 @@ func _draw_hp_bar(s: float) -> void:
 	var fraction := clampf(get_hp_percent() / 100.0, 0.0, 1.0)
 	draw_rect(Rect2(top_left, Vector2(width, 7.0)), Color(0, 0, 0, 0.7))
 	draw_rect(Rect2(top_left, Vector2(width * fraction, 7.0)), Color.RED.lerp(Color.LIME_GREEN, fraction))
-	_draw_centered_text("%s %d/%d" % [display_name, hp, max_hp], s * 1.3 + 14.0, Color.WHITE)
+	_draw_centered_text("%s %d/%d" % [display_name, hp, max_hp], 15.0, Color.WHITE)
 
 
 ## Yazıyı nesnenin altında ortalar; genişlik sınırlanmaz, uzun adlar kesilmez.
-func _draw_centered_text(text: String, y: float, color: Color) -> void:
+## `screen_y` nesnenin alt kenarından ekran pikseli cinsinden uzaklıktır; yazı koyu dış çizgiyle okunur.
+func _draw_centered_text(text: String, screen_y: float, color: Color, font_size := LABEL_FONT_SIZE) -> void:
 	var font := ThemeDB.fallback_font
-	var text_width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-	draw_string(font, Vector2(-text_width / 2.0, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, color)
+	var text_width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var at := Vector2(-text_width / 2.0, screen_y)
+	_label_zoom = get_view_zoom() if is_inside_tree() else 1.0
+	draw_set_transform(Vector2(0.0, _size * 1.3), 0.0, Vector2.ONE / _label_zoom)
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, LABEL_OUTLINE_SIZE, Color(0, 0, 0, 0.85))
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+	draw_set_transform(Vector2.ZERO)

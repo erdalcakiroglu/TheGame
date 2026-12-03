@@ -4,6 +4,8 @@ extends "res://scripts/entities/ground_object.gd"
 ## Okunabilirlik: menzil halkası, "Aktif / Devre dışı" durumu ve yeniden dolum süresi çizilir.
 
 const Texts := preload("res://scripts/core/texts.gd")
+const STATUS_Y := 34.0          # ad satırının altı (ekran pikseli)
+const LOCK_FONT_SIZE := 20      # kilit uyarısı diğer yazılardan büyük
 
 var weapon_range := 0.0
 var fire_interval := 0.0
@@ -114,11 +116,11 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, weapon_range, 0.0, TAU, 96, Color(1.0, 0.25, 0.2, 0.55), 3.0)
 	super._draw()
 	if is_dormant and not is_disabled:
-		_draw_centered_text(Texts.t("defense.dormant"), _size * 1.3 + 32.0, Color(0.7, 0.75, 0.8))
+		_draw_centered_text(Texts.t("defense.dormant"), STATUS_Y, Color(0.7, 0.75, 0.8))
 		return
 	if is_locking():
-		_draw_centered_text(Texts.t("defense.locking", [ceili(lock_left)]), _size * 1.3 + 32.0, Color(1.0, 0.35, 0.3))
+		_draw_centered_text(Texts.t("defense.locking", [ceili(lock_left)]), STATUS_Y + 5.0, Color(1.0, 0.35, 0.3), LOCK_FONT_SIZE)
 		return
 	var status := Texts.t("defense.disabled") if is_disabled else \
 		(Texts.t("defense.ready") if cooldown <= 0.0 else Texts.t("defense.reload", [ceili(cooldown)]))
-	_draw_centered_text(status, _size * 1.3 + 32.0, Color(1.0, 0.85, 0.6))
+	_draw_centered_text(status, STATUS_Y, Color(1.0, 0.85, 0.6))

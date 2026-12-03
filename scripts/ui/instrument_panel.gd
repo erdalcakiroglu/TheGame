@@ -10,6 +10,7 @@ const WIND_NAMES := ["K", "KD", "D", "GD", "G", "GB", "B", "KB"]
 ## Araç etkin bir savunmanın menziline girdiğinde bir kez yayılır (ses için).
 signal threat_started
 
+const FONT_SIZE := 15
 const BLINK_MS := 400
 const MAX_BANK := 30.0    # yapay ufukta en çok yatış (derece)
 const BANK_RATE := 90.0   # yatışın değişme hızı (derece/oyun sn)
@@ -65,11 +66,11 @@ func setup(aircraft: Node2D, clock: RefCounted, display: Dictionary, weather: Di
 	for key in ["state", "speed", "altitude", "heading", "base", "endurance", "weather", "wind"]:
 		var name_label := Label.new()
 		name_label.text = Texts.t("panel." + key)
-		name_label.add_theme_font_size_override("font_size", 13)
+		name_label.add_theme_font_size_override("font_size", FONT_SIZE)
 		name_label.add_theme_color_override("font_color", Color(0.65, 0.75, 0.8))
 		grid.add_child(name_label)
 		var value := Label.new()
-		value.add_theme_font_size_override("font_size", 13)
+		value.add_theme_font_size_override("font_size", FONT_SIZE)
 		grid.add_child(value)
 		_values[key] = value
 	_energy_bar = _add_bar(column, "panel.energy")
@@ -84,7 +85,7 @@ func setup(aircraft: Node2D, clock: RefCounted, display: Dictionary, weather: Di
 func _add_lamp(parent: Control, text_key: String, color: Color) -> Label:
 	var lamp := Label.new()
 	lamp.text = Texts.t(text_key)
-	lamp.add_theme_font_size_override("font_size", 13)
+	lamp.add_theme_font_size_override("font_size", FONT_SIZE)
 	lamp.add_theme_color_override("font_color", color)
 	lamp.modulate.a = 0.15   # sönük
 	parent.add_child(lamp)
@@ -97,11 +98,11 @@ func _add_bar(parent: Control, label_key: String) -> ProgressBar:
 	var label := Label.new()
 	label.text = Texts.t(label_key)
 	label.custom_minimum_size = Vector2(60, 0)
-	label.add_theme_font_size_override("font_size", 13)
+	label.add_theme_font_size_override("font_size", FONT_SIZE)
 	row.add_child(label)
 	var bar := ProgressBar.new()
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_theme_font_size_override("font_size", 11)
+	bar.add_theme_font_size_override("font_size", 13)
 	row.add_child(bar)
 	return bar
 
@@ -169,7 +170,7 @@ func _refresh_gauges(heading: float, game_delta: float) -> void:
 	gauges.queue_redraw()
 
 
-## Kilitlenme sürerken tehdit lambası "KİLİTLENİYOR" yazar.
+## Kilitlenme sürerken tehdit lambası "KİLİTLENİYOR N" (kalan saniye) yazar.
 ## Enerji uyarısı: havada ve enerji eşiğin altında. Tehdit: etkin bir savunmanın menzilinde
 ## (savunma sis altında olsa da uyarır; yerini göstermez).
 func _refresh_warnings() -> void:
@@ -177,15 +178,18 @@ func _refresh_warnings() -> void:
 	energy_warning = alive and _aircraft.is_airborne() and _aircraft.energy < float(_display["energy_warning"])
 	var threatened := false
 	var locking := false
+	var lock_left := INF   # ilk ateş edebilecek savunmaya kalan süre
 	for defense in _defenses:
-		locking = locking or (alive and defense.is_locking())
+		if alive and defense.is_locking():
+			locking = true
+			lock_left = minf(lock_left, defense.lock_left)
 		if alive and not defense.is_disabled and not defense.is_dormant and _aircraft.position.distance_to(defense.position) <= defense.weapon_range:
 			threatened = true
 	if threatened and not threat_warning:
 		threat_started.emit()
 	threat_warning = threatened
 	lock_warning = locking
-	_threat_lamp.text = Texts.t("panel.warn_lock" if locking else "panel.warn_threat")
+	_threat_lamp.text = Texts.t("panel.warn_lock", [ceili(lock_left)]) if locking else Texts.t("panel.warn_threat")
 	var bright := (Time.get_ticks_msec() / BLINK_MS) % 2 == 0
 	_energy_lamp.modulate.a = (1.0 if bright else 0.45) if energy_warning else 0.15
 	_threat_lamp.modulate.a = (1.0 if bright else 0.45) if threat_warning else 0.15

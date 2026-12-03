@@ -134,7 +134,7 @@
   "panel.title": "GÖSTERGELER",
   "panel.warn_energy": "● ENERJİ",
   "panel.warn_threat": "● TEHDİT",
-  "panel.warn_lock": "● KİLİTLENİYOR",
+  "panel.warn_lock": "● KİLİTLENİYOR %d",
   "panel.state": "Durum",
   "panel.speed": "Hız",
   "panel.altitude": "Yükseklik",

@@ -260,7 +260,7 @@ func _setup_fog(mission_data: Dictionary, world_size: Vector2, fog_settings: Dic
 	add_child(view)
 	move_child(view, _aircraft.get_index())
 	view.setup(_fog, Color.html(fog_settings["color"]))
-	_aircraft.z_index = 2   # görülmüş devriye savunmasının (z 1) üstünde kalır
+	_aircraft.z_index = 2   # görülmüş yer nesnelerinin (z 1) üstünde kalır
 	for obj in _ground_objects:
 		obj.visible = _fog.is_revealed(obj.position)
 	_update_fog(false)
@@ -277,10 +277,10 @@ func _update_fog(announce: bool) -> void:
 			if announce:
 				_hud.show_message(Texts.t("fog.spotted", [obj.display_name]))
 				_event_log.record(_clock.elapsed, obj.instance_id, "target_spotted", {})
-	# Bir kez görülen devriye savunması, açılmamış sise girse de sisin üstünde çizilir.
-	for defense in _air_defenses:
-		if defense.visible and defense.patrol_speed > 0.0:
-			defense.z_index = 1
+	# Görülen nesne ve yazıları sisin üstünde çizilir (devriye savunması sise girse de görünür kalır).
+	for obj in _ground_objects:
+		if obj.visible:
+			obj.z_index = 1
 
 
 ## Oyun olaylarını sinyallerden dinleyip olay kaydına yazar (kayıt oyun durumunu değiştirmez).

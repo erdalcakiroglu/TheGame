@@ -18,7 +18,7 @@ func setup(aircraft: Node2D, catalog: RefCounted) -> void:
 	offset_top = 250.0
 	grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_label = Label.new()
-	_label.add_theme_font_size_override("font_size", 14)
+	_label.add_theme_font_size_override("font_size", 16)
 	add_child(_label)
 	visible = false
 

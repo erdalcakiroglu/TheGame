@@ -277,7 +277,7 @@ Değerler `data/game_settings.json` (`difficulty_levels`, `start_difficulty_id`)
 Değer `data/air_defense.json` (`lock_seconds` = 3).
 - Menzile giren araca savunma, yeniden dolumu bitmiş olsa bile `lock_seconds` oyun zamanı geçmeden ateş edemez.
 - Kilit tamamlanınca, araç menzilde kaldıkça korunur; sonraki atışlar normal atış aralığıyladır. Menzilden çıkmak kilidi sıfırlar.
-- Gösterge: savunmanın altında "KİLİTLENİYOR N", kokpit panelinde "● KİLİTLENİYOR" ve `lock_on` sesi (sis altındaki savunma da uyarır, yerini göstermez).
+- Gösterge: savunmanın altında "KİLİTLENİYOR N", kokpit panelinde "● KİLİTLENİYOR N" (birden çok savunmada en kısa süre) ve `lock_on` sesi (sis altındaki savunma da uyarır, yerini göstermez).
 - Zorluk seçimi kilit süresini değiştirmez.
 
 ## 32. Gizli savunma (0.5, iş paketi 3)
@@ -330,3 +330,8 @@ Her görevin `data/missions.json` içinde `objective` alanı vardır: `strike` (
 - Başarı: tüm noktalar tespit edilmiş **ve** araç hayatta üste. Puan: tespit başına `points_per_target` (100) + hayatta kalma + kalan enerji; kredi ve zorluk kuralları aynıdır.
 - Keşif görevine mühimmatsız kalkılabilir.
 - "5. Takımada Keşfi": Takımada-02, dört nokta, bir sabit ve bir gizli savunma, süre 900 sn.
+
+## 37. Okunabilirlik (0.7, iş paketi 1)
+- Harita yazıları yakınlaştırmadan bağımsız, ekranda aynı boyuttadır ve koyu dış çizgilidir; kilit uyarısı daha büyüktür.
+- Görülen yer nesnesi ve yazıları sisin üstünde çizilir.
+- Kokpit paneli yazıları büyütüldü; kilit lambası kalan saniyeyi gösterir (§31).

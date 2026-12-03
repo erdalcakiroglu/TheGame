@@ -85,6 +85,10 @@ Pist doğrultusunda kalkış ve iniş, sınırlı dönüş hızı, havada durmad
 - İş paketleri: 1) uçak tipleri, 1b) beş araç, beş mühimmat ve bilgi kartı, 2) ikinci harita ve taarruz görevi (haritanın denenebilmesi için), 3) keşif görev türü ve keşif görevi.
 - 1b (kullanıcı onaylı): TB2, ANKA, Akıncı, ANKA-3, Kızılelma; MAM-C, MAM-L, MAM-T, Teber-82, TOLUN; gerçek adlar; teknik bilgiler oyun içi bilgi kartında. Hava-hava füzeleri, SOM/Çakır, Cirit/UMTAS/Bozok, TB3 ve Aksungur kapsam dışı.
 
+### 0.7 kararları (kullanıcı onaylı)
+- İş paketleri: 1) okunabilirlik (harita ve panel yazıları, panelde kilit süresi), 2) ses (ses seviyesi ayarı, basit motor sesi), 3) görsel (uçak tipine göre şekil, vuruş ve patlama efektleri), 4) performans (sis çizimi ölçülür, gerekirse iyileştirilir).
+- Görsel ve sesler kodla üretilir; dış dosya eklenmez.
+
 ## 5. Riskler
 | Risk | Önlem |
 |---|---|

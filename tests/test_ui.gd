@@ -111,7 +111,19 @@ func _init() -> void:
 	_check("menzile girince tehdit, sinyal bir kez (sisli savunma dahil)", panel.threat_warning and threats[0] == 1 and not sam.visible, [threats, sam.visible])
 	sam.advance_lock(1.0)
 	panel.refresh()
-	_check("kilitlenirken lamba KİLİTLENİYOR yazar", panel.lock_warning and panel._threat_lamp.text == "● KİLİTLENİYOR", panel._threat_lamp.text)
+	_check("kilitlenirken lamba KİLİTLENİYOR yazar", panel.lock_warning and panel._threat_lamp.text == "● KİLİTLENİYOR %d" % ceili(sam.lock_left), panel._threat_lamp.text)
+	sam.visible = true
+	var camera: Camera2D = scene._camera
+	var old_zoom := camera.zoom
+	var scales := []
+	for zoom in [0.35, 2.0]:
+		camera.zoom = Vector2.ONE * zoom
+		for i in 3:
+			await process_frame
+		scales.append(sam._label_zoom)
+	_check("harita yazıları yakınlaştırmaya göre yeniden ölçeklenir", is_equal_approx(scales[0], 0.35) and is_equal_approx(scales[1], 2.0), scales)
+	camera.zoom = old_zoom
+	sam.visible = false
 	sam.advance_lock(5.0)
 	panel.refresh()
 	_check("kilit tamamlanınca TEHDİT", not panel.lock_warning and panel._threat_lamp.text == "● TEHDİT", panel._threat_lamp.text)
