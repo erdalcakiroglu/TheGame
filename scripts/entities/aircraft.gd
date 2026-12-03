@@ -344,6 +344,22 @@ func is_airborne() -> bool:
 	return phase != Phase.PARKED
 
 
+## Görsel yükseklik payı (0 yerde, 1 seyirde): gölge için. Oyun kurallarında kullanılmaz.
+func get_visual_lift() -> float:
+	if is_disabled or not is_airborne():
+		return 0.0
+	if phase == Phase.TAKEOFF:
+		return clampf(position.distance_to(_base_position) / _takeoff_distance, 0.0, 1.0)
+	var remaining := get_landing_distance()
+	return 1.0 if remaining < 0.0 else clampf(remaining / _slowdown_distance, 0.0, 1.0)
+
+
+## Siluet parçaları, araç ölçeğinde ve yerel eksende.
+func get_silhouette() -> Array:
+	var scaled := Transform2D.IDENTITY.scaled(Vector2(_size, _size))
+	return _shape["parts"].map(func(part): return scaled * part)
+
+
 func _fly(dt: float) -> void:
 	var speed := get_ground_speed(get_forward(), get_airspeed())
 	var needed := dt * _energy_per_second
@@ -558,8 +574,7 @@ func _draw() -> void:
 
 ## Siluet: önce tüm parçaların dış çizgisi, sonra dolgular çizilir; parçalar tek gövde gibi görünür.
 func _draw_body(s: float) -> void:
-	var scaled := Transform2D.IDENTITY.scaled(Vector2(s, s))
-	var parts: Array = _shape["parts"].map(func(part): return scaled * part)
+	var parts := get_silhouette()
 	for part in parts:
 		var outline: PackedVector2Array = part.duplicate()
 		outline.append(part[0])

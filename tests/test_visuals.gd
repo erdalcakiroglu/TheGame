@@ -45,7 +45,7 @@ func _init() -> void:
 	var defense: Node2D = scene._air_defenses[0]
 	var shot := {"ok": true, "hit": true, "target_id": target.instance_id}
 	scene._on_attack_effect(shot)
-	_check("isabette iz ve patlama noktası", effects.count("tracer") == 1 and effects.count("impact") == 1, effects.effects)
+	_check("isabette iz ve patlama noktası", effects.count("munition") == 1 and effects.count("impact") == 1, effects.effects)
 	shot["hit"] = false
 	scene._on_attack_effect(shot)
 	_check("ıskada hedefin yanında toz", effects.count("miss") == 1 and effects.effects.back()["from"] != target.position, effects.effects.back())
@@ -56,10 +56,17 @@ func _init() -> void:
 	effects.effects.clear()
 	defense.visible = false
 	scene._on_defense_effect({"defense_id": defense.instance_id, "hit": true})
-	_check("görülmemiş savunma yerini belli etmez", effects.count("tracer") == 0 and effects.count("aircraft_hit") == 1, effects.effects)
+	_check("görülmemiş savunma yerini belli etmez", effects.count("munition") == 0 and effects.count("aircraft_hit") == 1, effects.effects)
 	defense.visible = true
 	scene._on_defense_effect({"defense_id": defense.instance_id, "hit": false})
-	_check("görülen savunmadan iz çıkar", effects.count("tracer") == 1, effects.effects)
+	_check("görülen savunmadan mühimmat çıkar", effects.count("munition") == 1, effects.effects)
+	effects.effects.clear()
+	shot["hit"] = true
+	scene._on_attack_effect(shot)
+	var impact: Dictionary = effects.effects.back()
+	_check("isabet efekti mühimmatın varışını bekler", impact["age"] < 0.0 and -impact["age"] == effects.effects[0]["duration"], effects.effects)
+
+	_test_motion(scene)
 
 	effects.effects.clear()
 	target.apply_damage(9999)
@@ -81,6 +88,37 @@ func _init() -> void:
 
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
+
+
+## Gölge ve iz yalnızca uçuşta; duman vurulan nesnede ve hasarlı uçakta.
+func _test_motion(scene: Node) -> void:
+	var motion: Node2D = scene._motion
+	motion.set_process(false)
+	var aircraft: Node2D = scene._aircraft
+	_check("yerde gölge ayrılmaz, iz yok", aircraft.get_visual_lift() == 0.0 and motion.trail.is_empty(), [])
+	var base: Vector2 = aircraft.position
+	aircraft.command_move(base + Vector2(0, -500))
+	for i in 240:
+		aircraft.tick(0.05)
+		motion.advance(0.05)
+	_check("uçuşta gölge ayrılır ve iz uzar", aircraft.get_visual_lift() == 1.0 and motion.trail.size() > 10,
+		[aircraft.get_visual_lift(), motion.trail.size()])
+	_check("iz sınırlı uzunlukta", motion._trail_length() <= motion.TRAIL_LENGTH, motion._trail_length())
+	_check("sağlam uçak duman çıkarmaz", not motion.is_damage_smoking(), aircraft.hp)
+	var hp: int = aircraft.hp
+	aircraft.hp = 1
+	_check("ağır hasarlı uçak duman çıkarır", motion.is_damage_smoking(), aircraft.hp)
+	aircraft.hp = hp
+	var object: Node2D = scene._ground_objects[1]
+	object.visible = true
+	_check("sağlam nesne tütmez", not motion.get_smoking_objects().has(object), [])
+	object.apply_damage(9999)
+	_check("vurulan nesne tüter", motion.get_smoking_objects().has(object), [])
+	aircraft.position = base
+	aircraft.phase = aircraft.Phase.PARKED
+	for i in 100:
+		motion.advance(0.05)
+	_check("yerde iz silinir", motion.trail.is_empty(), motion.trail.size())
 
 
 ## Tema tüm ekranlara uygulanır; açık ve kapalı düğme ayırt edilir; menü ekranlarında komuta zemini vardır.

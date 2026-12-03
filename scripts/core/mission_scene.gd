@@ -25,6 +25,7 @@ const VolumeControl := preload("res://scripts/ui/volume_control.gd")
 const FogSystem := preload("res://scripts/systems/fog_system.gd")
 const FogView := preload("res://scripts/entities/fog_view.gd")
 const EffectView := preload("res://scripts/entities/effect_view.gd")
+const MotionView := preload("res://scripts/entities/motion_view.gd")
 const WeatherView := preload("res://scripts/entities/weather_view.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const UiTheme := preload("res://scripts/ui/ui_theme.gd")
@@ -58,6 +59,8 @@ var _fog: RefCounted             # FogSystem
 var _hud: CanvasLayer
 var _engine_sound: Node
 var _effects: Node2D     # EffectView
+var _motion: Node2D      # MotionView: gölge, iz, duman
+var _wind_to := Vector2.ZERO
 var _shot_count := 0     # ıska noktasını sırayla farklı yöne koymak için
 var _speed_keys := {}             # eylem adı -> çarpan
 var _event_log := EventLog.new()
@@ -144,6 +147,7 @@ func _ready() -> void:
 	if aircraft_hp > 0:
 		_aircraft.hp = mini(aircraft_hp, _aircraft.max_hp)
 	var wind: Dictionary = weather_data["wind"]
+	_wind_to = -Vector2.UP.rotated(deg_to_rad(float(wind["direction_deg"])))
 	_aircraft.set_wind(float(wind["speed"]), float(wind["direction_deg"]),
 		float(settings["wind_settings"]["speed_effect_per_unit"]), float(settings["wind_settings"]["min_speed_factor"]))
 	var ranges := {}
@@ -344,6 +348,7 @@ func _on_mission_finished(result: Dictionary) -> void:
 	# Uçak düştüyse enkaz patlaması görülsün diye sonuç ekranı kısa süre bekler (kayıt hemen yazılır).
 	if FleetRules.LOSS_REASONS.has(str(result["reason"])) and _effects != null:
 		_effects.run_while_paused = true
+		_motion.run_while_paused = true
 		await get_tree().create_timer(float(catalog.settings["ui_settings"]["wreck_delay_seconds"])).timeout
 	SceneFlow.go_to_results(get_tree(), result, catalog, loadout, weather_id)
 
@@ -380,14 +385,20 @@ func _setup_sfx(combat: RefCounted, hud: Node) -> void:
 
 ## Görsel geri bildirim: oyun olaylarını sinyallerden dinler, oyun durumunu değiştirmez.
 func _setup_effects(combat: RefCounted) -> void:
+	_motion = MotionView.new()
+	add_child(_motion)
+	_motion.setup(_clock, _aircraft, _ground_objects, _wind_to)
 	_effects = EffectView.new()
 	add_child(_effects)
 	_effects.setup(_clock)
 	combat.attack_resolved.connect(_on_attack_effect)
 	_defense_system.defense_fired.connect(_on_defense_effect)
-	_aircraft.disabled.connect(func(): _effects.spawn("explosion", _aircraft.position))
+	# Vurularak düşen uçağın patlaması, gelen mühimmatın varışını bekler.
+	_aircraft.disabled.connect(func():
+		_effects.spawn("explosion", _aircraft.position, EffectView.DEFENSE_FLIGHT if _aircraft.disabled_reason == "hp" else 0.0))
 	for obj in _ground_objects:
-		obj.disabled.connect(func(): _effects.spawn("explosion", obj.position))
+		obj.disabled.connect(func():
+			_effects.spawn("explosion", obj.position, EffectView.flight_time(_aircraft.position, obj.position)))
 
 
 func _on_attack_effect(result: Dictionary) -> void:
@@ -395,17 +406,18 @@ func _on_attack_effect(result: Dictionary) -> void:
 		return
 	var target: Node2D = _find_ground_object(str(result["target_id"]))
 	var at: Vector2 = target.position if result["hit"] else target.position + _miss_offset()
-	_effects.spawn("tracer", _aircraft.position, at)
-	_effects.spawn("impact" if result["hit"] else "miss", at)
+	var flight: float = EffectView.flight_time(_aircraft.position, target.position)
+	_effects.spawn_munition(_aircraft.position, at, flight)
+	_effects.spawn("impact" if result["hit"] else "miss", at, flight)
 
 
-## Görülmemiş savunmanın atış izi çizilmez: yerini belli etmez (KURALLAR §23).
+## Görülmemiş savunmanın mühimmatı çizilmez: yerini belli etmez (KURALLAR §23).
 func _on_defense_effect(result: Dictionary) -> void:
 	var defense: Node2D = _find_ground_object(str(result["defense_id"]))
 	var at: Vector2 = _aircraft.position if result["hit"] else _aircraft.position + _miss_offset()
 	if defense.visible:
-		_effects.spawn("tracer", defense.position, at)
-	_effects.spawn("aircraft_hit" if result["hit"] else "miss", at)
+		_effects.spawn_munition(defense.position, at, EffectView.DEFENSE_FLIGHT, _aircraft)
+	_effects.spawn("aircraft_hit" if result["hit"] else "miss", at, EffectView.DEFENSE_FLIGHT, _aircraft)
 
 
 func _miss_offset() -> Vector2:

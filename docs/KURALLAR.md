@@ -353,3 +353,10 @@ Her görevin `data/missions.json` içinde `objective` alanı vardır: `strike` (
 - Ayrıntılar harita seed'inden üretilir; aynı harita her zaman aynı görünür.
 - Üs ve pist çevresine dağ ve ağaç konmaz. Nehirler denize ulaştığı yerde biter.
 - Sisin kenarı gölgelendiriciyle (`fog.gdshader`) yumuşatılır ve yavaşça dalgalanır. Neyin görüldüğü değişmez; görünen kenar kare sınırından yaklaşık bir iki kare sapabilir.
+
+## 41. Hareket hissi (0.8, iş paketi C)
+- Hepsi **yalnızca görünümdür**; atışın isabeti ve hasarı yine atış anında uygulanır.
+- Uçak havadayken gölgesi ayrılır (kalkışta açılır, inişte kapanır) ve arkasında kısa, silinen bir iz bırakır.
+- Canı yarının altındaki uçak kara duman bırakır. Vurulup devre dışı kalan yer nesnesi ve düşen uçak tüter; duman rüzgar yönüne sürüklenir.
+- Atışlarda uçan mühimmat çizilir (uçuş süresi 0,25–0,6 sn; savunma mühimmatı 0,35 sn). İsabet, ıska ve patlama görüntüsü varışta başlar.
+- Görülmemiş savunmanın mühimmatı çizilmez (§23). Oyun duraklatılınca bu görüntüler donar.
