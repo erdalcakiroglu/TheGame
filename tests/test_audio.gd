@@ -15,7 +15,7 @@ func _init() -> void:
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
 	var rate := int(catalog.settings["audio_settings"]["mix_rate"])
 	var sounds: Array = catalog.get_all_sounds()
-	_check("13 ses tanımlı", sounds.size() == 13, sounds.size())
+	_check("14 ses tanımlı", sounds.size() == 14, sounds.size())
 	for s in sounds:
 		var id: String = s["id"]
 		var stream := SoundBank.synthesize(s, rate)

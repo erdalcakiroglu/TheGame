@@ -31,6 +31,7 @@ func _init() -> void:
 	_test_catalog_values()
 	_test_aircraft_hp()
 	_test_defense_fire_rules()
+	_test_lock()
 	_test_defense_hit_boundary()
 	_test_disabled_states()
 	_test_player_can_disable_defense()
@@ -124,14 +125,48 @@ func _test_defense_fire_rules() -> void:
 	_check("menzil dışı (301) ateş yok", shots.size() == 2, shots.size())
 	_check("menzil dışında savunma hazır bekler", defense.cooldown == 0.0, defense.cooldown)
 	aircraft.position = Vector2(1000, 1000 + 300)
-	system.tick(0.0)
-	_check("tam menzilde (300) hemen ateş eder", shots.size() == 3, shots.size())
+	system.tick(2.9)
+	_check("tam menzilde (300) kilitlenirken ateş yok", shots.size() == 2 and defense.is_locking(), defense.lock_left)
+	system.tick(0.1)
+	_check("3 sn kilitten sonra ateş eder", shots.size() == 3 and not defense.is_locking(), shots.size())
 	_check("üçüncü isabet: can 10, araç hâlâ ayakta", aircraft.hp == 10 and not aircraft.is_disabled, aircraft.hp)
 	# Devre dışı araca ateş edilmez
 	aircraft.apply_damage(1000)
 	var calls := stub.calls
 	system.tick(30.0)
 	_check("devre dışı araca ateş edilmez", shots.size() == 3 and stub.calls == calls, shots.size())
+	aircraft.free()
+	defense.free()
+
+
+## Kilitlenme: hazır savunma bile 3 sn bekler; menzilden çıkmak kilidi sıfırlar.
+func _test_lock() -> void:
+	var stub := StubRandom.new()
+	var aircraft := _make_aircraft(Vector2(1000, 1700))
+	var defense := _make_defense(Vector2(1000, 1000))
+	var system := AirDefenseSystem.new([defense], aircraft, stub)
+	var locks := [0]
+	var shots := [0]
+	system.lock_started.connect(func(_id): locks[0] += 1)
+	system.defense_fired.connect(func(_r): shots[0] += 1)
+	system.tick(20.0)
+	_check("menzil dışında kilit yok", locks[0] == 0 and not defense.is_tracking and defense.cooldown == 0.0, locks)
+	aircraft.position = Vector2(1000, 1250)
+	for i in 29:
+		system.tick(0.1)
+	_check("2,9 sn: kilitleniyor, ateş yok, sinyal bir kez", defense.is_locking() and shots[0] == 0 and locks[0] == 1, [defense.lock_left, shots, locks])
+	aircraft.position = Vector2(1000, 1700)
+	system.tick(0.1)
+	_check("menzilden çıkınca kilit sıfırlanır", not defense.is_tracking and defense.lock_left == 3.0 and shots[0] == 0, defense.lock_left)
+	aircraft.position = Vector2(1000, 1250)
+	for i in 29:
+		system.tick(0.1)
+	_check("dönünce süre baştan sayılır", shots[0] == 0 and locks[0] == 2, shots)
+	system.tick(0.1)
+	_check("30 küçük adımda kilit tamamlanır ve ateş eder", shots[0] == 1, [shots, defense.lock_left])
+	defense.apply_damage(1000)
+	system.tick(0.1)
+	_check("devre dışı savunma izlemez", not defense.is_locking() and not defense.is_tracking, [])
 	aircraft.free()
 	defense.free()
 

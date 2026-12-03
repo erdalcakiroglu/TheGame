@@ -27,6 +27,10 @@
       { "waveform": "square", "start_freq": 880, "end_freq": 880, "duration": 0.1, "volume": 0.3, "fade": "none" },
       { "waveform": "square", "start_freq": 880, "end_freq": 880, "duration": 0.06, "volume": 0.0, "fade": "none" },
       { "waveform": "square", "start_freq": 880, "end_freq": 880, "duration": 0.1, "volume": 0.3, "fade": "linear" } ] },
+    { "id": "lock_on", "segments": [
+      { "waveform": "square", "start_freq": 520, "end_freq": 520, "duration": 0.09, "volume": 0.3, "fade": "none" },
+      { "waveform": "square", "start_freq": 700, "end_freq": 700, "duration": 0.09, "volume": 0.3, "fade": "none" },
+      { "waveform": "square", "start_freq": 940, "end_freq": 940, "duration": 0.16, "volume": 0.3, "fade": "linear" } ] },
     { "id": "success", "segments": [
       { "waveform": "sine", "start_freq": 523, "end_freq": 523, "duration": 0.12, "volume": 0.45, "fade": "none" },
       { "waveform": "sine", "start_freq": 659, "end_freq": 659, "duration": 0.12, "volume": 0.45, "fade": "none" },

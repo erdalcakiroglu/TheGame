@@ -10,6 +10,11 @@ var fire_interval := 0.0
 var hit_chance := 0.0
 var damage_to_aircraft := 0
 var cooldown := 0.0    # saniye; 0 ise atışa hazır
+var lock_seconds := 0.0   # menzile giren araca kilitlenme süresi
+var lock_left := 0.0      # kilide kalan süre (yalnızca araç menzildeyken azalır)
+var is_tracking := false  # araç menzilde ve izleniyor
+
+var _last_shown_lock := -1
 
 var _last_shown_second := -1
 
@@ -19,6 +24,8 @@ func configure(game_stats: Dictionary) -> void:
 	fire_interval = float(game_stats["fire_interval"])
 	hit_chance = float(game_stats["hit_chance"])
 	damage_to_aircraft = int(game_stats["damage_to_aircraft"])
+	lock_seconds = float(game_stats["lock_seconds"])
+	reset_lock()
 	cooldown = fire_interval   # görev başında ilk atış bir aralık sonra
 	queue_redraw()
 
@@ -32,6 +39,33 @@ func tick_cooldown(game_delta: float) -> void:
 		queue_redraw()
 
 
+## Araç menzildeyken kilidi ilerletir. İzleme bu çağrıda başladıysa true döner.
+func advance_lock(game_delta: float) -> bool:
+	var started := not is_tracking
+	is_tracking = true
+	lock_left = maxf(0.0, lock_left - game_delta)
+	if lock_left <= 0.000001:
+		lock_left = 0.0
+	var shown := ceili(lock_left)
+	if started or shown != _last_shown_lock:
+		_last_shown_lock = shown
+		queue_redraw()
+	return started
+
+
+## Araç menzilden çıkınca kilit sıfırlanır.
+func reset_lock() -> void:
+	if is_tracking:
+		queue_redraw()
+	is_tracking = false
+	lock_left = lock_seconds
+
+
+## Kilitlenme sürüyor mu (henüz ateş edemez)?
+func is_locking() -> bool:
+	return is_tracking and lock_left > 0.0 and not is_disabled
+
+
 func reset_cooldown() -> void:
 	cooldown = fire_interval
 	queue_redraw()
@@ -41,6 +75,9 @@ func _draw() -> void:
 	if not is_disabled:
 		draw_arc(Vector2.ZERO, weapon_range, 0.0, TAU, 96, Color(1.0, 0.25, 0.2, 0.55), 3.0)
 	super._draw()
+	if is_locking():
+		_draw_centered_text(Texts.t("defense.locking", [ceili(lock_left)]), _size * 1.3 + 32.0, Color(1.0, 0.35, 0.3))
+		return
 	var status := Texts.t("defense.disabled") if is_disabled else \
 		(Texts.t("defense.ready") if cooldown <= 0.0 else Texts.t("defense.reload", [ceili(cooldown)]))
 	_draw_centered_text(status, _size * 1.3 + 32.0, Color(1.0, 0.85, 0.6))

@@ -128,7 +128,7 @@ Değerler `data/game_settings.json` (`mission_seed`) ve `data/munitions.json` (`
 ## 15. Hava savunması ve araç canı (0.0.8)
 Değerler `data/air_defense.json` ve `data/aircraft.json` içindedir; yerleşim `data/missions.json` (`air_defense_spawns`).
 - **Savunma değerleri (§6 ile aynı):** can 80, menzil 300, atış aralığı 10 sn, isabet şansı %65 (0.3'te 50'den yükseltildi), araca hasar 30. Island-01'de (1000, 1000) konumunda tek savunma vardır.
-- **Atış kuralı:** yeniden dolum 0 olunca ve araç menzildeyse (≤ 300) savunma ateş eder; zar şanstan küçükse isabet (aynı zar kuralı: §14). Görev başında ilk atış 10 sn sonradır. Menzil dışındayken savunma "hazır" bekler ve araç menzile girer girmez ateş eder; sonra süre yeniden başlar.
+- **Atış kuralı:** yeniden dolum 0 olunca ve araç menzildeyse (≤ 300) savunma ateş eder; zar şanstan küçükse isabet (aynı zar kuralı: §14). Görev başında ilk atış 10 sn sonradır. Menzil dışındayken savunma "hazır" bekler. Araç menzile girince önce kilitlenir (§31, 3 sn), sonra ateş eder ve süre yeniden başlar.
 - Devre dışı savunma ateş etmez. Devre dışı araca ateş edilmez.
 - Savunmanın zarları ayrı bir rastgelelik akışındandır (`mission_seed` ^ sabit tuz), böylece oyuncunun atış sonuçları savunmanın atış zamanından etkilenmez.
 - Araç canı 100. Can 0 olunca araç DEVRE DIŞI olur: hareket edemez, atış yapamaz. (Görevin başarısız sayılması 0.1.0'da bağlanacak.)
@@ -272,4 +272,11 @@ Değerler `data/game_settings.json` (`difficulty_levels`, `start_difficulty_id`)
 - Hava savunması olmayan görevde (1. İlk Sorti) zorluk etkisizdir, ödül ×1'dir.
 - Görev tanımlarındaki "görev derecesi" (kolay/orta/zor) zorluk seçiminden ayrıdır.
 - **Yeni Oyun** (ana menü): onaydan sonra filo, kredi ve geçmiş sıfırlanır. Eski kayıt `save.json.old` olarak saklanır (yalnızca son bir tane).
+
+## 31. Kilitlenme (0.5, iş paketi 2)
+Değer `data/air_defense.json` (`lock_seconds` = 3).
+- Menzile giren araca savunma, yeniden dolumu bitmiş olsa bile `lock_seconds` oyun zamanı geçmeden ateş edemez.
+- Kilit tamamlanınca, araç menzilde kaldıkça korunur; sonraki atışlar normal atış aralığıyladır. Menzilden çıkmak kilidi sıfırlar.
+- Gösterge: savunmanın altında "KİLİTLENİYOR N", kokpit panelinde "● KİLİTLENİYOR" ve `lock_on` sesi (sis altındaki savunma da uyarır, yerini göstermez).
+- Zorluk seçimi kilit süresini değiştirmez.
 

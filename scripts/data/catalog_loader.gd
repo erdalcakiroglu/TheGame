@@ -429,6 +429,7 @@ func _validate_air_defense(d: Dictionary, ctx: String) -> void:
 		_check_number(stats, "fire_interval", sctx, 0.0, INF, false, true)
 		_check_number(stats, "hit_chance", sctx, 0.0, 100.0)
 		_check_number(stats, "damage_to_aircraft", sctx, 0.0, INF, true, true)
+		_check_number(stats, "lock_seconds", sctx, 0.0, INF)
 
 
 func _validate_ground_target(t: Dictionary, ctx: String) -> void:

@@ -314,7 +314,7 @@ func _setup_sfx(combat: RefCounted, hud: Node) -> void:
 	sfx.setup(catalog)
 	add_child(sfx)
 	sfx.attach_buttons(hud)
-	hud.instrument_panel.threat_started.connect(func(): sfx.play("warning"))
+	_defense_system.lock_started.connect(func(_id: String): sfx.play("lock_on"))
 	_aircraft.selected_changed.connect(func(is_selected: bool):
 		if is_selected:
 			sfx.play("select"))

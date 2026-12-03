@@ -17,6 +17,7 @@ const BANK_RATE := 90.0   # yatışın değişme hızı (derece/oyun sn)
 var altitude := 0.0   # gösterge değeri (m)
 var energy_warning := false
 var threat_warning := false
+var lock_warning := false   # en az bir savunma kilitleniyor
 var gauges: Control
 
 var _defenses: Array = []
@@ -168,18 +169,23 @@ func _refresh_gauges(heading: float, game_delta: float) -> void:
 	gauges.queue_redraw()
 
 
+## Kilitlenme sürerken tehdit lambası "KİLİTLENİYOR" yazar.
 ## Enerji uyarısı: havada ve enerji eşiğin altında. Tehdit: etkin bir savunmanın menzilinde
 ## (savunma sis altında olsa da uyarır; yerini göstermez).
 func _refresh_warnings() -> void:
 	var alive: bool = not _aircraft.is_disabled
 	energy_warning = alive and _aircraft.is_airborne() and _aircraft.energy < float(_display["energy_warning"])
 	var threatened := false
+	var locking := false
 	for defense in _defenses:
+		locking = locking or (alive and defense.is_locking())
 		if alive and not defense.is_disabled and _aircraft.position.distance_to(defense.position) <= defense.weapon_range:
 			threatened = true
 	if threatened and not threat_warning:
 		threat_started.emit()
 	threat_warning = threatened
+	lock_warning = locking
+	_threat_lamp.text = Texts.t("panel.warn_lock" if locking else "panel.warn_threat")
 	var bright := (Time.get_ticks_msec() / BLINK_MS) % 2 == 0
 	_energy_lamp.modulate.a = (1.0 if bright else 0.45) if energy_warning else 0.15
 	_threat_lamp.modulate.a = (1.0 if bright else 0.45) if threat_warning else 0.15
