@@ -31,7 +31,7 @@
     },
     {
       "id": "radar",
-      "display_name": "Radar (dekor)",
+      "display_name": "Radar",
       "sprite_id": "",
       "max_hp": 60,
       "visual": { "shape": "radar", "size": 30, "color": "a9c4a0", "outline_color": "1b1b1b" },

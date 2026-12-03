@@ -45,7 +45,7 @@ TB2 görselinden esinlenen tek 2D sprite. Kimlik, görsel, oyun canı, enerji, h
 Üç kurgusal ekipman sınıfı: hafif, standart, ağır. Her biri oyun içi hasar, erişim seviyesi, isabet puanı, kapasite maliyeti ve görsel efekt kimliği gibi bağımsız katalog alanlarına sahip olabilir. Sayısal denge değerleri oyun testlerinde belirlenir; gerçek mühimmat özelliklerinden türetilmez. Rastgelelik sonuçlara çeşitlilik katar, oyuncuya sonuç açıkça bildirilir. Sabit seed ile test tekrarlanabilir. Prototipte karmaşık balistik veya gerçek hedefe özgü etkinlik modeli bulunmaz.
 
 ## 7. Yer nesneleri ve rakip
-Üç kurgusal askeri oyun nesnesi: depo, komuta tesisi, radar dekoru. Can ve görsel hasar durumları: sağlam, hafif, orta, ağır hasarlı, devre dışı. Tek kurgusal savunma nesnesi genel görev zorluğu ve oyun içi tehdit oluşturur. Hawk görsel referansı kullanılabilir; gerçek angajman zarfı, irtifa veya sistem performansı uygulanmaz. İlk sürümde rakip davranışı basit ve okunabilir oyun kurallarıyla sınırlıdır.
+Üç kurgusal askeri oyun nesnesi: depo, komuta tesisi, radar. Can ve görsel hasar durumları: sağlam, hafif, orta, ağır hasarlı, devre dışı. Tek kurgusal savunma nesnesi genel görev zorluğu ve oyun içi tehdit oluşturur. Hawk görsel referansı kullanılabilir; gerçek angajman zarfı, irtifa veya sistem performansı uygulanmaz. İlk sürümde rakip davranışı basit ve okunabilir oyun kurallarıyla sınırlıdır.
 
 ## 8. Hava şartları
 Açık, bulutlu, yağmurlu, sisli ve rüzgârlı koşullar için görsel atmosfer seçenekleri. İlk sürümde açık hava ve bir alternatif koşul yeterlidir. Genel görünürlük ve zorluk etkileri soyut oyun parametreleridir; gerçek meteorolojik silah/ uçuş hesaplamaları yoktur. Dinamik hava sonraki sürümdedir.

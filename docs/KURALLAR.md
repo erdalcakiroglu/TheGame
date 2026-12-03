@@ -45,7 +45,7 @@ Ağır mühimmatın menzili hava savunma menzilinden (300) uzundur: 300–320 bi
 |---|---|---|
 | Depo | 100 | Hedef sayılır |
 | Komuta tesisi | 150 | Hedef sayılır |
-| Radar (dekor) | 60 | Hedef sayılır |
+| Radar | 60 | Hedef sayılır |
 
 Hasar durumu, can yüzdesine göre:
 - Sağlam: %75 ve üzeri
