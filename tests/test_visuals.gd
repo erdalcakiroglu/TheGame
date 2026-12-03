@@ -7,6 +7,7 @@ const AircraftShapes := preload("res://scripts/entities/aircraft_shapes.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
+const WindowControls := preload("res://scripts/core/window_controls.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const MapView := preload("res://scripts/entities/map_view.gd")
 const UiTheme := preload("res://scripts/ui/ui_theme.gd")
@@ -69,6 +70,7 @@ func _init() -> void:
 	var impact: Dictionary = effects.effects.back()
 	_check("isabet efekti mühimmatın varışını bekler", impact["age"] < 0.0 and -impact["age"] == effects.effects[0]["duration"], effects.effects)
 
+	await _test_window_and_dialog(scene)
 	_test_sound_timing(scene)
 	_test_motion(scene)
 
@@ -96,6 +98,29 @@ func _init() -> void:
 
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
+
+
+## F11 eylemi ve düğümü hazırdır; görevi bırakma onayı açıkken oyun durur, vazgeçince eski hıza döner.
+func _test_window_and_dialog(scene: Node) -> void:
+	WindowControls.ensure(self)
+	WindowControls.ensure(self)
+	await process_frame
+	var keys: Array = InputMap.action_get_events(&"fullscreen_toggle").map(func(e): return e.physical_keycode)
+	_check("F11 tam ekran eylemi tanımlı, düğüm tek", keys.has(KEY_F11)
+		and root.get_children().filter(func(n): return n.get_script() == WindowControls).size() == 1, keys)
+	var hud: Node = scene._hud
+	scene._clock.set_speed(2.0)
+	hud.abandon_button.pressed.emit()
+	_check("onay penceresi açılınca oyun durur", hud.abandon_dialog.visible and scene._clock.is_paused(), scene._clock.multiplier)
+	hud.abandon_dialog.hide()
+	hud.abandon_dialog.canceled.emit()
+	_check("vazgeçince önceki hıza döner", scene._clock.multiplier == 2.0, scene._clock.multiplier)
+	scene._clock.set_speed(0.0)
+	hud.abandon_button.pressed.emit()
+	hud.abandon_dialog.hide()
+	hud.abandon_dialog.canceled.emit()
+	_check("duraklatılmışken açılan pencere oyunu başlatmaz", scene._clock.is_paused(), scene._clock.multiplier)
+	scene._clock.set_speed(1.0)
 
 
 ## İsabet ve patlama sesi mühimmat varınca çalar; duraklatınca bekler.

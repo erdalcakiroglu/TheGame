@@ -15,6 +15,7 @@ static func register_actions() -> void:
 	_add_mouse_action(&"move_command", MOUSE_BUTTON_RIGHT)
 	_add_key_action(&"pause_toggle", [KEY_SPACE])
 	_add_key_action(&"mute_toggle", [KEY_M])
+	_add_key_action(&"fullscreen_toggle", [KEY_F11])
 	_add_key_action(&"help_toggle", [KEY_H])
 	_add_key_action(&"speed_1", [KEY_1])
 	_add_key_action(&"speed_2", [KEY_2])

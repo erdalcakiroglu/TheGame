@@ -30,6 +30,9 @@ var target_info: PanelContainer
 var controls_help: PanelContainer
 var _time_column: VBoxContainer
 var _objectives_announced := false
+var abandon_dialog: ConfirmationDialog
+var abandon_button: Button
+var _speed_before_dialog := 1.0
 
 ## Oyuncu "Görevi Bırak"ı onayladı. Kararı görev sahnesi verir; HUD oyun durumunu değiştirmez.
 signal abandon_requested
@@ -141,15 +144,23 @@ func _build_time_panel(weather_name: String) -> void:
 		button.pressed.connect(func(): _clock.set_speed(float(mode)))
 		row.add_child(button)
 		_speed_buttons[float(mode)] = button
-	var abandon_button := Button.new()
+	abandon_button = Button.new()
 	abandon_button.text = Texts.t("hud.abandon")
 	abandon_button.focus_mode = Control.FOCUS_NONE
 	column.add_child(abandon_button)
-	var dialog := ConfirmationDialog.new()
-	dialog.dialog_text = Texts.t("hud.abandon_confirm")
-	dialog.confirmed.connect(func(): abandon_requested.emit())
-	add_child(dialog)
-	abandon_button.pressed.connect(func(): dialog.popup_centered())
+	abandon_dialog = ConfirmationDialog.new()
+	abandon_dialog.dialog_text = Texts.t("hud.abandon_confirm")
+	abandon_dialog.confirmed.connect(func(): abandon_requested.emit())
+	# Onay penceresi açıkken oyun durur; vazgeçilirse önceki hıza döner.
+	abandon_dialog.canceled.connect(func(): _clock.set_speed(_speed_before_dialog))
+	add_child(abandon_dialog)
+	abandon_button.pressed.connect(_on_abandon_pressed)
+
+
+func _on_abandon_pressed() -> void:
+	_speed_before_dialog = _clock.multiplier
+	_clock.set_speed(0.0)
+	abandon_dialog.popup_centered()
 
 
 func _refresh_speed_buttons() -> void:

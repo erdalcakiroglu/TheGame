@@ -11,6 +11,7 @@ const SaveService := preload("res://scripts/core/save_service.gd")
 const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
 const SoundBank := preload("res://scripts/core/sound_bank.gd")
 const VolumeControl := preload("res://scripts/ui/volume_control.gd")
+const WindowControls := preload("res://scripts/core/window_controls.gd")
 
 var volume_control: HBoxContainer
 
@@ -23,6 +24,7 @@ var _new_game_dialog: ConfirmationDialog
 
 func _ready() -> void:
 	UiTheme.apply()
+	WindowControls.ensure(get_tree())
 	_catalog = CatalogLoader.new()
 	if not _catalog.load_all():
 		_show_errors(_catalog.errors)

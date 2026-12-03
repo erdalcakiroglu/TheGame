@@ -155,7 +155,7 @@ Değerler `data/aircraft.json` (`energy`, `energy_per_second`, `low_energy_thres
 - **Enerji 0:** araç, enerjisinin yettiği son noktada DEVRE DIŞI kalır; görev başarısızdır.
 - **Üs:** Island-01'de (1024, 1450), yarıçap 60. Araç bu daire içindeyken "üste" sayılır; harita üzerinde işaretlidir.
 - **Başarı:** üç yer hedefinin tamamı devre dışı VE araç hayatta, hazır durumda ve üste (süre sınırı içinde). Hava savunması hedef sayılmaz.
-- **Başarısızlık nedenleri:** araç düştü (can 0), enerji bitti, süre doldu (900 sn oyun zamanı = 15 dk), oyuncu "Görevi Bırak"ı onayladı. İlk gerçekleşen koşul görevi bitirir. Süre tam dolduğu anda araç hedefler bitmiş şekilde üsteyse görev başarılıdır.
+- **Başarısızlık nedenleri:** araç düştü (can 0), enerji bitti, süre doldu (900 sn oyun zamanı = 15 dk), oyuncu "Görevi Bırak"ı onayladı (onay penceresi açıkken oyun durur, vazgeçilince önceki hıza döner). İlk gerçekleşen koşul görevi bitirir. Süre tam dolduğu anda araç hedefler bitmiş şekilde üsteyse görev başarılıdır.
 - **Puan (yalnızca başarıda):** devre dışı hedef × 100 + hayatta kalma bonusu 50 + son inişteki (ikmalden önceki) enerji × 1 (tam sayıya aşağı yuvarlanır). Başarısız görevde puan 0.
 - **Sonuç ekranı:** başarı/başarısızlık ve nedeni, süre, kalan can, kalan enerji, devre dışı hedef, kullanılan ekipman, puan ve seed. Seçenekler: Tekrar Dene (aynı yükleme ve hava, yeni görev), Hazırlığa Dön, Ana Menü.
 - **Denge notu (açık):** bir sorti yaklaşık 100 sn uçuş verir. Üç hedefin toplam canı 310'dur; ıskalar hesaba katılınca birden fazla sorti gerekebilir. `energy_per_second` ve `equipment_slots` test sonrası ayarlanabilir.
@@ -166,6 +166,7 @@ Değerler `data/aircraft.json` (`energy`, `energy_per_second`, `low_energy_thres
 - Genel ayarlar `game_settings.json` → `audio_settings`: `master_volume_db` (−6), `voices` (8 eşzamanlı kanal), `mix_rate` (22050).
 - Ses yalnızca geri bildirimdir; oyun sonucunu ve görev seed'ini etkilemez. Gürültü, ses kimliğinden türetilen sabit seed kullanır.
 - **M** tuşu sesi kapatır/açar (tüm ekranlarda).
+- **F11** tam ekranı açar/kapatır (tüm ekranlarda; seçim saklanmaz).
 - Olay → ses: düğme=click, araç seçimi=select, hareket=move, isabet=hit, ıska=miss, geçersiz komut=error, nesne yıkıldı=explosion, hava savunma ateşi=defense_fire (+aircraft_hit), araç devre dışı=aircraft_down, enerji düşük/üsse dönüş=warning, sonuç ekranı=success/failure.
 
 ## 19. Menzil halkaları (0.2)

@@ -169,7 +169,7 @@
   "info.defense": "Menzili %d, isabet %%%d, hasar %d",
   "prep.fill": "Doldur",
   "help.button": "Kontroller (H)",
-  "help.text": "KONTROLLER\n\nSol tık: aracı seç / hedef bilgisi\nSağ tık (boşluk): hareket\nSağ tık (hedef): atış\nWASD / oklar, orta tuş: harita kaydırma\nTekerlek, = / -: yakınlaştırma\nBoşluk: duraklat · 1 2 3: hız\nM: ses · H: bu yardım",
+  "help.text": "KONTROLLER\n\nSol tık: aracı seç / hedef bilgisi\nSağ tık (boşluk): hareket\nSağ tık (hedef): atış\nWASD / oklar, orta tuş: harita kaydırma\nTekerlek, = / -: yakınlaştırma\nBoşluk: duraklat · 1 2 3: hız\nM: ses · H: bu yardım\nF11: tam ekran",
   "damage.intact": "Sağlam",
   "damage.light_damage": "Hafif hasarlı",
   "damage.moderate_damage": "Orta hasarlı",
