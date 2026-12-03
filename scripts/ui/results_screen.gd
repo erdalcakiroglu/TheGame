@@ -34,7 +34,11 @@ func _ready() -> void:
 	column.add_child(title)
 	var mission_id := str(result.get("mission_id", ""))
 	if mission_id != "":
-		_add_line(column, str(catalog.get_mission(mission_id)["display_name"]))
+		var heading := str(catalog.get_mission(mission_id)["display_name"])
+		var difficulty: Dictionary = catalog.get_difficulty(str(result.get("difficulty_id", "")))
+		if not difficulty.is_empty():
+			heading = Texts.t("result.mission_difficulty", [heading, difficulty["display_name"]])
+		_add_line(column, heading)
 	_add_line(column, Texts.t("result.reason." + str(result["reason"])))
 	var total := int(result["elapsed"])
 	_add_line(column, Texts.t("result.time", [total / 60, total % 60]))
@@ -58,20 +62,21 @@ func _ready() -> void:
 	column.add_child(score)
 	_add_line(column, Texts.t("result.seed", [result["seed"]]))
 	var aircraft_uid := str(result.get("aircraft_uid", ""))
+	var difficulty_id := str(result.get("difficulty_id", ""))
 	var to_base := Button.new()
 	to_base.text = Texts.t("result.to_base")
 	to_base.pressed.connect(func(): SceneFlow.go_to_base(get_tree(), catalog))
 	column.add_child(to_base)
 	var retry := Button.new()
 	retry.text = Texts.t("result.retry")
-	retry.pressed.connect(func(): SceneFlow.start_mission(get_tree(), catalog, loadout, weather_id, mission_id, aircraft_uid))
+	retry.pressed.connect(func(): SceneFlow.start_mission(get_tree(), catalog, loadout, weather_id, mission_id, aircraft_uid, difficulty_id))
 	column.add_child(retry)
 	# Tamirdeki veya kaybedilen uçakla tekrar uçulamaz; aynı yükleme için kredi de yetmelidir.
 	var unavailable: bool = fleet.get("status", "ok") != "ok"
 	retry.disabled = unavailable or (not fleet.is_empty() and LoadoutRules.credit_cost(loadout, catalog) > int(fleet["credits"]))
 	var to_prep := Button.new()
 	to_prep.text = Texts.t("result.to_prep")
-	to_prep.pressed.connect(func(): SceneFlow.go_to_preparation(get_tree(), catalog, mission_id, aircraft_uid))
+	to_prep.pressed.connect(func(): SceneFlow.go_to_preparation(get_tree(), catalog, mission_id, aircraft_uid, difficulty_id))
 	column.add_child(to_prep)
 	to_prep.disabled = unavailable
 	var to_menu := Button.new()

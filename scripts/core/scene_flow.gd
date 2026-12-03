@@ -27,11 +27,13 @@ static func go_to_base(tree: SceneTree, catalog: RefCounted = null) -> void:
 
 
 ## Yüklenmiş kataloğu verirseniz hazırlık ekranı yeniden yüklemez. aircraft_uid: hangardan seçilen uçak.
-static func go_to_preparation(tree: SceneTree, catalog: RefCounted = null, mission_id := "", aircraft_uid := "") -> void:
+static func go_to_preparation(tree: SceneTree, catalog: RefCounted = null, mission_id := "", aircraft_uid := "",
+		difficulty_id := "") -> void:
 	var prep: Node = (load(PREPARATION_PATH) as PackedScene).instantiate()
 	prep.catalog = catalog
 	prep.mission_id = mission_id
 	prep.aircraft_uid = aircraft_uid
+	prep.difficulty_id = difficulty_id
 	switch_to(tree, prep)
 
 
@@ -41,13 +43,14 @@ const RESULTS_PATH := "res://scenes/results/results_screen.tscn"
 
 ## Yeni görev başlatır (hazırlık ekranından veya "tekrar dene" ile). Her görev yeni bir sahne örneğidir.
 static func start_mission(tree: SceneTree, catalog: RefCounted, loadout: Dictionary, weather_id: String, mission_id := "",
-		aircraft_uid := "") -> void:
+		aircraft_uid := "", difficulty_id := "") -> void:
 	var mission: Node = (load(MISSION_PATH) as PackedScene).instantiate()
 	mission.catalog = catalog
 	mission.loadout = loadout.duplicate()
 	mission.weather_id = weather_id
 	mission.mission_id = mission_id
 	mission.aircraft_uid = aircraft_uid
+	mission.difficulty_id = difficulty_id
 	switch_to(tree, mission)
 
 

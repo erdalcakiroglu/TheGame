@@ -83,4 +83,5 @@ func _finish(success: bool, reason: String) -> void:
 		"seed": _context.get("seed", 0), "weather_id": _context.get("weather_id", ""),
 		"mission_id": _context.get("mission_id", ""),
 		"aircraft_uid": _context.get("aircraft_uid", ""),
+		"difficulty_id": _context.get("difficulty_id", ""),
 	})

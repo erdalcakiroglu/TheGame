@@ -2,6 +2,7 @@ extends Control
 ## Görev hazırlığı: ekipman (mühimmat) seçimi. Seçim bitince görev sahnesini yükleme bilgisiyle başlatır.
 ## Oyun durumunu değiştirmez; yalnızca yükleme listesi üretip göreve verir.
 
+const DifficultyRules := preload("res://scripts/systems/difficulty_rules.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const Texts := preload("res://scripts/core/texts.gd")
@@ -15,6 +16,8 @@ const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
 var catalog: RefCounted = null
 ## Sonuç ekranından dönülürse son oynanan görev; boşsa ayarlardaki başlangıç görevi.
 var mission_id := ""
+## Sonuç ekranından dönülürse son seçilen zorluk; boşsa ayarlardaki başlangıç zorluğu.
+var difficulty_id := ""
 ## Hangardan seçilen uçağın kimliği; boşsa (doğrudan açılış) varsayılan tip kullanılır.
 var aircraft_uid := ""
 var _aircraft_name := ""
@@ -32,6 +35,8 @@ var _capacity_label: Label
 var _hint_label: Label
 var _start_button: Button
 var _weather_picker: OptionButton
+var _difficulty_picker: OptionButton
+var _difficulty_info: Label
 var _mission_picker: OptionButton
 var _mission_description: Label
 var _back_button: Button
@@ -95,10 +100,17 @@ func _build_ui(aircraft: Dictionary) -> void:
 	column.add_child(equipment_label)
 	for equipment_id in aircraft["equipment_ids"]:
 		_add_munition_row(column, str(equipment_id))
+	# Hava durumu ve zorluk yan yana (ekran yüksekliğine sığsın).
+	var options := HBoxContainer.new()
+	options.add_theme_constant_override("separation", 16)
+	column.add_child(options)
+	var weather_column := VBoxContainer.new()
+	weather_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	options.add_child(weather_column)
 	var weather_label := Label.new()
 	weather_label.text = Texts.t("prep.weather")
 	weather_label.add_theme_font_size_override("font_size", 20)
-	column.add_child(weather_label)
+	weather_column.add_child(weather_label)
 	_weather_picker = OptionButton.new()
 	var start_weather := str(_catalog.settings["start_weather_id"])
 	for weather in _catalog.get_all_weather():
@@ -106,7 +118,12 @@ func _build_ui(aircraft: Dictionary) -> void:
 		_weather_picker.set_item_metadata(_weather_picker.item_count - 1, str(weather["id"]))
 		if weather["id"] == start_weather:
 			_weather_picker.select(_weather_picker.item_count - 1)
-	column.add_child(_weather_picker)
+	weather_column.add_child(_weather_picker)
+	_add_difficulty_picker(options)
+	_difficulty_info = Label.new()
+	column.add_child(_difficulty_info)
+	_mission_picker.item_selected.connect(func(_i): _show_difficulty_info())
+	_show_difficulty_info()
 	_capacity_label = Label.new()
 	column.add_child(_capacity_label)
 	_credit_label = Label.new()
@@ -144,6 +161,41 @@ func _add_mission_picker(parent: Control) -> void:
 	parent.add_child(_mission_description)
 	_mission_picker.item_selected.connect(func(_i): _show_mission_description())
 	_show_mission_description()
+
+
+func _add_difficulty_picker(parent: Control) -> void:
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(box)
+	var header := Label.new()
+	header.text = Texts.t("prep.difficulty")
+	header.add_theme_font_size_override("font_size", 20)
+	box.add_child(header)
+	_difficulty_picker = OptionButton.new()
+	box.add_child(_difficulty_picker)
+	var selected := difficulty_id if difficulty_id != "" else str(_catalog.settings["start_difficulty_id"])
+	for level in _catalog.get_all_difficulties():
+		_difficulty_picker.add_item(str(level["display_name"]))
+		_difficulty_picker.set_item_metadata(_difficulty_picker.item_count - 1, str(level["id"]))
+		if level["id"] == selected:
+			_difficulty_picker.select(_difficulty_picker.item_count - 1)
+	_difficulty_picker.item_selected.connect(func(_i): _show_difficulty_info())
+
+
+func _selected_difficulty_id() -> String:
+	return str(_difficulty_picker.get_item_metadata(_difficulty_picker.selected))
+
+
+## Seçili zorluğun bu görevdeki etkisi.
+func _show_difficulty_info() -> void:
+	var mission: Dictionary = _catalog.get_mission(_selected_mission_id())
+	if not DifficultyRules.mission_has_defense(mission):
+		_difficulty_info.text = Texts.t("prep.difficulty_none")
+		return
+	var data: Dictionary = _catalog.get_air_defense(str(mission["air_defense_spawns"][0]["defense_id"]))
+	var stats := DifficultyRules.defense_stats(data["game_stats"], _catalog.get_difficulty(_selected_difficulty_id()))
+	_difficulty_info.text = Texts.t("prep.difficulty_info", [roundi(stats["hit_chance"]), roundi(stats["fire_interval"]),
+		String.num(DifficultyRules.reward_multiplier(_catalog, _selected_mission_id(), _selected_difficulty_id()), 2)])
 
 
 func _selected_mission_id() -> String:
@@ -224,12 +276,13 @@ func _refresh() -> void:
 	_credit_label.text = Texts.t("prep.credits", [LoadoutRules.credit_cost(_loadout, _catalog), _credits])
 	var empty := LoadoutRules.count(_loadout) == 0
 	_hint_label.text = Texts.t("prep.need_one") if empty else ""
+	_hint_label.visible = empty
 	_start_button.disabled = empty
 
 
 func _on_start_pressed() -> void:
 	SceneFlow.start_mission(get_tree(), _catalog, _loadout, str(_weather_picker.get_item_metadata(_weather_picker.selected)),
-		_selected_mission_id(), aircraft_uid)
+		_selected_mission_id(), aircraft_uid, _selected_difficulty_id())
 
 
 func _show_errors(messages: PackedStringArray) -> void:

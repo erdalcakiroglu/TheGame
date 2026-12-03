@@ -259,3 +259,17 @@ Değerler `data/game_settings.json` (`fleet_settings`).
 - **Tıkanma önlemi:** hiç uçak ve sipariş yoksa **ve** kredi uçak fiyatına yetmiyorsa 1 uçak ücretsiz gönderilir (yine 5 gün sonra). Kredi yetiyorsa oyuncu kendisi sipariş verir.
 - 0.3'te verilmiş, yoldaki ücretsiz teslimatlar iptal edilmez.
 
+## 30. Zorluk ve yeni oyun (0.5, iş paketi 1)
+Değerler `data/game_settings.json` (`difficulty_levels`, `start_difficulty_id`). Hazırlık ekranında seçilir.
+
+| Zorluk | Savunma isabeti | Atış aralığı | Ödül |
+|---|---|---|---|
+| Kolay | %50 (−15) | 12 sn (×1,2) | ×0,75 |
+| Normal | %65 | 10 sn | ×1 |
+| Zor | %75 (+10) | 8 sn (×0,8) | ×1,5 |
+
+- Zorluk yalnızca hava savunmasını ve kredi ödülünü değiştirir; puan değişmez.
+- Hava savunması olmayan görevde (1. İlk Sorti) zorluk etkisizdir, ödül ×1'dir.
+- Görev tanımlarındaki "görev derecesi" (kolay/orta/zor) zorluk seçiminden ayrıdır.
+- **Yeni Oyun** (ana menü): onaydan sonra filo, kredi ve geçmiş sıfırlanır. Eski kayıt `save.json.old` olarak saklanır (yalnızca son bir tane).
+

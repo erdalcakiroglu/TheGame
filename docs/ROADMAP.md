@@ -68,6 +68,15 @@ Pist doğrultusunda kalkış ve iniş, sınırlı dönüş hızı, havada durmad
 - Kapsam dışı: yeni uçak tipleri ve yükseltmeler.
 - İş paketleri: 1) kredi ve ödül, 2) tamir ve mühimmat gideri, 3) satın alma ve tıkanma önlemi.
 
+### 0.5 kararları (kullanıcı onaylı)
+- Zorluk seçimi: Kolay, Normal, Zor (savunma isabeti, atış aralığı, ödül katsayısı).
+- Kilitlenme süresi: savunma menzile giren araca hemen ateş etmez; görünür gösterge verir.
+- Gizli savunma: bazı savunmalar araç yaklaşana kadar kapalıdır.
+- Hareketli savunma: belirlenen noktalar arasında yavaşça yer değiştirir.
+- İş paketleri sırası: 1) zorluk, 2) kilitlenme, 3) gizli savunma, 4) hareketli savunma.
+- Ayrıca onaylandı: ana menüde "Yeni Oyun" düğmesi.
+- Soyut oyun kurallarıdır; gerçek sistem performansı modellenmez (GDD §7).
+
 ## 5. Riskler
 | Risk | Önlem |
 |---|---|

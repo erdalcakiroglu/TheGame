@@ -51,7 +51,7 @@ TB2 görselinden esinlenen tek 2D sprite. Kimlik, görsel, oyun canı, enerji, h
 Açık, bulutlu, yağmurlu, sisli ve rüzgârlı koşullar için görsel atmosfer seçenekleri. İlk sürümde açık hava ve bir alternatif koşul yeterlidir. Genel görünürlük ve zorluk etkileri soyut oyun parametreleridir; gerçek meteorolojik silah/ uçuş hesaplamaları yoktur. Dinamik hava sonraki sürümdedir.
 
 ## 9. Uzun vadeli Model C
-Kalıcı üs, hangar, araç satın alma, bakım, görev ödülleri, kredi, deneyim ve görev geçmişi. Görev sonucu kalıcı filoya yansır. Eğitim, keşif, taarruz, savunma, eskort ve karma görevler sonraki içerik seçenekleridir. Ekonomi gerçek para yerine kurgusal kredi kullanır. Yeni araçlar veri kataloglarıyla eklenir.
+Kalıcı üs, hangar, araç satın alma, bakım, görev ödülleri, kredi, deneyim ve görev geçmişi. Görev sonucu kalıcı filoya yansır. Ana menüden onayla yeni oyun başlatılabilir. Zorluk seçimi savunma gücünü ve ödülü değiştirir. Eğitim, keşif, taarruz, savunma, eskort ve karma görevler sonraki içerik seçenekleridir. Ekonomi gerçek para yerine kurgusal kredi kullanır. Yeni araçlar veri kataloglarıyla eklenir.
 
 ## 10. Başarı ölçütleri ve açık kararlar
 İlk prototipte oyuncu yardım almadan görev başlatabilmeli, aracı seçip hareket ettirebilmeli, oyun etkileşimlerini anlayabilmeli ve sonuç ekranına ulaşabilmelidir. Önerilen hedef oturum 5–15 dakikadır; test edilmemiştir. Nihai isim, görsel stil, puan dengesi, lisanslar, mobil arayüz ve kesin görev koşulları açık kararlardır. Çok oyunculu, 3D, gerçek coğrafya, diplomasi ve ileri simülasyon kapsam dışıdır.

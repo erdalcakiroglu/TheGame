@@ -27,6 +27,13 @@ static func load_or_create(catalog: RefCounted) -> Dictionary:
 	return {"state": fresh, "status": "new" if errors.is_empty() else "corrupt", "errors": errors}
 
 
+## Yeni oyun: eski kayıt `.old` olarak saklanır, üzerine temiz kayıt yazılır.
+static func reset(catalog: RefCounted) -> bool:
+	if FileAccess.file_exists(path):
+		DirAccess.copy_absolute(path, path + ".old")
+	return save(FleetState.new_game(catalog))
+
+
 static func save(state: RefCounted) -> bool:
 	var temporary := path + ".tmp"
 	var file := FileAccess.open(temporary, FileAccess.WRITE)

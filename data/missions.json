@@ -4,7 +4,7 @@
     {
       "id": "first_sortie",
       "display_name": "1. İlk Sorti",
-      "description": "Savunmasız bölgede depo ve radarı bul, devre dışı bırak ve üsse dön. Zorluk: kolay.",
+      "description": "Savunmasız bölgede depo ve radarı bul, devre dışı bırak ve üsse dön. Görev derecesi: kolay.",
       "map_id": "island_01",
       "time_limit_seconds": 900,
       "object_spawns": [
@@ -17,7 +17,7 @@
     {
       "id": "three_targets",
       "display_name": "2. Üç Hedef",
-      "description": "Bir hava savunmasının koruduğu bölgede üç hedefi bul, devre dışı bırak ve üsse dön. Zorluk: orta.",
+      "description": "Bir hava savunmasının koruduğu bölgede üç hedefi bul, devre dışı bırak ve üsse dön. Görev derecesi: orta.",
       "map_id": "island_01",
       "time_limit_seconds": 900,
       "object_spawns": [
@@ -33,7 +33,7 @@
     {
       "id": "guarded_command",
       "display_name": "3. Korunan Komuta",
-      "description": "İki hava savunmasının koruduğu bölgede komuta tesisi, radar ve depoyu devre dışı bırak. Zorluk: zor.",
+      "description": "İki hava savunmasının koruduğu bölgede komuta tesisi, radar ve depoyu devre dışı bırak. Görev derecesi: zor.",
       "map_id": "island_01",
       "time_limit_seconds": 900,
       "object_spawns": [

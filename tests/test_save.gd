@@ -8,6 +8,7 @@ const SaveService := preload("res://scripts/core/save_service.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
+const DifficultyRules := preload("res://scripts/systems/difficulty_rules.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 
 const PATH := "user://test_save.json"
@@ -87,6 +88,8 @@ func _init() -> void:
 	await _test_mission_updates_fleet(catalog)
 	await _test_credit_limits(catalog)
 	await _test_order_button(catalog)
+	await _test_difficulty(catalog)
+	await _test_new_game(catalog)
 
 	_clean()
 	print("\n%d test, %d başarısız" % [_total, _failed])
@@ -215,6 +218,60 @@ func _test_order_button(catalog: RefCounted) -> void:
 	var saved: RefCounted = SaveService.load_or_create(catalog)["state"]
 	_check("sipariş kaydedilir", saved.credits == 100 and saved.deliveries == [{"days_left": 5}], saved.to_dict())
 	_check("kredi bitince düğme kapanır ve nedeni yazılır", base._order_button.disabled and _all_text(base).contains("Sipariş için kredi yetmiyor."), _all_text(base))
+
+
+func _test_difficulty(catalog: RefCounted) -> void:
+	var base: Dictionary = catalog.get_air_defense("sam_01")["game_stats"]
+	var values := ["easy", "normal", "hard"].map(func(id):
+		var s := DifficultyRules.defense_stats(base, catalog.get_difficulty(id))
+		return [roundi(s["hit_chance"]), roundi(s["fire_interval"])])
+	_check("zorluk: isabet/aralık 50/12, 65/10, 75/8", values == [[50, 12], [65, 10], [75, 8]], values)
+	_check("veri değişmez", float(base["hit_chance"]) == 65.0 and float(base["fire_interval"]) == 10.0, base)
+	var state: RefCounted = FleetState.new_game(catalog)
+	var r := _result("ac_1", true, "objectives_done", 100, 400)
+	r["difficulty_id"] = "hard"
+	_check("zor: ödül ×1,5", FleetRules.apply_mission_result(state, r, catalog)["reward"] == 600, [])
+	r = _result("ac_2", true, "objectives_done", 100, 400)
+	r["difficulty_id"] = "easy"
+	_check("kolay: ödül ×0,75", FleetRules.apply_mission_result(state, r, catalog)["reward"] == 300, [])
+	r = _result("ac_3", true, "objectives_done", 100, 400)
+	r["difficulty_id"] = "hard"
+	r["mission_id"] = "first_sortie"
+	_check("savunmasız görevde zorluk etkisiz", FleetRules.apply_mission_result(state, r, catalog)["reward"] == 400, [])
+	SaveService.save(FleetState.new_game(catalog))
+	SceneFlow.go_to_preparation(self, catalog, "guarded_command", "ac_1", "hard")
+	for i in 3:
+		await process_frame
+	_check("hazırlık zorluk etkisini yazar", _all_text(current_scene).contains("Savunma isabeti %75 · atış aralığı 8 sn · ödül ×1.5"), _all_text(current_scene))
+	current_scene._change_count("light", 1)
+	current_scene._on_start_pressed()
+	for i in 3:
+		await process_frame
+	var defense: Node2D = current_scene._air_defenses[0]
+	_check("görevdeki savunma zorluğa göre kurulur", defense.hit_chance == 75.0 and is_equal_approx(defense.fire_interval, 8.0), [defense.hit_chance, defense.fire_interval])
+	current_scene._controller.abandon()
+	for i in 3:
+		await process_frame
+	_check("sonuç ekranı zorluğu yazar", _all_text(current_scene).contains("3. Korunan Komuta · Zorluk: Zor"), _all_text(current_scene))
+
+
+func _test_new_game(catalog: RefCounted) -> void:
+	var state: RefCounted = FleetState.new_game(catalog)
+	state.credits = 9999
+	state.day = 12
+	SaveService.save(state)
+	SceneFlow.go_to_menu(self)
+	for i in 3:
+		await process_frame
+	var menu := current_scene
+	menu._new_game_button.pressed.emit()
+	await process_frame
+	_check("yeni oyun onay ister, kayıt değişmez", menu._new_game_dialog.visible and SaveService.load_or_create(catalog)["state"].credits == 9999, [])
+	menu._new_game_dialog.confirmed.emit()
+	var fresh: RefCounted = SaveService.load_or_create(catalog)["state"]
+	_check("onayla sıfırlanır", fresh.day == 1 and fresh.credits == 500 and fresh.aircraft.size() == 3, fresh.to_dict())
+	_check("eski kayıt .old olarak saklanır", FileAccess.get_file_as_string(PATH + ".old").contains("9999"), [])
+	DirAccess.remove_absolute(PATH + ".old")
 
 
 ## Uçtan uca: hangardaki uçakla görev → hasar → kayıt → sonuç ekranı.

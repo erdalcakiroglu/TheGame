@@ -5,6 +5,7 @@ extends Node2D
 ## Oyun zamanı tek yerden ilerler: GameClock adımları _advance() ile araç ve savunmaya verilir.
 
 const InputSetup := preload("res://scripts/core/input_setup.gd")
+const DifficultyRules := preload("res://scripts/systems/difficulty_rules.gd")
 const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
@@ -34,6 +35,7 @@ var catalog: RefCounted = null
 var loadout: Dictionary = {}
 var weather_id := ""
 var mission_id := ""
+var difficulty_id := ""
 var aircraft_uid := ""   # hangardan seçilen uçak; boşsa varsayılan tip
 
 @onready var _map_view: Node2D = $MapView
@@ -72,6 +74,11 @@ func _ready() -> void:
 		weather_id = str(settings["start_weather_id"])
 	if mission_id == "":
 		mission_id = str(settings["start_mission_id"])
+	if difficulty_id == "":
+		difficulty_id = str(settings["start_difficulty_id"])
+	if catalog.get_difficulty(difficulty_id).is_empty():
+		_show_errors(PackedStringArray(["Zorluk bulunamadı: '%s'" % difficulty_id]))
+		return
 	var mission_data: Dictionary = catalog.get_mission(mission_id)
 	if mission_data.is_empty():
 		_show_errors(PackedStringArray(["Görev bulunamadı: '%s'" % mission_id]))
@@ -147,7 +154,8 @@ func _ready() -> void:
 	# Görev hedefleri: savunma hariç tüm yer nesneleri. Savunma hedef sayılmaz (KURALLAR §15).
 	var objectives: Array = _ground_objects.filter(func(o): return not _air_defenses.has(o))
 	_controller = MissionController.new(_aircraft, objectives, _clock, mission_data, settings["scoring"],
-		loadout, {"seed": mission_seed, "weather_id": weather_id, "mission_id": mission_id, "aircraft_uid": aircraft_uid})
+		loadout, {"seed": mission_seed, "weather_id": weather_id, "mission_id": mission_id, "aircraft_uid": aircraft_uid,
+			"difficulty_id": difficulty_id})
 	_controller.finished.connect(_on_mission_finished)
 	var hud := MissionHud.new()
 	add_child(hud)
@@ -215,7 +223,7 @@ func _spawn_air_defenses(mission_data: Dictionary) -> void:
 		var data: Dictionary = catalog.get_air_defense(str(spawn["defense_id"]))
 		var pos: Array = spawn["position"]
 		defense.setup(str(spawn["id"]), data, Vector2(pos[0], pos[1]))
-		defense.configure(data["game_stats"])
+		defense.configure(DifficultyRules.defense_stats(data["game_stats"], catalog.get_difficulty(difficulty_id)))
 		_air_defenses.append(defense)
 		_ground_objects.append(defense)
 
@@ -257,7 +265,8 @@ func _update_fog(announce: bool) -> void:
 func _connect_event_log(combat: RefCounted, aircraft_data: Dictionary, mission_seed: int, used_weather_id: String) -> void:
 	var aircraft_id := str(aircraft_data["id"])
 	_event_log.record(_clock.elapsed, "mission", "mission_started",
-		{"seed": mission_seed, "mission": mission_id, "aircraft": aircraft_id, "weather": used_weather_id, "loadout": loadout.duplicate()})
+		{"seed": mission_seed, "mission": mission_id, "aircraft": aircraft_id, "weather": used_weather_id, "difficulty": difficulty_id,
+			"loadout": loadout.duplicate()})
 	_clock.speed_changed.connect(func(multiplier: float):
 		_event_log.record(_clock.elapsed, "clock", "time_speed_changed", {"multiplier": multiplier}))
 	_aircraft.move_commanded.connect(func(target: Vector2):

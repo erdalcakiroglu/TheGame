@@ -10,6 +10,8 @@ const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
 
 var _catalog: RefCounted
 var _status_label: Label
+var _new_game_button: Button
+var _new_game_dialog: ConfirmationDialog
 
 
 func _ready() -> void:
@@ -51,6 +53,10 @@ func _build_ui() -> void:
 	new_button.text = Texts.t("menu.go_base")
 	new_button.pressed.connect(_on_base_pressed)
 	column.add_child(new_button)
+	_new_game_button = Button.new()
+	_new_game_button.text = Texts.t("menu.new_game")
+	_new_game_button.pressed.connect(_on_new_game_pressed)
+	column.add_child(_new_game_button)
 	var quit_button := Button.new()
 	quit_button.text = Texts.t("menu.quit")
 	quit_button.pressed.connect(_on_quit_pressed)
@@ -59,6 +65,14 @@ func _build_ui() -> void:
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_status_label)
+	# Onay penceresi: kayıt yalnızca "Tamam" denirse sıfırlanır.
+	_new_game_dialog = ConfirmationDialog.new()
+	_new_game_dialog.title = Texts.t("menu.new_game")
+	_new_game_dialog.dialog_text = Texts.t("menu.new_game_confirm")
+	_new_game_dialog.ok_button_text = Texts.t("menu.new_game_ok")
+	_new_game_dialog.cancel_button_text = Texts.t("menu.new_game_cancel")
+	_new_game_dialog.confirmed.connect(_on_new_game_confirmed)
+	add_child(_new_game_dialog)
 
 
 ## Kaydı okur (yoksa yeni oyun oluşturur) ve kısa durum gösterir.
@@ -74,6 +88,17 @@ func _show_base_status() -> void:
 
 func _on_base_pressed() -> void:
 	SceneFlow.go_to_base(get_tree(), _catalog)
+
+
+func _on_new_game_pressed() -> void:
+	_new_game_dialog.popup_centered()
+	_new_game_dialog.get_cancel_button().grab_focus()   # Enter yanlışlıkla sıfırlamasın
+
+
+func _on_new_game_confirmed() -> void:
+	SaveService.reset(_catalog)
+	_show_base_status()
+	_status_label.text = Texts.t("menu.new_game_done") + "\n" + _status_label.text
 
 
 func _on_quit_pressed() -> void:

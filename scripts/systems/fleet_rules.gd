@@ -2,6 +2,7 @@ extends RefCounted
 ## Filo kuralları (KURALLAR §28, §29): görev sonucunun hangara işlenmesi, tamir, kayıp, satın alma ve tedarik.
 ## Yalnızca FleetState'i değiştirir; kaydetme çağıranın işidir.
 
+const DifficultyRules := preload("res://scripts/systems/difficulty_rules.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 
 const LOSS_REASONS := ["aircraft_lost", "energy_depleted"]   # uçak düştü
@@ -23,7 +24,8 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 	if result["success"]:
 		var mission_id := str(result["mission_id"])
 		state.best_scores[mission_id] = maxi(int(state.best_scores.get(mission_id, 0)), int(result["score"]))
-		outcome["reward"] = mission_reward(int(result["score"]), catalog)
+		outcome["reward"] = mission_reward(int(result["score"]), catalog,
+			DifficultyRules.reward_multiplier(catalog, mission_id, str(result.get("difficulty_id", ""))))
 		state.credits += outcome["reward"]
 	var used: Dictionary = result.get("munitions_used", {})
 	outcome["ammo_cost"] = _pay(state, LoadoutRules.credit_cost(used, catalog))
@@ -54,9 +56,9 @@ static func _pay(state: RefCounted, amount: int) -> int:
 	return paid
 
 
-## Başarılı görevin kredi ödülü: puan × katsayı (aşağı yuvarlanır).
-static func mission_reward(score: int, catalog: RefCounted) -> int:
-	return floori(score * float(catalog.settings["economy_settings"]["credits_per_score_point"]))
+## Başarılı görevin kredi ödülü: puan × katsayı × zorluk katsayısı (aşağı yuvarlanır).
+static func mission_reward(score: int, catalog: RefCounted, difficulty_multiplier := 1.0) -> int:
+	return floori(score * float(catalog.settings["economy_settings"]["credits_per_score_point"]) * difficulty_multiplier)
 
 
 ## Hasara göre tamir süresi: her `hp_per_day` hasar için 1 üs günü (yukarı yuvarlanır).

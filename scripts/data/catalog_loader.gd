@@ -97,6 +97,19 @@ func get_all_missions() -> Array:
 	return _missions.values()
 
 
+## Zorluk kaydı (game_settings.difficulty_levels); yoksa boş sözlük.
+func get_difficulty(difficulty_id: String) -> Dictionary:
+	for level in get_all_difficulties():
+		if level["id"] == difficulty_id:
+			return level
+	return {}
+
+
+## Zorluk kayıtları, dosyadaki sırayla.
+func get_all_difficulties() -> Array:
+	return settings.get("difficulty_levels", [])
+
+
 func get_sound(sound_id: String) -> Dictionary:
 	return _sounds.get(sound_id, {})
 
@@ -487,6 +500,7 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 		_check_number(ui, "message_seconds", ctx + " › ui_settings", 0.0, INF, false, true)
 	if _check_string(s, "start_mission_id", ctx) and not _missions.has(s["start_mission_id"]):
 		_err(ctx, "start_mission_id geçersiz referans: '%s' (missions.json içinde yok)" % s["start_mission_id"])
+	_validate_difficulties(s, ctx)
 	var fleet := _get_dict(s, "fleet_settings", ctx)
 	if not fleet.is_empty():
 		var flctx := ctx + " › fleet_settings"
@@ -550,6 +564,30 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 
 
 ## time_modes: 0 (duraklat) ile başlayan, artan çarpanlar. time_settings: adım ve kare üst sınırları.
+func _validate_difficulties(s: Dictionary, ctx: String) -> void:
+	var levels: Variant = s.get("difficulty_levels")
+	if typeof(levels) != TYPE_ARRAY or (levels as Array).is_empty():
+		_err(ctx, "difficulty_levels boş olmayan bir liste olmalı")
+		return
+	var ids := {}
+	for i in (levels as Array).size():
+		var lctx := ctx + " › difficulty_levels[%d]" % i
+		var level: Variant = levels[i]
+		if typeof(level) != TYPE_DICTIONARY:
+			_err(lctx, "bir nesne olmalı")
+			continue
+		if _check_string(level, "id", lctx):
+			if ids.has(level["id"]):
+				_err(lctx, "tekrarlı id: '%s'" % level["id"])
+			ids[level["id"]] = true
+		_check_string(level, "display_name", lctx)
+		_check_number(level, "hit_chance_modifier", lctx, -100.0, 100.0)
+		_check_number(level, "fire_interval_multiplier", lctx, 0.0, INF, false, true)
+		_check_number(level, "reward_multiplier", lctx, 0.0, INF)
+	if _check_string(s, "start_difficulty_id", ctx) and not ids.has(s["start_difficulty_id"]):
+		_err(ctx, "start_difficulty_id geçersiz referans: '%s'" % s["start_difficulty_id"])
+
+
 func _validate_time_settings(s: Dictionary, ctx: String) -> void:
 	if _check_number_array(s, "time_modes", ctx, 0, 0.0):
 		var modes: Array = s["time_modes"]
