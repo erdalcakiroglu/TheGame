@@ -15,7 +15,7 @@
   "debug_settings": { "damage_per_click": 10 },
   "ui_settings": { "message_seconds": 4.0 },
   "audio_settings": { "master_volume_db": -6.0, "voices": 8, "mix_rate": 22050 },
-  "fleet_settings": { "aircraft_id": "uav_01", "starting_aircraft": 3, "repair_hp_per_day": 25, "replacement_days": 5, "aircraft_price": 600, "max_aircraft": 6 },
+  "fleet_settings": { "aircraft_id": "uav_01", "starting_aircraft": 3, "repair_hp_per_day": 25, "replacement_days": 5, "max_aircraft": 6 },
   "economy_settings": { "starting_credits": 500, "credits_per_score_point": 1, "repair_cost_per_hp": 2 },
   "wind_settings": { "speed_effect_per_unit": 0.005, "min_speed_factor": 0.5 },
   "fog_settings": { "cell_size": 24, "color": "aeb8c2f5" },

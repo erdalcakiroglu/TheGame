@@ -221,6 +221,8 @@ func _test_munition_data() -> void:
 	_expect_error("görev: devriye hızı pozitif olmalı", errs, "speed")
 	errs = _run({"missions": func(d): d["missions"][2]["air_defense_spawns"][0]["patrol"]["to"] = [-50, 100]})
 	_expect_error("görev: devriye noktası harita içinde olmalı", errs, "sınırları")
+	errs = _run({"aircraft": func(d): d["aircraft"][1].erase("price")})
+	_expect_error("araç: fiyat zorunlu", errs, "price")
 	errs = _run({"settings": func(d): d["locale"] = "xx"})
 	_expect_error("locale dosyası yok", errs, "locale dosyası")
 	errs = _run({"munitions": func(d): d["munitions"][0]["game_stats"]["range"] = 0})

@@ -4,6 +4,7 @@
     {
       "id": "uav_01",
       "display_name": "TB2 benzeri İHA",
+      "price": 600,
       "sprite_id": "",
       "game_stats": {
         "hp": 100,
@@ -21,6 +22,62 @@
       "visual": {
         "size": 28,
         "color": "e8eef2",
+        "outline_color": "1b1b1b",
+        "selection_color": "ffd60a",
+        "target_color": "ffd60a",
+        "range_color": "7fe3ff",
+        "sensor_color": "fff3a0"
+      }
+    },
+    {
+      "id": "uav_scout",
+      "display_name": "Keşif İHA'sı",
+      "price": 400,
+      "sprite_id": "",
+      "game_stats": {
+        "hp": 60,
+        "energy": 140,
+        "move_speed": 50.0,
+        "energy_per_second": 1.0,
+        "service_seconds": 10.0,
+        "low_energy_threshold": 20,
+        "equipment_slots": 4
+      },
+      "sensors": { "scan_radius": 220, "camera_range": 450, "camera_angle_deg": 70 },
+      "flight": { "turn_rate_deg": 40, "loiter_speed": 28, "takeoff_distance": 120, "approach_distance": 250, "landing_speed": 22, "slowdown_distance": 400, "return_reserve_energy": 8 },
+      "instrument_display": { "speed_scale": 3.25, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
+      "equipment_ids": ["light", "standard", "heavy"],
+      "visual": {
+        "size": 22,
+        "color": "b8f2c8",
+        "outline_color": "1b1b1b",
+        "selection_color": "ffd60a",
+        "target_color": "ffd60a",
+        "range_color": "7fe3ff",
+        "sensor_color": "fff3a0"
+      }
+    },
+    {
+      "id": "uav_heavy",
+      "display_name": "Ağır İHA",
+      "price": 1100,
+      "sprite_id": "",
+      "game_stats": {
+        "hp": 160,
+        "energy": 115,
+        "move_speed": 32.0,
+        "energy_per_second": 1.0,
+        "service_seconds": 10.0,
+        "low_energy_threshold": 20,
+        "equipment_slots": 18
+      },
+      "sensors": { "scan_radius": 120, "camera_range": 280, "camera_angle_deg": 50 },
+      "flight": { "turn_rate_deg": 28, "loiter_speed": 20, "takeoff_distance": 120, "approach_distance": 250, "landing_speed": 18, "slowdown_distance": 400, "return_reserve_energy": 8 },
+      "instrument_display": { "speed_scale": 3.25, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
+      "equipment_ids": ["light", "standard", "heavy"],
+      "visual": {
+        "size": 36,
+        "color": "c9c2b0",
         "outline_color": "1b1b1b",
         "selection_color": "ffd60a",
         "target_color": "ffd60a",

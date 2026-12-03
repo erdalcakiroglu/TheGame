@@ -23,6 +23,8 @@ var _info: VBoxContainer
 var _select_buttons := {}   # uid -> Button
 var _next_day_button: Button
 var _order_button: Button
+var _order_picker: OptionButton
+var _order_type := ""   # sipariş için seçili tip
 var _back_button: Button
 var _sfx: Node
 
@@ -111,7 +113,8 @@ func _refresh() -> void:
 	if state.aircraft.is_empty():
 		_add_label(_hangar, Texts.t("base.hangar_empty"))
 	for delivery in state.deliveries:
-		_add_label(_hangar, Texts.t("base.delivery", [delivery["days_left"]]))
+		_add_label(_hangar, Texts.t("base.delivery", [catalog.get_aircraft(delivery["type_id"])["display_name"],
+			delivery["days_left"]]))
 	_add_order_button()
 	_add_heading(_info, Texts.t("base.history"))
 	if state.history.is_empty():
@@ -149,11 +152,27 @@ func _add_aircraft_row(entry: Dictionary) -> void:
 	_select_buttons[entry["uid"]] = select
 
 
+## Sipariş bölümü: tip seçimi, tipin değerleri ve sipariş düğmesi.
 func _add_order_button() -> void:
 	var rules: Dictionary = catalog.settings["fleet_settings"]
-	var reason: String = FleetRules.order_block_reason(state, catalog)
+	if _order_type == "":
+		_order_type = str(rules["aircraft_id"])
+	_order_picker = OptionButton.new()
+	_order_picker.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	for type in catalog.get_all_aircraft():
+		_order_picker.add_item(str(type["display_name"]))
+		_order_picker.set_item_metadata(_order_picker.item_count - 1, str(type["id"]))
+		if type["id"] == _order_type:
+			_order_picker.select(_order_picker.item_count - 1)
+	_order_picker.item_selected.connect(_on_order_type_selected)
+	_hangar.add_child(_order_picker)
+	var data: Dictionary = catalog.get_aircraft(_order_type)
+	var stats: Dictionary = data["game_stats"]
+	_add_label(_hangar, Texts.t("base.order_stats", [int(stats["hp"]), int(stats["move_speed"]), int(stats["energy"]),
+		int(stats["equipment_slots"]), int(data["sensors"]["camera_range"])]))
+	var reason: String = FleetRules.order_block_reason(state, catalog, _order_type)
 	_order_button = Button.new()
-	_order_button.text = Texts.t("base.order", [int(rules["aircraft_price"]), int(rules["replacement_days"])])
+	_order_button.text = Texts.t("base.order", [int(data["price"]), int(rules["replacement_days"])])
 	_order_button.disabled = reason != ""
 	_order_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_order_button.pressed.connect(_on_order_pressed)
@@ -164,8 +183,14 @@ func _add_order_button() -> void:
 		_add_label(_hangar, Texts.t("base.order_credits"))
 
 
+func _on_order_type_selected(index: int) -> void:
+	_order_type = str(_order_picker.get_item_metadata(index))
+	_sfx.play("click")
+	_refresh.call_deferred()   # seçici kendi sinyali içinde silinmesin
+
+
 func _on_order_pressed() -> void:
-	if not FleetRules.order_aircraft(state, catalog):
+	if not FleetRules.order_aircraft(state, catalog, _order_type):
 		return
 	_sfx.play("click")
 	SaveService.save(state)

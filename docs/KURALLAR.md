@@ -254,9 +254,9 @@ Değerler `data/game_settings.json` (`economy_settings`) içindedir.
 
 ### Satın alma ve tıkanma önlemi (iş paketi 3)
 Değerler `data/game_settings.json` (`fleet_settings`).
-- Üs ekranından uçak sipariş edilir: `aircraft_price` (600) hemen ödenir, uçak `replacement_days` (5) üs günü sonra gelir.
+- Üs ekranından seçilen tip sipariş edilir (§34): tipin `price` değeri hemen ödenir, uçak `replacement_days` (5) üs günü sonra gelir.
 - Eldeki + yoldaki uçak sayısı `max_aircraft` (6) değerini aşamaz.
-- **Tıkanma önlemi:** hiç uçak ve sipariş yoksa **ve** kredi uçak fiyatına yetmiyorsa 1 uçak ücretsiz gönderilir (yine 5 gün sonra). Kredi yetiyorsa oyuncu kendisi sipariş verir.
+- **Tıkanma önlemi:** hiç uçak ve sipariş yoksa **ve** kredi en ucuz tipe de yetmiyorsa 1 başlangıç tipi (`aircraft_id`) ücretsiz gönderilir (yine 5 gün sonra). Kredi yetiyorsa oyuncu kendisi sipariş verir.
 - 0.3'te verilmiş, yoldaki ücretsiz teslimatlar iptal edilmez.
 
 ## 30. Zorluk ve yeni oyun (0.5, iş paketi 1)
@@ -293,4 +293,16 @@ Değer `data/missions.json` (`air_defense_spawns` içinde isteğe bağlı `patro
 - Devre dışı kalınca durur. Zorluk seçimi hızı değiştirmez.
 - Sis: bir kez görülen savunma sonradan nereye giderse gitsin görünür kalır. Görülmemiş savunma açılmış bölgeye girince görünür. Görülmüş devriye savunması sisin üstünde çizilir.
 - Şu an yalnızca "3. Korunan Komuta" görevinde ilk savunma devriyededir: (1000, 950) ↔ (800, 950), 8 birim/sn.
+
+## 34. Uçak tipleri (0.6, iş paketi 1)
+Değerler `data/aircraft.json` içindedir (kurgusal, soyut).
+
+| Tip | Can | Hız | Enerji | Yuva | Tarama / kamera | Fiyat |
+|---|---|---|---|---|---|---|
+| TB2 benzeri İHA (`uav_01`) | 100 | 40 | 100 | 12 | 150 / 350 (60°) | 600 |
+| Keşif İHA'sı (`uav_scout`) | 60 | 50 | 140 | 4 | 220 / 450 (70°) | 400 |
+| Ağır İHA (`uav_heavy`) | 160 | 32 | 115 | 18 | 120 / 280 (50°) | 1100 |
+
+- Üç tip de aynı mühimmat sınıflarını taşır. Tamir süresi ve ücreti hasara göredir (§28, §29); can çok olan tip daha uzun ve pahalı tamir görebilir.
+- Yeni oyun `starting_aircraft` adet `aircraft_id` tipiyle başlar. Teslimat kaydı tipi tutar; eski kayıttaki tipsiz teslimat başlangıç tipidir.
 

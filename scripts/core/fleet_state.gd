@@ -10,7 +10,7 @@ var day := 1
 var credits := 0               # kurgusal para (KURALLAR §29)
 var next_number := 1          # sıradaki uçağın numarası (kimlikler tekrar kullanılmaz)
 var aircraft: Array = []      # {uid, type_id, name, hp, repair_days}
-var deliveries: Array = []    # yoldaki uçaklar: {days_left}
+var deliveries: Array = []    # yoldaki uçaklar: {days_left, type_id}
 var history: Array = []       # {day, mission_id, success, score, aircraft_uid}
 var best_scores: Dictionary = {}   # mission_id -> puan
 
@@ -100,7 +100,12 @@ static func from_dict(data: Variant, catalog: RefCounted, errors: PackedStringAr
 		if typeof(item) != TYPE_DICTIONARY or not _is_count(item.get("days_left")):
 			errors.append("bozuk teslimat kaydı: %s" % [item])
 		else:
-			state.deliveries.append({"days_left": int(item["days_left"])})
+			# 0.5 ve öncesi kayıtta teslimat tipi yoktur: başlangıç tipi sayılır.
+			var type_id := str(item.get("type_id", catalog.settings["fleet_settings"]["aircraft_id"]))
+			if catalog.get_aircraft(type_id).is_empty():
+				errors.append("bilinmeyen teslimat tipi: %s" % type_id)
+			else:
+				state.deliveries.append({"days_left": int(item["days_left"]), "type_id": type_id})
 	for item in data["history"]:
 		if typeof(item) != TYPE_DICTIONARY:
 			errors.append("bozuk geçmiş kaydı: %s" % [item])

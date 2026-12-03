@@ -139,6 +139,11 @@ func get_aircraft(aircraft_id: String) -> Dictionary:
 	return _aircraft.get(aircraft_id, {})
 
 
+## Uçak tipleri, dosyadaki sırayla.
+func get_all_aircraft() -> Array:
+	return _aircraft.values()
+
+
 func get_ground_target(target_id: String) -> Dictionary:
 	return _ground_targets.get(target_id, {})
 
@@ -208,6 +213,7 @@ func _validate_list(root: Dictionary, key: String, path: String, validator: Call
 func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 	_check_string(a, "display_name", ctx)
 	_check_string(a, "sprite_id", ctx, true)
+	_check_number(a, "price", ctx, 0.0, INF, true)
 	var stats := _get_dict(a, "game_stats", ctx)
 	if not stats.is_empty():
 		var sctx := ctx + " › game_stats"
@@ -545,7 +551,6 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 			_err(flctx, "aircraft_id geçersiz referans: '%s' (aircraft.json içinde yok)" % fleet["aircraft_id"])
 		for key in ["starting_aircraft", "repair_hp_per_day", "replacement_days"]:
 			_check_number(fleet, key, flctx, 0.0, INF, true, true)
-		_check_number(fleet, "aircraft_price", flctx, 0.0, INF, true)
 		if _check_number(fleet, "max_aircraft", flctx, 0.0, INF, true, true) and fleet.has("starting_aircraft") \
 				and float(fleet["max_aircraft"]) < float(fleet["starting_aircraft"]):
 			_err(flctx, "max_aircraft, starting_aircraft'tan küçük olamaz")

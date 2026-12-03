@@ -77,6 +77,13 @@ Pist doğrultusunda kalkış ve iniş, sınırlı dönüş hızı, havada durmad
 - Ayrıca onaylandı: ana menüde "Yeni Oyun" düğmesi.
 - Soyut oyun kurallarıdır; gerçek sistem performansı modellenmez (GDD §7).
 
+### 0.6 kararları (kullanıcı onaylı)
+- İki yeni kurgusal tip: Keşif İHA'sı ve Ağır İHA (değerler KURALLAR §34); üste tipe göre sipariş.
+- İkinci harita: pist yönü farklı, takımada tarzı kurgusal bölge.
+- Yeni harita için iki görev: bir keşif görevi (tespit et ve dön) ve bir taarruz görevi.
+- Görseller kodla çizilir; dış resim/model eklenmez.
+- İş paketleri: 1) uçak tipleri, 2) ikinci harita, 3) keşif görev türü ve yeni görevler.
+
 ## 5. Riskler
 | Risk | Önlem |
 |---|---|
