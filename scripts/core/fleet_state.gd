@@ -5,6 +5,7 @@ extends RefCounted
 
 const SAVE_VERSION := 2         # 2: kredi eklendi (0.4)
 const Texts := preload("res://scripts/core/texts.gd")
+const MAX_COUNT := 1e12        # kayıttaki sayılar için üst sınır (daha büyüğü bozuk sayılır)
 
 var day := 1
 var credits := 0               # kurgusal para (KURALLAR §29)
@@ -59,7 +60,7 @@ static func from_dict(data: Variant, catalog: RefCounted, errors: PackedStringAr
 	if typeof(data) != TYPE_DICTIONARY:
 		errors.append("kayıt kökü bir nesne olmalı")
 		return null
-	var version := int(data.get("save_version", 0))
+	var version := int(data["save_version"]) if _is_count(data.get("save_version")) else 0
 	if version < 1 or version > SAVE_VERSION:
 		errors.append("desteklenmeyen kayıt sürümü: %s" % data.get("save_version"))
 		return null
@@ -109,15 +110,31 @@ static func from_dict(data: Variant, catalog: RefCounted, errors: PackedStringAr
 			else:
 				state.deliveries.append({"days_left": int(item["days_left"]), "type_id": type_id})
 	for item in data["history"]:
-		if typeof(item) != TYPE_DICTIONARY:
+		if not _is_history_item(item):
 			errors.append("bozuk geçmiş kaydı: %s" % [item])
 		else:
 			state.history.append(item.duplicate())
 	for mission_id in data["best_scores"]:
-		state.best_scores[str(mission_id)] = int(data["best_scores"][mission_id])
+		if not _is_count(data["best_scores"][mission_id]):
+			errors.append("bozuk en iyi puan: %s" % mission_id)
+		else:
+			state.best_scores[str(mission_id)] = int(data["best_scores"][mission_id])
 	return state if errors.is_empty() else null
+
+
+## Geçmiş satırında bulunan alanların türü doğru mu? (Eski kayıtlarda bazı alanlar yoktur.)
+static func _is_history_item(item: Variant) -> bool:
+	if typeof(item) != TYPE_DICTIONARY:
+		return false
+	for key in ["day", "score"]:
+		if item.has(key) and not _is_count(item[key]):
+			return false
+	for key in ["mission_id", "aircraft_uid", "aircraft_name"]:
+		if item.has(key) and typeof(item[key]) != TYPE_STRING:
+			return false
+	return typeof(item.get("success", false)) == TYPE_BOOL
 
 
 ## JSON sayıları kesirli okunur; 0 veya büyük tam sayı mı?
 static func _is_count(value: Variant) -> bool:
-	return (typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT) and float(value) >= 0.0 and float(value) == floorf(float(value))
+	return (typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT) and float(value) >= 0.0 and float(value) <= MAX_COUNT 		and float(value) == floorf(float(value))

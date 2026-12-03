@@ -102,6 +102,14 @@ Pist doğrultusunda kalkış ve iniş, sınırlı dönüş hızı, havada durmad
 - Gerçek adlar şimdilik kalır, sonra değiştirilecek. Herkese açık dağıtımdan önce yeniden ele alınır.
 - Bilgi kartındaki teknik bilgiler açık kaynaklardan kontrol edildi (`docs/TEKNIK_BILGILER.md`).
 
+### 1.0 iş paketleri (dağıtım şimdilik yalnızca kullanıcı için)
+| Paket | İçerik | Durum |
+|---|---|---|
+| A | Oynanış testi ve denge | Bekliyor |
+| B | Sağlamlık: kayıt dosyası, ekran düzeni, uzun oturum | Devam ediyor |
+| C | Paketleme: simge, sürüm bilgisi, exe içeriği | Bekliyor |
+| D | Lisans ve kaynak kaydı | Bekliyor |
+
 ## 5. Riskler
 | Risk | Önlem |
 |---|---|

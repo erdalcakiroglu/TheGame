@@ -83,6 +83,7 @@ func _init() -> void:
 	await process_frame
 	_check("sonraki gün: ekran ve kayıt güncellenir", base._day_label.text == "Üs günü 2" and SaveService.load_or_create(catalog)["state"].day == 2, base._day_label.text)
 
+	_test_wrong_types(catalog)
 	_test_credits(catalog)
 	_test_fleet_rules(catalog)
 	await _test_mission_updates_fleet(catalog)
@@ -100,6 +101,30 @@ func _init() -> void:
 
 func _result(uid: String, success: bool, reason: String, hp: int, score := 0) -> Dictionary:
 	return {"aircraft_uid": uid, "mission_id": "three_targets", "success": success, "reason": reason, "aircraft_hp": hp, "score": score}
+
+
+## Alan türü beklenenden farklıysa betik hatası değil, "bozuk kayıt" sonucu çıkar.
+func _test_wrong_types(catalog: RefCounted) -> void:
+	var good: Dictionary = load("res://scripts/core/fleet_state.gd").new_game(catalog).to_dict()
+	var cases := {
+		"sürüm liste": {"save_version": [2]}, "sürüm boş": {"save_version": null},
+		"en iyi puan nesne": {"best_scores": {"x": {}}}, "geçmiş günü liste": {"history": [{"day": []}]},
+		"geçmiş puanı metin": {"history": [{"score": "çok"}]}, "aşırı büyük kredi": {"credits": 1e30},
+	}
+	for case_name in cases:
+		var data: Dictionary = good.duplicate(true)
+		data.merge(cases[case_name], true)
+		_clean()
+		_write(JSON.stringify(data))
+		var result: Dictionary = SaveService.load_or_create(catalog)
+		_check("%s: bozuk kayıt bildirilir ve yedeklenir" % case_name, result["status"] == "corrupt"
+			and not result["errors"].is_empty() and FileAccess.file_exists(PATH + ".bak"), result["errors"])
+	var old: Dictionary = good.duplicate(true)
+	old["history"] = [{"day": 1, "mission_id": "three_targets", "success": true, "score": 10, "aircraft_uid": "ac_1"}]
+	_clean()
+	_write(JSON.stringify(old))
+	_check("eski geçmiş satırı (uçak adı yok) yüklenir", SaveService.load_or_create(catalog)["status"] == "loaded", [])
+	_clean()
 
 
 func _test_fleet_rules(catalog: RefCounted) -> void:

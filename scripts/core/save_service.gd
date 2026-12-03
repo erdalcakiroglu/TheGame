@@ -21,6 +21,8 @@ static func load_or_create(catalog: RefCounted) -> Dictionary:
 			var state := FleetState.from_dict(json.data, catalog, errors)
 			if state != null:
 				return {"state": state, "status": "loaded", "errors": errors}
+		if errors.is_empty():   # var olan kayıt yüklenemediyse sessizce "yeni oyun" sayılmaz
+			errors.append("kayıt okunamadı")
 		DirAccess.copy_absolute(path, path + ".bak")
 	var fresh := FleetState.new_game(catalog)
 	save(fresh)

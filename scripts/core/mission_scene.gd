@@ -198,7 +198,8 @@ func _ready() -> void:
 
 ## Gerçek kare süresi GameClock ile oyun adımlarına bölünür; çarpan yalnızca orada uygulanır.
 func _process(delta: float) -> void:
-	if _clock == null:
+	# Görev bitince (enkaz beklemesi) zaman düğmeleri oyunu yeniden ilerletmez.
+	if _clock == null or _controller.status != _controller.Status.RUNNING:
 		return
 	for step in _clock.steps(delta):
 		_advance(step)

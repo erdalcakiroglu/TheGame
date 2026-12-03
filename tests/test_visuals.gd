@@ -85,6 +85,10 @@ func _init() -> void:
 		await process_frame
 	_check("düşüşte patlama görünür, sahne hemen değişmez", current_scene == scene and effects.count("explosion") == 1
 		and effects.run_while_paused, [current_scene.name, effects.effects])
+	var ended_at: float = scene._clock.elapsed
+	scene._clock.set_speed(5.0)
+	scene._process(0.5)
+	_check("görev bitince zaman düğmesi oyunu ilerletmez", scene._clock.elapsed == ended_at, [ended_at, scene._clock.elapsed])
 	await create_timer(float(catalog.settings["ui_settings"]["wreck_delay_seconds"]) + 0.5).timeout
 	for i in 3:
 		await process_frame
