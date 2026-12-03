@@ -16,7 +16,7 @@ Bu doküman GDD'deki soyut kuralları somutlaştırır. Tüm sayılar kurgusal v
 | Enerji | 100 |
 | Hareket | 40 birim/sn, 1x hızda (0.0.3: görünür test için 1 birim/sn değerinden yükseltildi, `data/aircraft.json`) |
 | Enerji tüketimi | Havadayken saniyede 1 enerji (`energy_per_second`) |
-| Ekipman kapasitesi | 24 yuva, `data/aircraft.json` → `equipment_slots` (hafif=1, standart=2, ağır=3 maliyet) |
+| Ekipman kapasitesi | 12 yuva, `data/aircraft.json` → `equipment_slots` (hafif=1, standart=2, ağır=3 maliyet) |
 
 - Enerji 20'nin altına düşerse araç otomatik olarak **RETURNING** durumuna geçer ve üsse döner.
 - Enerji 0 olursa araç **DISABLED** olur ve görev başarısız sayılır.
@@ -109,7 +109,7 @@ Değerler `data/ground_targets.json` ve `data/maps.json` (`object_spawns`) için
 
 ## 13. Ekipman, hazırlık ve atış (0.0.6)
 Değerler `data/munitions.json`, `data/aircraft.json` ve `data/game_settings.json` içindedir.
-- Mühimmat sınıfları §3'teki tabloyla aynıdır (hafif 20/%80/1, standart 40/%70/2, ağır 70/%55/3). Aynı sınıftan birden fazla alınabilir; toplam maliyet araç kapasitesini (`equipment_slots`, 24) aşamaz.
+- Mühimmat sınıfları §3'teki tabloyla aynıdır (hafif 20/%80/1, standart 40/%70/2, ağır 70/%55/3). Aynı sınıftan birden fazla alınabilir; toplam maliyet araç kapasitesini (`equipment_slots`, 12) aşamaz.
 - Hazırlık ekranında en az bir mühimmat seçilmelidir. Varsayılan yükleme (hazırlık ekranı olmadan doğrudan görev açılırsa): 1 standart + 1 hafif.
 - Atış: araç seçili, alttaki panelden bir mühimmat seçili ve araç hedefe seçili mühimmatın menzili (`range`) kadar veya daha yakınken yer nesnesine **sağ tık**. Boşluğa sağ tık hareket komutudur.
 - Reddedilen atış (menzil dışı, mühimmat yok, hedef devre dışı, mühimmat seçilmemiş) mühimmat harcamaz.
