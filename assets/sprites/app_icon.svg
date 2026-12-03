@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Air Force Commander uygulama simgesi: radar ekranı üzerinde stilize insansız hava aracı. -->
+  <rect x="4" y="4" width="248" height="248" rx="48" fill="#0b1c26"/>
+  <rect x="9" y="9" width="238" height="238" rx="43" fill="none" stroke="#5cebc2" stroke-width="8"/>
+  <circle cx="128" cy="128" r="96" fill="none" stroke="#5cebc2" stroke-opacity="0.35" stroke-width="4"/>
+  <circle cx="128" cy="128" r="60" fill="none" stroke="#5cebc2" stroke-opacity="0.35" stroke-width="4"/>
+  <path d="M128 128 L128 32 A96 96 0 0 1 211 80 Z" fill="#5cebc2" fill-opacity="0.25"/>
+  <path fill="#f4f7f9" stroke="#0b1c26" stroke-width="5" stroke-linejoin="round"
+    d="M128 40 C136 40 139 52 139 64 L139 108 L232 122 L232 138 L139 138 L135 180 L166 206 L166 218 L128 207 L90 218 L90 206 L121 180 L117 138 L24 138 L24 122 L117 108 L117 64 C117 52 120 40 128 40 Z"/>
+</svg>

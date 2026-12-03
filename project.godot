@@ -11,6 +11,8 @@ config_version=5
 [application]
 
 config/name="Air Force Commander"
+config/version="0.8.0"
+config/icon="res://assets/sprites/app_icon.svg"
 run/main_scene="res://scenes/main/main_menu.tscn"
 config/features=PackedStringArray("4.7")
 

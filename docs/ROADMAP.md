@@ -106,9 +106,9 @@ Pist doğrultusunda kalkış ve iniş, sınırlı dönüş hızı, havada durmad
 | Paket | İçerik | Durum |
 |---|---|---|
 | A | Oynanış testi ve denge | Bekliyor |
-| B | Sağlamlık: kayıt dosyası, ekran düzeni, uzun oturum | Devam ediyor |
-| C | Paketleme: simge, sürüm bilgisi, exe içeriği | Bekliyor |
-| D | Lisans ve kaynak kaydı | Bekliyor |
+| B | Sağlamlık: kayıt dosyası, ekran düzeni, uzun oturum; F11 tam ekran, onay penceresinde duraklatma | Tamamlandı |
+| C | Paketleme: simge, sürüm bilgisi, exe içeriği | Tamamlandı |
+| D | Lisans ve kaynak kaydı | Ertelendi: en sonda (kullanıcı kararı) |
 
 ## 5. Riskler
 | Risk | Önlem |
