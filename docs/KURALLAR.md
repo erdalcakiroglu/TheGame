@@ -60,7 +60,7 @@ Hasar durumu, can yüzdesine göre:
 | Can | 80 |
 | Menzil | 300 birim |
 | Atış aralığı | 10 sn oyun zamanı |
-| İsabet şansı | %50 |
+| İsabet şansı | %65 |
 | Hasar (araca) | 30 |
 
 - Hava savunması devre dışı olduysa (0 can) ateş etmez.
@@ -127,7 +127,7 @@ Değerler `data/game_settings.json` (`mission_seed`) ve `data/munitions.json` (`
 
 ## 15. Hava savunması ve araç canı (0.0.8)
 Değerler `data/air_defense.json` ve `data/aircraft.json` içindedir; yerleşim `data/missions.json` (`air_defense_spawns`).
-- **Savunma değerleri (§6 ile aynı):** can 80, menzil 300, atış aralığı 10 sn, isabet şansı %50, araca hasar 30. Island-01'de (1000, 1000) konumunda tek savunma vardır.
+- **Savunma değerleri (§6 ile aynı):** can 80, menzil 300, atış aralığı 10 sn, isabet şansı %65 (0.3'te 50'den yükseltildi), araca hasar 30. Island-01'de (1000, 1000) konumunda tek savunma vardır.
 - **Atış kuralı:** yeniden dolum 0 olunca ve araç menzildeyse (≤ 300) savunma ateş eder; zar şanstan küçükse isabet (aynı zar kuralı: §14). Görev başında ilk atış 10 sn sonradır. Menzil dışındayken savunma "hazır" bekler ve araç menzile girer girmez ateş eder; sonra süre yeniden başlar.
 - Devre dışı savunma ateş etmez. Devre dışı araca ateş edilmez.
 - Savunmanın zarları ayrı bir rastgelelik akışındandır (`mission_seed` ^ sabit tuz), böylece oyuncunun atış sonuçları savunmanın atış zamanından etkilenmez.
@@ -139,7 +139,7 @@ Değerler `data/air_defense.json` ve `data/aircraft.json` içindedir; yerleşim 
 ## 16. Hava durumu ve zaman kontrolü (0.0.9)
 Değerler `data/weather.json` ve `data/game_settings.json` (`start_weather_id`, `time_modes`, `time_settings`) içindedir.
 - **Hava seçenekleri:** Açık (isabet değiştiricisi 0) ve Bulutlu (−5, §4 ile aynı). Hazırlık ekranında görev başında seçilir, görev boyunca sabittir. Bulutlu görünümde dünya hafif grileşir ve yarı saydam bulutlar görünür; arayüz etkilenmez.
-- Değiştirici yalnızca oyuncunun atışlarına uygulanır (§14); hava savunmasının %50 isabeti hava durumundan etkilenmez.
+- Değiştirici yalnızca oyuncunun atışlarına uygulanır (§14); hava savunmasının %65 isabeti hava durumundan etkilenmez.
 - **Zaman modları:** duraklat, 1x, 2x, 5x (`time_modes`). Düğmeler sağ üstte; klavye: Boşluk duraklat/devam, 1 = 1x, 2 = 2x, 3 = 5x.
 - **Duraklatma:** oyun zamanı ilerlemez (araç hareketi, savunma yeniden dolumu durur). Arayüz, kamera (pan/zoom) ve hareket komutu verme çalışır; komut duraklatma kalkınca uygulanır. **Duraklatmada atış yapılamaz** ("Oyun duraklatıldı").
 - **Çarpan yalnızca GameClock'ta uygulanır:** gerçek kare süresi oyun adımlarına bölünür (`max_step_seconds` = 0,1 sn). Böylece sonuçlar kare hızından bağımsızdır. Tek karenin gerçek süresi `max_frame_seconds` (0,5 sn) ile sınırlanır; daha uzun takılmalarda aradaki süre oyuna yansımaz.

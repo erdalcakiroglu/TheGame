@@ -54,14 +54,14 @@ func _make_defense(at: Vector2) -> Node2D:
 	return d
 
 
-## KURALLAR §6: can 80, menzil 300, aralık 10 sn, isabet %50, araca hasar 30.
+## KURALLAR §6: can 80, menzil 300, aralık 10 sn, isabet %65, araca hasar 30.
 func _test_catalog_values() -> void:
 	var data: Dictionary = _catalog.get_air_defense("sam_01")
 	var s: Dictionary = data["game_stats"]
 	_check("savunma canı 80", int(data["max_hp"]) == 80, data["max_hp"])
 	_check("savunma menzili 300", float(s["range"]) == 300.0, s["range"])
 	_check("atış aralığı 10 sn", float(s["fire_interval"]) == 10.0, s["fire_interval"])
-	_check("savunma isabeti %50", float(s["hit_chance"]) == 50.0, s["hit_chance"])
+	_check("savunma isabeti %65", float(s["hit_chance"]) == 65.0, s["hit_chance"])
 	_check("araca hasar 30", int(s["damage_to_aircraft"]) == 30, s["damage_to_aircraft"])
 
 
@@ -143,12 +143,12 @@ func _test_defense_hit_boundary() -> void:
 	var system := AirDefenseSystem.new([defense], aircraft, stub)
 	var shots: Array = []
 	system.defense_fired.connect(func(res): shots.append(res))
-	stub.next_roll = 49.99
+	stub.next_roll = 64.99
 	system.tick(10.0)
-	_check("zar 49.99 < 50: isabet", shots[0]["hit"] and aircraft.hp == 70, shots[0])
-	stub.next_roll = 50.0
+	_check("zar 64.99 < 65: isabet", shots[0]["hit"] and aircraft.hp == 70, shots[0])
+	stub.next_roll = 65.0
 	system.tick(10.0)
-	_check("zar 50.0 = şans: ıska", not shots[1]["hit"] and aircraft.hp == 70 and shots[1]["damage"] == 0, shots[1])
+	_check("zar 65.0 = şans: ıska", not shots[1]["hit"] and aircraft.hp == 70 and shots[1]["damage"] == 0, shots[1])
 	aircraft.free()
 	defense.free()
 

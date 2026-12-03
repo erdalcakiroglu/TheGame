@@ -146,7 +146,7 @@ func _init() -> void:
 	info.refresh()
 	_check("menzil dışı yazar", info.get_text().contains("Hafif: menzil dışı"), info.get_text())
 	controller.left_click(defense.position)
-	_check("savunma bilgisi", info.get_text().contains("Menzili 300, isabet %50, hasar 30"), info.get_text())
+	_check("savunma bilgisi", info.get_text().contains("Menzili 300, isabet %65, hasar 30"), info.get_text())
 	controller.left_click(Vector2(100, 100))
 	_check("boşluk tıklaması: panel kapanır, seçim kalkar", not info.visible and not aircraft.is_selected, [])
 
