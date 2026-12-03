@@ -55,6 +55,15 @@ static func _wave(waveform: String, phase: float, rng: RandomNumberGenerator) ->
 			return rng.randf_range(-1.0, 1.0)
 
 
+## Tüm efekt ve motor seslerini önceden üretir: oyun sırasında ilk çalışta takılma olmaz.
+static func warm_up(catalog: RefCounted) -> void:
+	var mix_rate := int(catalog.settings["audio_settings"]["mix_rate"])
+	for sound in catalog.get_all_sounds():
+		get_stream(sound, mix_rate)
+	for engine in catalog.get_all_engines():
+		get_loop(engine, mix_rate)
+
+
 ## Döngüsel motor sesi (önbellekli).
 static func get_loop(engine: Dictionary, mix_rate: int) -> AudioStreamWAV:
 	var key := "%s@%d" % [engine["id"], mix_rate]

@@ -7,6 +7,7 @@ const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
+const SoundBank := preload("res://scripts/core/sound_bank.gd")
 const VolumeControl := preload("res://scripts/ui/volume_control.gd")
 
 var volume_control: HBoxContainer
@@ -29,6 +30,7 @@ func _ready() -> void:
 		return
 	_build_ui()
 	_show_base_status()
+	SoundBank.warm_up(_catalog)   # önbellekte olanlar yeniden üretilmez
 	var sfx := SfxPlayer.new()
 	sfx.setup(_catalog)
 	add_child(sfx)

@@ -37,6 +37,10 @@ func _init() -> void:
 	_check("farklı sesler farklı", a.data != SoundBank.synthesize(catalog.get_sound("click"), rate).data, [])
 	_check("önbellek aynı nesneyi döner", SoundBank.get_stream(catalog.get_sound("click"), rate) == SoundBank.get_stream(catalog.get_sound("click"), rate), [])
 
+	SoundBank.warm_up(catalog)
+	_check("hazırlık tüm sesleri önbelleğe alır", sounds.all(func(s): return SoundBank._cache.has("%s@%d" % [s["id"], rate]))
+		and catalog.get_all_engines().all(func(e): return SoundBank._cache.has("%s@%d" % [e["id"], rate])), SoundBank._cache.keys())
+
 	var sfx := SfxPlayer.new()
 	sfx.setup(catalog)
 	root.add_child(sfx)

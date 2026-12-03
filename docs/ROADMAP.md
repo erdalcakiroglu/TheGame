@@ -88,6 +88,7 @@ Pist doğrultusunda kalkış ve iniş, sınırlı dönüş hızı, havada durmad
 ### 0.7 kararları (kullanıcı onaylı)
 - İş paketleri: 1) okunabilirlik (harita ve panel yazıları, panelde kilit süresi), 2) ses (ses seviyesi ayarı, basit motor sesi), 3) görsel (uçak tipine göre şekil, vuruş ve patlama efektleri), 4) performans (sis çizimi ölçülür, gerekirse iyileştirilir).
 - Görsel ve sesler kodla üretilir; dış dosya eklenmez.
+- Performans ölçümü (Intel Iris Xe, 1280×720, bulutlu, 5x hız): ortalama kare 1,7–2,2 ms; oyun adımı 0,5 ms altı; sis resmi yenileme 1,5 ms. 60 FPS sınırı (16,7 ms) çok altında olduğundan sis çizimi değiştirilmedi. Tek iyileştirme: sesler (toplam ~155 ms) ilk çalışta değil ana menüde üretilir.
 
 ## 5. Riskler
 | Risk | Önlem |
