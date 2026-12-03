@@ -123,3 +123,16 @@ Godot 4.x kararlı sürümünü seç, Windows ortamında kur, boş 2D proje olu�
 - Denge yalnızca sınırlı oynanışla ayarlandı.
 - Paket imzasız ve simgesiz; `export_presets.cfg` yerelde.
 
+## 11. 0.4.0 sürüm notu
+**Tamamlananlar:** kurgusal kredi, başarılı görev ödülü, mühimmat ve tamir gideri, hazırlıkta ve üste ikmalde kredi sınırı, krediyle uçak siparişi (en fazla 6 uçak), tıkanma önlemi (ücretsiz acil uçak). 0.3 kaydı silinmeden kullanılır.
+
+**Otomatik testler (headless):** katalog 68, oynanış 78, hava savunma 43, zaman/hava 57, akış 12, görev 95, ses 51, görevler/sis 36, arayüz 40, kayıt/filo/ekonomi 64 (toplam 544) — hepsi geçti.
+
+**Bilinen eksikler / kapsam dışı:**
+- Ekonomi dengesi yalnızca sınırlı oynanışla sınandı (ödül, fiyatlar, uçak bedeli).
+- Görev sırasında oyun kapatılırsa görev, hasar ve gider kayda işlenmez.
+- "Yeni oyun" düğmesi yok; sıfırlamak için `save.json` elle silinir.
+- Yeni uçak tipleri ve yükseltmeler yok (yeni tipler 0.6 hedefi). Deneyim puanı yok.
+- Ağır mühimmat menzili (320) savunma menzilinden (300) uzun.
+- Paket imzasız ve simgesiz; `export_presets.cfg` yerelde.
+
