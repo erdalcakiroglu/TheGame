@@ -68,7 +68,8 @@ func _ready() -> void:
 	if locale_error != "":
 		_show_errors(PackedStringArray([locale_error]))
 		return
-	if loadout.is_empty():
+	# Hangardan boş yükleme geçerlidir (keşif); yalnızca doğrudan açılışta varsayılan kullanılır.
+	if loadout.is_empty() and aircraft_uid == "":
 		loadout = settings["default_loadout"]
 	if weather_id == "":
 		weather_id = str(settings["start_weather_id"])

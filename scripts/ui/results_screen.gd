@@ -44,7 +44,8 @@ func _ready() -> void:
 	_add_line(column, Texts.t("result.time", [total / 60, total % 60]))
 	_add_line(column, Texts.t("result.hp", [result["aircraft_hp"], result["aircraft_max_hp"]]))
 	_add_line(column, Texts.t("result.energy", [result["energy_left"]]))
-	_add_line(column, Texts.t("result.targets", [result["targets_down"], result["targets_total"]]))
+	var targets_key := "result.detections" if result.get("objective", "strike") == "recon" else "result.targets"
+	_add_line(column, Texts.t(targets_key, [result["targets_down"], result["targets_total"]]))
 	# Tek satır: beş mühimmat türünde de ekrana sığar.
 	var used: Dictionary = result["munitions_used"]
 	var parts := PackedStringArray()

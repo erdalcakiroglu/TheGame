@@ -324,3 +324,9 @@ Değerler `data/maps.json` (`island_02`) ve `data/missions.json` (`archipelago_s
 - Takımada-02: dört ada, pist **doğuya** bakar (`runway_heading_deg` 90), üs güneybatı adasında (400, 1450). `visual.islands` ada listesidir; verilmezse haritada ortada tek ada çizilir. Arazi dekoratiftir.
 - "4. Takımada Baskını": üç hedef üç ayrı adada, iki sabit hava savunması, süre 900 sn.
 
+## 36. Keşif görevi (0.6, iş paketi 3)
+Her görevin `data/missions.json` içinde `objective` alanı vardır: `strike` (taarruz) veya `recon` (keşif).
+- Keşifte hedef, `object_spawns` noktalarını sensör veya kamerayla **tespit etmektir**; nokta görünür olunca sayılır. Atış gerekmez; vurmak ek puan vermez. Hava savunmaları sayılmaz.
+- Başarı: tüm noktalar tespit edilmiş **ve** araç hayatta üste. Puan: tespit başına `points_per_target` (100) + hayatta kalma + kalan enerji; kredi ve zorluk kuralları aynıdır.
+- Keşif görevine mühimmatsız kalkılabilir.
+- "5. Takımada Keşfi": Takımada-02, dört nokta, bir sabit ve bir gizli savunma, süre 900 sn.

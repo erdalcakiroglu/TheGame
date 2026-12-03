@@ -165,10 +165,11 @@ func _process(_delta: float) -> void:
 	var limit := int(_controller.get_time_limit())
 	_time_label.text = Texts.t("hud.time", [total / 60, total % 60, limit / 60, limit % 60])
 	var progress: Vector2i = _controller.get_objective_progress()
-	_objectives_label.text = Texts.t("hud.objectives", [progress.x, progress.y])
+	var recon: bool = _controller.is_recon()
+	_objectives_label.text = Texts.t("hud.detections" if recon else "hud.objectives", [progress.x, progress.y])
 	if not _objectives_announced and _controller.all_objectives_done():
 		_objectives_announced = true
-		_show_message(Texts.t("objectives.done"))
+		_show_message(Texts.t("objectives.recon_done" if recon else "objectives.done"))
 
 
 func _on_button_pressed(munition_id: String) -> void:

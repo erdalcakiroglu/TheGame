@@ -1,8 +1,9 @@
 extends RefCounted
 ## Görev durumu ve bitişi (KURALLAR §7). Durumlar: RUNNING, COMPLETED, FAILED.
-## - Başarı: tüm hedefler devre dışı VE araç hayatta üsse döndü (süre sınırı içinde).
+## - Başarı: tüm hedefler tamam VE araç hayatta üsse döndü (süre sınırı içinde).
+##   Taarruz ("strike") görevinde hedef devre dışı kalınca, keşif ("recon") görevinde tespit edilince tamamdır.
 ## - Başarısızlık: araç düştü (can 0), enerji bitti, süre doldu veya oyuncu görevi terk etti.
-## - Puan yalnızca başarıda: hedef başına puan + hayatta kalma bonusu + kalan enerji × katsayı.
+## - Puan yalnızca başarıda: tamamlanan hedef başına puan + hayatta kalma bonusu + kalan enerji × katsayı.
 ## `check()` her oyun adımından sonra çağrılır; ilk bitiş koşulu kazanır ve `finished` sinyali bir kez yayılır.
 
 enum Status { RUNNING, COMPLETED, FAILED }
@@ -18,6 +19,7 @@ var _time_limit := 0.0
 var _scoring: Dictionary
 var _loadout: Dictionary
 var _context: Dictionary   # seed, weather_id, mission_id gibi sonuca yazılacak bilgiler
+var _recon := false
 
 
 func _init(aircraft: Node2D, objectives: Array, clock: RefCounted, mission_rules: Dictionary,
@@ -26,6 +28,7 @@ func _init(aircraft: Node2D, objectives: Array, clock: RefCounted, mission_rules
 	_objectives = objectives
 	_clock = clock
 	_time_limit = float(mission_rules["time_limit_seconds"])
+	_recon = str(mission_rules["objective"]) == "recon"
 	_scoring = scoring
 	_loadout = loadout
 	_context = context
@@ -35,13 +38,18 @@ func get_time_limit() -> float:
 	return _time_limit
 
 
-## Devre dışı hedef sayısı ve toplam hedef sayısı.
+func is_recon() -> bool:
+	return _recon
+
+
+## Tamamlanan (taarruz: devre dışı, keşif: tespit edilmiş) hedef sayısı ve toplam hedef sayısı.
+## Tespit edilen nesne görünür olur ve görev boyunca görünür kalır.
 func get_objective_progress() -> Vector2i:
-	var down := 0
+	var done := 0
 	for obj in _objectives:
-		if obj.is_disabled:
-			down += 1
-	return Vector2i(down, _objectives.size())
+		if obj.visible if _recon else obj.is_disabled:
+			done += 1
+	return Vector2i(done, _objectives.size())
 
 
 func all_objectives_done() -> bool:
@@ -56,7 +64,7 @@ func check() -> void:
 		_finish(false, "energy_depleted" if _aircraft.disabled_reason == "energy" else "aircraft_lost")
 	elif all_objectives_done() and _aircraft.is_docked() \
 			and (_aircraft.state == _aircraft.State.READY or _aircraft.state == _aircraft.State.SERVICING):
-		_finish(true, "objectives_done")
+		_finish(true, "recon_done" if _recon else "objectives_done")
 	elif _clock.elapsed >= _time_limit:
 		_finish(false, "time_up")
 
@@ -82,6 +90,7 @@ func _finish(success: bool, reason: String) -> void:
 		"munitions_used": _aircraft.get_used_ammo(), "score": score,
 		"seed": _context.get("seed", 0), "weather_id": _context.get("weather_id", ""),
 		"mission_id": _context.get("mission_id", ""),
+		"objective": "recon" if _recon else "strike",
 		"aircraft_uid": _context.get("aircraft_uid", ""),
 		"difficulty_id": _context.get("difficulty_id", ""),
 	})

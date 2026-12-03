@@ -124,7 +124,10 @@ func _build_ui(aircraft: Dictionary) -> void:
 	_difficulty_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_difficulty_info.custom_minimum_size = Vector2(430, 0)
 	left.add_child(_difficulty_info)
-	_mission_picker.item_selected.connect(func(_i): _show_difficulty_info())
+	# Görev değişince zorluk etkisi ve mühimmat zorunluluğu da değişir.
+	_mission_picker.item_selected.connect(func(_i):
+		_show_difficulty_info()
+		_refresh())
 	_show_difficulty_info()
 
 	var header := HBoxContainer.new()
@@ -304,9 +307,11 @@ func _refresh() -> void:
 	_capacity_label.text = Texts.t("prep.capacity", [LoadoutRules.total_cost(_loadout, _catalog), _slots])
 	_credit_label.text = Texts.t("prep.credits", [LoadoutRules.credit_cost(_loadout, _catalog), _credits])
 	var empty := LoadoutRules.count(_loadout) == 0
-	_hint_label.text = Texts.t("prep.need_one") if empty else ""
+	# Keşif görevinde atış gerekmez: mühimmatsız kalkılabilir.
+	var recon: bool = str(_catalog.get_mission(_selected_mission_id())["objective"]) == "recon"
+	_hint_label.text = Texts.t("prep.recon_no_ammo" if recon else "prep.need_one") if empty else ""
 	_hint_label.visible = empty
-	_start_button.disabled = empty
+	_start_button.disabled = empty and not recon
 
 
 func _on_start_pressed() -> void:

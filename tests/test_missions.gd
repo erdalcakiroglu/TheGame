@@ -18,7 +18,7 @@ func _init() -> void:
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
 	Texts.load_locale("tr")
 	var missions: Array = catalog.get_all_missions()
-	_check("dört görev", missions.size() == 4, missions.size())
+	_check("beş görev", missions.size() == 5, missions.size())
 	for m in missions:
 		var spawn_point: Array = catalog.get_map(str(m["map_id"]))["spawn_points"][0]["position"]
 		var base := Vector2(spawn_point[0], spawn_point[1])
@@ -68,6 +68,7 @@ func _init() -> void:
 		"weather_id": "clear", "mission_id": "guarded_command"}
 	await _test_mobile_visibility(catalog)
 	await _test_second_map(catalog)
+	await _test_recon(catalog)
 	SceneFlow.go_to_results(self, result, catalog, {"light": 2}, "clear")
 	for i in 3:
 		await process_frame
@@ -112,6 +113,62 @@ func _test_second_map(catalog: RefCounted) -> void:
 		aircraft.tick(0.1)
 	_check("takımada: kalkış doğuya", aircraft.position.x > 405.0 and absf(aircraft.position.y - 1450.0) < 1.0, aircraft.position)
 	_check("takımada: üs savunma menzilinde değil", scene._air_defenses.all(func(d): return d.position.distance_to(Vector2(400, 1450)) > d.weapon_range + 200.0), [])
+
+
+## Keşif: mühimmatsız kalkılır, noktalar görülünce sayılır, üsse dönünce başarı; atış gerekmez.
+func _test_recon(catalog: RefCounted) -> void:
+	SceneFlow.go_to_preparation(self, catalog, "archipelago_recon")
+	for i in 3:
+		await process_frame
+	_check("keşif hazırlığı: mühimmatsız başlatılabilir", not current_scene._start_button.disabled, current_scene._hint_label.text)
+	var picker: OptionButton = current_scene._mission_picker
+	picker.select(0)
+	picker.item_selected.emit(0)
+	_check("taarruza geçince mühimmat zorunlu", current_scene._start_button.disabled, current_scene._hint_label.text)
+
+	SceneFlow.start_mission(self, catalog, {}, "clear", "archipelago_recon", "")
+	for i in 3:
+		await process_frame
+	_check("doğrudan açılışta boş yükleme varsayılanı alır", not current_scene._aircraft.get_ammo_ids().is_empty(), [])
+	var scene := current_scene
+	scene.set_process(false)
+	var controller: RefCounted = scene._controller
+	var results: Array = []
+	for c in controller.finished.get_connections():
+		controller.finished.disconnect(c["callable"])
+	controller.finished.connect(func(r): results.append(r))
+	var points: Array = scene._ground_objects.filter(func(o): return not scene._air_defenses.has(o))
+	_check("keşif: 4 nokta, savunmalar sayılmaz", controller.is_recon() and controller.get_objective_progress() == Vector2i(0, 4), controller.get_objective_progress())
+	points[0].apply_damage(9999)
+	_check("keşif: vurmak tespit sayılmaz", controller.get_objective_progress().x == 0, [])
+	var aircraft: Node2D = scene._aircraft
+	var base: Vector2 = aircraft.position
+	aircraft.command_move(base + Vector2(300, 0))
+	for i in 60:
+		aircraft.tick(0.1)
+	for i in points.size():
+		aircraft.position = points[i].position
+		scene._update_fog(false)
+	_check("keşif: görülen noktalar sayılır", controller.get_objective_progress() == Vector2i(4, 4), controller.get_objective_progress())
+	controller.check()
+	_check("keşif: üsse dönmeden bitmez", controller.status == controller.Status.RUNNING, [])
+	aircraft.position = base + Vector2(300, 0)
+	aircraft.command_move(base)
+	var steps := 0
+	while not aircraft.is_docked() and steps < 1500:
+		aircraft.tick(0.1)
+		steps += 1
+	controller.check()
+	_check("keşif: üste atışsız başarı", results.size() == 1 and results[0]["success"] and results[0]["reason"] == "recon_done"
+		and results[0]["objective"] == "recon" and results[0]["munitions_used"].is_empty(), results)
+	if results.size() == 1:
+		var expected: int = 4 * 100 + 50 + int(results[0]["energy_left"])
+		_check("keşif puanı: tespit 100 + hayatta kalma + enerji", results[0]["score"] == expected, [results[0]["score"], expected])
+		SceneFlow.go_to_results(self, results[0], catalog, {}, "clear")
+		for i in 3:
+			await process_frame
+		var labels: Array = current_scene.find_children("*", "Label", true, false).map(func(l): return l.text)
+		_check("keşif sonucu: tespit satırı", labels.has("Tespit edilen nokta: 4/4"), labels)
 
 
 func _check(test_name: String, condition: bool, details: Variant) -> void:

@@ -347,6 +347,8 @@ func _validate_mission(m: Dictionary, ctx: String) -> void:
 	_check_string(m, "display_name", ctx)
 	_check_string(m, "description", ctx)
 	_check_number(m, "time_limit_seconds", ctx, 0.0, INF, false, true)
+	if _check_string(m, "objective", ctx) and not ["strike", "recon"].has(m["objective"]):
+		_err(ctx, "'objective' 'strike' veya 'recon' olmalı")
 	var placed := m.duplicate()   # yerleşim denetimi harita boyutunu da ister
 	var size_ok := false
 	if _check_string(m, "map_id", ctx):
