@@ -45,14 +45,14 @@ func _ready() -> void:
 	_add_line(column, Texts.t("result.hp", [result["aircraft_hp"], result["aircraft_max_hp"]]))
 	_add_line(column, Texts.t("result.energy", [result["energy_left"]]))
 	_add_line(column, Texts.t("result.targets", [result["targets_down"], result["targets_total"]]))
-	_add_line(column, Texts.t("result.munitions"))
+	# Tek satır: beş mühimmat türünde de ekrana sığar.
 	var used: Dictionary = result["munitions_used"]
-	if used.is_empty():
-		_add_line(column, "  " + Texts.t("result.none_used"))
-	else:
-		for munition_id in used:
-			var name: String = catalog.get_munition(str(munition_id))["display_name"]
-			_add_line(column, "  " + Texts.t("result.munition_row", [name, used[munition_id]]))
+	var parts := PackedStringArray()
+	for munition_id in used:
+		var name: String = catalog.get_munition(str(munition_id))["display_name"]
+		parts.append(Texts.t("result.munition_row", [name, used[munition_id]]))
+	_add_line(column, "%s %s" % [Texts.t("result.munitions"),
+		Texts.t("result.none_used") if parts.is_empty() else ", ".join(parts)])
 	var fleet: Dictionary = result.get("fleet", {})
 	if not fleet.is_empty():
 		_add_fleet_lines(column, fleet)

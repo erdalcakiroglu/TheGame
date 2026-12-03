@@ -18,7 +18,7 @@ PC öncelikli, çevrimdışı, tek oyunculu, 2D kuş bakışı gerçek zamanlı 
 | Zaman | Duraklatma, 1x, 2x, 5x |
 | Platform | Windows PC |
 
-Gerçek araç isimleri ve görselleri geçici referanstır; ticari kullanım hakları doğrulanmalıdır. Gerçek teknik bilgiler ansiklopedik katalogda ayrı tutulabilir; oyun sonuçları gerçek silah performansı veya operasyonel hesaplamalara dayanmaz.
+Gerçek araç isimleri ve görselleri geçici referanstır; ticari kullanım hakları doğrulanmalıdır. 0.6'da beş hava aracı ve beş mühimmat gerçek adlarıyla yer alır; teknik bilgileri oyun içi bilgi kartında gösterilir. Gerçek teknik bilgiler ansiklopedik katalogda ayrı tutulabilir; oyun sonuçları gerçek silah performansı veya operasyonel hesaplamalara dayanmaz.
 
 ## 3. Oyun döngüsü
 Ana menü → görev hazırlığı → görev haritası → sonuç ekranı → ana üs. Prototipte üs dönüşü basit bir ekran geçişidir; kalıcı ekonomi ve filo daha sonra eklenir.

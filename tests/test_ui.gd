@@ -153,10 +153,10 @@ func _init() -> void:
 	aircraft.select_munition("light")
 	aircraft.position = target.position + Vector2(100, 0)
 	info.refresh()
-	_check("menzilde yazar", info.get_text().contains("Hafif: menzilde"), info.get_text())
+	_check("menzilde yazar", info.get_text().contains("MAM-C: menzilde"), info.get_text())
 	aircraft.position = target.position + Vector2(300, 0)
 	info.refresh()
-	_check("menzil dışı yazar", info.get_text().contains("Hafif: menzil dışı"), info.get_text())
+	_check("menzil dışı yazar", info.get_text().contains("MAM-C: menzil dışı"), info.get_text())
 	controller.left_click(defense.position)
 	_check("savunma bilgisi", info.get_text().contains("Menzili 300, isabet %65, hasar 30"), info.get_text())
 	controller.left_click(Vector2(100, 100))
@@ -172,10 +172,10 @@ func _init() -> void:
 		await process_frame
 	var prep := current_scene
 	var slots := int(catalog.get_aircraft("uav_01")["game_stats"]["equipment_slots"])
-	prep._change_count("heavy", 1)
+	prep._change_count("standard", 1)
 	prep._fill_buttons["light"].pressed.emit()
-	_check("doldur: kalan kapasite hafifle dolar", int(prep._loadout["light"]) == slots - 3, prep._loadout)
-	_check("dolunca doldur kapalı", prep._fill_buttons["light"].disabled and prep._fill_buttons["heavy"].disabled, [])
+	_check("doldur: kalan kapasite hafifle dolar", int(prep._loadout["light"]) == slots - 2, prep._loadout)
+	_check("dolunca doldur kapalı", prep._fill_buttons["light"].disabled and prep._fill_buttons["standard"].disabled, [])
 
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)

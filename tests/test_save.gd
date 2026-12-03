@@ -78,7 +78,7 @@ func _init() -> void:
 	_check("hangarda üç uçak", base._select_buttons.size() == 3, base._select_buttons.keys())
 	_check("hazır uçak seçilebilir, tamirdeki seçilemez", not base._select_buttons["ac_1"].disabled and base._select_buttons["ac_2"].disabled, [])
 	var texts := _all_text(base)
-	_check("tamir süresi, teslimat, geçmiş ve en iyi puan görünür", texts.contains("Tamirde (2 gün)") and texts.contains("TB2 benzeri İHA yolda: 4 gün") and texts.contains("Gün 1 · İHA-01 · 1. İlk Sorti · başarılı · 270 puan") and texts.contains("1. İlk Sorti: 270"), texts)
+	_check("tamir süresi, teslimat, geçmiş ve en iyi puan görünür", texts.contains("Tamirde (2 gün)") and texts.contains("Bayraktar TB2 yolda: 4 gün") and texts.contains("Gün 1 · İHA-01 · 1. İlk Sorti · başarılı · 270 puan") and texts.contains("1. İlk Sorti: 270"), texts)
 	base._next_day_button.pressed.emit()
 	await process_frame
 	_check("sonraki gün: ekran ve kayıt güncellenir", base._day_label.text == "Üs günü 2" and SaveService.load_or_create(catalog)["state"].day == 2, base._day_label.text)
@@ -89,6 +89,7 @@ func _init() -> void:
 	await _test_credit_limits(catalog)
 	await _test_order_button(catalog)
 	await _test_types(catalog)
+	await _test_equipment_and_cards(catalog)
 	await _test_difficulty(catalog)
 	await _test_new_game(catalog)
 
@@ -181,6 +182,9 @@ func _test_credits(catalog: RefCounted) -> void:
 func _test_credit_limits(catalog: RefCounted) -> void:
 	var poor: RefCounted = FleetState.new_game(catalog)
 	poor.credits = 50
+	SaveService.save(poor)
+	poor.aircraft[0]["type_id"] = "uav_heavy"
+	poor.aircraft[0]["hp"] = 160
 	SaveService.save(poor)
 	SceneFlow.go_to_preparation(self, catalog, "first_sortie", "ac_1")
 	for i in 3:
@@ -278,13 +282,13 @@ func _test_new_game(catalog: RefCounted) -> void:
 ## Uçak tipleri: fiyat, teslimat, eski kayıt, üs seçimi ve görevde tipin değerleri.
 func _test_types(catalog: RefCounted) -> void:
 	var types: Array = catalog.get_all_aircraft().map(func(a): return [a["id"], int(a["price"]), int(a["game_stats"]["hp"]), int(a["game_stats"]["equipment_slots"])])
-	_check("üç tip: fiyat, can, yuva", types == [["uav_01", 600, 100, 12], ["uav_scout", 400, 60, 4], ["uav_heavy", 1100, 160, 18]], types)
+	_check("beş tip: fiyat, can, yuva", types == [["uav_01", 600, 100, 12], ["uav_scout", 700, 80, 8], ["uav_heavy", 1100, 160, 18], ["uav_anka3", 1500, 90, 10], ["uav_kizilelma", 1800, 110, 12]], types)
 	var s: RefCounted = FleetState.new_game(catalog)
 	s.credits = 1000
-	_check("ağır İHA için kredi yetmez, keşif için yeter", FleetRules.order_block_reason(s, catalog, "uav_heavy") == "credits" and FleetRules.order_aircraft(s, catalog, "uav_scout") and s.credits == 600, s.credits)
+	_check("Akıncı için kredi yetmez, ANKA için yeter", FleetRules.order_block_reason(s, catalog, "uav_heavy") == "credits" and FleetRules.order_aircraft(s, catalog, "uav_scout") and s.credits == 300, s.credits)
 	for n in 5:
 		FleetRules.advance_day(s, catalog)
-	_check("sipariş edilen tip kendi canıyla gelir", s.aircraft[3]["type_id"] == "uav_scout" and s.aircraft[3]["hp"] == 60, s.aircraft[3])
+	_check("sipariş edilen tip kendi canıyla gelir", s.aircraft[3]["type_id"] == "uav_scout" and s.aircraft[3]["hp"] == 80, s.aircraft[3])
 	_check("bilinmeyen tip sipariş edilemez", not FleetRules.order_aircraft(s, catalog, "yok"), [])
 	var errors := PackedStringArray()
 	var data: Dictionary = s.to_dict()
@@ -303,7 +307,7 @@ func _test_types(catalog: RefCounted) -> void:
 	base._order_picker.item_selected.emit(2)
 	for i in 2:
 		await process_frame
-	_check("üs: seçilen tipin değerleri ve fiyatı", _all_text(base).contains("Can 160 · hız 32 · enerji 115 · yuva 18 · kamera 280") and base._order_button.text.contains("1100"), base._order_button.text)
+	_check("üs: seçilen tipin değerleri ve fiyatı", _all_text(base).contains("Can 160 · hız 34 · enerji 115 · yuva 18 · kamera 320") and base._order_button.text.contains("1100"), base._order_button.text)
 	base._order_button.pressed.emit()
 	await process_frame
 	var saved: RefCounted = SaveService.load_or_create(catalog)["state"]
@@ -312,7 +316,58 @@ func _test_types(catalog: RefCounted) -> void:
 	for i in 3:
 		await process_frame
 	var aircraft: Node2D = current_scene._aircraft
-	_check("görevde keşif İHA'sının değerleri", aircraft.max_hp == 60 and float(aircraft.max_energy) == 140.0 and float(aircraft.sensors["camera_range"]) == 450.0, [aircraft.max_hp, aircraft.max_energy])
+	_check("görevde ANKA'nın değerleri", aircraft.max_hp == 80 and float(aircraft.max_energy) == 150.0 and float(aircraft.sensors["camera_range"]) == 450.0, [aircraft.max_hp, aircraft.max_energy])
+
+
+## Araca göre mühimmat, ANKA-3 kilit çarpanı, tıkanma önlemi ve bilgi kartı.
+func _test_equipment_and_cards(catalog: RefCounted) -> void:
+	var equip: Array = catalog.get_all_aircraft().map(func(a): return a["equipment_ids"])
+	var all := ["light", "standard", "heavy", "teber", "tolun"]
+	_check("araç başına mühimmat", equip == [["light", "standard"], ["light", "standard"], all, ["teber", "tolun"], all], equip)
+	var s: RefCounted = FleetState.new_game(catalog)
+	s.aircraft = []
+	s.add_aircraft(catalog, "uav_anka3")
+	s.credits = 59
+	_check("ANKA-3 ve 59 kredi: kullanılabilir uçak yok", not FleetRules.has_usable_aircraft(s, catalog), [])
+	FleetRules.advance_day(s, catalog)
+	_check("tıkanınca ücretsiz TB2 gönderilir", s.deliveries == [{"days_left": 5, "type_id": "uav_01"}], s.deliveries)
+	s.deliveries = []
+	s.credits = 60
+	FleetRules.advance_day(s, catalog)
+	_check("60 kredi Teber'e yeter: ücretsiz uçak yok", FleetRules.has_usable_aircraft(s, catalog) and s.deliveries.is_empty(), s.deliveries)
+	# Tamirde olmayan uçak, tipin canı değişse de tam canlı yüklenir
+	var errors := PackedStringArray()
+	var data: Dictionary = FleetState.new_game(catalog).to_dict()
+	data["aircraft"][0]["type_id"] = "uav_scout"
+	data["aircraft"][0]["hp"] = 60
+	_check("eski kayıttaki sağlam uçak yeni tam cana çekilir", FleetState.from_dict(data, catalog, errors).get_aircraft("ac_1")["hp"] == 80, errors)
+
+	var fleet: RefCounted = FleetState.new_game(catalog)
+	fleet.aircraft = []
+	fleet.add_aircraft(catalog, "uav_anka3")
+	fleet.credits = 1000
+	SaveService.save(fleet)
+	SceneFlow.go_to_preparation(self, catalog, "three_targets", "ac_4")
+	for i in 3:
+		await process_frame
+	var prep := current_scene
+	_check("hazırlıkta yalnızca aracın mühimmatı", prep._plus_buttons.keys() == ["teber", "tolun"], prep._plus_buttons.keys())
+	prep._change_count("light", 1)
+	_check("taşınamayan mühimmat eklenemez", prep._loadout.is_empty(), prep._loadout)
+	prep._aircraft_info_button.pressed.emit()
+	var text: String = prep._info_card.get_body_text()
+	_check("araç bilgi kartı: teknik bilgi, oyun değeri, kilit, not", prep._info_card.visible and prep._info_card.title == "TUSAŞ ANKA-3"
+		and text.contains("Azami kalkış ağırlığı: 7.250 kg") and text.contains("Can 90 · hız 70") and text.contains("kilitlenme süresi ×2.0") and text.contains("doğrulanmamıştır"), text)
+	prep._info_card.hide()
+	prep._info_buttons["tolun"].pressed.emit()
+	text = prep._info_card.get_body_text()
+	_check("mühimmat bilgi kartı", prep._info_card.title == "TOLUN" and text.contains("Menzil: 102 km") and text.contains("menzil 450"), text)
+	prep._info_card.hide()
+	SceneFlow.start_mission(self, catalog, {"teber": 1}, "clear", "three_targets", "ac_4")
+	for i in 3:
+		await process_frame
+	var defense: Node2D = current_scene._air_defenses[0]
+	_check("ANKA-3'e kilitlenme 6 sn", defense.lock_seconds == 6.0, defense.lock_seconds)
 
 
 ## Uçtan uca: hangardaki uçakla görev → hasar → kayıt → sonuç ekranı.

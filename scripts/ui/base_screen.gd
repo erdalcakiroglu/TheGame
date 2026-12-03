@@ -4,6 +4,7 @@ extends Control
 
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
+const InfoCard := preload("res://scripts/ui/info_card.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const Texts := preload("res://scripts/core/texts.gd")
@@ -24,6 +25,8 @@ var _select_buttons := {}   # uid -> Button
 var _next_day_button: Button
 var _order_button: Button
 var _order_picker: OptionButton
+var _order_info_button: Button
+var _info_card: AcceptDialog
 var _order_type := ""   # sipariş için seçili tip
 var _back_button: Button
 var _sfx: Node
@@ -41,6 +44,8 @@ func _ready() -> void:
 		return
 	state = SaveService.load_or_create(catalog)["state"]
 	_build_ui()
+	_info_card = InfoCard.new()
+	add_child(_info_card)
 	_sfx = SfxPlayer.new()
 	_sfx.setup(catalog)
 	add_child(_sfx)
@@ -150,6 +155,10 @@ func _add_aircraft_row(entry: Dictionary) -> void:
 	select.pressed.connect(_on_select_pressed.bind(str(entry["uid"])))
 	row.add_child(select)
 	_select_buttons[entry["uid"]] = select
+	var info := Button.new()
+	info.text = Texts.t("info_card.button")
+	info.pressed.connect(func(): _info_card.show_aircraft(type))
+	row.add_child(info)
 
 
 ## Sipariş bölümü: tip seçimi, tipin değerleri ve sipariş düğmesi.
@@ -157,15 +166,21 @@ func _add_order_button() -> void:
 	var rules: Dictionary = catalog.settings["fleet_settings"]
 	if _order_type == "":
 		_order_type = str(rules["aircraft_id"])
+	var picker_row := HBoxContainer.new()
+	picker_row.add_theme_constant_override("separation", 12)
+	_hangar.add_child(picker_row)
 	_order_picker = OptionButton.new()
-	_order_picker.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	for type in catalog.get_all_aircraft():
 		_order_picker.add_item(str(type["display_name"]))
 		_order_picker.set_item_metadata(_order_picker.item_count - 1, str(type["id"]))
 		if type["id"] == _order_type:
 			_order_picker.select(_order_picker.item_count - 1)
 	_order_picker.item_selected.connect(_on_order_type_selected)
-	_hangar.add_child(_order_picker)
+	picker_row.add_child(_order_picker)
+	_order_info_button = Button.new()
+	_order_info_button.text = Texts.t("info_card.button")
+	_order_info_button.pressed.connect(func(): _info_card.show_aircraft(catalog.get_aircraft(_order_type)))
+	picker_row.add_child(_order_info_button)
 	var data: Dictionary = catalog.get_aircraft(_order_type)
 	var stats: Dictionary = data["game_stats"]
 	_add_label(_hangar, Texts.t("base.order_stats", [int(stats["hp"]), int(stats["move_speed"]), int(stats["energy"]),

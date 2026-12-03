@@ -294,15 +294,27 @@ Değer `data/missions.json` (`air_defense_spawns` içinde isteğe bağlı `patro
 - Sis: bir kez görülen savunma sonradan nereye giderse gitsin görünür kalır. Görülmemiş savunma açılmış bölgeye girince görünür. Görülmüş devriye savunması sisin üstünde çizilir.
 - Şu an yalnızca "3. Korunan Komuta" görevinde ilk savunma devriyededir: (1000, 950) ↔ (800, 950), 8 birim/sn.
 
-## 34. Uçak tipleri (0.6, iş paketi 1)
-Değerler `data/aircraft.json` içindedir (kurgusal, soyut).
+## 34. Uçak tipleri ve mühimmat (0.6, iş paketi 1 ve 1b)
+Değerler `data/aircraft.json` ve `data/munitions.json` içindedir. **Oyun değerleri soyuttur; gerçek teknik bilgilerden türetilmez** (GDD §2). Adlar gerçek platform adlarıdır (kullanıcı kararı); dağıtımdan önce kullanım hakları doğrulanmalıdır.
 
-| Tip | Can | Hız | Enerji | Yuva | Tarama / kamera | Fiyat |
-|---|---|---|---|---|---|---|
-| TB2 benzeri İHA (`uav_01`) | 100 | 40 | 100 | 12 | 150 / 350 (60°) | 600 |
-| Keşif İHA'sı (`uav_scout`) | 60 | 50 | 140 | 4 | 220 / 450 (70°) | 400 |
-| Ağır İHA (`uav_heavy`) | 160 | 32 | 115 | 18 | 120 / 280 (50°) | 1100 |
+| Tip (kimlik) | Can | Hız | Enerji | Yuva | Tarama / kamera (açı) | Fiyat | Mühimmat |
+|---|---|---|---|---|---|---|---|
+| Bayraktar TB2 (`uav_01`) | 100 | 40 | 100 | 12 | 150 / 350 (60°) | 600 | MAM-C, MAM-L |
+| TUSAŞ ANKA (`uav_scout`) | 80 | 45 | 150 | 8 | 220 / 450 (70°) | 700 | MAM-C, MAM-L |
+| Bayraktar Akıncı (`uav_heavy`) | 160 | 34 | 115 | 18 | 120 / 320 (50°) | 1100 | hepsi |
+| TUSAŞ ANKA-3 (`uav_anka3`) | 90 | 70 | 80 | 10 | 130 / 300 (55°) | 1500 | Teber-82, TOLUN |
+| Bayraktar Kızılelma (`uav_kizilelma`) | 110 | 85 | 60 | 12 | 130 / 300 (55°) | 1800 | hepsi |
 
-- Üç tip de aynı mühimmat sınıflarını taşır. Tamir süresi ve ücreti hasara göredir (§28, §29); can çok olan tip daha uzun ve pahalı tamir görebilir.
-- Yeni oyun `starting_aircraft` adet `aircraft_id` tipiyle başlar. Teslimat kaydı tipi tutar; eski kayıttaki tipsiz teslimat başlangıç tipidir.
+| Mühimmat (kimlik) | Hasar | İsabet | Menzil | Yuva | Kredi |
+|---|---|---|---|---|---|
+| MAM-C (`light`) | 30 | %85 | 180 | 1 | 0 |
+| MAM-L (`standard`) | 60 | %80 | 250 | 2 | 20 |
+| MAM-T (`heavy`) | 100 | %70 | 320 | 3 | 40 |
+| Teber-82 (`teber`) | 180 | %75 | 200 | 5 | 60 |
+| TOLUN (`tolun`) | 90 | %80 | 450 | 4 | 120 |
 
+- Önceki bölümlerdeki "hafif / standart / ağır" sırasıyla MAM-C / MAM-L / MAM-T'dir. Araç yalnızca kendi `equipment_ids` listesindekileri taşır.
+- `lock_multiplier`: savunmanın kilitlenme süresi (§31) bununla çarpılır. ANKA-3'te 2 (6 sn), diğerlerinde 1.
+- Yeni oyun `starting_aircraft` adet `aircraft_id` tipiyle başlar. Teslimat kaydı tipi tutar; eski kayıttaki tipsiz teslimat başlangıç tipidir. Tamirde olmayan uçak yüklenirken tam canlı sayılır.
+- **Tıkanma önlemi (§29 güncellemesi):** sipariş yoksa, hangarda eldeki krediyle mühimmat yüklenebilen uçak yoksa **ve** kredi en ucuz tipe (600) yetmiyorsa 1 ücretsiz TB2 gönderilir. Bu, yalnızca ücretli mühimmat taşıyan ANKA-3 ile kalınması durumunu da kapsar.
+- **Bilgi kartı:** üste ve hazırlıkta "Bilgi" düğmesi; oyun değerleri ile `info_card` teknik bilgisini ayrı gösterir. Teknik bilgiler kullanıcının notlarından alınmıştır ve **doğrulanmamıştır**.

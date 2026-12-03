@@ -46,6 +46,7 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 		outcome["repair_days"] = entry["repair_days"]
 		outcome["repair_cost"] = _pay(state, damage * int(catalog.settings["economy_settings"]["repair_cost_per_hp"]))
 		outcome["credits"] = state.credits
+	outcome["delivery_days"] = _order_emergency(state, catalog)
 	return outcome
 
 
@@ -110,10 +111,19 @@ static func cheapest_price(catalog: RefCounted) -> int:
 	return int(catalog.get_all_aircraft().map(func(a): return int(a["price"])).min())
 
 
-## Tıkanma önlemi: uçak ve sipariş yok, kredi en ucuz uçağa da yetmiyorsa 1 ücretsiz başlangıç tipi gönderilir.
+## Hangarda eldeki krediyle en az bir mühimmatı yüklenebilen bir uçak var mı? (Tamirdeki de sayılır.)
+static func has_usable_aircraft(state: RefCounted, catalog: RefCounted) -> bool:
+	for entry in state.aircraft:
+		for munition_id in catalog.get_aircraft(entry["type_id"])["equipment_ids"]:
+			if int(catalog.get_munition(str(munition_id))["game_stats"]["credit_cost"]) <= state.credits:
+				return true
+	return false
+
+
+## Tıkanma önlemi: kullanılabilir uçak ve sipariş yok, kredi en ucuz uçağa da yetmiyorsa 1 ücretsiz başlangıç tipi gönderilir.
 ## Sipariş verildiyse teslim süresini, verilmediyse 0 döndürür.
 static func _order_emergency(state: RefCounted, catalog: RefCounted) -> int:
-	if not state.aircraft.is_empty() or not state.deliveries.is_empty() or state.credits >= cheapest_price(catalog):
+	if not state.deliveries.is_empty() or has_usable_aircraft(state, catalog) or state.credits >= cheapest_price(catalog):
 		return 0
 	var rules: Dictionary = catalog.settings["fleet_settings"]
 	var days := int(rules["replacement_days"])

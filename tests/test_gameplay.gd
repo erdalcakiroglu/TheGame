@@ -132,7 +132,7 @@ func _test_each_munition_class() -> void:
 		aircraft.select_munition(id)
 		var r: Dictionary = combat.request_attack(aircraft, target)
 		_check("%s: atış başarılı" % id, r["ok"], r)
-		_check("%s: hasar kataloğa göre (%d)" % [id, damage], target.hp == 150 - damage and r["damage"] == damage, target.hp)
+		_check("%s: hasar kataloğa göre (%d)" % [id, damage], target.hp == maxi(0, 150 - damage) and r["damage"] == damage, target.hp)
 		_check("%s: bir mühimmat harcanır" % id, aircraft.get_ammo(id) == 0, [])
 		aircraft.free()
 		target.free()

@@ -3,7 +3,7 @@
   "aircraft": [
     {
       "id": "uav_01",
-      "display_name": "TB2 benzeri İHA",
+      "display_name": "Bayraktar TB2",
       "price": 600,
       "sprite_id": "",
       "game_stats": {
@@ -13,12 +13,13 @@
         "energy_per_second": 1.0,
         "service_seconds": 10.0,
         "low_energy_threshold": 20,
-        "equipment_slots": 12
+        "equipment_slots": 12,
+        "lock_multiplier": 1.0
       },
       "sensors": { "scan_radius": 150, "camera_range": 350, "camera_angle_deg": 60 },
       "flight": { "turn_rate_deg": 35, "loiter_speed": 24, "takeoff_distance": 120, "approach_distance": 250, "landing_speed": 20, "slowdown_distance": 400, "return_reserve_energy": 8 },
       "instrument_display": { "speed_scale": 3.25, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
-      "equipment_ids": ["light", "standard", "heavy"],
+      "equipment_ids": ["light", "standard"],
       "visual": {
         "size": 28,
         "color": "e8eef2",
@@ -27,54 +28,85 @@
         "target_color": "ffd60a",
         "range_color": "7fe3ff",
         "sensor_color": "fff3a0"
+      },
+      "info_card": {
+        "summary": "Baykar'ın MALE sınıfı silahlı insansız hava aracı.",
+        "rows": [
+          ["Üretici", "Baykar"],
+          ["Sınıf", "MALE"],
+          ["Azami kalkış ağırlığı", "700 kg"],
+          ["Faydalı yük", "150 kg"],
+          ["Havada kalış", "18+ saat"],
+          ["Servis tavanı", "20.000 ft"],
+          ["Operasyonel irtifa", "16.000 ft"],
+          ["Motor", "100 bg içten yanmalı"],
+          ["Seyir hızı", "90-110 KTAS"],
+          ["Mühimmat", "MAM-C, MAM-L, Cirit, hafif lazer güdümlü"]
+        ]
       }
     },
     {
       "id": "uav_scout",
-      "display_name": "Keşif İHA'sı",
-      "price": 400,
+      "display_name": "TUSAŞ ANKA",
+      "price": 700,
       "sprite_id": "",
       "game_stats": {
-        "hp": 60,
-        "energy": 140,
-        "move_speed": 50.0,
+        "hp": 80,
+        "energy": 150,
+        "move_speed": 45.0,
         "energy_per_second": 1.0,
         "service_seconds": 10.0,
         "low_energy_threshold": 20,
-        "equipment_slots": 4
+        "equipment_slots": 8,
+        "lock_multiplier": 1.0
       },
       "sensors": { "scan_radius": 220, "camera_range": 450, "camera_angle_deg": 70 },
       "flight": { "turn_rate_deg": 40, "loiter_speed": 28, "takeoff_distance": 120, "approach_distance": 250, "landing_speed": 22, "slowdown_distance": 400, "return_reserve_energy": 8 },
       "instrument_display": { "speed_scale": 3.25, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
-      "equipment_ids": ["light", "standard", "heavy"],
+      "equipment_ids": ["light", "standard"],
       "visual": {
-        "size": 22,
+        "size": 28,
         "color": "b8f2c8",
         "outline_color": "1b1b1b",
         "selection_color": "ffd60a",
         "target_color": "ffd60a",
         "range_color": "7fe3ff",
         "sensor_color": "fff3a0"
+      },
+      "info_card": {
+        "summary": "İstihbarat-gözetleme ve taarruz görevleri için MALE sınıfı İHA.",
+        "rows": [
+          ["Üretici", "TUSAŞ"],
+          ["Sınıf", "MALE"],
+          ["Azami kalkış ağırlığı", "1.700 kg"],
+          ["Faydalı yük", "350+ kg"],
+          ["Havada kalış", "30 saate kadar"],
+          ["Servis tavanı", "30.000 ft"],
+          ["Veri bağlantısı", "250+ km"],
+          ["SATCOM menzili", "2.500+ km"],
+          ["Mühimmat", "MAM-C, MAM-L, Cirit, güdümlü hava-yer mühimmatları"]
+        ]
       }
     },
     {
       "id": "uav_heavy",
-      "display_name": "Ağır İHA",
+      "display_name": "Bayraktar Akıncı",
       "price": 1100,
       "sprite_id": "",
       "game_stats": {
         "hp": 160,
         "energy": 115,
-        "move_speed": 32.0,
+        "move_speed": 34.0,
         "energy_per_second": 1.0,
         "service_seconds": 10.0,
         "low_energy_threshold": 20,
-        "equipment_slots": 18
+        "equipment_slots": 18,
+        "lock_multiplier": 1.0
       },
-      "sensors": { "scan_radius": 120, "camera_range": 280, "camera_angle_deg": 50 },
+      "sensors": { "scan_radius": 120, "camera_range": 320, "camera_angle_deg": 50 },
       "flight": { "turn_rate_deg": 28, "loiter_speed": 20, "takeoff_distance": 120, "approach_distance": 250, "landing_speed": 18, "slowdown_distance": 400, "return_reserve_energy": 8 },
       "instrument_display": { "speed_scale": 3.25, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
-      "equipment_ids": ["light", "standard", "heavy"],
+      "equipment_ids": ["light", "standard", "heavy", "teber", "tolun"],
       "visual": {
         "size": 36,
         "color": "c9c2b0",
@@ -83,6 +115,106 @@
         "target_color": "ffd60a",
         "range_color": "7fe3ff",
         "sensor_color": "fff3a0"
+      },
+      "info_card": {
+        "summary": "Yüksek faydalı yüklü, iki turboprop motorlu HALE sınıfı platform.",
+        "rows": [
+          ["Üretici", "Baykar"],
+          ["Sınıf", "HALE"],
+          ["Azami kalkış ağırlığı", "6.000 kg"],
+          ["Faydalı yük", "1.500 kg"],
+          ["Havada kalış", "24 saat"],
+          ["Servis tavanı", "40.000 ft"],
+          ["Operasyonel irtifa", "30.000 ft"],
+          ["Motor", "İki turboprop"],
+          ["Seyir hızı", "150-195 knot"],
+          ["Mühimmat", "MAM-C/L/T, Cirit, UMTAS, Bozok, Teber-82, HGK, KGK, SOM, Çakır, TOLUN, Bozdoğan/Gökdoğan"]
+        ]
+      }
+    },
+    {
+      "id": "uav_anka3",
+      "display_name": "TUSAŞ ANKA-3",
+      "price": 1500,
+      "sprite_id": "",
+      "game_stats": {
+        "hp": 90,
+        "energy": 80,
+        "move_speed": 70.0,
+        "energy_per_second": 1.0,
+        "service_seconds": 10.0,
+        "low_energy_threshold": 20,
+        "equipment_slots": 10,
+        "lock_multiplier": 2.0
+      },
+      "sensors": { "scan_radius": 130, "camera_range": 300, "camera_angle_deg": 55 },
+      "flight": { "turn_rate_deg": 45, "loiter_speed": 38, "takeoff_distance": 160, "approach_distance": 300, "landing_speed": 28, "slowdown_distance": 450, "return_reserve_energy": 8 },
+      "instrument_display": { "speed_scale": 3.25, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
+      "equipment_ids": ["teber", "tolun"],
+      "visual": {
+        "size": 32,
+        "color": "9aa4b8",
+        "outline_color": "1b1b1b",
+        "selection_color": "ffd60a",
+        "target_color": "ffd60a",
+        "range_color": "7fe3ff",
+        "sensor_color": "fff3a0"
+      },
+      "info_card": {
+        "summary": "Düşük radar görünürlüklü, uçan kanat tasarımlı jet İHA.",
+        "rows": [
+          ["Üretici", "TUSAŞ"],
+          ["Sınıf", "Uçan kanat / düşük görünürlük"],
+          ["Azami kalkış ağırlığı", "7.250 kg"],
+          ["Faydalı yük", "1.700 kg"],
+          ["Azami hız", "0,7 Mach"],
+          ["İrtifa", "40.000 ft"],
+          ["Havada kalış", "yaklaşık 10 saat (öngörülen)"],
+          ["Mühimmat", "TOLUN, TOLUN-IIR, Teber, SOM, Çakır, Gökdoğan/Bozdoğan"]
+        ]
+      }
+    },
+    {
+      "id": "uav_kizilelma",
+      "display_name": "Bayraktar Kızılelma",
+      "price": 1800,
+      "sprite_id": "",
+      "game_stats": {
+        "hp": 110,
+        "energy": 60,
+        "move_speed": 85.0,
+        "energy_per_second": 1.0,
+        "service_seconds": 10.0,
+        "low_energy_threshold": 20,
+        "equipment_slots": 12,
+        "lock_multiplier": 1.0
+      },
+      "sensors": { "scan_radius": 130, "camera_range": 300, "camera_angle_deg": 55 },
+      "flight": { "turn_rate_deg": 50, "loiter_speed": 42, "takeoff_distance": 160, "approach_distance": 320, "landing_speed": 30, "slowdown_distance": 450, "return_reserve_energy": 8 },
+      "instrument_display": { "speed_scale": 3.25, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
+      "equipment_ids": ["light", "standard", "heavy", "teber", "tolun"],
+      "visual": {
+        "size": 32,
+        "color": "ffd0b0",
+        "outline_color": "1b1b1b",
+        "selection_color": "ffd60a",
+        "target_color": "ffd60a",
+        "range_color": "7fe3ff",
+        "sensor_color": "fff3a0"
+      },
+      "info_card": {
+        "summary": "Jet motorlu insansız savaş uçağı.",
+        "rows": [
+          ["Üretici", "Baykar"],
+          ["Sınıf", "İnsansız savaş uçağı"],
+          ["Azami kalkış ağırlığı", "8.500 kg"],
+          ["Faydalı yük", "1.500 kg"],
+          ["Seyir / azami hız", "0,6 / 0,9 Mach"],
+          ["Havada kalış", "3+ saat"],
+          ["Operasyonel irtifa", "25.000 ft"],
+          ["Servis tavanı", "45.000 ft"],
+          ["Mühimmat", "Bozdoğan, Gökdoğan, SOM/SOM-J, Çakır, TOLUN, Teber, MAM-C/L/T, Cirit, Kemankeş"]
+        ]
       }
     }
   ]

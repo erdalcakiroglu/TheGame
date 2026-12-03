@@ -3,6 +3,7 @@ extends Control
 ## Oyun durumunu değiştirmez; yalnızca yükleme listesi üretip göreve verir.
 
 const DifficultyRules := preload("res://scripts/systems/difficulty_rules.gd")
+const InfoCard := preload("res://scripts/ui/info_card.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const Texts := preload("res://scripts/core/texts.gd")
@@ -23,6 +24,10 @@ var aircraft_uid := ""
 var _aircraft_name := ""
 var _credits := -1   # hangar dışında kredi sınırı yoktur
 var _credit_label: Label
+var _info_card: AcceptDialog
+var _aircraft_info_button: Button
+var _info_buttons := {}   # mühimmat_id -> Button
+var _equipment: Array = []
 
 var _catalog: RefCounted
 var _slots := 0
@@ -64,6 +69,7 @@ func _ready() -> void:
 	var aircraft: Dictionary = _catalog.get_aircraft(type_id)
 	_aircraft_name = str(entry.get("name", ""))
 	_slots = int(aircraft["game_stats"]["equipment_slots"])
+	_equipment = aircraft["equipment_ids"]
 	_build_ui(aircraft)
 	var sfx := SfxPlayer.new()
 	sfx.setup(_catalog)
@@ -81,36 +87,30 @@ func _build_ui(aircraft: Dictionary) -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
+	# İki sütun: solda görev ve koşullar, sağda araç ve ekipman.
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 40)
+	center.add_child(columns)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 8)
+	left.custom_minimum_size = Vector2(430, 0)
+	columns.add_child(left)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
-	column.custom_minimum_size = Vector2(520, 0)
-	center.add_child(column)
+	column.custom_minimum_size = Vector2(700, 0)
+	columns.add_child(column)
+	_info_card = InfoCard.new()
+	add_child(_info_card)
+
 	var title := Label.new()
 	title.text = Texts.t("prep.title")
 	title.add_theme_font_size_override("font_size", 32)
-	column.add_child(title)
-	_add_mission_picker(column)
-	var aircraft_label := Label.new()
-	aircraft_label.text = Texts.t("prep.aircraft", [aircraft["display_name"] if _aircraft_name == ""
-		else "%s — %s" % [_aircraft_name, aircraft["display_name"]]])
-	column.add_child(aircraft_label)
-	var equipment_label := Label.new()
-	equipment_label.text = Texts.t("prep.equipment")
-	equipment_label.add_theme_font_size_override("font_size", 20)
-	column.add_child(equipment_label)
-	for equipment_id in aircraft["equipment_ids"]:
-		_add_munition_row(column, str(equipment_id))
-	# Hava durumu ve zorluk yan yana (ekran yüksekliğine sığsın).
-	var options := HBoxContainer.new()
-	options.add_theme_constant_override("separation", 16)
-	column.add_child(options)
-	var weather_column := VBoxContainer.new()
-	weather_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	options.add_child(weather_column)
+	left.add_child(title)
+	_add_mission_picker(left)
 	var weather_label := Label.new()
 	weather_label.text = Texts.t("prep.weather")
 	weather_label.add_theme_font_size_override("font_size", 20)
-	weather_column.add_child(weather_label)
+	left.add_child(weather_label)
 	_weather_picker = OptionButton.new()
 	var start_weather := str(_catalog.settings["start_weather_id"])
 	for weather in _catalog.get_all_weather():
@@ -118,12 +118,34 @@ func _build_ui(aircraft: Dictionary) -> void:
 		_weather_picker.set_item_metadata(_weather_picker.item_count - 1, str(weather["id"]))
 		if weather["id"] == start_weather:
 			_weather_picker.select(_weather_picker.item_count - 1)
-	weather_column.add_child(_weather_picker)
-	_add_difficulty_picker(options)
+	left.add_child(_weather_picker)
+	_add_difficulty_picker(left)
 	_difficulty_info = Label.new()
-	column.add_child(_difficulty_info)
+	_difficulty_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_difficulty_info.custom_minimum_size = Vector2(430, 0)
+	left.add_child(_difficulty_info)
 	_mission_picker.item_selected.connect(func(_i): _show_difficulty_info())
 	_show_difficulty_info()
+
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 16)
+	column.add_child(header)
+	var aircraft_label := Label.new()
+	aircraft_label.text = Texts.t("prep.aircraft", [aircraft["display_name"] if _aircraft_name == ""
+		else "%s — %s" % [_aircraft_name, aircraft["display_name"]]])
+	aircraft_label.add_theme_font_size_override("font_size", 20)
+	aircraft_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(aircraft_label)
+	_aircraft_info_button = Button.new()
+	_aircraft_info_button.text = Texts.t("info_card.button")
+	_aircraft_info_button.pressed.connect(func(): _info_card.show_aircraft(aircraft))
+	header.add_child(_aircraft_info_button)
+	var equipment_label := Label.new()
+	equipment_label.text = Texts.t("prep.equipment")
+	equipment_label.add_theme_font_size_override("font_size", 20)
+	column.add_child(equipment_label)
+	for equipment_id in aircraft["equipment_ids"]:
+		_add_munition_row(column, str(equipment_id))
 	_capacity_label = Label.new()
 	column.add_child(_capacity_label)
 	_credit_label = Label.new()
@@ -157,7 +179,7 @@ func _add_mission_picker(parent: Control) -> void:
 			_mission_picker.select(_mission_picker.item_count - 1)
 	_mission_description = Label.new()
 	_mission_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_mission_description.custom_minimum_size = Vector2(520, 48)
+	_mission_description.custom_minimum_size = Vector2(430, 80)
 	parent.add_child(_mission_description)
 	_mission_picker.item_selected.connect(func(_i): _show_mission_description())
 	_show_mission_description()
@@ -234,6 +256,11 @@ func _add_munition_row(parent: Control, munition_id: String) -> void:
 	fill.pressed.connect(_fill.bind(munition_id))
 	row.add_child(fill)
 	_fill_buttons[munition_id] = fill
+	var info := Button.new()
+	info.text = Texts.t("info_card.button")
+	info.pressed.connect(func(): _info_card.show_munition(munition))
+	row.add_child(info)
+	_info_buttons[munition_id] = info
 	_count_labels[munition_id] = count
 	_minus_buttons[munition_id] = minus
 	_plus_buttons[munition_id] = plus
@@ -258,6 +285,8 @@ func _fill(munition_id: String) -> void:
 
 ## Yuva ve (hangar görevinde) kredi sınırı.
 func _can_add(munition_id: String) -> bool:
+	if not _equipment.has(munition_id):
+		return false
 	if not LoadoutRules.can_add(_loadout, munition_id, _catalog, _slots):
 		return false
 	if _credits < 0:

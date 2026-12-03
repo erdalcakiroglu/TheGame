@@ -82,7 +82,8 @@ Pist doğrultusunda kalkış ve iniş, sınırlı dönüş hızı, havada durmad
 - İkinci harita: pist yönü farklı, takımada tarzı kurgusal bölge.
 - Yeni harita için iki görev: bir keşif görevi (tespit et ve dön) ve bir taarruz görevi.
 - Görseller kodla çizilir; dış resim/model eklenmez.
-- İş paketleri: 1) uçak tipleri, 2) ikinci harita, 3) keşif görev türü ve yeni görevler.
+- İş paketleri: 1) uçak tipleri, 1b) beş araç, beş mühimmat ve bilgi kartı, 2) ikinci harita, 3) keşif görev türü ve yeni görevler.
+- 1b (kullanıcı onaylı): TB2, ANKA, Akıncı, ANKA-3, Kızılelma; MAM-C, MAM-L, MAM-T, Teber-82, TOLUN; gerçek adlar; teknik bilgiler oyun içi bilgi kartında. Hava-hava füzeleri, SOM/Çakır, Cirit/UMTAS/Bozok, TB3 ve Aksungur kapsam dışı.
 
 ## 5. Riskler
 | Risk | Önlem |

@@ -107,6 +107,10 @@ func _ready() -> void:
 	if weather_data.is_empty():
 		_show_errors(PackedStringArray(["Hava durumu bulunamadı: '%s'" % weather_id]))
 		return
+	for munition_id in loadout:
+		if int(loadout[munition_id]) > 0 and not (aircraft_data["equipment_ids"] as Array).has(str(munition_id)):
+			_show_errors(PackedStringArray(["Bu araç '%s' mühimmatını taşıyamaz." % munition_id]))
+			return
 	var slots := int(aircraft_data["game_stats"]["equipment_slots"])
 	if LoadoutRules.total_cost(loadout, catalog) > slots:
 		_show_errors(PackedStringArray(["Yükleme maliyeti araç kapasitesini aşıyor."]))
@@ -118,7 +122,7 @@ func _ready() -> void:
 	var spawn: Array = map_data["spawn_points"][0]["position"]
 	_map_view.setup(map_data)
 	_spawn_ground_objects(mission_data)
-	_spawn_air_defenses(mission_data)
+	_spawn_air_defenses(mission_data, float(aircraft_data["game_stats"]["lock_multiplier"]))
 	_aircraft.setup(aircraft_data, Vector2(spawn[0], spawn[1]), world_size, float(map_data["base_radius"]))
 	if aircraft_name != "":
 		_aircraft.display_name = aircraft_name
@@ -219,14 +223,17 @@ func _setup_weather(weather_data: Dictionary, world_size: Vector2, map_seed: int
 	view.setup(weather_data, world_size, map_seed ^ WEATHER_VISUAL_SALT)
 
 
-func _spawn_air_defenses(mission_data: Dictionary) -> void:
+## lock_multiplier: düşük görünürlüklü araca savunmaların kilitlenme süresi uzar.
+func _spawn_air_defenses(mission_data: Dictionary, lock_multiplier: float) -> void:
 	for spawn in mission_data["air_defense_spawns"]:
 		var defense: Node2D = AirDefenseScene.instantiate()
 		_ground_objects_root.add_child(defense)
 		var data: Dictionary = catalog.get_air_defense(str(spawn["defense_id"]))
 		var pos: Array = spawn["position"]
 		defense.setup(str(spawn["id"]), data, Vector2(pos[0], pos[1]))
-		defense.configure(DifficultyRules.defense_stats(data["game_stats"], catalog.get_difficulty(difficulty_id)))
+		var stats := DifficultyRules.defense_stats(data["game_stats"], catalog.get_difficulty(difficulty_id))
+		stats["lock_seconds"] = float(stats["lock_seconds"]) * lock_multiplier
+		defense.configure(stats)
 		if spawn.has("patrol"):
 			var to: Array = spawn["patrol"]["to"]
 			defense.set_patrol(Vector2(to[0], to[1]), float(spawn["patrol"]["speed"]))

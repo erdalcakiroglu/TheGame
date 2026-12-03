@@ -20,7 +20,7 @@ const SOUND_WAVEFORMS := ["sine", "square", "triangle", "noise"]
 const SOUND_FADES := ["linear", "none"]
 const LOCALE_PATH_FORMAT := "res://data/locales/%s.json"
 const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "air_defense"]
-const MUNITION_CLASSES := ["light", "standard", "heavy"]
+const MUNITION_CLASSES := ["light", "standard", "heavy", "bomb", "standoff"]
 
 var errors: PackedStringArray = PackedStringArray()
 var settings: Dictionary = {}
@@ -214,6 +214,7 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 	_check_string(a, "display_name", ctx)
 	_check_string(a, "sprite_id", ctx, true)
 	_check_number(a, "price", ctx, 0.0, INF, true)
+	_validate_info_card(a, ctx)
 	var stats := _get_dict(a, "game_stats", ctx)
 	if not stats.is_empty():
 		var sctx := ctx + " › game_stats"
@@ -221,6 +222,7 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 		_check_number(stats, "energy", sctx, 0.0, INF, false, true)
 		_check_number(stats, "move_speed", sctx, 0.0, INF, false, true)
 		_check_number(stats, "equipment_slots", sctx, 0.0, INF, true)
+		_check_number(stats, "lock_multiplier", sctx, 0.0, INF, false, true)
 		var energy_ok := _check_number(stats, "energy", sctx, 0.0, INF, false, true)
 		_check_number(stats, "energy_per_second", sctx, 0.0, INF, false, true)
 		_check_number(stats, "service_seconds", sctx, 0.0, INF)
@@ -268,11 +270,28 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 			_check_color(visual, color_key, vctx)
 
 
+## Bilgi kartı: {summary, rows: [[başlık, değer], ...]}. Yalnızca gösterim metnidir.
+func _validate_info_card(d: Dictionary, ctx: String) -> void:
+	var card := _get_dict(d, "info_card", ctx)
+	if card.is_empty():
+		return
+	var cctx := ctx + " › info_card"
+	_check_string(card, "summary", cctx)
+	var rows: Variant = card.get("rows")
+	if typeof(rows) != TYPE_ARRAY or (rows as Array).is_empty():
+		_err(cctx, "'rows' boş olmayan bir liste olmalı")
+		return
+	for row in rows:
+		if typeof(row) != TYPE_ARRAY or (row as Array).size() != 2 or typeof(row[0]) != TYPE_STRING or typeof(row[1]) != TYPE_STRING:
+			_err(cctx, "her satır [başlık, değer] biçiminde iki metin olmalı: %s" % [row])
+
+
 func _validate_munition(m: Dictionary, ctx: String) -> void:
 	_check_string(m, "display_name", ctx)
 	if _check_string(m, "class", ctx) and not MUNITION_CLASSES.has(m["class"]):
 		_err(ctx, "'class' geçersiz: '%s' (izinli: %s)" % [m["class"], ", ".join(MUNITION_CLASSES)])
 	_check_string(m, "effect_id", ctx, true)
+	_validate_info_card(m, ctx)
 	var stats := _get_dict(m, "game_stats", ctx)
 	if not stats.is_empty():
 		var sctx := ctx + " › game_stats"

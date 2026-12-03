@@ -94,8 +94,10 @@ static func from_dict(data: Variant, catalog: RefCounted, errors: PackedStringAr
 			var max_hp := int(catalog.get_aircraft(item["type_id"])["game_stats"]["hp"])
 			if int(item["hp"]) < 1 or int(item["hp"]) > max_hp:
 				errors.append("%s: can 1 ile %d arasında olmalı" % [item["uid"], max_hp])
+			# Tamirde olmayan uçak her zaman tam canlıdır (tipin canı sonradan değişmiş olabilir).
+			var hp := max_hp if int(item["repair_days"]) == 0 else int(item["hp"])
 			state.aircraft.append({"uid": item["uid"], "type_id": item["type_id"], "name": item["name"],
-				"hp": int(item["hp"]), "repair_days": int(item["repair_days"])})
+				"hp": hp, "repair_days": int(item["repair_days"])})
 	for item in data["deliveries"]:
 		if typeof(item) != TYPE_DICTIONARY or not _is_count(item.get("days_left")):
 			errors.append("bozuk teslimat kaydı: %s" % [item])
