@@ -335,6 +335,7 @@ func _validate_mission(m: Dictionary, ctx: String) -> void:
 	var seen := {}
 	_validate_spawn_list(placed, ctx, size_ok, "object_spawns", "target_id", _ground_targets, "ground_targets.json", seen)
 	_validate_spawn_list(placed, ctx, size_ok, "air_defense_spawns", "defense_id", _air_defense, "air_defense.json", seen)
+	_validate_activation_ranges(placed, ctx)
 	if typeof(m.get("object_spawns")) == TYPE_ARRAY and (m["object_spawns"] as Array).is_empty():
 		_err(ctx, "'object_spawns' en az bir hedef içermeli")
 	if typeof(m.get("fog_zones")) != TYPE_ARRAY:
@@ -348,6 +349,20 @@ func _validate_mission(m: Dictionary, ctx: String) -> void:
 			continue
 		_check_number_array(zones[i], "position", zctx, 2)
 		_check_number(zones[i], "radius", zctx, 0.0, INF, false, true)
+
+
+## İsteğe bağlı `activation_range`: varsa savunma kapalı başlar; yarıçap savunma menzilinden küçük olamaz.
+func _validate_activation_ranges(m: Dictionary, ctx: String) -> void:
+	if typeof(m.get("air_defense_spawns")) != TYPE_ARRAY:
+		return
+	for spawn in m["air_defense_spawns"]:
+		if typeof(spawn) != TYPE_DICTIONARY or not spawn.has("activation_range"):
+			continue
+		var sctx := ctx + " › air_defense_spawns › " + str(spawn.get("id", "?"))
+		var stats: Variant = _air_defense.get(str(spawn.get("defense_id", "")), {}).get("game_stats")
+		if _check_number(spawn, "activation_range", sctx, 0.0, INF, false, true) and typeof(stats) == TYPE_DICTIONARY \
+				and stats.has("range") and float(spawn["activation_range"]) < float(stats["range"]):
+			_err(sctx, "activation_range savunma menzilinden küçük olamaz")
 
 
 func _validate_spawn_list(m: Dictionary, ctx: String, world_size_ok: bool, list_key: String, ref_key: String,

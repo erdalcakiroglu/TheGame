@@ -215,6 +215,8 @@ func _test_munition_data() -> void:
 	_expect_error("ayarlar: geçersiz başlangıç zorluğu", errs, "start_difficulty_id")
 	errs = _run({"settings": func(d): d["difficulty_levels"][0]["fire_interval_multiplier"] = 0})
 	_expect_error("ayarlar: atış aralığı katsayısı pozitif olmalı", errs, "fire_interval_multiplier")
+	errs = _run({"missions": func(d): d["missions"][2]["air_defense_spawns"][1]["activation_range"] = 100})
+	_expect_error("görev: etkinleşme yarıçapı menzilden küçük olamaz", errs, "activation_range")
 	errs = _run({"settings": func(d): d["locale"] = "xx"})
 	_expect_error("locale dosyası yok", errs, "locale dosyası")
 	errs = _run({"munitions": func(d): d["munitions"][0]["game_stats"]["range"] = 0})

@@ -179,7 +179,7 @@ func _refresh_warnings() -> void:
 	var locking := false
 	for defense in _defenses:
 		locking = locking or (alive and defense.is_locking())
-		if alive and not defense.is_disabled and _aircraft.position.distance_to(defense.position) <= defense.weapon_range:
+		if alive and not defense.is_disabled and not defense.is_dormant and _aircraft.position.distance_to(defense.position) <= defense.weapon_range:
 			threatened = true
 	if threatened and not threat_warning:
 		threat_started.emit()

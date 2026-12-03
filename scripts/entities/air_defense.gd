@@ -13,6 +13,8 @@ var cooldown := 0.0    # saniye; 0 ise atışa hazır
 var lock_seconds := 0.0   # menzile giren araca kilitlenme süresi
 var lock_left := 0.0      # kilide kalan süre (yalnızca araç menzildeyken azalır)
 var is_tracking := false  # araç menzilde ve izleniyor
+var is_dormant := false   # kapalı: halka, uyarı ve ateş yok
+var activation_range := 0.0
 
 var _last_shown_lock := -1
 
@@ -27,6 +29,20 @@ func configure(game_stats: Dictionary) -> void:
 	lock_seconds = float(game_stats["lock_seconds"])
 	reset_lock()
 	cooldown = fire_interval   # görev başında ilk atış bir aralık sonra
+	queue_redraw()
+
+
+## Savunmayı kapalı başlatır; araç `radius` içine girince AirDefenseSystem açar.
+func set_dormant(radius: float) -> void:
+	is_dormant = true
+	activation_range = radius
+	queue_redraw()
+
+
+## Açılan savunmanın silahı doludur: ilk atışı yalnızca kilit süresi geciktirir.
+func activate() -> void:
+	is_dormant = false
+	cooldown = 0.0
 	queue_redraw()
 
 
@@ -72,9 +88,12 @@ func reset_cooldown() -> void:
 
 
 func _draw() -> void:
-	if not is_disabled:
+	if not is_disabled and not is_dormant:
 		draw_arc(Vector2.ZERO, weapon_range, 0.0, TAU, 96, Color(1.0, 0.25, 0.2, 0.55), 3.0)
 	super._draw()
+	if is_dormant and not is_disabled:
+		_draw_centered_text(Texts.t("defense.dormant"), _size * 1.3 + 32.0, Color(0.7, 0.75, 0.8))
+		return
 	if is_locking():
 		_draw_centered_text(Texts.t("defense.locking", [ceili(lock_left)]), _size * 1.3 + 32.0, Color(1.0, 0.35, 0.3))
 		return

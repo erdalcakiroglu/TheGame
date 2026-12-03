@@ -1,5 +1,6 @@
 extends RefCounted
 ## Hava savunması kuralları (KURALLAR §6): her savunma yeniden dolum süresi dolunca, araç menzildeyse ateş eder.
+## - Kapalı (gizli) savunma, araç etkinleşme yarıçapına girene kadar izlemez ve ateş etmez.
 ## - Devre dışı savunma ateş etmez. Devre dışı araca ateş edilmez.
 ## - Menzil dışındayken savunma "hazır" bekler. Araç menzile girince önce kilitlenir (`lock_seconds`); kilit
 ##   tamamlanınca ve yeniden dolum bitmişse ateş eder. Menzilden çıkmak kilidi sıfırlar.
@@ -8,6 +9,7 @@ extends RefCounted
 
 signal defense_fired(result: Dictionary)
 signal lock_started(defense_id: String)
+signal activated(defense_id: String)
 
 var _defenses: Array
 var _aircraft: Node2D
@@ -25,6 +27,11 @@ func tick(game_delta: float) -> void:
 		if defense.is_disabled:
 			defense.reset_lock()
 			continue
+		if defense.is_dormant:
+			if _aircraft.is_disabled or defense.position.distance_to(_aircraft.position) > defense.activation_range:
+				continue
+			defense.activate()
+			activated.emit(defense.instance_id)
 		defense.tick_cooldown(game_delta)
 		var distance: float = defense.position.distance_to(_aircraft.position)
 		if _aircraft.is_disabled or distance > defense.weapon_range:

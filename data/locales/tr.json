@@ -88,6 +88,8 @@
   "attack.aircraft_disabled": "Araç devre dışı, atış yapamaz.",
   "aircraft.disabled": "Araç devre dışı kaldı!",
   "defense.locking": "KİLİTLENİYOR %d",
+  "defense.dormant": "Kapalı",
+  "defense.activated": "Gizli savunma etkinleşti!",
   "defense.ready": "Aktif — atışa hazır",
   "defense.reload": "Aktif — yeniden dolum %d sn",
   "defense.disabled": "Devre dışı",

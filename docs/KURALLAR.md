@@ -280,3 +280,10 @@ Değer `data/air_defense.json` (`lock_seconds` = 3).
 - Gösterge: savunmanın altında "KİLİTLENİYOR N", kokpit panelinde "● KİLİTLENİYOR" ve `lock_on` sesi (sis altındaki savunma da uyarır, yerini göstermez).
 - Zorluk seçimi kilit süresini değiştirmez.
 
+## 32. Gizli savunma (0.5, iş paketi 3)
+Değer `data/missions.json` (`air_defense_spawns` içinde isteğe bağlı `activation_range`).
+- `activation_range` verilen savunma **kapalı** başlar: menzil halkası, tehdit uyarısı, kilit ve ateş yoktur. Sis açıldıysa "Kapalı" yazısıyla görünür ve vurulabilir.
+- Araç yarıçapa girince açılır (mesaj, uyarı sesi) ve bir daha kapanmaz. Silahı dolu açılır; ilk atışı yalnızca kilit süresi (§31) geciktirir.
+- Yarıçap savunma menzilinden küçük olamaz.
+- Şu an yalnızca "3. Korunan Komuta" görevinde ikinci savunma gizlidir (330).
+

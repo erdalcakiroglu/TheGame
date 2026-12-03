@@ -32,6 +32,7 @@ func _init() -> void:
 	_test_aircraft_hp()
 	_test_defense_fire_rules()
 	_test_lock()
+	_test_dormant()
 	_test_defense_hit_boundary()
 	_test_disabled_states()
 	_test_player_can_disable_defense()
@@ -167,6 +168,34 @@ func _test_lock() -> void:
 	defense.apply_damage(1000)
 	system.tick(0.1)
 	_check("devre dışı savunma izlemez", not defense.is_locking() and not defense.is_tracking, [])
+	aircraft.free()
+	defense.free()
+
+
+## Kapalı savunma: yarıçap dışında hiçbir şey yapmaz; açılınca yalnızca kilit süresi bekler.
+func _test_dormant() -> void:
+	var stub := StubRandom.new()
+	var aircraft := _make_aircraft(Vector2(1000, 1331))
+	var defense := _make_defense(Vector2(1000, 1000))
+	defense.set_dormant(330.0)
+	var system := AirDefenseSystem.new([defense], aircraft, stub)
+	var opened := [0]
+	var shots := [0]
+	system.activated.connect(func(_id): opened[0] += 1)
+	system.defense_fired.connect(func(_r): shots[0] += 1)
+	system.tick(30.0)
+	_check("331'de kapalı kalır", defense.is_dormant and opened[0] == 0 and not defense.is_tracking and shots[0] == 0, [opened, shots])
+	aircraft.position = Vector2(1000, 1330)
+	system.tick(0.1)
+	_check("330'da açılır; menzil dışında kilit ve ateş yok", not defense.is_dormant and opened[0] == 1 and not defense.is_tracking and shots[0] == 0, [opened, shots])
+	aircraft.position = Vector2(1000, 1250)
+	system.tick(2.9)
+	_check("menzilde önce kilitlenir", defense.is_locking() and shots[0] == 0, defense.lock_left)
+	system.tick(0.1)
+	_check("kilit dolunca ateş (ek dolum beklemez)", shots[0] == 1, shots)
+	aircraft.position = Vector2(1000, 1600)
+	system.tick(1.0)
+	_check("açılan savunma yeniden kapanmaz", not defense.is_dormant and opened[0] == 1, [])
 	aircraft.free()
 	defense.free()
 

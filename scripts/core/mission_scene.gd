@@ -166,6 +166,9 @@ func _ready() -> void:
 	hud.abandon_requested.connect(_controller.abandon)
 	hud.show_message(Texts.t("hud.seed", [mission_seed]))
 	_setup_sfx(combat, hud)
+	_defense_system.activated.connect(func(defense_id: String):
+		_hud.show_message(Texts.t("defense.activated"))
+		_event_log.record(_clock.elapsed, defense_id, "defense_activated", {}))
 	_connect_event_log(combat, aircraft_data, mission_seed, weather_id)
 
 
@@ -224,6 +227,8 @@ func _spawn_air_defenses(mission_data: Dictionary) -> void:
 		var pos: Array = spawn["position"]
 		defense.setup(str(spawn["id"]), data, Vector2(pos[0], pos[1]))
 		defense.configure(DifficultyRules.defense_stats(data["game_stats"], catalog.get_difficulty(difficulty_id)))
+		if spawn.has("activation_range"):
+			defense.set_dormant(float(spawn["activation_range"]))
 		_air_defenses.append(defense)
 		_ground_objects.append(defense)
 
@@ -315,6 +320,7 @@ func _setup_sfx(combat: RefCounted, hud: Node) -> void:
 	add_child(sfx)
 	sfx.attach_buttons(hud)
 	_defense_system.lock_started.connect(func(_id: String): sfx.play("lock_on"))
+	_defense_system.activated.connect(func(_id: String): sfx.play("warning"))
 	_aircraft.selected_changed.connect(func(is_selected: bool):
 		if is_selected:
 			sfx.play("select"))
