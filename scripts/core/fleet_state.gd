@@ -1,0 +1,109 @@
+extends RefCounted
+## Kalıcı üs durumu: üs günü, hangardaki uçaklar, bekleyen teslimatlar, görev geçmişi ve en iyi puanlar.
+## Yalnızca veri tutar ve sözlüğe/sözlükten çevirir; dosya işleri SaveService'te, tamir ve kayıp kuralları
+## ayrı sistemdedir (0.3 iş paketi 3).
+
+const SAVE_VERSION := 1
+const Texts := preload("res://scripts/core/texts.gd")
+
+var day := 1
+var next_number := 1          # sıradaki uçağın numarası (kimlikler tekrar kullanılmaz)
+var aircraft: Array = []      # {uid, type_id, name, hp, repair_days}
+var deliveries: Array = []    # yoldaki uçaklar: {days_left}
+var history: Array = []       # {day, mission_id, success, score, aircraft_uid}
+var best_scores: Dictionary = {}   # mission_id -> puan
+
+
+## Yeni oyun: ayarlardaki sayıda, tam canlı uçakla başlar.
+static func new_game(catalog: RefCounted) -> RefCounted:
+	var state: RefCounted = load("res://scripts/core/fleet_state.gd").new()
+	var fleet: Dictionary = catalog.settings["fleet_settings"]
+	for i in int(fleet["starting_aircraft"]):
+		state.add_aircraft(catalog, str(fleet["aircraft_id"]))
+	return state
+
+
+func add_aircraft(catalog: RefCounted, type_id: String) -> Dictionary:
+	var entry := {
+		"uid": "ac_%d" % next_number,
+		"type_id": type_id,
+		"name": Texts.t("fleet.aircraft_name", [next_number]),
+		"hp": int(catalog.get_aircraft(type_id)["game_stats"]["hp"]),
+		"repair_days": 0,
+	}
+	next_number += 1
+	aircraft.append(entry)
+	return entry
+
+
+## Kimliğe göre uçak kaydı; yoksa boş sözlük.
+func get_aircraft(uid: String) -> Dictionary:
+	for entry in aircraft:
+		if entry["uid"] == uid:
+			return entry
+	return {}
+
+
+func to_dict() -> Dictionary:
+	return {
+		"save_version": SAVE_VERSION, "day": day, "next_number": next_number,
+		"aircraft": aircraft.duplicate(true), "deliveries": deliveries.duplicate(true),
+		"history": history.duplicate(true), "best_scores": best_scores.duplicate(),
+	}
+
+
+## Kayıt sözlüğünü doğrulayıp yükler. Hata varsa `errors` dolar ve null döner (sessiz düzeltme yapılmaz).
+static func from_dict(data: Variant, catalog: RefCounted, errors: PackedStringArray) -> RefCounted:
+	if typeof(data) != TYPE_DICTIONARY:
+		errors.append("kayıt kökü bir nesne olmalı")
+		return null
+	if int(data.get("save_version", 0)) != SAVE_VERSION:
+		errors.append("desteklenmeyen kayıt sürümü: %s" % data.get("save_version"))
+		return null
+	for key in ["day", "next_number"]:
+		if not _is_count(data.get(key)) or int(data[key]) < 1:
+			errors.append("'%s' 1 veya büyük tam sayı olmalı" % key)
+	for key in ["aircraft", "deliveries", "history"]:
+		if typeof(data.get(key)) != TYPE_ARRAY:
+			errors.append("'%s' bir liste olmalı" % key)
+	if typeof(data.get("best_scores")) != TYPE_DICTIONARY:
+		errors.append("'best_scores' bir nesne olmalı")
+	if not errors.is_empty():
+		return null
+	var state: RefCounted = load("res://scripts/core/fleet_state.gd").new()
+	state.day = int(data["day"])
+	state.next_number = int(data["next_number"])
+	var seen := {}
+	for item in data["aircraft"]:
+		if typeof(item) != TYPE_DICTIONARY or typeof(item.get("uid")) != TYPE_STRING or typeof(item.get("name")) != TYPE_STRING \
+				or not _is_count(item.get("hp")) or not _is_count(item.get("repair_days")):
+			errors.append("bozuk uçak kaydı: %s" % [item])
+		elif catalog.get_aircraft(str(item.get("type_id", ""))).is_empty():
+			errors.append("bilinmeyen uçak tipi: %s" % item.get("type_id"))
+		elif seen.has(item["uid"]):
+			errors.append("tekrarlı uçak kimliği: %s" % item["uid"])
+		else:
+			seen[item["uid"]] = true
+			var max_hp := int(catalog.get_aircraft(item["type_id"])["game_stats"]["hp"])
+			if int(item["hp"]) < 1 or int(item["hp"]) > max_hp:
+				errors.append("%s: can 1 ile %d arasında olmalı" % [item["uid"], max_hp])
+			state.aircraft.append({"uid": item["uid"], "type_id": item["type_id"], "name": item["name"],
+				"hp": int(item["hp"]), "repair_days": int(item["repair_days"])})
+	for item in data["deliveries"]:
+		if typeof(item) != TYPE_DICTIONARY or not _is_count(item.get("days_left")):
+			errors.append("bozuk teslimat kaydı: %s" % [item])
+		else:
+			state.deliveries.append({"days_left": int(item["days_left"])})
+	for item in data["history"]:
+		if typeof(item) != TYPE_DICTIONARY:
+			errors.append("bozuk geçmiş kaydı: %s" % [item])
+		else:
+			state.history.append(item.duplicate())
+	for mission_id in data["best_scores"]:
+		state.best_scores[str(mission_id)] = int(data["best_scores"][mission_id])
+	return state if errors.is_empty() else null
+
+
+## JSON sayıları kesirli okunur; 0 veya büyük tam sayı mı?
+static func _is_count(value: Variant) -> bool:
+	return (typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT) and float(value) >= 0.0 and float(value) == floorf(float(value))

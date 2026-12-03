@@ -486,6 +486,13 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 		_check_number(ui, "message_seconds", ctx + " › ui_settings", 0.0, INF, false, true)
 	if _check_string(s, "start_mission_id", ctx) and not _missions.has(s["start_mission_id"]):
 		_err(ctx, "start_mission_id geçersiz referans: '%s' (missions.json içinde yok)" % s["start_mission_id"])
+	var fleet := _get_dict(s, "fleet_settings", ctx)
+	if not fleet.is_empty():
+		var flctx := ctx + " › fleet_settings"
+		if _check_string(fleet, "aircraft_id", flctx) and not _aircraft.has(fleet["aircraft_id"]):
+			_err(flctx, "aircraft_id geçersiz referans: '%s' (aircraft.json içinde yok)" % fleet["aircraft_id"])
+		for key in ["starting_aircraft", "repair_hp_per_day", "replacement_days"]:
+			_check_number(fleet, key, flctx, 0.0, INF, true, true)
 	var wind := _get_dict(s, "wind_settings", ctx)
 	if not wind.is_empty():
 		_check_number(wind, "speed_effect_per_unit", ctx + " › wind_settings", 0.0, 0.05)

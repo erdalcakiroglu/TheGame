@@ -3,6 +3,7 @@ extends SceneTree
 ##   godot --headless --path . --script tests/test_flow.gd
 
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const SaveService := preload("res://scripts/core/save_service.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 
 var _failed := 0
@@ -10,6 +11,7 @@ var _total := 0
 
 
 func _init() -> void:
+	SaveService.path = "user://test_save.json"   # gerçek kayda dokunma
 	var menu: Control = load(SceneFlow.MENU_PATH).instantiate()
 	root.add_child(menu)
 	current_scene = menu

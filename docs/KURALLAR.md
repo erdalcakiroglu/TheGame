@@ -218,3 +218,10 @@ Değerler `data/aircraft.json` (`flight`) ve `data/maps.json` (`runway_heading_d
 - **Otomatik dönüş (eskisinin yerine):** enerji, `low_energy_threshold` (20) ile "dönüş için tahmini enerji + `return_reserve_energy` (8)" değerlerinden büyük olanın altına inince başlar. Uzakta ve karşı rüzgarda eşik yükselir.
 - Uçuş sabit zaman adımıyla ilerler; yol kare hızından bağımsızdır.
 
+## 26. Kayıt ve filo (0.3, iş paketi 1)
+Değerler `data/game_settings.json` → `fleet_settings`.
+- **Kalıcı durum:** üs günü, hangardaki uçaklar (kimlik, ad, can, kalan tamir günü), yoldaki teslimatlar, görev geçmişi ve görev başına en iyi puan.
+- **Yeni oyun:** gün 1, `starting_aircraft` (3) adet tam canlı uçak (İHA-01, 02, 03). Uçak kimlikleri tekrar kullanılmaz.
+- **Kayıt dosyası:** `user://save.json` (Windows: `%APPDATA%\Godot\app_userdata\Air Force Commander\`). Önce geçici dosyaya yazılır. Okunamayan kayıt `save.json.bak` olarak saklanır ve yeni oyun açılır.
+- `repair_hp_per_day` (25) ve `replacement_days` (5) tamir/tedarik kurallarında kullanılacaktır (iş paketi 3). Şimdilik görevler kaydı değiştirmez.
+

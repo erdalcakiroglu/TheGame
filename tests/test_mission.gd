@@ -8,6 +8,7 @@ const CombatSystem := preload("res://scripts/systems/combat_system.gd")
 const RandomService := preload("res://scripts/systems/random_service.gd")
 const GameClock := preload("res://scripts/core/game_clock.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const SaveService := preload("res://scripts/core/save_service.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const AircraftScene := preload("res://scenes/entities/aircraft.tscn")
 const GroundObjectScene := preload("res://scenes/entities/ground_object.tscn")
@@ -19,6 +20,7 @@ var _last_result: Dictionary = {}
 
 
 func _init() -> void:
+	SaveService.path = "user://test_save.json"   # gerçek kayda dokunma
 	_catalog = CatalogLoader.new()
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
 	Texts.load_locale("tr")

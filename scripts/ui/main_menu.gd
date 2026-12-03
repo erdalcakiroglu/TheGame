@@ -5,9 +5,11 @@ const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const SaveService := preload("res://scripts/core/save_service.gd")
 const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
 
 var _catalog: RefCounted
+var _status_label: Label
 
 
 func _ready() -> void:
@@ -20,6 +22,7 @@ func _ready() -> void:
 		_show_errors(PackedStringArray([locale_error]))
 		return
 	_build_ui()
+	_show_base_status()
 	var sfx := SfxPlayer.new()
 	sfx.setup(_catalog)
 	add_child(sfx)
@@ -52,6 +55,21 @@ func _build_ui() -> void:
 	quit_button.text = Texts.t("menu.quit")
 	quit_button.pressed.connect(_on_quit_pressed)
 	column.add_child(quit_button)
+	_status_label = Label.new()
+	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_status_label)
+
+
+## Kaydı okur (yoksa yeni oyun oluşturur) ve kısa durum gösterir.
+func _show_base_status() -> void:
+	var loaded := SaveService.load_or_create(_catalog)
+	var state: RefCounted = loaded["state"]
+	_status_label.text = Texts.t("menu.base_status", [state.day, state.aircraft.size()])
+	if loaded["status"] == "corrupt":
+		for message in loaded["errors"]:
+			push_warning("Kayıt: %s" % message)
+		_status_label.text = Texts.t("menu.save_corrupt") + "\n" + _status_label.text
 
 
 func _on_new_mission_pressed() -> void:
