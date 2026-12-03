@@ -18,6 +18,7 @@ const DEFAULT_PATHS := {
 const WEATHER_EFFECTS := ["none", "clouds"]
 const SOUND_WAVEFORMS := ["sine", "square", "triangle", "noise"]
 const SOUND_FADES := ["linear", "none"]
+const AircraftShapes := preload("res://scripts/entities/aircraft_shapes.gd")
 const LOCALE_PATH_FORMAT := "res://data/locales/%s.json"
 const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "air_defense"]
 const MUNITION_CLASSES := ["light", "standard", "heavy", "bomb", "standoff"]
@@ -280,6 +281,8 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 	if not visual.is_empty():
 		var vctx := ctx + " › visual"
 		_check_number(visual, "size", vctx, 0.0, INF, false, true)
+		if _check_string(visual, "shape", vctx) and not AircraftShapes.IDS.has(visual["shape"]):
+			_err(vctx, "'shape' geçersiz: '%s' (izinli: %s)" % [visual["shape"], ", ".join(AircraftShapes.IDS)])
 		for color_key in ["color", "outline_color", "selection_color", "target_color", "range_color", "sensor_color"]:
 			_check_color(visual, color_key, vctx)
 
@@ -625,6 +628,7 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 	var ui := _get_dict(s, "ui_settings", ctx)
 	if not ui.is_empty():
 		_check_number(ui, "message_seconds", ctx + " › ui_settings", 0.0, INF, false, true)
+		_check_number(ui, "wreck_delay_seconds", ctx + " › ui_settings", 0.0, 10.0, false, true)
 	if _check_string(s, "start_mission_id", ctx) and not _missions.has(s["start_mission_id"]):
 		_err(ctx, "start_mission_id geçersiz referans: '%s' (missions.json içinde yok)" % s["start_mission_id"])
 	_validate_difficulties(s, ctx)

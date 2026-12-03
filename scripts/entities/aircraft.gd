@@ -15,6 +15,8 @@ const LINE_LOOKAHEAD := 60.0    # son yaklaşmada pist eksenine yönelme mesafes
 const LANDING_OFFSET := 25.0    # inişte eksenden izin verilen sapma
 const LANDING_ANGLE := 25.0     # inişte izin verilen yön sapması (derece)
 
+const AircraftShapes := preload("res://scripts/entities/aircraft_shapes.gd")
+
 signal selected_changed(is_selected: bool)
 signal state_changed(new_state: State)
 signal move_rejected(target: Vector2)
@@ -72,6 +74,7 @@ var _base_radius := 1.0
 var _world_rect := Rect2()
 var _target := Vector2.ZERO
 var _size := 0.0
+var _shape: Dictionary = {}   # AircraftShapes: parçalar ve pervaneler
 var _color := Color.WHITE
 var _outline_color := Color.BLACK
 var _selection_color := Color.YELLOW
@@ -109,6 +112,7 @@ func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vecto
 	_base_radius = base_radius
 	var visual: Dictionary = aircraft_data["visual"]
 	_size = float(visual["size"])
+	_shape = AircraftShapes.get_shape(str(visual["shape"]))
 	_color = Color.html(visual["color"])
 	_outline_color = Color.html(visual["outline_color"])
 	_selection_color = Color.html(visual["selection_color"])
@@ -547,18 +551,25 @@ func _draw() -> void:
 		var local_target := to_local(_target)
 		draw_line(Vector2.ZERO, local_target, _target_color, 2.0)
 		draw_arc(local_target, s * 0.4, 0.0, TAU, 24, _target_color, 3.0)
-	var body := PackedVector2Array([
-		Vector2(0, -s), Vector2(s * 0.15, -s * 0.3), Vector2(s * 0.9, -s * 0.1),
-		Vector2(s * 0.9, s * 0.1), Vector2(s * 0.15, s * 0.2), Vector2(s * 0.35, s * 0.8),
-		Vector2(0, s * 0.65), Vector2(-s * 0.35, s * 0.8), Vector2(-s * 0.15, s * 0.2),
-		Vector2(-s * 0.9, s * 0.1), Vector2(-s * 0.9, -s * 0.1), Vector2(-s * 0.15, -s * 0.3),
-	])
-	draw_colored_polygon(body, _color.lerp(Color(0.25, 0.25, 0.25), 0.7) if is_disabled else _color)
-	var outline := body.duplicate()
-	outline.append(body[0])
-	draw_polyline(outline, _outline_color, 2.0)
+	_draw_body(s)
 	if is_selected:
 		draw_arc(Vector2.ZERO, get_pick_radius(), 0.0, TAU, 48, _selection_color, 3.0)
+
+
+## Siluet: önce tüm parçaların dış çizgisi, sonra dolgular çizilir; parçalar tek gövde gibi görünür.
+func _draw_body(s: float) -> void:
+	var scaled := Transform2D.IDENTITY.scaled(Vector2(s, s))
+	var parts: Array = _shape["parts"].map(func(part): return scaled * part)
+	for part in parts:
+		var outline: PackedVector2Array = part.duplicate()
+		outline.append(part[0])
+		draw_polyline(outline, _outline_color, 3.5)
+	var fill := _color.lerp(Color(0.25, 0.25, 0.25), 0.7) if is_disabled else _color
+	for part in parts:
+		draw_colored_polygon(part, fill)
+	for prop in _shape["props"]:
+		var at: Vector2 = prop * s
+		draw_line(at - Vector2(s * 0.22, 0), at + Vector2(s * 0.22, 0), _outline_color, 2.0)
 
 
 ## Kamera konisi (yerel eksende ileri = yukarı) ve çevresel tarama dairesi.

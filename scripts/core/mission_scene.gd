@@ -24,6 +24,7 @@ const EngineSound := preload("res://scripts/systems/engine_sound.gd")
 const VolumeControl := preload("res://scripts/ui/volume_control.gd")
 const FogSystem := preload("res://scripts/systems/fog_system.gd")
 const FogView := preload("res://scripts/entities/fog_view.gd")
+const EffectView := preload("res://scripts/entities/effect_view.gd")
 const WeatherView := preload("res://scripts/entities/weather_view.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const GroundObjectScene := preload("res://scenes/entities/ground_object.tscn")
@@ -55,6 +56,8 @@ var _clock: RefCounted
 var _fog: RefCounted             # FogSystem
 var _hud: CanvasLayer
 var _engine_sound: Node
+var _effects: Node2D     # EffectView
+var _shot_count := 0     # ıska noktasını sırayla farklı yöne koymak için
 var _speed_keys := {}             # eylem adı -> çarpan
 var _event_log := EventLog.new()
 
@@ -174,6 +177,7 @@ func _ready() -> void:
 	hud.abandon_requested.connect(_controller.abandon)
 	hud.show_message(Texts.t("hud.seed", [mission_seed]))
 	_setup_sfx(combat, hud)
+	_setup_effects(combat)
 	_engine_sound = EngineSound.new()
 	add_child(_engine_sound)
 	_engine_sound.setup(_aircraft, _clock, catalog.get_engine(str(aircraft_data["engine_sound"])), settings["audio_settings"],
@@ -335,6 +339,10 @@ func _on_mission_finished(result: Dictionary) -> void:
 	_clock.set_speed(0.0)
 	_event_log.record(_clock.elapsed, "mission", "mission_finished", result.duplicate(true))
 	_apply_to_fleet(result)
+	# Uçak düştüyse enkaz patlaması görülsün diye sonuç ekranı kısa süre bekler (kayıt hemen yazılır).
+	if FleetRules.LOSS_REASONS.has(str(result["reason"])) and _effects != null:
+		_effects.run_while_paused = true
+		await get_tree().create_timer(float(catalog.settings["ui_settings"]["wreck_delay_seconds"])).timeout
 	SceneFlow.go_to_results(get_tree(), result, catalog, loadout, weather_id)
 
 
@@ -366,6 +374,48 @@ func _setup_sfx(combat: RefCounted, hud: Node) -> void:
 			sfx.play("aircraft_hit"))
 	for obj in _ground_objects:
 		obj.disabled.connect(func(): sfx.play("explosion"))
+
+
+## Görsel geri bildirim: oyun olaylarını sinyallerden dinler, oyun durumunu değiştirmez.
+func _setup_effects(combat: RefCounted) -> void:
+	_effects = EffectView.new()
+	add_child(_effects)
+	_effects.setup(_clock)
+	combat.attack_resolved.connect(_on_attack_effect)
+	_defense_system.defense_fired.connect(_on_defense_effect)
+	_aircraft.disabled.connect(func(): _effects.spawn("explosion", _aircraft.position))
+	for obj in _ground_objects:
+		obj.disabled.connect(func(): _effects.spawn("explosion", obj.position))
+
+
+func _on_attack_effect(result: Dictionary) -> void:
+	if not result["ok"]:
+		return
+	var target: Node2D = _find_ground_object(str(result["target_id"]))
+	var at: Vector2 = target.position if result["hit"] else target.position + _miss_offset()
+	_effects.spawn("tracer", _aircraft.position, at)
+	_effects.spawn("impact" if result["hit"] else "miss", at)
+
+
+## Görülmemiş savunmanın atış izi çizilmez: yerini belli etmez (KURALLAR §23).
+func _on_defense_effect(result: Dictionary) -> void:
+	var defense: Node2D = _find_ground_object(str(result["defense_id"]))
+	var at: Vector2 = _aircraft.position if result["hit"] else _aircraft.position + _miss_offset()
+	if defense.visible:
+		_effects.spawn("tracer", defense.position, at)
+	_effects.spawn("aircraft_hit" if result["hit"] else "miss", at)
+
+
+func _miss_offset() -> Vector2:
+	_shot_count += 1
+	return Vector2(42.0, 0.0).rotated(_shot_count * 2.4)
+
+
+func _find_ground_object(instance_id: String) -> Node2D:
+	for obj in _ground_objects:
+		if obj.instance_id == instance_id:
+			return obj
+	return null
 
 
 ## Hangardan uçulduysa sonucu kalıcı duruma işler ve kaydeder; sonuç ekranı için özet ekler.

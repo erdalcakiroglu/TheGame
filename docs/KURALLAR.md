@@ -340,3 +340,9 @@ Her görevin `data/missions.json` içinde `objective` alanı vardır: `strike` (
 - Ana menüde ve görev ekranında "Ses" kaydırıcısı (0–100, varsayılan `audio_settings.default_volume_percent`). Seçim `user://options.json` dosyasında saklanır; "Yeni Oyun" sıfırlamaz. M tuşu geçici olarak susturur.
 - Motor sesi kodla üretilir (`data/sounds.json` › `engines`): `engine_prop` (TB2, ANKA, Akıncı) ve `engine_jet` (ANKA-3, Kızılelma); uçak `engine_sound` ile seçer.
 - Motor yalnızca araç pistte hareket ederken veya havadayken duyulur; perde hıza göre `min_pitch`–`max_pitch` arasında değişir. Duraklatma, devre dışı kalma ve sessizlikte susar. Zaman hızlandırma perdeyi değiştirmez.
+
+## 39. Uçak siluetleri ve efektler (0.7, iş paketi 3)
+- Her uçağın `visual.shape` alanı kodla çizilen stilize bir silüet seçer: `tb2`, `anka`, `akinci`, `flying_wing` (ANKA-3), `delta_canard` (Kızılelma). Ölçekli model değildir; oyun değerlerini etkilemez.
+- Efektler: atış izi, isabet, ıska, hedef/uçak patlaması, uçağa isabet parlaması. Yalnızca görseldir; isabet atış anında belirlenir.
+- Sis altında görülmemiş savunmanın atış izi çizilmez.
+- Uçak düşünce sonuç ekranı `ui_settings.wreck_delay_seconds` (1,5 sn) sonra açılır; kayıt hemen yazılır.

@@ -396,6 +396,10 @@ func _test_mission_updates_fleet(catalog: RefCounted) -> void:
 		await process_frame
 	saved = SaveService.load_or_create(catalog)["state"]
 	_check("düşen uçak kayıttan silinir", saved.get_aircraft("ac_1").is_empty() and saved.aircraft.size() == 2, saved.aircraft)
+	# Enkaz patlaması için sonuç ekranı kısa süre bekler.
+	await create_timer(float(catalog.settings["ui_settings"]["wreck_delay_seconds"]) + 0.5).timeout
+	for i in 3:
+		await process_frame
 	_check("sonuç ekranı kaybı yazar", _all_text(current_scene).contains("İHA-01 kaybedildi."), _all_text(current_scene))
 
 
