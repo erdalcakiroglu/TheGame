@@ -43,6 +43,4 @@ func _draw() -> void:
 	super._draw()
 	var status := Texts.t("defense.disabled") if is_disabled else \
 		(Texts.t("defense.ready") if cooldown <= 0.0 else Texts.t("defense.reload", [ceili(cooldown)]))
-	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(-_size * 1.5, _size * 1.3 + 32.0), status,
-		HORIZONTAL_ALIGNMENT_CENTER, _size * 3.0, 14, Color(1.0, 0.85, 0.6))
+	_draw_centered_text(status, _size * 1.3 + 32.0, Color(1.0, 0.85, 0.6))

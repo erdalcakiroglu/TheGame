@@ -25,9 +25,9 @@ Bu doküman GDD'deki soyut kuralları somutlaştırır. Tüm sayılar kurgusal v
 ## 3. Mühimmat sınıfları
 | Sınıf | Hasar | Temel isabet şansı | Menzil | Kapasite maliyeti |
 |---|---|---|---|---|
-| Hafif | 20 | %80 | 180 | 1 |
-| Standart | 40 | %70 | 250 | 2 |
-| Ağır | 70 | %55 | 320 | 3 |
+| Hafif | 30 | %85 | 180 | 1 |
+| Standart | 60 | %80 | 250 | 2 |
+| Ağır | 100 | %70 | 320 | 3 |
 
 Ağır mühimmatın menzili hava savunma menzilinden (300) uzundur: 300–320 birim arasından savunmaya güvenle ateş edilebilir.
 
@@ -109,7 +109,7 @@ Değerler `data/ground_targets.json` ve `data/missions.json` (`object_spawns`) i
 
 ## 13. Ekipman, hazırlık ve atış (0.0.6)
 Değerler `data/munitions.json`, `data/aircraft.json` ve `data/game_settings.json` içindedir.
-- Mühimmat sınıfları §3'teki tabloyla aynıdır (hafif 20/%80/1, standart 40/%70/2, ağır 70/%55/3). Aynı sınıftan birden fazla alınabilir; toplam maliyet araç kapasitesini (`equipment_slots`, 12) aşamaz.
+- Mühimmat sınıfları §3'teki tabloyla aynıdır (hafif 30/%85/1, standart 60/%80/2, ağır 100/%70/3). Aynı sınıftan birden fazla alınabilir; toplam maliyet araç kapasitesini (`equipment_slots`, 12) aşamaz.
 - Hazırlık ekranında en az bir mühimmat seçilmelidir. Varsayılan yükleme (hazırlık ekranı olmadan doğrudan görev açılırsa): 1 standart + 1 hafif.
 - Atış: araç seçili, alttaki panelden bir mühimmat seçili ve araç hedefe seçili mühimmatın menzili (`range`) kadar veya daha yakınken yer nesnesine **sağ tık**. Boşluğa sağ tık hareket komutudur.
 - Reddedilen atış (menzil dışı, mühimmat yok, hedef devre dışı, mühimmat seçilmemiş) mühimmat harcamaz.
@@ -119,7 +119,7 @@ Değerler `data/munitions.json`, `data/aircraft.json` ve `data/game_settings.jso
 ## 14. Seed, isabet zarı ve olay kaydı (0.0.7)
 Değerler `data/game_settings.json` (`mission_seed`) ve `data/munitions.json` (`base_hit_chance`) içindedir.
 - **Seed:** `mission_seed` 0 ise görev başında saatten bir seed üretilir; sabit bir sayı (1 ve üstü) yazılırsa her görev aynı seed ile başlar. Seed görev başında ekranda gösterilir ve olay kaydına yazılır.
-- **İsabet zarı:** isabet şansı = mühimmat temel şansı + hava değiştiricisi, 0–100 arasına sıkıştırılır. [0,100) aralığında bir zar atılır; zar şanstan **küçükse** isabet, eşit veya büyükse ıska. Örnek: hafif (%80) için 79,99 isabet, 80,0 ıskadır.
+- **İsabet zarı:** isabet şansı = mühimmat temel şansı + hava değiştiricisi, 0–100 arasına sıkıştırılır. [0,100) aralığında bir zar atılır; zar şanstan **küçükse** isabet, eşit veya büyükse ıska. Örnek: hafif (%85) için 84,99 isabet, 85,0 ıskadır.
 - Iska'da mühimmat harcanır, hasar 0'dır. Reddedilen atışta (menzil dışı vb.) zar atılmaz ve mühimmat harcanmaz.
 - Hava değiştiricisi şimdilik 0 (açık hava). Bulutlu −5 değeri hava seçenekleriyle 0.0.9'da bağlanacak.
 - **Aynı seed + aynı komut dizisi = aynı sonuçlar.** Rastgelelik yalnızca görev seed'inden üretilir.
@@ -187,4 +187,9 @@ Değerler `data/missions.json` (`fog_zones`), `data/aircraft.json` (`sensors`) v
 - Gizli hava savunması yine ateş eder; menzil halkası ancak tespit edilince görünür.
 - Sis yalnızca oyun zamanı ilerlerken açılır (duraklatmada açılmaz). Araç devre dışıysa açılmaz.
 - Hava durumu şimdilik sensör menzilini etkilemez.
+
+## 22. Denge kayıtları (0.2)
+- **Mühimmat yetersizliği:** oynanışta 12 yuva ile 3 sorti gerekti. Hasar ve isabet artırıldı: hafif 20/%80 → 30/%85, standart 40/%70 → 60/%80, ağır 70/%55 → 100/%70. Yuva sayısı (12) değişmedi.
+- Simülasyonda "2. Üç Hedef" (savunma hariç, tek tür yükleme) artık neredeyse her zaman en çok 2 sortide biter; tek sorti olasılığı yaklaşık %25–45.
+- Yan etki: ağır mühimmat savunmayı (80 can) tek isabetle devre dışı bırakır.
 

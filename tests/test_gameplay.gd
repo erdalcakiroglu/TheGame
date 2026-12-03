@@ -5,6 +5,7 @@ extends SceneTree
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const CombatSystem := preload("res://scripts/systems/combat_system.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
+const FixedBalance := preload("res://tests/fixed_balance.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const RandomService := preload("res://scripts/systems/random_service.gd")
 const EventLog := preload("res://scripts/systems/event_log.gd")
@@ -21,6 +22,7 @@ func _init() -> void:
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
 	_test_loadout_rules()
 	_test_munition_catalog_values()
+	FixedBalance.apply(_catalog)   # sonraki kural testleri denge değerlerinden bağımsız
 	_test_attack_rules()
 	_test_each_munition_class()
 	_test_texts()
@@ -49,7 +51,7 @@ func _test_loadout_rules() -> void:
 
 ## KURALLAR §3 tablosuyla katalog değerleri aynı mı.
 func _test_munition_catalog_values() -> void:
-	var expected := {"light": [20, 80, 1, 180], "standard": [40, 70, 2, 250], "heavy": [70, 55, 3, 320]}
+	var expected := {"light": [30, 85, 1, 180], "standard": [60, 80, 2, 250], "heavy": [100, 70, 3, 320]}
 	for id in expected:
 		var s: Dictionary = _catalog.get_munition(id)["game_stats"]
 		var got := [int(s["damage"]), int(s["base_hit_chance"]), int(s["capacity_cost"]), int(s["range"])]

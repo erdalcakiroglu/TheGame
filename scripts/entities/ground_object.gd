@@ -143,6 +143,11 @@ func _draw_hp_bar(s: float) -> void:
 	var fraction := clampf(get_hp_percent() / 100.0, 0.0, 1.0)
 	draw_rect(Rect2(top_left, Vector2(width, 7.0)), Color(0, 0, 0, 0.7))
 	draw_rect(Rect2(top_left, Vector2(width * fraction, 7.0)), Color.RED.lerp(Color.LIME_GREEN, fraction))
+	_draw_centered_text("%s %d/%d" % [display_name, hp, max_hp], s * 1.3 + 14.0, Color.WHITE)
+
+
+## Yazıyı nesnenin altında ortalar; genişlik sınırlanmaz, uzun adlar kesilmez.
+func _draw_centered_text(text: String, y: float, color: Color) -> void:
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(-s, s * 1.3 + 14.0), "%s %d/%d" % [display_name, hp, max_hp],
-		HORIZONTAL_ALIGNMENT_CENTER, width, 14, Color.WHITE)
+	var text_width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	draw_string(font, Vector2(-text_width / 2.0, y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, color)
