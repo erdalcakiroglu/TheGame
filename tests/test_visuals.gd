@@ -6,6 +6,7 @@ const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const AircraftShapes := preload("res://scripts/entities/aircraft_shapes.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const OptionsService := preload("res://scripts/core/options_service.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const MapView := preload("res://scripts/entities/map_view.gd")
 const UiTheme := preload("res://scripts/ui/ui_theme.gd")
@@ -17,6 +18,8 @@ var _total := 0
 
 func _init() -> void:
 	SaveService.path = "user://test_save.json"
+	OptionsService.path = "user://test_options.json"
+	OptionsService.save_volume_percent(100)
 	var catalog := CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
 	Texts.load_locale("tr")
@@ -66,6 +69,7 @@ func _init() -> void:
 	var impact: Dictionary = effects.effects.back()
 	_check("isabet efekti mühimmatın varışını bekler", impact["age"] < 0.0 and -impact["age"] == effects.effects[0]["duration"], effects.effects)
 
+	_test_sound_timing(scene)
 	_test_motion(scene)
 
 	effects.effects.clear()
@@ -88,6 +92,39 @@ func _init() -> void:
 
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
+
+
+## İsabet ve patlama sesi mühimmat varınca çalar; duraklatınca bekler.
+func _test_sound_timing(scene: Node) -> void:
+	var effects: Node2D = scene._effects
+	effects.effects.clear()
+	effects.advance(5.0)
+	var heard: Array = []
+	var listener := func(id: String): heard.append(id)
+	scene._sfx.played.connect(listener)
+	scene._sfx.muted = false
+	var target: Node2D = scene._ground_objects[0]
+	var flight: float = effects.flight_time(scene._aircraft.position, target.position)
+	scene._command_controller._combat.attack_resolved.emit({"ok": true, "hit": true, "reason": "", "munition_id": "mam_c", "target_id": target.instance_id,
+		"target_name": target.display_name, "damage": 1, "hit_chance": 85.0, "roll": 1.0, "target_hp": target.hp,
+		"target_max_hp": target.max_hp, "target_disabled": false, "distance": 100, "range": 180})
+	_check("atış anında yalnızca fırlatma sesi", heard == ["launch"], heard)
+	heard.clear()
+	scene._clock.set_speed(0.0)
+	effects._process(5.0)
+	_check("duraklatınca ses bekler", heard.is_empty(), heard)
+	scene._clock.set_speed(1.0)
+	effects.advance(flight - 0.05)
+	_check("mühimmat yoldayken ses yok", heard.is_empty(), heard)
+	effects.advance(0.1)
+	_check("varışta isabet sesi", heard == ["hit"], heard)
+	heard.clear()
+	var other: Node2D = scene._ground_objects[2]
+	other.apply_damage(9999)
+	_check("patlama sesi hemen çalmaz", not heard.has("explosion"), heard)
+	effects.advance(1.0)
+	_check("patlama sesi varışta", heard == ["explosion"], heard)
+	scene._sfx.played.disconnect(listener)
 
 
 ## Gölge ve iz yalnızca uçuşta; duman vurulan nesnede ve hasarlı uçakta.

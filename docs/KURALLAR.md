@@ -162,7 +162,7 @@ Değerler `data/aircraft.json` (`energy`, `energy_per_second`, `low_energy_thres
 
 ## 18. Ses efektleri (0.1.0)
 
-- Sesler dosya değil, kodla üretilir. Tanımlar `data/sounds.json` içindedir; her ses parçalardan oluşur (dalga: sine/square/triangle/noise, başlangıç-bitiş frekansı, süre, seviye, sönme: linear/none). 13 ses: click, select, move, hit, miss, explosion, defense_fire, aircraft_hit, aircraft_down, warning, success, failure, error.
+- Sesler dosya değil, kodla üretilir. Tanımlar `data/sounds.json` içindedir; her ses parçalardan oluşur (dalga: sine/square/triangle/noise, başlangıç-bitiş frekansı, süre, seviye, sönme: linear/none). 15 ses: click, select, move, launch, hit, miss, explosion, defense_fire, aircraft_hit, aircraft_down, warning, lock_on, success, failure, error.
 - Genel ayarlar `game_settings.json` → `audio_settings`: `master_volume_db` (−6), `voices` (8 eşzamanlı kanal), `mix_rate` (22050).
 - Ses yalnızca geri bildirimdir; oyun sonucunu ve görev seed'ini etkilemez. Gürültü, ses kimliğinden türetilen sabit seed kullanır.
 - **M** tuşu sesi kapatır/açar (tüm ekranlarda).
@@ -360,3 +360,6 @@ Her görevin `data/missions.json` içinde `objective` alanı vardır: `strike` (
 - Canı yarının altındaki uçak kara duman bırakır. Vurulup devre dışı kalan yer nesnesi ve düşen uçak tüter; duman rüzgar yönüne sürüklenir.
 - Atışlarda uçan mühimmat çizilir (uçuş süresi 0,25–0,6 sn; savunma mühimmatı 0,35 sn). İsabet, ıska ve patlama görüntüsü varışta başlar.
 - Görülmemiş savunmanın mühimmatı çizilmez (§23). Oyun duraklatılınca bu görüntüler donar.
+- İsabet, ıska, patlama, uçağa isabet ve düşme sesleri görüntüyle birlikte, mühimmat varınca çalar; savunmanın atış sesi atış anında çalar.
+- Oyuncunun atışında atış anında kısa fırlatma sesi (`launch`) çalar.
+- Araç inince motor sesi ve perdesi `audio_settings.engine_fade_out_seconds` (2,5 sn) içinde sönerek durur; görev inişle bitse de sönme sonuç ekranında sürer.

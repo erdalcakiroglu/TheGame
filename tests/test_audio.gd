@@ -21,7 +21,7 @@ func _init() -> void:
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
 	var rate := int(catalog.settings["audio_settings"]["mix_rate"])
 	var sounds: Array = catalog.get_all_sounds()
-	_check("14 ses tanımlı", sounds.size() == 14, sounds.size())
+	_check("15 ses tanımlı", sounds.size() == 15, sounds.size())
 	for s in sounds:
 		var id: String = s["id"]
 		var stream := SoundBank.synthesize(s, rate)
@@ -130,6 +130,24 @@ func _test_engine(catalog: RefCounted, rate: int) -> void:
 	engine.update()
 	_check("ses kapalıyken susar", not engine.player.playing, [])
 	SfxPlayer.muted = false
+	engine.set_process(false)
+	engine.update()
+	var full_db: float = engine.player.volume_db
+	var full_pitch: float = engine.player.pitch_scale
+	scene._aircraft.phase = scene._aircraft.Phase.PARKED
+	engine.update(1.0)
+	_check("inişte ses azalarak sürer", engine.player.playing and engine.player.volume_db < full_db - 3.0
+		and engine.player.pitch_scale < full_pitch, [engine.player.volume_db, engine.player.pitch_scale])
+	engine.update(2.0)
+	_check("sönme süresi sonunda motor durur", not engine.player.playing, [])
+	scene._aircraft.phase = scene._aircraft.Phase.ENROUTE
+	engine.update()
+	var released: AudioStreamPlayer = engine.player
+	engine.release()
+	_check("görev bitince çalar sahneden ayrılır ve sürer", engine.player == null and released.get_parent() == root
+		and released.playing, [released.get_parent()])
+	await create_timer(float(catalog.settings["audio_settings"]["engine_fade_out_seconds"]) + 0.3).timeout
+	_check("sönünce silinir", not is_instance_valid(released), [])
 	_check("görevde ses ayarı var", scene._hud.volume_control != null and scene._hud.volume_control.slider.value == 100, [])
 	scene.queue_free()
 	current_scene = null

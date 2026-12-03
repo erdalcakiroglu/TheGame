@@ -690,6 +690,7 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 		_check_number(audio, "default_volume_percent", actx, 0.0, 100.0, true)
 		_check_number(audio, "voices", actx, 0.0, 64.0, true, true)
 		_check_number(audio, "mix_rate", actx, 8000.0, 48000.0, true)
+		_check_number(audio, "engine_fade_out_seconds", actx, 0.0, 10.0, false, true)
 	var scoring := _get_dict(s, "scoring", ctx)
 	if not scoring.is_empty():
 		var scx := ctx + " › scoring"

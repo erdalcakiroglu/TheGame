@@ -12,6 +12,7 @@ const DURATIONS := {"impact": 0.5, "miss": 0.6, "explosion": 1.3, "aircraft_hit"
 var effects: Array = []   # {type, from, to, age, duration, follow, offset}; age < 0 ise henüz başlamadı
 var run_while_paused := false
 
+var _cues: Array = []     # {left, callback}: varışı bekleyen işler (ör. isabet sesi)
 var _clock: RefCounted
 
 
@@ -34,6 +35,14 @@ func spawn_munition(from: Vector2, to: Vector2, duration: float, follow: Node2D 
 	_add("munition", from, to, duration, 0.0, follow, to)
 
 
+## `delay` sonra çağırır; efektlerle aynı saati kullandığı için duraklatınca bekler. 0 gecikme hemen çağırır.
+func after(delay: float, callback: Callable) -> void:
+	if delay <= 0.0:
+		callback.call()
+		return
+	_cues.append({"left": delay, "callback": callback})
+
+
 func _add(type: String, from: Vector2, to: Vector2, duration: float, delay: float, follow: Node2D, aim: Vector2) -> void:
 	effects.append({"type": type, "from": from, "to": to, "age": -delay, "duration": duration,
 		"follow": follow, "offset": aim - follow.position if follow != null else Vector2.ZERO})
@@ -45,12 +54,17 @@ func count(type: String) -> int:
 
 
 func _process(delta: float) -> void:
-	if effects.is_empty() or (_clock != null and _clock.multiplier == 0.0 and not run_while_paused):
+	if (effects.is_empty() and _cues.is_empty()) or (_clock != null and _clock.multiplier == 0.0 and not run_while_paused):
 		return
 	advance(delta)
 
 
 func advance(delta: float) -> void:
+	for cue in _cues:
+		cue["left"] -= delta
+	for cue in _cues.filter(func(c): return c["left"] <= 0.0):
+		cue["callback"].call()
+	_cues = _cues.filter(func(c): return c["left"] > 0.0)
 	for effect in effects:
 		effect["age"] += delta
 		var follow: Node2D = effect["follow"]

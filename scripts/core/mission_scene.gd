@@ -58,6 +58,7 @@ var _clock: RefCounted
 var _fog: RefCounted             # FogSystem
 var _hud: CanvasLayer
 var _engine_sound: Node
+var _sfx: Node           # SfxPlayer
 var _effects: Node2D     # EffectView
 var _motion: Node2D      # MotionView: gölge, iz, duman
 var _wind_to := Vector2.ZERO
@@ -342,6 +343,9 @@ func _show_errors(messages: PackedStringArray) -> void:
 
 ## Görev bitti: sonucu olay kaydına yazar ve sonuç ekranına geçer.
 func _on_mission_finished(result: Dictionary) -> void:
+	if _engine_sound != null:
+		_engine_sound.update()   # iniş anında bitti: sönme, son uçuş sesinden başlar
+		_engine_sound.release()
 	_clock.set_speed(0.0)
 	_event_log.record(_clock.elapsed, "mission", "mission_finished", result.duplicate(true))
 	_apply_to_fleet(result)
@@ -356,6 +360,7 @@ func _on_mission_finished(result: Dictionary) -> void:
 ## Ses geri bildirimi: oyun olaylarını sinyallerden dinler, oyun durumunu değiştirmez.
 func _setup_sfx(combat: RefCounted, hud: Node) -> void:
 	var sfx := SfxPlayer.new()
+	_sfx = sfx
 	sfx.setup(catalog)
 	add_child(sfx)
 	sfx.attach_buttons(hud)
@@ -368,19 +373,24 @@ func _setup_sfx(combat: RefCounted, hud: Node) -> void:
 	_aircraft.move_rejected.connect(func(_target): sfx.play("error"))
 	_aircraft.move_blocked.connect(func(_reason): sfx.play("error"))
 	_aircraft.returning_started.connect(func(): sfx.play("warning"))
-	_aircraft.disabled.connect(func(): sfx.play("aircraft_down"))
+	# İsabet ve patlama sesleri, görüntüdeki mühimmat varınca çalar (_effects bu noktadan sonra kurulur).
+	_aircraft.disabled.connect(func():
+		_effects.after(EffectView.DEFENSE_FLIGHT if _aircraft.disabled_reason == "hp" else 0.0, sfx.play.bind("aircraft_down")))
 	_aircraft.serviced.connect(func(): sfx.play("select"))
 	combat.attack_resolved.connect(func(result: Dictionary):
 		if not result["ok"]:
 			sfx.play("error")
 		else:
-			sfx.play("hit" if result["hit"] else "miss"))
+			var target: Node2D = _find_ground_object(str(result["target_id"]))
+			sfx.play("launch")
+			_effects.after(EffectView.flight_time(_aircraft.position, target.position), sfx.play.bind("hit" if result["hit"] else "miss")))
 	_defense_system.defense_fired.connect(func(result: Dictionary):
 		sfx.play("defense_fire")
 		if result["hit"]:
-			sfx.play("aircraft_hit"))
+			_effects.after(EffectView.DEFENSE_FLIGHT, sfx.play.bind("aircraft_hit")))
 	for obj in _ground_objects:
-		obj.disabled.connect(func(): sfx.play("explosion"))
+		obj.disabled.connect(func():
+			_effects.after(EffectView.flight_time(_aircraft.position, obj.position), sfx.play.bind("explosion")))
 
 
 ## Görsel geri bildirim: oyun olaylarını sinyallerden dinler, oyun durumunu değiştirmez.

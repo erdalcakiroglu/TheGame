@@ -214,3 +214,20 @@ Godot 4.x kararlı sürümünü seç, Windows ortamında kur, boş 2D proje olu�
 - Denge ve ekonomi yalnızca sınırlı oynanışla sınandı.
 - Bilgi kartındaki teknik bilgiler doğrulanmamıştır; gerçek ürün adlarının kullanım hakkı dağıtımdan önce netleştirilmelidir.
 - Paket imzasız ve simgesiz; `export_presets.cfg` yerelde.
+
+## 15. 0.8.0 sürüm notu
+**Tamamlananlar:** komuta ekranı arayüz teması; renkli arazi (sıradağ, orman, nehir, kumsal, sığ su ve kıyı köpüğü) ve yumuşak sis; uçak gölgesi ve izi; uçan mühimmat; vurulan nesnelerde, düşen ve ağır hasarlı uçakta duman; isabet ve patlama seslerinin mühimmat varışına bağlanması; fırlatma sesi; inişte sönerek duran motor sesi. Oyun kuralları ve sayıları değişmedi.
+
+**Otomatik testler (headless):** katalog 78, oynanış 84, hava savunma 63, zaman/hava 57, akış 12, görev 95, ses 78, görevler/sis 68, arayüz 44, kayıt/filo/ekonomi 94, görseller 43 (toplam 716) — hepsi geçti.
+
+**Bilinen eksikler / kapsam dışı:**
+- Arazi yalnızca görünümdür; uçuşu, tespiti ve atışı etkilemez.
+- Görseller kodla çizilen stilize şekillerdir; dış resim yoktur.
+- Can çubuğu ve devre dışı görünümü atış anında değişir; mühimmat o sırada havadadır.
+- Sisin görünen kenarı gerçek görüş sınırından bir iki kare sapabilir.
+- Motor ve efektler için ayrı ses seviyesi yok; müzik yok.
+- İlk görev açılışı yaklaşık 0,3–0,5 sn (0.7'de yaklaşık 0,18 sn); sonrakiler yaklaşık 0,03 sn.
+- Performans yalnızca geliştirme bilgisayarında ölçüldü.
+- Denge ve ekonomi yalnızca sınırlı oynanışla sınandı.
+- Bazı teknik bilgiler üretici kaynağından doğrulanamadı (`docs/TEKNIK_BILGILER.md`); gerçek ürün adlarının kullanım hakkı dağıtımdan önce netleştirilmelidir.
+- Paket imzasız ve simgesiz; `export_presets.cfg` yerelde.

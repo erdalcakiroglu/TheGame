@@ -6,6 +6,8 @@ const SoundBank := preload("res://scripts/core/sound_bank.gd")
 const InputSetup := preload("res://scripts/core/input_setup.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
 
+signal played(sound_id: String)
+
 static var muted := false
 static var volume_percent := -1   # -1: henüz seçeneklerden okunmadı
 
@@ -44,6 +46,7 @@ func play(sound_id: String) -> bool:
 	player.stream = SoundBank.get_stream(sound, _mix_rate)
 	player.volume_db = _base_db + linear_to_db(volume_percent / 100.0)
 	player.play()
+	played.emit(sound_id)
 	return true
 
 
