@@ -214,6 +214,16 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 		_check_number(sensors, "scan_radius", ssctx, 0.0, INF, false, true)
 		_check_number(sensors, "camera_range", ssctx, 0.0, INF, false, true)
 		_check_number(sensors, "camera_angle_deg", ssctx, 0.0, 360.0, false, true)
+	var flight := _get_dict(a, "flight", ctx)
+	if not flight.is_empty():
+		var fctx := ctx + " › flight"
+		_check_number(flight, "turn_rate_deg", fctx, 0.0, 360.0, false, true)
+		_check_number(flight, "loiter_speed", fctx, 0.0, INF, false, true)
+		_check_number(flight, "takeoff_distance", fctx, 0.0, INF, false, true)
+		_check_number(flight, "approach_distance", fctx, 0.0, INF, false, true)
+		_check_number(flight, "landing_speed", fctx, 0.0, INF, false, true)
+		_check_number(flight, "slowdown_distance", fctx, 0.0, INF, false, true)
+		_check_number(flight, "return_reserve_energy", fctx, 0.0, INF)
 	var instruments := _get_dict(a, "instrument_display", ctx)
 	if not instruments.is_empty():
 		var ictx := ctx + " › instrument_display"
@@ -262,6 +272,8 @@ func _validate_map(m: Dictionary, ctx: String) -> void:
 	var size_ok := _check_number_array(m, "world_size", ctx, 2, 0.0, true)
 	_check_number(m, "seed", ctx, -INF, INF, true)
 	_check_number(m, "base_radius", ctx, 0.0, INF, false, true)
+	_check_number(m, "runway_heading_deg", ctx, 0.0, 360.0)
+	_check_number(m, "runway_length", ctx, 0.0, INF, false, true)
 	_validate_spawn_points(m, ctx, size_ok)
 	var visual := _get_dict(m, "visual", ctx)
 	if not visual.is_empty():
@@ -453,7 +465,7 @@ func _validate_visual_states(t: Dictionary, ctx: String) -> void:
 
 
 func _validate_map_visual(v: Dictionary, ctx: String) -> void:
-	for color_key in ["sea_color", "land_color", "forest_color", "mountain_color", "road_color", "grid_color", "border_color", "base_color"]:
+	for color_key in ["sea_color", "land_color", "forest_color", "mountain_color", "road_color", "grid_color", "border_color", "base_color", "runway_color"]:
 		_check_color(v, color_key, ctx)
 	_check_number(v, "grid_step", ctx, 0.0, INF, false, true)
 	_check_number(v, "island_radius_ratio", ctx, 0.0, 0.5, false, true)

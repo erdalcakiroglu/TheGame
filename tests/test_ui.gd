@@ -31,15 +31,64 @@ func _init() -> void:
 	scene._clock.elapsed += 2.0
 	aircraft.tick(2.0)
 	panel.refresh()
-	_check("seyirde doğuya, KB rüzgarı arkadan: 141 km/sa", panel.get_value_text("speed") == "141 km/sa", panel.get_value_text("speed"))
+	_check("kalkışta kuzeye, KB rüzgarı karşıdan: 119 km/sa", panel.get_value_text("speed") == "119 km/sa", panel.get_value_text("speed"))
 	_check("2 sn'de 1600 m'ye tırmanır", panel.get_value_text("altitude") == "1600 m", panel.get_value_text("altitude"))
-	_check("yön doğu", panel.get_value_text("heading") == "090° D", panel.get_value_text("heading"))
-	_check("üs mesafesi ve uçuş süresi", panel.get_value_text("base") == "86 birim" and panel.get_value_text("endurance") == "98 sn", [panel.get_value_text("base"), panel.get_value_text("endurance")])
+	_check("kalkış pist yönünde (kuzey)", panel.get_value_text("heading") == "000° K", panel.get_value_text("heading"))
+	_check("üs mesafesi ve uçuş süresi", panel.get_value_text("base") == "73 birim" and panel.get_value_text("endurance") == "98 sn", [panel.get_value_text("base"), panel.get_value_text("endurance")])
 	panel.refresh()
 	_check("oyun zamanı ilerlemezse yükseklik sabit", panel.get_value_text("altitude") == "1600 m", [])
 	scene._clock.elapsed += 20.0
 	panel.refresh()
 	_check("seyir yüksekliğinde durur", panel.get_value_text("altitude") == "4000 m", panel.get_value_text("altitude"))
+
+	# İniş: son yaklaşmada yükseklik kademeli düşer, teker koyunca 0
+	aircraft.command_move(aircraft.get_base_position())
+	var samples: Array = []
+	var speeds: Array = []
+	var landed_altitude := -1.0
+	for i in 900:
+		scene._clock.elapsed += 0.1
+		aircraft.tick(0.1)
+		panel.refresh()
+		if aircraft.is_docked():
+			landed_altitude = panel.altitude
+			break
+		samples.append(panel.altitude)
+		speeds.append(aircraft.get_airspeed())
+	var slowing := true
+	for i in range(1, speeds.size()):
+		if speeds[i] > speeds[i - 1] + 0.5:
+			slowing = false
+	_check("inişte hız 40'tan iniş hızına (20) orantılı düşer", slowing and speeds[0] == 40.0 and speeds[-1] < 22.0, [speeds.slice(0, 3), speeds.slice(-3)])
+	var falling := true
+	var biggest_drop := 0.0
+	for i in range(1, samples.size()):
+		if samples[i] > samples[i - 1] + 0.01:
+			falling = false
+		biggest_drop = maxf(biggest_drop, samples[i - 1] - samples[i])
+	_check("inişte yükseklik hiç artmadan düşer", samples.size() > 50 and falling and samples[0] > 3500.0, [samples.size(), samples.slice(0, 5)])
+	_check("alçalma yavaş yavaş (0,1 sn'de en çok 250 m)", biggest_drop < 250.0, biggest_drop)
+	_check("teker koymadan hemen önce yere yakın", samples.size() > 0 and samples[-1] < 150.0, samples.slice(-3))
+	_check("indiği anda yükseklik 0", landed_altitude == 0.0, landed_altitude)
+	_check("yerde yatış hedefi 0", not aircraft.is_airborne(), [])
+	aircraft.tick(30.0)   # ikmal biter
+	aircraft.command_move(aircraft.position + Vector2(400, 0))
+	aircraft.tick(1.0)
+
+	# Yapay ufuk: sağa dönüşte sola yatar, düz uçuşta düzelir
+	aircraft.command_move(aircraft.position + Vector2(500, 0))
+	var most := 0.0
+	for i in 80:
+		scene._clock.elapsed += 0.1
+		aircraft.tick(0.1)
+		panel.refresh()
+		most = minf(most, panel.gauges.roll)
+	_check("sağa dönerken ufuk sola yatar", most <= -25.0, most)
+	for i in 15:
+		scene._clock.elapsed += 0.1
+		aircraft.tick(0.1)
+		panel.refresh()
+	_check("düz uçuşta ufuk düzelir", absf(panel.gauges.roll) < 3.0, panel.gauges.roll)
 
 	# Rüzgar: karşıdan yavaşlatır, arkadan hızlandırır, yandan etkisiz
 	aircraft.set_wind(20.0, 0.0, 0.005, 0.5)

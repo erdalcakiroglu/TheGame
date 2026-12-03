@@ -90,6 +90,7 @@ func _ready() -> void:
 	_spawn_ground_objects(mission_data)
 	_spawn_air_defenses(mission_data)
 	_aircraft.setup(aircraft_data, Vector2(spawn[0], spawn[1]), world_size, float(map_data["base_radius"]))
+	_aircraft.set_runway(float(map_data["runway_heading_deg"]))
 	_aircraft.set_loadout(loadout)
 	var wind: Dictionary = weather_data["wind"]
 	_aircraft.set_wind(float(wind["speed"]), float(wind["direction_deg"]),

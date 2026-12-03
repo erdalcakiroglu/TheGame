@@ -196,7 +196,7 @@ Değerler `data/missions.json` (`fog_zones`), `data/aircraft.json` (`sensors`) v
 ## 23. Gösterge paneli, hedef bilgisi ve yardım (0.2)
 - **Gösterge paneli (sol üst):** durum, hız, yükseklik, yön, üs mesafesi, kalan uçuş süresi, hava, rüzgar, enerji ve can.
 - Yükseklik, hız birimi ve yapay ufuk **kurgusal gösterge değerleridir; oyun sonuçlarını etkilemez.** Rüzgar ise uçuş hızını etkiler (§24). Değerler: `aircraft.json` → `instrument_display` (`speed_scale` 3,25: 40 birim/sn → 130 km/sa; `cruise_altitude` 4000 m; `climb_rate` 800 m/sn), `weather.json` → `wind` (Açık 8 km/sa 270°, Bulutlu 24 km/sa 315°).
-- Yükseklik araç havadayken seyir değerine tırmanır, üste 0'a iner; devre dışı araçta 0'dır.
+- Yükseklik araç havadayken seyir değerine tırmanır. İniş rotasına girince (üs komutu veya otomatik dönüş) kalan yola orantılı olarak kademeli alçalır ve teker koyduğu anda 0 olur; devre dışı araçta 0'dır.
 - **Hedef bilgisi (sağ):** görünür bir nesneye sol tık can, durum, mesafe ve seçili mühimmatın menzilde olup olmadığını gösterir; savunmada menzil, isabet ve hasar da yazar. Nesneye sol tık araç seçimini kaldırmaz.
 - **Yardım:** H tuşu veya "Kontroller (H)" düğmesi.
 - Hazırlıkta "Doldur" düğmesi kalan kapasiteyi o mühimmatla doldurur.
@@ -204,7 +204,17 @@ Değerler `data/missions.json` (`fog_zones`), `data/aircraft.json` (`sensors`) v
 ## 24. Rüzgar, pusula ve uyarılar (0.2)
 - **Rüzgarın etkisi:** yer hızı = hareket hızı × (1 + `speed_effect_per_unit` × rüzgar hızı × cos açı); arkadan esen hızlandırır, karşıdan esen yavaşlatır, yandan esen etkisizdir. Alt sınır `min_speed_factor` (0,5). `speed_effect_per_unit` 0,005: Açık (8) en çok ±%4, Bulutlu (24) en çok ±%12. Enerji süreyle harcandığı için karşı rüzgar aynı yolu daha pahalı yapar. Rüzgar yönü "geldiği yön"dür; atışlar etkilenmez, araç sürüklenmez.
 - **Pusula:** kırmızı iğne uçuş yönü, sarı nokta üs yönü, mavi ok rüzgarın geldiği yön.
-- **Yapay ufuk:** süsleme; tırmanış/alçalış ve dönüşü gösterir.
+- **Yapay ufuk:** süsleme; tırmanışta ufuk iner, alçalışta çıkar; dönüşte dönüş hızıyla orantılı en çok 30° yatar (sağa dönüşte ufuk sola).
 - **ENERJİ uyarısı:** araç havada ve enerji `energy_warning` (35) altındayken yanıp söner. Otomatik dönüş eşiği 20'dir.
 - **TEHDİT uyarısı:** araç etkin bir hava savunmasının menzilindeyken yanıp söner ve bir uyarı sesi çalar. Savunma sis altında olsa da uyarır, yerini göstermez.
+
+## 25. Uçuş davranışı (0.2.1)
+Değerler `data/aircraft.json` (`flight`) ve `data/maps.json` (`runway_heading_deg`, `runway_length`) içindedir. Basitleştirilmiş oyun hareketidir, uçuş fiziği değildir.
+- **Kalkış:** pist doğrultusunda (Island-01: kuzey) `takeoff_distance` (120) birim düz uçar, sonra hedefe döner.
+- **Dönüş:** saniyede en çok `turn_rate_deg` (35°) döner (seyirde yaklaşık 65 birim yarıçap). Hedef dönüş dairesinin içinde kalıyorsa önce düz uzaklaşır.
+- **Havada durma yok:** hedef noktaya varınca `loiter_speed` (24 birim/sn) ile daire çizerek bekler. Enerji harcanmaya devam eder.
+- **İniş:** üsse komut verilince veya otomatik dönüşte, üssün `approach_distance` (250) birim gerisindeki noktaya gider ve pist doğrultusunda iner. Eksene oturamazsa pas geçip yeniden dener. Üssün üzerinden geçmek iniş sayılmaz.
+- **İnişte yavaşlama:** iniş rotasında son `slowdown_distance` (400) birimde hız, kalan yola orantılı olarak seyir hızından (40) `landing_speed` (20) değerine düşer. Bu gerçek harekettir, yalnızca gösterge değil.
+- **Otomatik dönüş (eskisinin yerine):** enerji, `low_energy_threshold` (20) ile "dönüş için tahmini enerji + `return_reserve_energy` (8)" değerlerinden büyük olanın altına inince başlar. Uzakta ve karşı rüzgarda eşik yükselir.
+- Uçuş sabit zaman adımıyla ilerler; yol kare hızından bağımsızdır.
 

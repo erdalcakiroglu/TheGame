@@ -11,6 +11,8 @@ const WIND_NAMES := ["K", "KD", "D", "GD", "G", "GB", "B", "KB"]
 signal threat_started
 
 const BLINK_MS := 400
+const MAX_BANK := 30.0    # yapay ufukta en çok yatış (derece)
+const BANK_RATE := 90.0   # yatışın değişme hızı (derece/oyun sn)
 
 var altitude := 0.0   # gösterge değeri (m)
 var energy_warning := false
@@ -21,6 +23,7 @@ var _defenses: Array = []
 var _energy_lamp: Label
 var _threat_lamp: Label
 var _last_heading := 0.0
+var _pitch := 0.0
 
 var _aircraft: Node2D
 var _clock: RefCounted
@@ -116,13 +119,25 @@ func _process(_delta: float) -> void:
 		refresh()
 
 
-## Göstergeleri günceller. Yükseklik oyun zamanıyla tırmanır/alçalır (duraklatmada sabit kalır).
+## Göstergeleri günceller. Yükseklik oyun zamanıyla tırmanır; iniş rotasında kalan yola orantılı alçalır
+## ve teker koyunca 0 olur (duraklatmada sabit kalır).
 func refresh() -> void:
 	var game_delta := maxf(0.0, _clock.elapsed - _last_elapsed)
 	_last_elapsed = _clock.elapsed
 	var flying: bool = not _aircraft.is_disabled and _aircraft.is_airborne()
-	var target := float(_display["cruise_altitude"]) if flying else 0.0
-	altitude = 0.0 if _aircraft.is_disabled else move_toward(altitude, target, float(_display["climb_rate"]) * game_delta)
+	var before := altitude
+	if not flying:
+		altitude = 0.0   # yerde veya devre dışı
+	elif _aircraft.get_landing_distance() >= 0.0:
+		# Süzülüş: uçulan yol / kalan yol kadar alçalır; inişte sıfıra varır ve hiç geri tırmanmaz.
+		var travelled: float = _aircraft.get_current_speed() * game_delta
+		var remaining: float = _aircraft.get_landing_distance()
+		if travelled > 0.0:
+			altitude *= remaining / (remaining + travelled)
+	else:
+		altitude = move_toward(altitude, float(_display["cruise_altitude"]), float(_display["climb_rate"]) * game_delta)
+	if game_delta > 0.0:
+		_pitch = signf(altitude - before) * 0.6 if flying else 0.0
 	var speed: float = _aircraft.get_current_speed() * float(_display["speed_scale"])
 	_values["state"].text = Texts.t("panel.state_" + _state_key())
 	_values["speed"].text = Texts.t("panel.speed_value", [int(round(speed))])
@@ -135,20 +150,21 @@ func refresh() -> void:
 	_energy_bar.value = _aircraft.energy
 	_hp_bar.max_value = _aircraft.max_hp
 	_hp_bar.value = _aircraft.hp
-	_refresh_gauges(heading, target, game_delta)
+	_refresh_gauges(heading, game_delta)
 	_refresh_warnings()
 
 
-func _refresh_gauges(heading: float, target_altitude: float, game_delta: float) -> void:
+func _refresh_gauges(heading: float, game_delta: float) -> void:
 	gauges.heading = heading
 	var to_base: Vector2 = _aircraft.get_base_position() - _aircraft.position
 	gauges.home_bearing = fposmod(rad_to_deg(to_base.angle()) + 90.0, 360.0)
-	gauges.pitch = 0.0 if is_equal_approx(altitude, target_altitude) else signf(target_altitude - altitude) * 0.6
-	# Yön değişince yatar, oyun zamanıyla düzelir.
-	var turn := wrapf(heading - _last_heading, -180.0, 180.0)
-	_last_heading = heading
-	gauges.roll = clampf(gauges.roll + turn * 0.4, -30.0, 30.0)
-	gauges.roll = move_toward(gauges.roll, 0.0, 15.0 * game_delta)
+	gauges.pitch = _pitch
+	# Yatış dönüş hızıyla orantılıdır; sağa dönerken ufuk sola yatar. Duraklatmada sabit kalır.
+	var turn := wrapf(rad_to_deg(_aircraft.rotation) - _last_heading, -180.0, 180.0)
+	if game_delta > 0.0:
+		_last_heading = rad_to_deg(_aircraft.rotation)
+		var bank := clampf(-turn / game_delta, -MAX_BANK, MAX_BANK) if _aircraft.is_airborne() else 0.0
+		gauges.roll = move_toward(gauges.roll, bank, BANK_RATE * game_delta)
 	gauges.queue_redraw()
 
 

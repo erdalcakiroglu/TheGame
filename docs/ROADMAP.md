@@ -51,6 +51,15 @@ Model C'nin kalıcı ilerleme döngüsü 0.3–0.4 aşamalarında tamamlanır. M
 | Denge ayarı | Oynanış notlarına göre | Mühimmat güçlendirildi (KURALLAR §22) |
 | Arayüz | Kokpit paneli, uyarılar, hedef bilgisi, kontrol yardımı, doldur; rüzgar etkisi | Tamamlandı |
 
+### 0.2.1 uçuş davranışı
+Pist doğrultusunda kalkış ve iniş, sınırlı dönüş hızı, havada durmadan bekleme dairesi, kalan yola göre otomatik dönüş (KURALLAR §25).
+
+### 0.3 kararları (kullanıcı onaylı)
+- Üs ekranı olacak. Hangar ve filo kalıcı (kayıt); başlangıçta aynı tipten 3 uçak.
+- Tamir süresi hasar miktarına bağlı, **üs günü** ile ölçülür (her 25 hasar 1 gün; her görev 1 gün, ayrıca "Sonraki Gün"). Tamirdeki uçak seçilemez.
+- Düşen uçak tamamen kaybedilir. Tüm filo kaybedilirse yeni uçak tedarik süresi (öneri 5 gün) beklenir.
+- İş paketleri: 1) kayıt sistemi, 2) üs ekranı ve hangar, 3) hasar, tamir, kayıp ve tedarik.
+
 ## 5. Riskler
 | Risk | Önlem |
 |---|---|

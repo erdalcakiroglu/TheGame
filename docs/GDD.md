@@ -39,7 +39,7 @@ Aynı adada veri dosyasından tanımlanan üç görev vardır; oyuncu hazırlık
 Kurgusal ada; deniz, orman, dağ, ova ve yollar. İlk sürümde arazi dekoratiftir. Gerçek koordinatlar, gerçek tesisler ve gerçek mesafe ölçeği kullanılmaz. Katmanlar: zemin, dekor, nesneler, efektler, arayüz. Görsel durumlar okunaklı ve renk dışında simgelerle de ayırt edilebilir olmalıdır.
 
 ## 5. Hava aracı
-TB2 görselinden esinlenen tek 2D sprite. Kimlik, görsel, oyun canı, enerji, hareket hızı ve ekipman kapasitesi ayrı tanımlanır. Durumlar: hangarda, hazır, hareket halinde, görevde, dönüşte, bakımda, devre dışı. Prototipte kalkış/iniş ve bakım basit ekran veya durum geçişleri olabilir; ayrıntılı uçuş fiziği yoktur.
+TB2 görselinden esinlenen tek 2D sprite. Kimlik, görsel, oyun canı, enerji, hareket hızı ve ekipman kapasitesi ayrı tanımlanır. Durumlar: hangarda, hazır, hareket halinde, görevde, dönüşte, bakımda, devre dışı. Prototipte kalkış/iniş ve bakım basit ekran veya durum geçişleri olabilir; ayrıntılı uçuş fiziği yoktur. Hareket yine de uçak gibi görünür: pist doğrultusunda kalkış ve iniş, sınırlı dönüş hızı ve havada durmadan daire çizerek bekleme.
 
 ## 6. Ekipman ve rastgelelik
 Üç kurgusal ekipman sınıfı: hafif, standart, ağır. Her biri oyun içi hasar, erişim seviyesi, isabet puanı, kapasite maliyeti ve görsel efekt kimliği gibi bağımsız katalog alanlarına sahip olabilir. Sayısal denge değerleri oyun testlerinde belirlenir; gerçek mühimmat özelliklerinden türetilmez. Rastgelelik sonuçlara çeşitlilik katar, oyuncuya sonuç açıkça bildirilir. Sabit seed ile test tekrarlanabilir. Prototipte karmaşık balistik veya gerçek hedefe özgü etkinlik modeli bulunmaz.

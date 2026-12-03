@@ -1,8 +1,19 @@
 extends Node2D
 ## Hava aracı: seçilebilir, hareket komutu alır, mühimmat taşır. Durum geçişlerini yalnızca bu sınıf yapar.
+## Uçuş (KURALLAR §25): pist doğrultusunda kalkış, sınırlı dönüş hızı, havada duramama (hedefte daire),
+## pist doğrultusunda iniş. Basitleştirilmiş oyun hareketidir, uçuş fiziği değildir.
 ## Şimdilik sprite yerine kodla çizilen basit bir şekil kullanılır (sprite_id sonraki aşamalarda).
 
 enum State { READY, MOVING, RETURNING, DISABLED, SERVICING }
+## Uçuş aşaması. READY durumu yerde (PARKED) veya havada bekleme (LOITER) olabilir.
+enum Phase { PARKED, TAKEOFF, ENROUTE, LOITER, APPROACH, FINAL }
+
+const SUBSTEP_SECONDS := 1.0 / 60.0   # uçuş sabit adımla ilerler: yol kare hızından bağımsız
+const ARRIVE_RADIUS := 6.0      # hedef noktaya "vardı" sayılan uzaklık
+const APPROACH_RADIUS := 30.0   # yaklaşma noktasına varış payı
+const LINE_LOOKAHEAD := 60.0    # son yaklaşmada pist eksenine yönelme mesafesi
+const LANDING_OFFSET := 25.0    # inişte eksenden izin verilen sapma
+const LANDING_ANGLE := 25.0     # inişte izin verilen yön sapması (derece)
 
 signal selected_changed(is_selected: bool)
 signal state_changed(new_state: State)
@@ -42,6 +53,17 @@ var _used: Dictionary = {}   # mühimmat_id -> görev boyunca harcanan adet
 var _low_energy_threshold := 0.0
 var _service_seconds := 0.0
 var _service_left := 0.0
+var phase: Phase = Phase.PARKED
+var _turn_rate := 0.0          # radyan/sn
+var _loiter_speed := 0.0
+var _takeoff_distance := 0.0
+var _approach_distance := 0.0
+var _landing_speed := 0.0
+var _slowdown_distance := 0.0
+var _return_reserve := 0.0
+var _runway_angle := 0.0       # pist yönü (rotation değeri; 0 = kuzey)
+var _landing := false          # hedef üs: inişe gidiliyor
+var _flight_time := 0.0        # henüz uçulmamış oyun süresi (sabit adım biriktirici)
 var _base_position := Vector2.ZERO
 var _base_radius := 1.0
 var _world_rect := Rect2()
@@ -70,7 +92,17 @@ func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vecto
 	_energy_per_second = float(aircraft_data["game_stats"]["energy_per_second"])
 	_low_energy_threshold = float(aircraft_data["game_stats"]["low_energy_threshold"])
 	_service_seconds = float(aircraft_data["game_stats"]["service_seconds"])
+	var flight: Dictionary = aircraft_data["flight"]
+	_turn_rate = deg_to_rad(float(flight["turn_rate_deg"]))
+	_loiter_speed = float(flight["loiter_speed"])
+	_takeoff_distance = float(flight["takeoff_distance"])
+	_approach_distance = float(flight["approach_distance"])
+	_landing_speed = float(flight["landing_speed"])
+	_slowdown_distance = float(flight["slowdown_distance"])
+	_return_reserve = float(flight["return_reserve_energy"])
 	_base_position = start_position
+	phase = Phase.PARKED
+	rotation = _runway_angle
 	_base_radius = base_radius
 	var visual: Dictionary = aircraft_data["visual"]
 	_size = float(visual["size"])
@@ -142,16 +174,27 @@ func set_wind(wind_speed: float, from_deg: float, effect_per_unit: float, min_fa
 	_wind_min_factor = min_factor
 
 
-## Verilen uçuş yönünde yere göre hız (birim/sn).
-func get_ground_speed(direction: Vector2) -> float:
-	return _move_speed * maxf(_wind_min_factor, 1.0 + _wind_effect * _wind_to.dot(direction.normalized()))
+## Verilen uçuş yönünde yere göre hız (birim/sn). airspeed verilmezse seyir hızı.
+func get_ground_speed(direction: Vector2, airspeed := -1.0) -> float:
+	return (_move_speed if airspeed < 0.0 else airspeed) * maxf(_wind_min_factor, 1.0 + _wind_effect * _wind_to.dot(direction.normalized()))
 
 
-## Hareket halindeyken anlık yer hızı; dururken 0.
+## Rüzgarsız uçuş hızı: beklemede bekleme hızı; inişte son `slowdown_distance` birimde
+## kalan yola orantılı olarak seyir hızından iniş hızına düşer; diğer hallerde seyir hızı.
+func get_airspeed() -> float:
+	if phase == Phase.LOITER:
+		return _loiter_speed
+	var remaining := get_landing_distance()
+	if remaining < 0.0:
+		return _move_speed
+	return lerpf(_landing_speed, _move_speed, clampf(remaining / _slowdown_distance, 0.0, 1.0))
+
+
+## Anlık yer hızı; yerde veya devre dışıyken 0. Beklemede en düşük (bekleme) hızı.
 func get_current_speed() -> float:
-	if state != State.MOVING and state != State.RETURNING:
+	if is_disabled or not is_airborne():
 		return 0.0
-	return get_ground_speed(position.direction_to(_target))
+	return get_ground_speed(get_forward(), get_airspeed())
 
 
 ## Mevcut enerjiyle havada kalınabilecek oyun süresi (sn).
@@ -219,8 +262,16 @@ func apply_damage(amount: int) -> void:
 	queue_redraw()
 
 
+## Pist yönü (pusula derecesi). Araç yerdeyken pist doğrultusunda durur.
+func set_runway(heading_deg: float) -> void:
+	_runway_angle = deg_to_rad(heading_deg)
+	if phase == Phase.PARKED:
+		rotation = _runway_angle
+
+
+## Üste, yerde.
 func is_docked() -> bool:
-	return position.distance_to(_base_position) <= _base_radius
+	return phase == Phase.PARKED
 
 
 func get_base_position() -> Vector2:
@@ -241,20 +292,26 @@ func command_move(target: Vector2) -> bool:
 	if not _world_rect.has_point(target):
 		move_rejected.emit(target)
 		return false
-	if position.distance_to(target) < 1.0:
-		return false
-	_target = target
-	rotation = (target - position).angle() + PI / 2.0
+	var to_base := target.distance_to(_base_position) <= _base_radius
+	if phase == Phase.PARKED:
+		if to_base:
+			return false
+		rotation = _runway_angle
+		_flight_time = 0.0
+		phase = Phase.TAKEOFF
+	elif phase != Phase.TAKEOFF:
+		phase = Phase.APPROACH if to_base else Phase.ENROUTE
+	_landing = to_base
+	_target = _base_position if to_base else target
 	_set_state(State.MOVING)
-	move_commanded.emit(target)
+	move_commanded.emit(_target)
 	queue_redraw()
 	return true
 
 
 ## Oyun zamanı adımıyla ilerler (GameClock adımı; kare süresi değil).
-## Araç havadayken (hareket ederken veya üs dışında beklerken) enerji zamanla sürekli azalır.
-## Enerji eşiğin altına inince araç otomatik üsse döner, 0 olunca devre dışı kalır.
-## Uçuş üste bitince ikmal başlar ve `service_seconds` oyun zamanı sürer (KURALLAR §17).
+## Araç havadayken enerji zamanla sürekli azalır; dönüşe yetecek kadar kalınca otomatik üsse döner,
+## 0 olunca devre dışı kalır. Üse inince ikmal `service_seconds` oyun zamanı sürer (KURALLAR §17).
 func tick(game_delta: float) -> void:
 	if state == State.SERVICING:
 		_service_left -= game_delta
@@ -263,35 +320,113 @@ func tick(game_delta: float) -> void:
 		return
 	if is_disabled or not is_airborne():
 		return
-	var moving := state == State.MOVING or state == State.RETURNING
-	var duration := game_delta
-	var speed := get_ground_speed(position.direction_to(_target)) if moving else 0.0
-	# Bu adımda üsse iniyorsa yalnızca iniş anına kadar enerji harcanır.
-	if moving and _target.distance_to(_base_position) <= _base_radius:
-		duration = minf(game_delta, position.distance_to(_target) / speed)
-	var needed := duration * _energy_per_second
-	if needed >= energy:   # enerji yetmiyor: yettiği yere kadar gider, düşer
-		if moving:
-			position = position.move_toward(_target, speed * energy / _energy_per_second)
-		_set_energy(0.0)
-		_disable("energy")
-		queue_redraw()
-		return
-	if moving:
-		position = position.move_toward(_target, speed * game_delta)
-	_set_energy(energy - needed)
-	if moving and position.is_equal_approx(_target):
-		position = _target
-		_set_state(State.READY)
-		if is_docked():
-			_start_service()
-	_check_low_energy()
+	_flight_time += game_delta
+	while _flight_time >= SUBSTEP_SECONDS - 0.000001 and not is_disabled and is_airborne():
+		_flight_time -= SUBSTEP_SECONDS
+		_fly(SUBSTEP_SECONDS)
 	queue_redraw()
 
 
-## Üs dışında veya hareket halindeyken araç havadadır.
 func is_airborne() -> bool:
-	return state == State.MOVING or state == State.RETURNING or not is_docked()
+	return phase != Phase.PARKED
+
+
+func _fly(dt: float) -> void:
+	var speed := get_ground_speed(get_forward(), get_airspeed())
+	var needed := dt * _energy_per_second
+	if needed >= energy - 0.000001:   # enerji yetmiyor: yettiği yere kadar gider, düşer
+		position += get_forward() * speed * (energy / _energy_per_second)
+		_set_energy(0.0)
+		_disable("energy")
+		return
+	match phase:
+		Phase.ENROUTE:
+			_steer(_target, speed, dt)
+		Phase.LOITER:
+			rotation = wrapf(rotation + _turn_rate * dt, -PI, PI)
+		Phase.APPROACH:
+			if _is_lined_up():
+				phase = Phase.FINAL
+			else:
+				_steer(get_approach_point(), speed, dt)
+		Phase.FINAL:
+			# Pist ekseni üzerinde, biraz ilerideki noktaya yönelir: eksene yumuşakça oturur.
+			var along := (position - _base_position).dot(_runway_direction())
+			_steer(_base_position + _runway_direction() * (along + LINE_LOOKAHEAD), speed, dt)
+	position += get_forward() * speed * dt
+	_set_energy(energy - needed)
+	match phase:
+		Phase.TAKEOFF:
+			if position.distance_to(_base_position) >= _takeoff_distance:
+				phase = Phase.APPROACH if _landing else Phase.ENROUTE
+		Phase.ENROUTE:
+			if position.distance_to(_target) <= ARRIVE_RADIUS:
+				phase = Phase.LOITER
+				_set_state(State.READY)
+		Phase.APPROACH:
+			if position.distance_to(get_approach_point()) <= APPROACH_RADIUS:
+				phase = Phase.FINAL
+		Phase.FINAL:
+			_try_land()
+	if is_airborne():
+		_check_low_energy()
+
+
+## Sınırlı dönüş hızıyla noktaya yönelir. Nokta dönüş dairesinin içinde kalıyorsa önce düz uzaklaşır.
+func _steer(point: Vector2, speed: float, dt: float) -> void:
+	var difference := wrapf((point - position).angle() + PI / 2.0 - rotation, -PI, PI)
+	var radius := speed / _turn_rate
+	var turn_center := position + get_forward().rotated(signf(difference) * PI / 2.0) * radius
+	if point.distance_to(turn_center) < radius * 0.98:
+		return
+	rotation = wrapf(rotation + clampf(difference, -_turn_rate * dt, _turn_rate * dt), -PI, PI)
+
+
+func _runway_direction() -> Vector2:
+	return Vector2.UP.rotated(_runway_angle)
+
+
+## Son yaklaşmanın başladığı nokta: pist ekseni üzerinde, üsten geride.
+func get_approach_point() -> Vector2:
+	return _base_position - _runway_direction() * _approach_distance
+
+
+func _heading_error() -> float:
+	return absf(rad_to_deg(wrapf(rotation - _runway_angle, -PI, PI)))
+
+
+## Zaten pist ekseninde ve doğru yöndeyse yaklaşma noktasına gitmeye gerek yoktur.
+func _is_lined_up() -> bool:
+	var offset := position - _base_position
+	var along := offset.dot(_runway_direction())
+	return along <= -_approach_distance * 0.5 and along >= -_approach_distance * 1.5 \
+		and absf(offset.dot(_runway_direction().orthogonal())) <= LANDING_OFFSET and _heading_error() <= LANDING_ANGLE
+
+
+## Üs hizasına gelince eksende ve doğru yöndeyse iner; değilse pas geçip yeniden dener.
+func _try_land() -> void:
+	var offset := position - _base_position
+	if offset.dot(_runway_direction()) < 0.0:
+		return
+	if absf(offset.dot(_runway_direction().orthogonal())) > LANDING_OFFSET or _heading_error() > LANDING_ANGLE:
+		phase = Phase.APPROACH
+		return
+	position = _base_position
+	rotation = _runway_angle
+	phase = Phase.PARKED
+	_landing = false
+	_set_state(State.READY)
+	_start_service()
+
+
+## İniş rotasında teker koymaya kalan tahmini yol (yaklaşma + dönüş payı); inişte değilse -1.
+func get_landing_distance() -> float:
+	var turn_radius := _move_speed / _turn_rate
+	if phase == Phase.APPROACH:
+		return position.distance_to(get_approach_point()) + _approach_distance + PI * turn_radius
+	if phase == Phase.FINAL:
+		return position.distance_to(_base_position) + deg_to_rad(_heading_error()) * turn_radius
+	return -1.0
 
 
 ## İkmalin kalan süresi (oyun saniyesi); ikmal yoksa 0.
@@ -324,12 +459,30 @@ func _set_energy(value: float) -> void:
 	energy_changed.emit(energy, max_energy)
 
 
+## Üsse inişle dönmek için gereken enerji tahmini: yaklaşma yolu + dönüş payı, karşı rüzgarla.
+func get_return_energy() -> float:
+	var path := position.distance_to(get_approach_point()) + _approach_distance + TAU * _move_speed / _turn_rate
+	var wind_factor := maxf(_wind_min_factor, 1.0 - _wind_effect * _wind_to.length())
+	# İnişteki yavaşlama bölümü daha uzun sürer (ortalama hız kadar).
+	var slow_part := minf(path, _slowdown_distance)
+	var seconds := (path - slow_part) / _move_speed + slow_part / ((_move_speed + _landing_speed) / 2.0)
+	return seconds / wind_factor * _energy_per_second
+
+
+## Otomatik dönüş eşiği: sabit alt sınır veya dönüş için gereken enerji + yedek (büyük olanı).
+func get_return_threshold() -> float:
+	return maxf(_low_energy_threshold, get_return_energy() + _return_reserve)
+
+
 func _check_low_energy() -> void:
-	if energy < _low_energy_threshold and state != State.RETURNING and not is_disabled and not is_docked():
-		_target = _base_position
-		rotation = (_base_position - position).angle() + PI / 2.0
-		_set_state(State.RETURNING)
-		returning_started.emit()
+	if is_disabled or state == State.RETURNING or energy >= get_return_threshold():
+		return
+	_target = _base_position
+	if not _landing and phase != Phase.TAKEOFF:
+		phase = Phase.APPROACH
+	_landing = true
+	_set_state(State.RETURNING)
+	returning_started.emit()
 
 
 func _disable(reason: String) -> void:

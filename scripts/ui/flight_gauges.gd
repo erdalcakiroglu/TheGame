@@ -60,6 +60,16 @@ func _draw_horizon(c: Vector2) -> void:
 		var angle := PI / 2.0 + tilt + lerpf(-half, half, i / 24.0)
 		points.append(c + Vector2.RIGHT.rotated(angle) * RADIUS)
 	draw_colored_polygon(points, ground)
+	# Ufuk çizgisi ve yunuslama işaretleri: yatış ve burun açısı gözle görülsün
+	var across := Vector2.RIGHT.rotated(tilt)
+	var down := across.orthogonal() * -1.0
+	var chord := sqrt(maxf(0.0, RADIUS * RADIUS - offset * offset))
+	draw_line(c + down * offset - across * chord, c + down * offset + across * chord, Color.WHITE, 2.0)
+	for mark in [-24.0, -12.0, 12.0, 24.0]:
+		var half_width := 12.0 if absf(mark) > 20.0 else 7.0
+		var at: Vector2 = c + down * (offset + mark)
+		if at.distance_to(c) < RADIUS - 10.0:
+			draw_line(at - across * half_width, at + across * half_width, Color(1, 1, 1, 0.55), 1.0)
 	draw_arc(c, RADIUS, 0.0, TAU, 48, Color(0.5, 1.0, 0.7), 1.5)
 	# Sabit uçak sembolü
 	draw_line(c + Vector2(-20, 0), c + Vector2(-7, 0), Color(1.0, 0.9, 0.2), 3.0)

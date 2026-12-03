@@ -27,6 +27,7 @@ func _init() -> void:
 	_test_low_energy_return()
 	_test_energy_depleted()
 	_test_attack_while_moving()
+	_test_flight()
 	_test_success_and_score()
 	_test_failures()
 	_test_single_finish()
@@ -118,7 +119,7 @@ func _test_energy() -> void:
 	_check("ikmal: enerji tam", a.energy == a.max_energy, a.energy)
 	_check("ikmal: mühimmat tam", a.get_ammo("light") == 2, a.get_ammo("light"))
 	_check("ikmal: can onarılmaz", a.hp == a.max_hp - 30, a.hp)
-	_check("inişteki enerji kaydedilir", is_equal_approx(a.landing_energy, 75.0), a.landing_energy)
+	_check("inişteki enerji kaydedilir", a.landing_energy > 40.0 and a.landing_energy < 70.0, a.landing_energy)
 	_check("harcanan mühimmat korunur", a.get_used_ammo() == {"light": 2}, a.get_used_ammo())
 	a.free()
 	b.free()
@@ -128,21 +129,24 @@ func _test_low_energy_return() -> void:
 	var a := _make_aircraft()
 	var signals := [0]
 	a.returning_started.connect(func(): signals[0] += 1)
-	a.energy = 25.0   # üsten 100 birim uzaklaşırsa 15 kalır; dönüş 10 enerji ister
-	a.command_move(Vector2(1000, 1350))
-	for i in 100:
+	a.energy = 60.0
+	a.command_move(Vector2(1000, 1050))
+	var threshold := 0.0
+	for i in 600:
+		threshold = a.get_return_threshold()
 		a.tick(0.1)
 		if a.state == a.State.RETURNING:
 			break
-	_check("enerji 20'nin altına inince RETURNING", a.state == a.State.RETURNING and a.energy < 20.0, [a.state, a.energy])
+	_check("dönüş eşiği en az 20 enerji", threshold >= 20.0, threshold)
+	_check("enerji dönüş eşiğine inince RETURNING", a.state == a.State.RETURNING and a.energy <= threshold, [a.state, a.energy, threshold])
 	_check("otomatik dönüş sinyali bir kez", signals[0] == 1, signals[0])
 	_check("üsse dönerken komut reddedilir", not a.command_move(Vector2(500, 500)), [])
-	for i in 400:
+	for i in 600:
 		a.tick(0.1)
-		if a.state == a.State.READY:
+		if a.is_docked() or a.is_disabled:
 			break
-	_check("üsse varınca hazır ve üstte", a.state == a.State.READY and a.is_docked() and not a.is_disabled, [a.state, a.position])
-	_check("inişte enerji 0'ın üstündeydi ve dolduruldu", a.landing_energy > 0.0 and a.energy == a.max_energy, [a.landing_energy, a.energy])
+	_check("üsse iner, düşmez", a.is_docked() and not a.is_disabled, [a.state, a.position])
+	_check("inişte enerji 0'ın üstünde", a.landing_energy > 0.0, a.landing_energy)
 	a.free()
 
 
@@ -155,7 +159,7 @@ func _test_energy_depleted() -> void:
 	for i in 100:
 		a.tick(0.1)
 	_check("enerji bitince araç devre dışı", a.is_disabled and a.energy == 0.0 and a.disabled_reason == "energy", [a.energy, a.disabled_reason])
-	_check("yalnızca enerjinin yettiği kadar gider (50 birim)", is_equal_approx(a.position.x, 250.0), a.position.x)
+	_check("yalnızca enerjinin yettiği kadar gider (50 birim)", absf(a.position.y - 150.0) < 0.5 and is_equal_approx(a.position.x, 200.0), a.position)
 	_check("devre dışı sinyali bir kez", disabled_count[0] == 1, disabled_count[0])
 	var blocked := [""]
 	a.move_blocked.connect(func(r): blocked[0] = r)
@@ -189,6 +193,45 @@ func _test_attack_while_moving() -> void:
 	target.free()
 
 
+## Uçuş davranışı (KURALLAR §25).
+func _test_flight() -> void:
+	var a := _make_aircraft()
+	a.command_move(Vector2(1400, 1450))   # hedef tam doğuda
+	for i in 20:
+		a.tick(0.1)   # 80 birim: hâlâ kalkışta
+	_check("kalkış pist doğrultusunda", is_equal_approx(a.position.x, 1000.0) and a.position.y < 1380.0 and a.phase == a.Phase.TAKEOFF, a.position)
+	var biggest := 0.0
+	var previous: float = a.rotation
+	for i in 400:
+		a.tick(0.1)
+		biggest = maxf(biggest, absf(wrapf(a.rotation - previous, -PI, PI)))
+		previous = a.rotation
+		if a.phase == a.Phase.LOITER:
+			break
+	_check("dönüş hızı sınırlı (ani dönüş yok)", biggest <= deg_to_rad(35.0) * 0.1 + 0.001, rad_to_deg(biggest))
+	_check("hedefe varınca bekleme dairesi", a.phase == a.Phase.LOITER and a.state == a.State.READY and a.position.distance_to(Vector2(1400, 1450)) < 10.0, a.position)
+	var start: Vector2 = a.position
+	var farthest := 0.0
+	for i in 100:
+		a.tick(0.1)
+		farthest = maxf(farthest, a.position.distance_to(start))
+	_check("havada durmaz, dar dairede bekler", a.get_current_speed() > 0.0 and farthest > 30.0 and farthest < 100.0, farthest)
+	# Arkadaki noktaya: anında geri dönmez
+	var behind: Vector2 = a.position - a.get_forward() * 200.0
+	a.command_move(behind)
+	var forward: Vector2 = a.get_forward()
+	a.tick(0.5)
+	_check("geri dönüş yay çizerek olur", a.get_forward().dot(forward) > 0.9, a.get_forward().dot(forward))
+	a.command_move(a.get_base_position())
+	for i in 900:
+		a.tick(0.1)
+		if a.is_docked():
+			break
+	_check("iniş pist doğrultusunda", a.is_docked() and is_equal_approx(a.rotation, 0.0) and a.position == a.get_base_position(), [a.position, a.rotation])
+	_check("yerde hız 0", a.get_current_speed() == 0.0, [])
+	a.free()
+
+
 func _test_success_and_score() -> void:
 	var a := _make_aircraft()
 	a.set_loadout({"light": 3})
@@ -209,7 +252,7 @@ func _test_success_and_score() -> void:
 	_check("hedefler bitti ama araç üste varmadı: görev devam", c.status == c.Status.RUNNING and c.all_objectives_done(), [])
 	a.select_munition("light")
 	a.command_move(Vector2(1000, 1450))
-	for i in 100:
+	for i in 600:
 		a.tick(0.1)
 		c.check()
 		if c.status != c.Status.RUNNING:

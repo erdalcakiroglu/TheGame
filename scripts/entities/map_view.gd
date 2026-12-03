@@ -10,6 +10,8 @@ var _mountains: Array = []   # her öğe: [merkez Vector2, boyut float]
 var _road := PackedVector2Array()
 var _pad_position := Vector2.ZERO
 var _pad_radius := 0.0
+var _runway_angle := 0.0
+var _runway_length := 0.0
 
 
 func setup(map_data: Dictionary) -> void:
@@ -24,6 +26,8 @@ func setup(map_data: Dictionary) -> void:
 	_road = PackedVector2Array([Vector2(spawn[0], spawn[1]), _world_size / 2.0])
 	_pad_position = Vector2(spawn[0], spawn[1])
 	_pad_radius = float(map_data["base_radius"])
+	_runway_angle = deg_to_rad(float(map_data["runway_heading_deg"]))
+	_runway_length = float(map_data["runway_length"])
 	queue_redraw()
 
 
@@ -85,6 +89,7 @@ func _draw() -> void:
 	draw_arc(_pad_position, _pad_radius, 0.0, TAU, 48, Color.WHITE, 3.0)
 	draw_line(_pad_position + Vector2(-_pad_radius * 0.5, 0), _pad_position + Vector2(_pad_radius * 0.5, 0), Color.WHITE, 4.0)
 	draw_line(_pad_position + Vector2(0, -_pad_radius * 0.5), _pad_position + Vector2(0, _pad_radius * 0.5), Color.WHITE, 4.0)
+	_draw_runway()
 	var step := float(_visual["grid_step"])
 	var grid_color := Color.html(_visual["grid_color"])
 	var x := step
@@ -96,3 +101,13 @@ func _draw() -> void:
 		draw_line(Vector2(0, y), Vector2(_world_size.x, y), grid_color, 2.0)
 		y += step
 	draw_rect(Rect2(Vector2.ZERO, _world_size), Color.html(_visual["border_color"]), false, 6.0)
+
+
+## Pist: üssün ortasından kalkış/iniş doğrultusunda, kesik orta çizgili şerit.
+func _draw_runway() -> void:
+	var direction := Vector2.UP.rotated(_runway_angle)
+	var start := _pad_position - direction * (_runway_length * 0.35)
+	var finish := _pad_position + direction * (_runway_length * 0.65)
+	draw_line(start, finish, Color.html(_visual["runway_color"]), 22.0)
+	draw_dashed_line(start, finish, Color.WHITE, 2.0, 12.0)
+

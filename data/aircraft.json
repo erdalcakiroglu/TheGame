@@ -15,6 +15,7 @@
         "equipment_slots": 12
       },
       "sensors": { "scan_radius": 150, "camera_range": 350, "camera_angle_deg": 60 },
+      "flight": { "turn_rate_deg": 35, "loiter_speed": 24, "takeoff_distance": 120, "approach_distance": 250, "landing_speed": 20, "slowdown_distance": 400, "return_reserve_energy": 8 },
       "instrument_display": { "speed_scale": 3.25, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
       "equipment_ids": ["light", "standard", "heavy"],
       "visual": {

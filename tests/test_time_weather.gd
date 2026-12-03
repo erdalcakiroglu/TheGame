@@ -48,6 +48,7 @@ func _new_clock(start := 1.0) -> RefCounted:
 func _make_aircraft(at: Vector2) -> Node2D:
 	var a: Node2D = AircraftScene.instantiate()
 	a.setup(_catalog.get_aircraft("uav_01"), at, Vector2(2048, 2048))
+	a.set_runway(90.0)   # testlerdeki hareketler doğuya: kalkış düz gider
 	return a
 
 
@@ -151,7 +152,7 @@ func _test_frame_rate_independence() -> void:
 	var p := _make_aircraft(Vector2(300, 300))
 	p.command_move(Vector2(500, 300))
 	_run_real_seconds(c, 3.0, 10, p)
-	_check("5x ve düşük FPS: hedefte durur, taşmaz", p.position == Vector2(500, 300) and p.state == p.State.READY, p.position)
+	_check("5x ve düşük FPS: hedefe varır, yakınında daire çizer", p.position.distance_to(Vector2(500, 300)) < 100.0 and p.phase == p.Phase.LOITER and p.state == p.State.READY, p.position)
 	p1.free()
 	p5.free()
 	p.free()
@@ -168,7 +169,7 @@ func _test_pause_blocks_game() -> void:
 	_check("duraklatmada araç komutu kabul edilir (komut bekler)", plane.state == plane.State.MOVING, [])
 	clock.set_speed(1.0)
 	_run_real_seconds(clock, 1.0, 60, plane)
-	_check("duraklatma kalkınca hareket devam eder", plane.position.y > 1100.0, plane.position)
+	_check("duraklatma kalkınca hareket devam eder", plane.position.distance_to(Vector2(1000, 1100)) > 10.0, plane.position)
 	# Atış
 	var combat := CombatSystem.new(_catalog, StubRandom.new(), clock)
 	var target: Node2D = GroundObjectScene.instantiate()
