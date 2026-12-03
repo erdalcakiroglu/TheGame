@@ -43,12 +43,13 @@ Başarısız test varsa yeni aşamaya geçmeden düzeltme yapılır. Görsel kal
 Model C'nin kalıcı ilerleme döngüsü 0.3–0.4 aşamalarında tamamlanır. Mobil uyumluluk ilk tasarımdan dikkate alınır ancak mobil dağıtım ayrı iş paketidir.
 
 ### 0.2 iş paketleri
-| Paket | Kabul kriteri |
-|---|---|
-| Üste ikmal, sürekli enerji, mühimmata göre menzil, menzil halkaları | Tamamlandı |
-| Üç görev ve görev seçimi | Hazırlıkta seçilen görev kendi yerleşimiyle açılır |
-| Sis ve keşif | Hedef bölge sisli başlar; sensör ve kamera açar; gizli hedefe atış yapılamaz |
-| Denge ayarı | Oynanış notlarına göre |
+| Paket | Kabul kriteri | Durum |
+|---|---|---|
+| Üste ikmal, sürekli enerji, mühimmata göre menzil, menzil halkaları | Havada enerji azalır, üste süreli ikmal; menzil mühimmata göre | Tamamlandı |
+| Üç görev ve görev seçimi | Hazırlıkta seçilen görev kendi yerleşimiyle açılır | Tamamlandı |
+| Sis ve keşif | Hedef bölge sisli başlar; sensör ve kamera açar; gizli hedefe atış yapılamaz | Tamamlandı |
+| Denge ayarı | Oynanış notlarına göre | Mühimmat güçlendirildi (KURALLAR §22) |
+| Arayüz | Kokpit paneli, uyarılar, hedef bilgisi, kontrol yardımı, doldur; rüzgar etkisi | Tamamlandı |
 
 ## 5. Riskler
 | Risk | Önlem |
@@ -66,7 +67,7 @@ Godot 4.x kararlı sürümünü seç, Windows ortamında kur, boş 2D proje olu�
 ## 7. Zaman ve maliyet
 Önceki görüşmede günde 1–2 saat varsayımıyla 2–4 haftalık prototip tahmini konuşuldu. Bu bir taahhüt değildir; ilk üç aşama tamamlandığında yeniden tahmin yapılmalıdır. Başlangıçta ücretli varlık, sunucu ve motor lisansı alınması planlanmaz; AI araçlarının ve ileride mobil yayınlamanın maliyeti ayrıca değerlendirilir.
 
-## 7. 0.1.0 sürüm notu
+## 8. 0.1.0 sürüm notu
 **Tamamlananlar:** ana menü, hazırlık (yükleme + hava), görev (seçim, hareket, saldırı, hava savunması, enerji, zaman kontrolü), sonuç ekranı ve puan, tekrar deneme, basit sesler, tek dosyalık Windows paketi (`build/AirForceCommander.exe`, `export_presets.cfg` yerelde).
 
 **Otomatik testler (headless):** katalog 65, oynanış 68, hava savunma 43, zaman/hava 57, akış 9, görev 70, ses 51 — hepsi geçti.
@@ -77,3 +78,18 @@ Godot 4.x kararlı sürümünü seç, Windows ortamında kur, boş 2D proje olu�
 - Paket imzasız, simgesiz; temiz makine testi kullanıcı tarafından yapılır.
 - Terrain3D eklentisi kurulu ama kullanılmıyor; Git dışında (`addons/terrain_3d/`).
 - Kayıt/kalıcı ilerleme yok (0.3 hedefi).
+
+## 9. 0.2.0 sürüm notu
+**Tamamlananlar:** sürekli enerji ve süreli üs ikmali, mühimmata göre menzil ve menzil halkaları, hareket halinde atış, üç görev ve görev seçimi, sisli hedef bölgesi (sensör ve kamera), kokpit gösterge paneli (pusula, yapay ufuk), enerji ve tehdit uyarıları, rüzgarın uçuş hızına etkisi, hedef bilgi paneli, kontrol yardımı, "Doldur" düğmesi.
+
+**Otomatik testler (headless):** katalog 65, oynanış 78, hava savunma 43, zaman/hava 57, akış 9, görev 86, ses 51, görevler/sis 36, arayüz 32 (toplam 457) — hepsi geçti.
+
+**Bilinen eksikler / kapsam dışı:**
+- Denge yalnızca sınırlı oynanışla ayarlandı; ağır mühimmat savunmayı menzil dışından tek isabetle düşürebilir.
+- Hazırlık ekranında rüzgar bilgisi yok. Hava durumu sensör menzilini etkilemiyor.
+- Yükseklik ve yapay ufuk yalnızca görsel.
+- İkinci harita 0.6 hedefinde; keşif ayrı bir görev türü değil.
+- Sesler basit sentez; müzik ve ses seviyesi ayarı yok.
+- Paket imzasız ve simgesiz; `export_presets.cfg` yerelde.
+- Kayıt/kalıcı ilerleme yok (0.3 hedefi).
+
