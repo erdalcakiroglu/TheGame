@@ -1,0 +1,71 @@
+extends RefCounted
+## Filo kuralları (KURALLAR §28): görev sonucunun hangara işlenmesi, tamir, kayıp ve tedarik.
+## Yalnızca FleetState'i değiştirir; kaydetme çağıranın işidir.
+
+const LOSS_REASONS := ["aircraft_lost", "energy_depleted"]   # uçak düştü
+
+
+## Biten görevi işler. Dönen sözlük: {name, status: "ok" | "damaged" | "lost", repair_days, delivery_days}.
+## delivery_days yalnızca uçak kaybedilip yenisi sipariş edildiyse 0'dan büyüktür. Uçak hangarda yoksa boş sözlük.
+static func apply_mission_result(state: RefCounted, result: Dictionary, catalog: RefCounted) -> Dictionary:
+	var uid := str(result.get("aircraft_uid", ""))
+	var entry: Dictionary = state.get_aircraft(uid)
+	if entry.is_empty():
+		return {}
+	var rules: Dictionary = catalog.settings["fleet_settings"]
+	var outcome := {"name": str(entry["name"]), "status": "ok", "repair_days": 0, "delivery_days": 0}
+	state.history.append({"day": state.day, "mission_id": str(result["mission_id"]), "success": bool(result["success"]),
+		"score": int(result["score"]), "aircraft_uid": uid, "aircraft_name": str(entry["name"])})
+	if result["success"]:
+		var mission_id := str(result["mission_id"])
+		state.best_scores[mission_id] = maxi(int(state.best_scores.get(mission_id, 0)), int(result["score"]))
+	# Görev bir üs günü sayılır: önce gün ilerler (diğer tamirler), sonra bu görevin hasarı yazılır.
+	advance_day(state, catalog)
+	if LOSS_REASONS.has(str(result["reason"])):
+		state.aircraft.erase(entry)
+		outcome["status"] = "lost"
+		outcome["delivery_days"] = _order_missing(state, rules)
+		return outcome
+	var max_hp := int(catalog.get_aircraft(entry["type_id"])["game_stats"]["hp"])
+	var damage := max_hp - int(result["aircraft_hp"])
+	if damage > 0:
+		entry["hp"] = int(result["aircraft_hp"])
+		entry["repair_days"] = repair_days(damage, int(rules["repair_hp_per_day"]))
+		outcome["status"] = "damaged"
+		outcome["repair_days"] = entry["repair_days"]
+	return outcome
+
+
+## Hasara göre tamir süresi: her `hp_per_day` hasar için 1 üs günü (yukarı yuvarlanır).
+static func repair_days(damage: int, hp_per_day: int) -> int:
+	return 0 if damage <= 0 else ceili(float(damage) / float(hp_per_day))
+
+
+## Bir üs günü: tamir sayaçları ilerler (biten uçak tam canlı olur), teslimatlar yaklaşır.
+static func advance_day(state: RefCounted, catalog: RefCounted) -> void:
+	var rules: Dictionary = catalog.settings["fleet_settings"]
+	state.day += 1
+	for entry in state.aircraft:
+		if int(entry["repair_days"]) > 0:
+			entry["repair_days"] = int(entry["repair_days"]) - 1
+			if entry["repair_days"] == 0:
+				entry["hp"] = int(catalog.get_aircraft(entry["type_id"])["game_stats"]["hp"])
+	var pending: Array = []
+	for delivery in state.deliveries:
+		var left := int(delivery["days_left"]) - 1
+		if left > 0:
+			pending.append({"days_left": left})
+		else:
+			state.add_aircraft(catalog, str(rules["aircraft_id"]))
+	state.deliveries = pending
+	_order_missing(state, rules)
+
+
+## Eldeki ve yoldaki uçak sayısı başlangıç filosunun altındaysa eksik her uçak için sipariş verir.
+## Yeni sipariş verildiyse teslim süresini, verilmediyse 0 döndürür.
+static func _order_missing(state: RefCounted, rules: Dictionary) -> int:
+	var days := 0
+	while state.aircraft.size() + state.deliveries.size() < int(rules["starting_aircraft"]):
+		days = int(rules["replacement_days"])
+		state.deliveries.append({"days_left": days})
+	return days

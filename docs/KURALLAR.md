@@ -223,11 +223,20 @@ Değerler `data/game_settings.json` → `fleet_settings`.
 - **Kalıcı durum:** üs günü, hangardaki uçaklar (kimlik, ad, can, kalan tamir günü), yoldaki teslimatlar, görev geçmişi ve görev başına en iyi puan.
 - **Yeni oyun:** gün 1, `starting_aircraft` (3) adet tam canlı uçak (İHA-01, 02, 03). Uçak kimlikleri tekrar kullanılmaz.
 - **Kayıt dosyası:** `user://save.json` (Windows: `%APPDATA%\Godot\app_userdata\Air Force Commander\`). Önce geçici dosyaya yazılır. Okunamayan kayıt `save.json.bak` olarak saklanır ve yeni oyun açılır.
-- `repair_hp_per_day` (25) ve `replacement_days` (5) tamir/tedarik kurallarında kullanılacaktır (iş paketi 3). Şimdilik görevler kaydı değiştirmez.
+- `repair_hp_per_day` (25) ve `replacement_days` (5) tamir ve tedarik kurallarındadır (§28).
 
 ## 27. Üs ekranı ve hangar (0.3, iş paketi 2)
 - **Akış:** ana menü → üs → (uçak seç) → görev hazırlığı → görev → sonuç → üs.
 - **Hangar:** her uçağın adı, tipi, canı ve durumu (Hazır / Tamirde N gün). Tamirdeki uçak seçilemez.
 - **Sağ sütun:** son 5 görev kaydı ve görev başına en iyi puanlar.
-- **Sonraki Gün:** üs gününü 1 artırır ve kaydeder. Tamir ve teslimat sayaçları ile görev sonuçlarının kayda işlenmesi iş paketi 3'tedir.
+- **Sonraki Gün:** üs gününü 1 artırır ve kaydeder. Tamir ve teslimat sayaçları da ilerler (§28).
+
+## 28. Hasar, tamir, kayıp ve tedarik (0.3, iş paketi 3)
+- Hangardan uçulan her görev bitince kayda işlenir: görev geçmişi, başarıda en iyi puan, **1 üs günü** (diğer tamir ve teslimatlar ilerler), sonra uçağın durumu.
+- **Hasar:** can eksiği varsa uçak tamire girer; süre = hasar / `repair_hp_per_day` (25), yukarı yuvarlanır (1–25 hasar 1 gün, 80 hasar 4 gün). Tamir bitince can tam dolar. Tamirdeki uçak seçilemez.
+- **Kayıp:** uçak düşerse (can 0 veya enerji 0) hangardan kalıcı olarak silinir.
+- **Görevi Bırak / süre dolması:** uçak üsse dönmüş sayılır; aldığı hasar kalır, kaybedilmez.
+- **Tedarik:** düşen her uçağın yerine yenisi sipariş edilir; `replacement_days` (5) üs günü sonra gelir. Kural: eldeki + yoldaki uçak `starting_aircraft` (3) altına düşerse eksik kadar sipariş verilir. Bütün uçaklar kaybedilirse teslimat beklenir.
+- Üste ikmal canı onarmaz; onarım yalnızca görevler arası tamirdedir.
+- **Bilinen açık:** görev sırasında oyun kapatılırsa görev kayda işlenmez.
 

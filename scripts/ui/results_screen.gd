@@ -48,6 +48,9 @@ func _ready() -> void:
 		for munition_id in used:
 			var name: String = catalog.get_munition(str(munition_id))["display_name"]
 			_add_line(column, "  " + Texts.t("result.munition_row", [name, used[munition_id]]))
+	var fleet: Dictionary = result.get("fleet", {})
+	if not fleet.is_empty():
+		_add_fleet_lines(column, fleet)
 	var score := Label.new()
 	score.text = Texts.t("result.score", [result["score"]])
 	score.add_theme_font_size_override("font_size", 28)
@@ -62,10 +65,14 @@ func _ready() -> void:
 	retry.text = Texts.t("result.retry")
 	retry.pressed.connect(func(): SceneFlow.start_mission(get_tree(), catalog, loadout, weather_id, mission_id, aircraft_uid))
 	column.add_child(retry)
+	# Tamirdeki veya kaybedilen uçakla tekrar uçulamaz.
+	var unavailable: bool = fleet.get("status", "ok") != "ok"
+	retry.disabled = unavailable
 	var to_prep := Button.new()
 	to_prep.text = Texts.t("result.to_prep")
 	to_prep.pressed.connect(func(): SceneFlow.go_to_preparation(get_tree(), catalog, mission_id, aircraft_uid))
 	column.add_child(to_prep)
+	to_prep.disabled = unavailable
 	var to_menu := Button.new()
 	to_menu.text = Texts.t("result.to_menu")
 	to_menu.pressed.connect(func(): SceneFlow.go_to_menu(get_tree()))
@@ -75,6 +82,20 @@ func _ready() -> void:
 	add_child(sfx)
 	sfx.attach_buttons(self)
 	sfx.play("success" if success else "failure")
+
+
+func _add_fleet_lines(parent: Control, fleet: Dictionary) -> void:
+	var text: String
+	match str(fleet["status"]):
+		"lost":
+			text = Texts.t("result.fleet_lost", [fleet["name"]])
+		"damaged":
+			text = Texts.t("result.fleet_damaged", [fleet["name"], fleet["repair_days"]])
+		_:
+			text = Texts.t("result.fleet_ok", [fleet["name"]])
+	_add_line(parent, text)
+	if int(fleet["delivery_days"]) > 0:
+		_add_line(parent, Texts.t("result.fleet_delivery", [fleet["delivery_days"]]))
 
 
 func _add_line(parent: Control, text: String) -> void:

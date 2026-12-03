@@ -6,6 +6,7 @@ const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const FleetState := preload("res://scripts/core/fleet_state.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 
 const PATH := "user://test_save.json"
@@ -63,7 +64,7 @@ func _init() -> void:
 	fleet.get_aircraft("ac_2")["hp"] = 50
 	fleet.get_aircraft("ac_2")["repair_days"] = 2
 	fleet.deliveries.append({"days_left": 4})
-	fleet.history.append({"day": 1, "mission_id": "first_sortie", "success": true, "score": 270, "aircraft_uid": "ac_1"})
+	fleet.history.append({"day": 1, "mission_id": "first_sortie", "success": true, "score": 270, "aircraft_uid": "ac_1", "aircraft_name": "İHA-01"})
 	fleet.best_scores["first_sortie"] = 270
 	SaveService.save(fleet)
 	var base: Control = load(SceneFlow.BASE_PATH).instantiate()
@@ -72,14 +73,94 @@ func _init() -> void:
 	_check("hangarda üç uçak", base._select_buttons.size() == 3, base._select_buttons.keys())
 	_check("hazır uçak seçilebilir, tamirdeki seçilemez", not base._select_buttons["ac_1"].disabled and base._select_buttons["ac_2"].disabled, [])
 	var texts := _all_text(base)
-	_check("tamir süresi, teslimat, geçmiş ve en iyi puan görünür", texts.contains("Tamirde (2 gün)") and texts.contains("Yeni uçak yolda: 4 gün") and texts.contains("Gün 1 · 1. İlk Sorti · başarılı · 270 puan") and texts.contains("1. İlk Sorti: 270"), texts)
+	_check("tamir süresi, teslimat, geçmiş ve en iyi puan görünür", texts.contains("Tamirde (2 gün)") and texts.contains("Yeni uçak yolda: 4 gün") and texts.contains("Gün 1 · İHA-01 · 1. İlk Sorti · başarılı · 270 puan") and texts.contains("1. İlk Sorti: 270"), texts)
 	base._next_day_button.pressed.emit()
 	await process_frame
 	_check("sonraki gün: ekran ve kayıt güncellenir", base._day_label.text == "Üs günü 2" and SaveService.load_or_create(catalog)["state"].day == 2, base._day_label.text)
 
+	_test_fleet_rules(catalog)
+	await _test_mission_updates_fleet(catalog)
+
 	_clean()
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
+
+
+func _result(uid: String, success: bool, reason: String, hp: int, score := 0) -> Dictionary:
+	return {"aircraft_uid": uid, "mission_id": "three_targets", "success": success, "reason": reason, "aircraft_hp": hp, "score": score}
+
+
+func _test_fleet_rules(catalog: RefCounted) -> void:
+	_check("tamir süresi: 0→0, 1→1, 25→1, 26→2, 80→4", [0, 1, 25, 26, 80].map(func(d): return FleetRules.repair_days(d, 25)) == [0, 1, 1, 2, 4], [])
+	var s: RefCounted = FleetState.new_game(catalog)
+	var o: Dictionary = FleetRules.apply_mission_result(s, _result("ac_1", true, "objectives_done", 100, 400), catalog)
+	_check("hasarsız dönüş: hazır, gün +1", o["status"] == "ok" and s.get_aircraft("ac_1")["repair_days"] == 0 and s.day == 2, o)
+	_check("geçmiş ve en iyi puan yazılır", s.history.size() == 1 and s.history[0]["day"] == 1 and s.best_scores["three_targets"] == 400, s.history)
+	o = FleetRules.apply_mission_result(s, _result("ac_2", false, "abandoned", 40), catalog)
+	_check("görevi bırakınca uçak hasarıyla döner: 60 hasar = 3 gün", o["status"] == "damaged" and o["repair_days"] == 3 and s.get_aircraft("ac_2")["hp"] == 40 and s.aircraft.size() == 3, o)
+	FleetRules.apply_mission_result(s, _result("ac_1", true, "objectives_done", 100, 300), catalog)
+	_check("başka görev de tamiri ilerletir", s.get_aircraft("ac_2")["repair_days"] == 2, s.get_aircraft("ac_2"))
+	_check("en iyi puan düşmez", s.best_scores["three_targets"] == 400, s.best_scores)
+	FleetRules.advance_day(s, catalog)
+	_check("tamir bitmeden can dolmaz", s.get_aircraft("ac_2")["hp"] == 40, [])
+	FleetRules.advance_day(s, catalog)
+	_check("tamir bitince tam can", s.get_aircraft("ac_2")["repair_days"] == 0 and s.get_aircraft("ac_2")["hp"] == 100, s.get_aircraft("ac_2"))
+	o = FleetRules.apply_mission_result(s, _result("ac_1", false, "aircraft_lost", 0), catalog)
+	_check("düşen uçak silinir, yerine 5 günlük sipariş", o["status"] == "lost" and o["delivery_days"] == 5 and s.get_aircraft("ac_1").is_empty() and s.deliveries == [{"days_left": 5}], [o, s.deliveries])
+	FleetRules.apply_mission_result(s, _result("ac_2", false, "energy_depleted", 100), catalog)
+	o = FleetRules.apply_mission_result(s, _result("ac_3", false, "aircraft_lost", 0), catalog)
+	_check("üç kayıp = üç ayrı sipariş, filo boş", s.aircraft.is_empty() and o["delivery_days"] == 5 and s.deliveries == [{"days_left": 3}, {"days_left": 4}, {"days_left": 5}], [o, s.deliveries])
+	for i in 2:
+		FleetRules.advance_day(s, catalog)
+	_check("süre dolmadan uçak gelmez", s.aircraft.is_empty() and s.deliveries.size() == 3, s.deliveries)
+	FleetRules.advance_day(s, catalog)
+	_check("ilk sipariş gelir (yeni kimlik)", s.aircraft.size() == 1 and s.aircraft[0]["uid"] == "ac_4" and s.deliveries.size() == 2, s.aircraft)
+	for i in 2:
+		FleetRules.advance_day(s, catalog)
+	_check("filo 3 uçağa tamamlanır, fazlası sipariş edilmez", s.aircraft.size() == 3 and s.deliveries.is_empty(), [s.aircraft, s.deliveries])
+	var old: RefCounted = FleetState.new_game(catalog)
+	old.aircraft.remove_at(0)
+	FleetRules.advance_day(old, catalog)
+	_check("eksik filolu eski kayıt: ilk üs gününde sipariş", old.deliveries == [{"days_left": 5}], old.deliveries)
+	_check("hangarda olmayan uçak: işlem yok", FleetRules.apply_mission_result(s, _result("ac_1", false, "abandoned", 10), catalog).is_empty(), [])
+
+
+## Uçtan uca: hangardaki uçakla görev → hasar → kayıt → sonuç ekranı.
+func _test_mission_updates_fleet(catalog: RefCounted) -> void:
+	SaveService.save(FleetState.new_game(catalog))
+	SceneFlow.start_mission(self, catalog, {"light": 1}, "clear", "first_sortie", "ac_3")
+	for i in 3:
+		await process_frame
+	current_scene._aircraft.apply_damage(30)
+	current_scene._controller.abandon()
+	for i in 3:
+		await process_frame
+	var saved: RefCounted = SaveService.load_or_create(catalog)["state"]
+	_check("görev sonrası kayıt: 30 hasar = 2 gün", saved.get_aircraft("ac_3")["repair_days"] == 2 and saved.get_aircraft("ac_3")["hp"] == 70 and saved.day == 2, saved.to_dict())
+	var text := _all_text(current_scene)
+	_check("sonuç ekranı tamiri yazar", text.contains("İHA-03 hasarlı döndü: 2 gün tamirde."), text)
+	_check("tamirdeki uçakla tekrar denenemez", _button(current_scene, Texts.t("result.retry")).disabled, [])
+	# Düşen uçak
+	SceneFlow.start_mission(self, catalog, {"light": 1}, "clear", "first_sortie", "ac_1")
+	for i in 3:
+		await process_frame
+	current_scene._aircraft.apply_damage(1000)
+	current_scene._controller.check()
+	for i in 3:
+		await process_frame
+	saved = SaveService.load_or_create(catalog)["state"]
+	_check("düşen uçak kayıttan silinir", saved.get_aircraft("ac_1").is_empty() and saved.aircraft.size() == 2, saved.aircraft)
+	_check("sonuç ekranı kaybı yazar", _all_text(current_scene).contains("İHA-01 kaybedildi."), _all_text(current_scene))
+
+
+func _button(node: Node, text: String) -> Button:
+	if node is Button and (node as Button).text == text:
+		return node
+	for child in node.get_children():
+		var found := _button(child, text)
+		if found != null:
+			return found
+	return null
 
 
 func _all_text(node: Node) -> String:

@@ -57,7 +57,7 @@ Pist doğrultusunda kalkış ve iniş, sınırlı dönüş hızı, havada durmad
 ### 0.3 kararları (kullanıcı onaylı)
 - Üs ekranı olacak. Hangar ve filo kalıcı (kayıt); başlangıçta aynı tipten 3 uçak.
 - Tamir süresi hasar miktarına bağlı, **üs günü** ile ölçülür (her 25 hasar 1 gün; her görev 1 gün, ayrıca "Sonraki Gün"). Tamirdeki uçak seçilemez.
-- Düşen uçak tamamen kaybedilir. Tüm filo kaybedilirse yeni uçak tedarik süresi (öneri 5 gün) beklenir.
+- Düşen uçak tamamen kaybedilir. Her kaybın yerine yeni uçak sipariş edilir ve tedarik süresi (5 gün) sonra gelir; tüm filo kaybedilirse teslimat beklenir.
 - İş paketleri: 1) kayıt sistemi, 2) üs ekranı ve hangar, 3) hasar, tamir, kayıp ve tedarik.
 
 ## 5. Riskler

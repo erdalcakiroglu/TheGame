@@ -1,7 +1,7 @@
 extends RefCounted
 ## Kalıcı üs durumu: üs günü, hangardaki uçaklar, bekleyen teslimatlar, görev geçmişi ve en iyi puanlar.
 ## Yalnızca veri tutar ve sözlüğe/sözlükten çevirir; dosya işleri SaveService'te, tamir ve kayıp kuralları
-## ayrı sistemdedir (0.3 iş paketi 3).
+## FleetRules sistemindedir.
 
 const SAVE_VERSION := 1
 const Texts := preload("res://scripts/core/texts.gd")
@@ -34,11 +34,6 @@ func add_aircraft(catalog: RefCounted, type_id: String) -> Dictionary:
 	next_number += 1
 	aircraft.append(entry)
 	return entry
-
-
-## Üs gününü ilerletir. Tamir ve teslimat sayaçları iş paketi 3'te bağlanacak.
-func advance_day() -> void:
-	day += 1
 
 
 ## Kimliğe göre uçak kaydı; yoksa boş sözlük.

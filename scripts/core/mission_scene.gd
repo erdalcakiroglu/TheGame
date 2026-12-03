@@ -5,6 +5,7 @@ extends Node2D
 ## Oyun zamanı tek yerden ilerler: GameClock adımları _advance() ile araç ve savunmaya verilir.
 
 const InputSetup := preload("res://scripts/core/input_setup.gd")
+const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
@@ -79,12 +80,17 @@ func _ready() -> void:
 	var map_data: Dictionary = catalog.get_map(str(mission_data["map_id"]))
 	var type_id := str(settings["start_aircraft_id"])
 	var aircraft_name := ""
+	var aircraft_hp := 0
 	if aircraft_uid != "":
 		var entry: Dictionary = SaveService.load_or_create(catalog)["state"].get_aircraft(aircraft_uid)
 		if entry.is_empty():
 			_show_errors(PackedStringArray(["Hangarda uçak bulunamadı: '%s'" % aircraft_uid]))
 			return
+		if int(entry["repair_days"]) > 0:
+			_show_errors(PackedStringArray(["Uçak tamirde: '%s'" % entry["name"]]))
+			return
 		type_id = str(entry["type_id"])
+		aircraft_hp = int(entry["hp"])
 		aircraft_name = str(entry["name"])
 	var aircraft_data: Dictionary = catalog.get_aircraft(type_id)
 	var weather_data: Dictionary = catalog.get_weather(weather_id)
@@ -105,6 +111,8 @@ func _ready() -> void:
 		_aircraft.display_name = aircraft_name
 	_aircraft.set_runway(float(map_data["runway_heading_deg"]))
 	_aircraft.set_loadout(loadout)
+	if aircraft_hp > 0:
+		_aircraft.hp = mini(aircraft_hp, _aircraft.max_hp)
 	var wind: Dictionary = weather_data["wind"]
 	_aircraft.set_wind(float(wind["speed"]), float(wind["direction_deg"]),
 		float(settings["wind_settings"]["speed_effect_per_unit"]), float(settings["wind_settings"]["min_speed_factor"]))
@@ -277,6 +285,7 @@ func _show_errors(messages: PackedStringArray) -> void:
 func _on_mission_finished(result: Dictionary) -> void:
 	_clock.set_speed(0.0)
 	_event_log.record(_clock.elapsed, "mission", "mission_finished", result.duplicate(true))
+	_apply_to_fleet(result)
 	SceneFlow.go_to_results(get_tree(), result, catalog, loadout, weather_id)
 
 
@@ -307,3 +316,13 @@ func _setup_sfx(combat: RefCounted, hud: Node) -> void:
 			sfx.play("aircraft_hit"))
 	for obj in _ground_objects:
 		obj.disabled.connect(func(): sfx.play("explosion"))
+
+
+## Hangardan uçulduysa sonucu kalıcı duruma işler ve kaydeder; sonuç ekranı için özet ekler.
+func _apply_to_fleet(result: Dictionary) -> void:
+	if aircraft_uid == "":
+		return
+	var state: RefCounted = SaveService.load_or_create(catalog)["state"]
+	result["fleet"] = FleetRules.apply_mission_result(state, result, catalog)
+	SaveService.save(state)
+

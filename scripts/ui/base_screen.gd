@@ -3,6 +3,7 @@ extends Control
 ## Kaydı okur; "Sonraki Gün" komutu dışında kalıcı durumu değiştirmez.
 
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
+const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const Texts := preload("res://scripts/core/texts.gd")
@@ -109,7 +110,8 @@ func _refresh() -> void:
 		_add_label(_info, Texts.t("base.history_empty"))
 	for i in range(state.history.size() - 1, maxi(-1, state.history.size() - 1 - HISTORY_ROWS), -1):
 		var item: Dictionary = state.history[i]
-		_add_label(_info, Texts.t("base.history_row", [int(item.get("day", 0)), _mission_name(str(item.get("mission_id", ""))),
+		_add_label(_info, Texts.t("base.history_row", [int(item.get("day", 0)), str(item.get("aircraft_name", "?")),
+			_mission_name(str(item.get("mission_id", ""))),
 			Texts.t("base.success" if item.get("success", false) else "base.failure"), int(item.get("score", 0))]))
 	_add_heading(_info, Texts.t("base.best"))
 	for mission in catalog.get_all_missions():
@@ -148,7 +150,7 @@ func _on_select_pressed(uid: String) -> void:
 
 
 func _on_next_day_pressed() -> void:
-	state.advance_day()
+	FleetRules.advance_day(state, catalog)
 	SaveService.save(state)
 	_refresh()
 
