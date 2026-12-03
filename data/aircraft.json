@@ -42,8 +42,9 @@
           ["Servis tavanı", "20.000 ft"],
           ["Operasyonel irtifa", "16.000 ft"],
           ["Motor", "100 bg içten yanmalı"],
-          ["Seyir hızı", "90-110 KTAS"],
-          ["Mühimmat", "MAM-C, MAM-L, Cirit, hafif lazer güdümlü"]
+          ["Seyir – azami hız", "90–110 KTAS"],
+          ["Kanat açıklığı / uzunluk", "12 m / 6,4 m"],
+          ["Mühimmat *", "MAM-C, MAM-L, Cirit, hafif lazer güdümlü"]
         ]
       }
     },
@@ -88,7 +89,8 @@
           ["Servis tavanı", "30.000 ft"],
           ["Veri bağlantısı", "250+ km"],
           ["SATCOM menzili", "2.500+ km"],
-          ["Mühimmat", "MAM-C, MAM-L, Cirit, güdümlü hava-yer mühimmatları"]
+          ["Kanat açıklığı / uzunluk", "17,5 m / 8,6 m"],
+          ["Mühimmat *", "MAM-C, MAM-L, Cirit, güdümlü hava-yer mühimmatları"]
         ]
       }
     },
@@ -126,15 +128,17 @@
         "summary": "Yüksek faydalı yüklü, iki turboprop motorlu HALE sınıfı platform.",
         "rows": [
           ["Üretici", "Baykar"],
-          ["Sınıf", "HALE"],
+          ["Sınıf *", "HALE"],
           ["Azami kalkış ağırlığı", "6.000 kg"],
           ["Faydalı yük", "1.500 kg"],
-          ["Havada kalış", "24 saat"],
+          ["Havada kalış", "20+ saat"],
           ["Servis tavanı", "40.000 ft"],
           ["Operasyonel irtifa", "30.000 ft"],
-          ["Motor", "İki turboprop"],
-          ["Seyir hızı", "150-195 knot"],
-          ["Mühimmat", "MAM-C/L/T, Cirit, UMTAS, Bozok, Teber-82, HGK, KGK, SOM, Çakır, TOLUN, Bozdoğan/Gökdoğan"]
+          ["Operasyon menzili", "6.000 km"],
+          ["Motor", "İki turboprop (2 × 450 / 750 / 850 bg)"],
+          ["Seyir – azami hız", "150–240 KTAS"],
+          ["Kanat açıklığı / uzunluk", "20 m / 12,2 m"],
+          ["Mühimmat *", "MAM-C/L/T, Cirit, UMTAS, Bozok, Teber-82, HGK, KGK, SOM, Çakır, TOLUN, Bozdoğan/Gökdoğan"]
         ]
       }
     },
@@ -172,13 +176,15 @@
         "summary": "Düşük radar görünürlüklü, uçan kanat tasarımlı jet İHA.",
         "rows": [
           ["Üretici", "TUSAŞ"],
-          ["Sınıf", "Uçan kanat / düşük görünürlük"],
+          ["Sınıf", "Uçan kanat insansız savaş uçağı"],
           ["Azami kalkış ağırlığı", "7.250 kg"],
           ["Faydalı yük", "1.700 kg"],
-          ["Azami hız", "0,7 Mach"],
-          ["İrtifa", "40.000 ft"],
-          ["Havada kalış", "yaklaşık 10 saat (öngörülen)"],
-          ["Mühimmat", "TOLUN, TOLUN-IIR, Teber, SOM, Çakır, Gökdoğan/Bozdoğan"]
+          ["Azami hız", "0,7 Mach (30.000 ft'te)"],
+          ["Servis tavanı", "40.000 ft"],
+          ["Havada kalış", "10 saat"],
+          ["Muharebe yarıçapı (hava-yer)", "750 km"],
+          ["Kanat açıklığı / uzunluk", "13,1 m / 8,9 m"],
+          ["Mühimmat *", "TOLUN, TOLUN-IIR, Teber, SOM, Çakır, Gökdoğan/Bozdoğan"]
         ]
       }
     },
@@ -222,8 +228,10 @@
           ["Seyir / azami hız", "0,6 / 0,9 Mach"],
           ["Havada kalış", "3+ saat"],
           ["Operasyonel irtifa", "25.000 ft"],
-          ["Servis tavanı", "45.000 ft"],
-          ["Mühimmat", "Bozdoğan, Gökdoğan, SOM/SOM-J, Çakır, TOLUN, Teber, MAM-C/L/T, Cirit, Kemankeş"]
+          ["Servis tavanı", "40.000 ft"],
+          ["Motor", "Turbofan"],
+          ["Kanat açıklığı / uzunluk", "10 m / 14,5 m"],
+          ["Mühimmat *", "Bozdoğan, Gökdoğan, SOM/SOM-J, Çakır, TOLUN, Teber, MAM-C/L/T, Cirit, Kemankeş"]
         ]
       }
     }

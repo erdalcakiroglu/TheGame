@@ -1,0 +1,160 @@
+# Teknik Bilgiler ve Kaynaklar
+
+Oyundaki bilgi kartlarında (`data/aircraft.json`, `data/munitions.json` › `info_card`) yazan teknik bilgilerin kaynak kaydı.
+
+- **Erişim tarihi:** 4 Aralık 2026.
+- **Kapsam:** Yalnızca gösterim amaçlıdır; **oyun değerleri bu bilgilerden türetilmez** (GDD §2).
+- **Uyarı:** Üretici değerleri sürüm ve yapılandırmaya göre değişir, haber verilmeden güncellenebilir. Dağıtımdan önce yeniden kontrol edilmelidir.
+
+Güven düzeyi:
+- **A** — üreticinin kendi web sayfası
+- **B** — üreticinin broşürü (veri sayfası)
+- **C** — ikincil kaynak (haber, ansiklopedi); kartta `*` ile işaretlenir
+
+## 1. Hava araçları
+
+### Bayraktar TB2 (A)
+Kaynak: https://baykartech.com/en/uav/bayraktar-tb2/
+
+| Bilgi | Değer |
+|---|---|
+| Azami kalkış ağırlığı | 700 kg |
+| Faydalı yük | 150 kg |
+| Havada kalış | 18+ saat |
+| Servis tavanı / operasyonel irtifa | 20.000 ft / 16.000 ft |
+| Seyir – azami hız | 90–110 KTAS |
+| Motor | 100 bg içten yanmalı |
+| Kanat açıklığı / uzunluk / yükseklik | 12 m / 6,4 m / 2,2 m |
+| Sürümler | TB2-A, B, C, D |
+| Mühimmat (sayfada sınıf olarak) | Lazer, INS/GPS ve IR güdümlü mühimmatlar, mini seyir füzeleri |
+
+- Önceki kartla fark: yok.
+- Diğer kaynaklarda havada kalış 24–27 saat, tavan 22.000–27.000 ft olarak geçer; üretici sayfası esas alındı.
+
+### TUSAŞ ANKA (A)
+Kaynak: https://tusas.com/en/products/uav/operative-strategic-uav-systems/anka
+
+| Bilgi | Değer |
+|---|---|
+| Azami kalkış ağırlığı | 1.700 kg |
+| Faydalı yük | 350+ kg |
+| Havada kalış | 30 saate kadar |
+| Servis tavanı | 30.000 ft |
+| Veri bağlantısı / SATCOM menzili | 250+ km / 2.500+ km |
+| Kanat açıklığı / uzunluk / yükseklik | 17,5 m / 8,6 m / 3,25 m |
+| Mühimmat (sayfada sınıf olarak) | Hassas güdümlü bombalar, lazer güdümlü roketler, tanksavar füzeleri |
+
+- Önceki kartla fark: yok (boyutlar eklendi).
+
+### Bayraktar Akıncı (A)
+Kaynak: https://www.baykartech.com/en/uav/bayraktar-akinci
+
+| Bilgi | Değer |
+|---|---|
+| Azami kalkış ağırlığı | 6.000 kg |
+| Faydalı yük | 1.500 kg |
+| Havada kalış | 20+ saat |
+| Servis tavanı / operasyonel irtifa | 40.000 ft / 30.000 ft |
+| Operasyon menzili | 6.000 km |
+| Seyir – azami hız | 150–240 KTAS |
+| Motor | 2 × 450 / 750 / 850 bg turboprop |
+| Kanat açıklığı / uzunluk / yükseklik | 20 m / 12,2 m / 4,1 m |
+| Sürümler | AKINCI-A, B, C |
+
+- **Düzeltildi:** havada kalış 24 → 20+ saat; hız 150–195 → 150–240 KTAS.
+- Janes ve Wikipedia gibi kaynaklar 5.500 kg kalkış ağırlığı, 1.350 kg yük ve 24–25 saat verir.
+- "HALE" sınıflandırması sayfadan alınan değerler arasında yoktur (C).
+
+### TUSAŞ ANKA-3 (A)
+Kaynak: https://tusas.com/en/products/uav/operative-strategic-uav-systems/anka-III
+
+| Bilgi | Değer |
+|---|---|
+| Azami kalkış ağırlığı | 7.250 kg |
+| Azami faydalı yük | 1.700 kg |
+| Servis tavanı | 40.000 ft |
+| Azami hız | 0,7 Mach (30.000 ft'te) |
+| Havada kalış | 10 saat |
+| Muharebe yarıçapı | 1.075 km (hava-hava), 750 km (hava-yer, 8 × TOLUN) |
+| Kanat açıklığı / uzunluk / yükseklik | 13,1 m / 8,9 m / 2,5 m |
+| İstasyonlar | 2 dahili + 2 harici |
+
+- **Güncellendi:** "yaklaşık 10 saat (öngörülen)" → 10 saat; "İrtifa" → "Servis tavanı".
+- Daha eski TUSAŞ veri sayfaları ve basın 6.500 kg / 1.200 kg / 44.000 ft gibi farklı değerler verir.
+
+### Bayraktar Kızılelma (A)
+Kaynak: https://baykartech.com/en/uav/bayraktar-kizilelma
+
+| Bilgi | Değer |
+|---|---|
+| Azami kalkış ağırlığı | 8.500 kg |
+| Faydalı yük | 1.500 kg |
+| Seyir / azami hız | 0,6 / 0,9 Mach |
+| Havada kalış | 3+ saat |
+| Operasyonel irtifa / servis tavanı | 25.000 ft / 40.000 ft |
+| Motor | Turbofan |
+| Kanat açıklığı / uzunluk / yükseklik | 10 m / 14,5 m / 3,5 m |
+| Sürümler | KIZILELMA-A, B, C1, C2, D |
+
+- **Düzeltildi:** servis tavanı 45.000 → 40.000 ft. (Bazı kaynaklar ve Baykar'ın başka bir sayfası 45.000 ft verir.)
+
+### Platform mühimmat listeleri (C, doğrulanmadı)
+Kartlardaki "Mühimmat" satırları `yapilacaklar.txt` notlarından gelir. Üretici sayfaları çoğunlukla yalnızca mühimmat sınıflarını yazar; ad ad eşleştirme **doğrulanmamıştır**. Oyunda hangi uçağın neyi taşıdığı ayrı bir oyun kararıdır (KURALLAR §34).
+
+## 2. Mühimmatlar
+
+### MAM-C, MAM-L, MAM-T (B)
+Kaynak: Roketsan MAM ailesi broşürü (bir fuar sitesinde barındırılan kopya):
+https://www.targikielce.pl/storage/file/core_files/2023/8/10/905753adb0027ed0d8b4fb4c34f3cd77/MAM-FAMILY.pdf
+
+| Bilgi | MAM-C | MAM-L | MAM-T |
+|---|---|---|---|
+| Çap | 70 mm | 160 mm | 230 mm |
+| Uzunluk | 970 mm | 1 m | 1,4 m |
+| Ağırlık | 6,5 kg | 22 kg | 95 kg |
+| Menzil | 8 km | 15 km | İHA'dan 30+ km |
+| Güdüm | Lazer arayıcı | Lazer arayıcı | Lazer arayıcı |
+| Harp başlığı | Çok amaçlı (parça etkili, zırh delici, yakıcı) veya yüksek patlayıcılı parça etkili | Zırh delici, yüksek patlayıcılı parça etkili, termobarik | Parça etkili |
+| Tapa | — | Çarpma / yaklaşma | — |
+
+- **Düzeltildi:** MAM-L menzili "8 km; GPS/INS ile 14 km" → 15 km; güdümden doğrulanamayan GPS/INS çıkarıldı; "tandem" yerine broşürdeki "zırh delici". MAM-T ağırlığı 94 → 95 kg; menzil "30–80 km" → "30+ km (İHA'dan)"; güdümden GPS/INS çıkarıldı.
+- Wikipedia (C): MAM-T 94 kg; hafif taarruz uçağından 60+ km, savaş uçağından 80+ km; GPS/INS + yarı aktif lazer. Lazer arayıcının "yarı aktif" olduğu da burada yazar.
+- Broşür 2023 dolaylarındadır; Roketsan'ın güncel ürün sayfaları erişim sırasında açılamadı (404). Yeni varyantlar (ör. IIR, daha uzun menzil) kartlarda yoktur.
+- İkincil kaynak: https://en.wikipedia.org/wiki/Mini_Ak%C4%B1ll%C4%B1_M%C3%BChimmat
+
+### Teber-82 (C)
+Kaynak: https://en.defenceturk.net/teber-laser-guidance-kit/ (2020 tarihli haber)
+
+| Bilgi | Değer |
+|---|---|
+| Ağırlık | yaklaşık 270 kg |
+| Menzil | 2–28 km |
+| Güdüm | INS; INS+GPS; yarı aktif lazer ekli modlar |
+| Gövde | MK-81 / MK-82 genel maksat bombası (TEBER-82: MK-82) |
+| Uzunluk | 2,6 m |
+| İsabet (CEP) | 3 m'den az |
+
+- **Düzeltildi:** "28 km (uçak), 25–30 km (İHA)" → "2–28 km" (İHA için ayrı değer doğrulanamadı).
+- Roketsan'ın ürün sayfası ve kataloğu erişim sırasında açılamadı; arama özetleri aynı değerleri üreticiye atfeder, ancak doğrudan okunamadığı için C sayıldı.
+
+### TOLUN (B)
+Kaynak: ASELSAN veri sayfası (MGEO-TOLUN/E001/04-2023): https://wwwcdn.aselsan.com/api/file/TOLUN_EN.pdf
+
+| Bilgi | Değer |
+|---|---|
+| Menzil | 55 deniz mili (yaklaşık 102 km) |
+| Azami irtifa | 40.000 ft |
+| İsabet (CEP) | 10 m'den az |
+| Güdüm | GPS/INS |
+| Delme | 30 deniz mili menzilden 1 m betonarme |
+| Ağırlık / çap / uzunluk | 139 kg / 17 cm / 180 cm |
+| Platform (veri sayfasında) | F-16 Blok 40, Akıncı |
+| Taşıyıcı | SADAK-4T (dörtlü) |
+
+- Toleranslar veri sayfasında ±%10 olarak belirtilir.
+- Önceki karttaki "250 lb sınıfı" ifadesi ikincil kaynaklıdır, karttan çıkarıldı.
+- Yeni TOLUN varyantları (P, F, I, IIR, L, S) için farklı ağırlık ve menzil değerleri haberlerde geçer (C).
+
+## 3. Açık kalanlar
+- Platform mühimmat listeleri ve Teber-82 değerleri üreticiden doğrulanmalı.
+- Gerçek adların ve üretici adlarının kullanım izni dağıtımdan önce netleştirilmeli (şimdilik oyun yalnızca kişisel kullanımdadır).

@@ -94,7 +94,7 @@
   "info_card.lock": "Savunmaların kilitlenme süresi ×%s",
   "info_card.munition_stats": "Hasar %d · isabet %%%d · menzil %d · yuva %d · %d kredi",
   "info_card.real": "TEKNİK BİLGİ",
-  "info_card.note": "Teknik bilgiler ansiklopedik amaçlıdır ve doğrulanmamıştır. Oyun değerleri bu bilgilerden türetilmez.",
+  "info_card.note": "Üretici sayfaları, broşürleri ve açık kaynaklardan derlendi (Aralık 2026); sürüme göre değişebilir. * işaretli satırlar üreticiden doğrulanmamıştır. Oyun değerleri bu bilgilerden türetilmez.",
   "prep.credits": "Yükleme bedeli: %d kredi (kullanılırsa) · Eldeki: %d",
   "prep.capacity": "Kapasite: %d / %d",
   "prep.start": "Görevi Başlat",

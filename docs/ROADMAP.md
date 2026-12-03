@@ -90,6 +90,11 @@ Pist doğrultusunda kalkış ve iniş, sınırlı dönüş hızı, havada durmad
 - Görsel ve sesler kodla üretilir; dış dosya eklenmez.
 - Performans ölçümü (Intel Iris Xe, 1280×720, bulutlu, 5x hız): ortalama kare 1,7–2,2 ms; oyun adımı 0,5 ms altı; sis resmi yenileme 1,5 ms. 60 FPS sınırı (16,7 ms) çok altında olduğundan sis çizimi değiştirilmedi. Tek iyileştirme: sesler (toplam ~155 ms) ilk çalışta değil ana menüde üretilir.
 
+### Dağıtım kararları (kullanıcı, Aralık 2026)
+- Şimdilik oyunu yalnızca kullanıcı oynayacak; dağıtım yok.
+- Gerçek adlar şimdilik kalır, sonra değiştirilecek. Herkese açık dağıtımdan önce yeniden ele alınır.
+- Bilgi kartındaki teknik bilgiler açık kaynaklardan kontrol edildi (`docs/TEKNIK_BILGILER.md`).
+
 ## 5. Riskler
 | Risk | Önlem |
 |---|---|
