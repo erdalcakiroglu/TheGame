@@ -240,3 +240,9 @@ Değerler `data/game_settings.json` → `fleet_settings`.
 - Üste ikmal canı onarmaz; onarım yalnızca görevler arası tamirdedir.
 - **Bilinen açık:** görev sırasında oyun kapatılırsa görev kayda işlenmez.
 
+## 29. Kredi ve ödül (0.4, iş paketi 1)
+Değerler `data/game_settings.json` (`economy_settings`) içindedir.
+- Kredi kurgusaldır; kayıtta tutulur, üs ekranında gösterilir. Yeni oyun `starting_credits` (500) ile başlar.
+- **Ödül:** hangardan uçulan **başarılı** görev, puan × `credits_per_score_point` (1) kredi verir (aşağı yuvarlanır). Başarısız görev kredi vermez.
+- Kayıt sürümü 2'dir. 0.3 kaydı (sürüm 1) silinmez; başlangıç kredisiyle devam eder.
+- Harcama (tamir, mühimmat) iş paketi 2'de, satın alma iş paketi 3'tedir.

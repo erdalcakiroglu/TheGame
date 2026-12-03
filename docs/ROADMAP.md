@@ -60,6 +60,14 @@ Pist doğrultusunda kalkış ve iniş, sınırlı dönüş hızı, havada durmad
 - Düşen uçak tamamen kaybedilir. Her kaybın yerine yeni uçak sipariş edilir ve tedarik süresi (5 gün) sonra gelir; tüm filo kaybedilirse teslimat beklenir.
 - İş paketleri: 1) kayıt sistemi, 2) üs ekranı ve hangar, 3) hasar, tamir, kayıp ve tedarik.
 
+### 0.4 kararları (kullanıcı onaylı)
+- Başarılı görev puanla orantılı kredi verir; başarısız görev vermez.
+- Tamir ve mühimmat kredi tutar; tamir ve tedarik süreleri değişmez.
+- Düşen uçağın yerine ücretsiz otomatik tedarik kalkar; uçak krediyle sipariş edilir (teslim 5 gün).
+- Hiç uçak kalmamış ve kredi yetmiyorsa 1 uçak ücretsiz gelir.
+- Kapsam dışı: yeni uçak tipleri ve yükseltmeler.
+- İş paketleri: 1) kredi ve ödül, 2) tamir ve mühimmat gideri, 3) satın alma ve tıkanma önlemi.
+
 ## 5. Riskler
 | Risk | Önlem |
 |---|---|

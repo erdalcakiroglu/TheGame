@@ -17,6 +17,7 @@ var catalog: RefCounted = null
 
 var state: RefCounted    # FleetState
 var _day_label: Label
+var _credits_label: Label
 var _hangar: VBoxContainer
 var _info: VBoxContainer
 var _select_buttons := {}   # uid -> Button
@@ -68,8 +69,12 @@ func _build_ui() -> void:
 	header.add_child(title)
 	_day_label = Label.new()
 	_day_label.add_theme_font_size_override("font_size", 24)
-	_day_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_day_label)
+	_credits_label = Label.new()
+	_credits_label.add_theme_font_size_override("font_size", 24)
+	_credits_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+	_credits_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(_credits_label)
 	_next_day_button = Button.new()
 	_next_day_button.text = Texts.t("base.next_day")
 	_next_day_button.pressed.connect(_on_next_day_pressed)
@@ -95,6 +100,7 @@ func _build_ui() -> void:
 
 func _refresh() -> void:
 	_day_label.text = Texts.t("base.day", [state.day])
+	_credits_label.text = Texts.t("base.credits", [state.credits])
 	_clear(_hangar)
 	_clear(_info)
 	_select_buttons = {}

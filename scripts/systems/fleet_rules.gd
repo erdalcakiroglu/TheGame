@@ -5,7 +5,8 @@ extends RefCounted
 const LOSS_REASONS := ["aircraft_lost", "energy_depleted"]   # uçak düştü
 
 
-## Biten görevi işler. Dönen sözlük: {name, status: "ok" | "damaged" | "lost", repair_days, delivery_days}.
+## Biten görevi işler. Dönen sözlük: {name, status: "ok" | "damaged" | "lost", repair_days, delivery_days,
+## reward, credits}.
 ## delivery_days yalnızca uçak kaybedilip yenisi sipariş edildiyse 0'dan büyüktür. Uçak hangarda yoksa boş sözlük.
 static func apply_mission_result(state: RefCounted, result: Dictionary, catalog: RefCounted) -> Dictionary:
 	var uid := str(result.get("aircraft_uid", ""))
@@ -13,12 +14,16 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 	if entry.is_empty():
 		return {}
 	var rules: Dictionary = catalog.settings["fleet_settings"]
-	var outcome := {"name": str(entry["name"]), "status": "ok", "repair_days": 0, "delivery_days": 0}
+	var outcome := {"name": str(entry["name"]), "status": "ok", "repair_days": 0, "delivery_days": 0,
+		"reward": 0, "credits": 0}
 	state.history.append({"day": state.day, "mission_id": str(result["mission_id"]), "success": bool(result["success"]),
 		"score": int(result["score"]), "aircraft_uid": uid, "aircraft_name": str(entry["name"])})
 	if result["success"]:
 		var mission_id := str(result["mission_id"])
 		state.best_scores[mission_id] = maxi(int(state.best_scores.get(mission_id, 0)), int(result["score"]))
+		outcome["reward"] = mission_reward(int(result["score"]), catalog)
+		state.credits += outcome["reward"]
+	outcome["credits"] = state.credits
 	# Görev bir üs günü sayılır: önce gün ilerler (diğer tamirler), sonra bu görevin hasarı yazılır.
 	advance_day(state, catalog)
 	if LOSS_REASONS.has(str(result["reason"])):
@@ -34,6 +39,11 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 		outcome["status"] = "damaged"
 		outcome["repair_days"] = entry["repair_days"]
 	return outcome
+
+
+## Başarılı görevin kredi ödülü: puan × katsayı (aşağı yuvarlanır).
+static func mission_reward(score: int, catalog: RefCounted) -> int:
+	return floori(score * float(catalog.settings["economy_settings"]["credits_per_score_point"]))
 
 
 ## Hasara göre tamir süresi: her `hp_per_day` hasar için 1 üs günü (yukarı yuvarlanır).

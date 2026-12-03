@@ -493,6 +493,10 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 			_err(flctx, "aircraft_id geçersiz referans: '%s' (aircraft.json içinde yok)" % fleet["aircraft_id"])
 		for key in ["starting_aircraft", "repair_hp_per_day", "replacement_days"]:
 			_check_number(fleet, key, flctx, 0.0, INF, true, true)
+	var economy := _get_dict(s, "economy_settings", ctx)
+	if not economy.is_empty():
+		_check_number(economy, "starting_credits", ctx + " › economy_settings", 0.0, INF, true)
+		_check_number(economy, "credits_per_score_point", ctx + " › economy_settings", 0.0, INF)
 	var wind := _get_dict(s, "wind_settings", ctx)
 	if not wind.is_empty():
 		_check_number(wind, "speed_effect_per_unit", ctx + " › wind_settings", 0.0, 0.05)

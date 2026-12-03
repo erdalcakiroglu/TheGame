@@ -3,10 +3,11 @@ extends RefCounted
 ## Yalnızca veri tutar ve sözlüğe/sözlükten çevirir; dosya işleri SaveService'te, tamir ve kayıp kuralları
 ## FleetRules sistemindedir.
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2         # 2: kredi eklendi (0.4)
 const Texts := preload("res://scripts/core/texts.gd")
 
 var day := 1
+var credits := 0               # kurgusal para (KURALLAR §29)
 var next_number := 1          # sıradaki uçağın numarası (kimlikler tekrar kullanılmaz)
 var aircraft: Array = []      # {uid, type_id, name, hp, repair_days}
 var deliveries: Array = []    # yoldaki uçaklar: {days_left}
@@ -18,6 +19,7 @@ var best_scores: Dictionary = {}   # mission_id -> puan
 static func new_game(catalog: RefCounted) -> RefCounted:
 	var state: RefCounted = load("res://scripts/core/fleet_state.gd").new()
 	var fleet: Dictionary = catalog.settings["fleet_settings"]
+	state.credits = int(catalog.settings["economy_settings"]["starting_credits"])
 	for i in int(fleet["starting_aircraft"]):
 		state.add_aircraft(catalog, str(fleet["aircraft_id"]))
 	return state
@@ -46,7 +48,7 @@ func get_aircraft(uid: String) -> Dictionary:
 
 func to_dict() -> Dictionary:
 	return {
-		"save_version": SAVE_VERSION, "day": day, "next_number": next_number,
+		"save_version": SAVE_VERSION, "day": day, "credits": credits, "next_number": next_number,
 		"aircraft": aircraft.duplicate(true), "deliveries": deliveries.duplicate(true),
 		"history": history.duplicate(true), "best_scores": best_scores.duplicate(),
 	}
@@ -57,12 +59,15 @@ static func from_dict(data: Variant, catalog: RefCounted, errors: PackedStringAr
 	if typeof(data) != TYPE_DICTIONARY:
 		errors.append("kayıt kökü bir nesne olmalı")
 		return null
-	if int(data.get("save_version", 0)) != SAVE_VERSION:
+	var version := int(data.get("save_version", 0))
+	if version < 1 or version > SAVE_VERSION:
 		errors.append("desteklenmeyen kayıt sürümü: %s" % data.get("save_version"))
 		return null
 	for key in ["day", "next_number"]:
 		if not _is_count(data.get(key)) or int(data[key]) < 1:
 			errors.append("'%s' 1 veya büyük tam sayı olmalı" % key)
+	if version >= 2 and not _is_count(data.get("credits")):
+		errors.append("'credits' 0 veya büyük tam sayı olmalı")
 	for key in ["aircraft", "deliveries", "history"]:
 		if typeof(data.get(key)) != TYPE_ARRAY:
 			errors.append("'%s' bir liste olmalı" % key)
@@ -72,6 +77,8 @@ static func from_dict(data: Variant, catalog: RefCounted, errors: PackedStringAr
 		return null
 	var state: RefCounted = load("res://scripts/core/fleet_state.gd").new()
 	state.day = int(data["day"])
+	# Sürüm 1 kaydında kredi yoktur: başlangıç kredisiyle devam edilir.
+	state.credits = int(data["credits"]) if version >= 2 else int(catalog.settings["economy_settings"]["starting_credits"])
 	state.next_number = int(data["next_number"])
 	var seen := {}
 	for item in data["aircraft"]:
