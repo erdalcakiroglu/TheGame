@@ -20,6 +20,13 @@ func _init() -> void:
 	_check("dağın çok üstünden görülür", model.has_line_of_sight(Vector3(700, 400, 750), Vector3(700, 400, 300)), [])
 	var counts: Array = [0, 1, 2].map(func(l): return scene.visible_cells(l).size())
 	_check("yükseldikçe daha çok yerden görülürsün", counts[0] < counts[1] and counts[1] < counts[2], counts)
+	var body: Node3D = scene._view.get_node("Body")
+	var span := _bounds(body)
+	var scale: float = scene.settings["model_scale"]
+	_check("TB2 modeli: 12 m kanat, 6,5 m boy", absf(span.size.x / scale - 12.0) < 0.15
+		and absf(span.size.z / scale - 6.5) < 0.2, span.size / scale)
+	_check("yerde iniş takımı görünür ve zemine yakın", scene._gear.visible
+		and absf(scene._view.position.y + span.position.y - model.get_surface(scene.aircraft.position)) < 1.0, span.position)
 	var home: Vector2 = scene.aircraft.position
 	for heading in [0.0, PI / 2.0, -2.0]:
 		scene.aircraft.rotation = heading
@@ -46,6 +53,7 @@ func _init() -> void:
 			break
 	_check("yüksekte menzile girince kilitlenip atış yapar", scene.shots > 0 and scene.sam_state == "seen",
 		[scene.shots, scene.sam_state, scene.altitude])
+	_check("havada iniş takımı gizlenir", not scene._gear.visible, [])
 	scene.set_level(0)
 	var lowest := 1e9
 	var hidden := false
@@ -67,6 +75,19 @@ func _init() -> void:
 	_check("üsse inince yere iner", not scene.aircraft.is_airborne() and scene.altitude < 20.0, [scene.aircraft.phase, scene.altitude])
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
+
+
+## Modelin ağlarını saran kutu (model düğümünün üst düğümüne göre).
+func _bounds(node: Node3D, at := Transform3D.IDENTITY) -> AABB:
+	var here := at * node.transform
+	var result := AABB()
+	if node is MeshInstance3D and node.name != "Blur":
+		result = here * (node as MeshInstance3D).get_aabb()
+	for child in node.get_children():
+		var other := _bounds(child, here)
+		if other.has_surface():
+			result = result.merge(other) if result.has_surface() else other
+	return result
 
 
 func _check(test_name: String, condition: bool, details: Variant) -> void:

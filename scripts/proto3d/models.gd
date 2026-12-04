@@ -1,5 +1,5 @@
 extends RefCounted
-## 3D denemesi: geçici modeller (uçak, ağaç, hava savunması, bina). Gerçek modellerin yerini tutar.
+## 3D denemesi: geçici modeller (ağaç, hava savunması, bina). Gerçek modellerin yerini tutar.
 
 const MapView := preload("res://scripts/entities/map_view.gd")
 
@@ -35,31 +35,6 @@ static func cylinder(top: float, bottom: float, height: float, sides := 16) -> C
 	mesh.height = height
 	mesh.radial_segments = sides
 	return mesh
-
-
-## Uzun düz kanatlı, V kuyruklu insansız uçak; burnu -Z yönünde. Ölçek görünürlük için abartılıdır.
-static func aircraft() -> Node3D:
-	var root := Node3D.new()
-	var skin := material(Color(0.72, 0.75, 0.78), 0.35, 0.35)
-	var dark := material(Color(0.08, 0.09, 0.1), 0.3, 0.2)
-	var body := CapsuleMesh.new()
-	body.radius = 1.5
-	body.height = 15.0
-	part(root, body, Vector3.ZERO, skin, Vector3(PI / 2.0, 0, 0))
-	part(root, box(Vector3(30, 0.28, 2.6)), Vector3(0, 0.7, -0.2), skin)
-	for side in [-1.0, 1.0]:
-		part(root, box(Vector3(0.24, 0.7, 2.0)), Vector3(side * 15.0, 1.0, -0.2), skin)
-		part(root, box(Vector3(0.28, 5.2, 1.6)), Vector3(side * 1.7, 2.2, 6.6), skin, Vector3(0, 0, -side * PI / 4.6))
-	var ball := SphereMesh.new()
-	ball.radius = 0.85
-	ball.height = 1.7
-	part(root, ball, Vector3(0, -1.5, -4.8), dark)
-	var propeller := Node3D.new()
-	propeller.name = "Propeller"
-	propeller.position = Vector3(0, 0, 7.8)
-	part(propeller, box(Vector3(6.0, 0.35, 0.18)), Vector3.ZERO, dark)
-	root.add_child(propeller)
-	return root
 
 
 ## İğne yapraklı ağaç: gövde ve üst üste üç koni, tek ağ.

@@ -2,6 +2,7 @@
   "map_id": "island_01",
   "chase_camera": { "distance": 72, "pitch_deg": 21, "look_ahead": 18, "turn_follow": 2.5, "fov": 62 },
   "aircraft_id": "uav_01",
+  "model_scale": 2.5,
   "cell_size": 4,
   "altitudes": [
     { "name": "Alçak", "height": 60, "detection_range_factor": 0.7 },

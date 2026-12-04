@@ -8,6 +8,7 @@ const AircraftScene := preload("res://scenes/entities/aircraft.tscn")
 const TerrainModel := preload("res://scripts/proto3d/terrain_model.gd")
 const TerrainBuilder := preload("res://scripts/proto3d/terrain_builder.gd")
 const Models := preload("res://scripts/proto3d/models.gd")
+const Tb2Model := preload("res://scripts/proto3d/tb2_model.gd")
 const InputSetup := preload("res://scripts/core/input_setup.gd")
 const WATER_SHADER := preload("res://scripts/proto3d/water.gdshader")
 const SETTINGS_PATH := "res://data/proto3d.json"
@@ -24,6 +25,7 @@ var shots := 0
 
 var _view: Node3D
 var _propeller: Node3D
+var _gear: Node3D
 var _dish: Node3D
 var _sam_at := Vector3.ZERO
 var _sight_line: MeshInstance3D
@@ -188,9 +190,14 @@ func _setup_aircraft(catalog: RefCounted, map_data: Dictionary) -> void:
 	var world := Vector2(map_data["world_size"][0], map_data["world_size"][1])
 	aircraft.setup(data, model.base_position, world, float(map_data["base_radius"]))
 	aircraft.set_runway(float(map_data["runway_heading_deg"]))
-	_view = Models.aircraft()
+	_view = Node3D.new()
 	add_child(_view)
-	_propeller = _view.get_node("Propeller")
+	var body: Node3D = Tb2Model.build()
+	body.name = "Body"
+	body.scale = Vector3.ONE * float(settings["model_scale"])
+	_view.add_child(body)
+	_propeller = body.get_node("Propeller")
+	_gear = body.get_node("Gear")
 	altitude = model.get_surface(model.base_position) + 3.0
 	_focus = Vector3(model.base_position.x, altitude, model.base_position.y)
 	_update_view(0.0)
@@ -300,6 +307,8 @@ func _update_altitude(delta: float) -> void:
 func _update_view(delta: float) -> void:
 	_view.position = Vector3(aircraft.position.x, altitude, aircraft.position.y)
 	_view.rotation = Vector3(0, -aircraft.rotation, _bank)
+	_gear.visible = aircraft.get_visual_lift() < 0.6
+	_propeller.get_node("Blur").visible = aircraft.is_airborne()
 	if aircraft.is_airborne():
 		_propeller.rotate_z(delta * 38.0)
 
