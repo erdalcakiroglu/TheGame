@@ -25,6 +25,7 @@ static func register_actions() -> void:
 	_add_key_action(&"altitude_up", [KEY_E])
 	_add_key_action(&"camera_toggle", [KEY_V])
 	_add_key_action(&"camera_reset", [KEY_F])
+	_add_key_action(&"coverage_toggle", [KEY_C])
 
 
 static func _ensure_action(action: StringName) -> void:

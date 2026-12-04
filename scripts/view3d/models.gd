@@ -44,7 +44,10 @@ static func tree_mesh() -> ArrayMesh:
 		[0.0, 2.7, 4.4, 6.6, Color(0.065, 0.18, 0.07)], [0.0, 1.9, 3.8, 8.8, Color(0.08, 0.21, 0.085)]]
 	for i in layers.size():
 		var surface := SurfaceTool.new()
-		surface.append_from(cylinder(layers[i][0], layers[i][1], layers[i][2], 8), 0,
+		var cone := cylinder(layers[i][0], layers[i][1], layers[i][2], 7)
+		cone.rings = 0
+		cone.cap_top = false
+		surface.append_from(cone, 0,
 			Transform3D(Basis(), Vector3(0, layers[i][3], 0)))
 		surface.commit(mesh)
 		var mat := material(layers[i][4], 0.95)

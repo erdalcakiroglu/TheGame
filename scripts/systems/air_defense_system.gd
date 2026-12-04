@@ -12,6 +12,9 @@ signal defense_fired(result: Dictionary)
 signal lock_started(defense_id: String)
 signal activated(defense_id: String)
 
+## 3D görevde SightRules: menzil yerine görüş hattı ve yüksekliğe göre fark etme sorulur (KURALLAR §42).
+var detector: RefCounted = null
+
 var _defenses: Array
 var _aircraft: Node2D
 var _random: RefCounted
@@ -30,13 +33,13 @@ func tick(game_delta: float) -> void:
 			continue
 		defense.patrol_step(game_delta)
 		if defense.is_dormant:
-			if _aircraft.is_disabled or defense.position.distance_to(_aircraft.position) > defense.activation_range:
+			if _aircraft.is_disabled or not _reaches(defense, defense.activation_range):
 				continue
 			defense.activate()
 			activated.emit(defense.instance_id)
 		defense.tick_cooldown(game_delta)
 		var distance: float = defense.position.distance_to(_aircraft.position)
-		if _aircraft.is_disabled or distance > defense.weapon_range:
+		if _aircraft.is_disabled or not _reaches(defense, defense.weapon_range):
 			defense.reset_lock()
 			continue
 		if defense.advance_lock(game_delta):
@@ -44,6 +47,12 @@ func tick(game_delta: float) -> void:
 		if defense.lock_left > 0.0 or defense.cooldown > 0.0:
 			continue
 		_fire(defense, distance)
+
+
+func _reaches(defense: Node2D, reach: float) -> bool:
+	if detector != null:
+		return detector.defense_sees(defense.position, reach)
+	return defense.position.distance_to(_aircraft.position) <= reach
 
 
 func _fire(defense: Node2D, distance: float) -> void:

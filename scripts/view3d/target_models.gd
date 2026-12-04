@@ -13,8 +13,11 @@ static func build(shape: String, size: float) -> Node3D:
 	var s := size / 36.0
 	var concrete := Models.material(Color(0.27, 0.26, 0.22), 0.95)
 	# Temel zemine gömülür: eğimli arazide havada kalmaz.
-	Models.part(root, Models.box(Vector3(size * 2.0, 16, size * 1.7)), Vector3(0, -7.2, 0), concrete)
+	if shape != "air_defense":   # savunma bir araçtır: devriye gezer, beton zemini yoktur
+		Models.part(root, Models.box(Vector3(size * 2.0, 16, size * 1.7)), Vector3(0, -7.2, 0), concrete)
 	match shape:
+		"air_defense":
+			_air_defense(root, s)
 		"command":
 			_command(root, s)
 		"radar":
@@ -110,6 +113,33 @@ static func _command(root: Node3D, s: float) -> void:
 		for side in [-1.0, 1.0]:
 			_piece(root, Models.box(Vector3(8, 4, 2.4) * s), Vector3(along, 2.5, side * 30.0) * s,
 				Models.material(Color(0.36, 0.33, 0.24), 1.0), 3 if i % 3 == 0 else 0)
+
+
+## Hava savunması: tekerlekli taşıyıcı, araca dönen fırlatıcı ("Turret") ve dönen radar ("Dish").
+static func _air_defense(root: Node3D, s: float) -> void:
+	var olive := Color(0.23, 0.27, 0.15)
+	_piece(root, Models.box(Vector3(14, 4, 30) * s), Vector3(0, 4.5, 0) * s, Models.material(olive, 0.75, 0.15), 4)
+	_piece(root, Models.box(Vector3(13, 5, 7) * s), Vector3(0, 8.5, -11) * s, Models.material(olive.lightened(0.08), 0.7, 0.2), 3)
+	for x in [-7.5, 7.5]:
+		for z in [-11.0, 0.0, 9.0]:
+			_piece(root, Models.cylinder(3.0 * s, 3.0 * s, 2.4 * s, 14), Vector3(x, 3.0, z) * s,
+				Models.material(Color(0.05, 0.05, 0.05), 0.95), 0, Vector3(0, 0, PI / 2.0))
+	var turret := Node3D.new()
+	turret.name = "Turret"
+	turret.position = Vector3(0, 8.5, 6) * s
+	turret.set_meta("fall", 3)
+	root.add_child(turret)
+	_piece(turret, Models.cylinder(5.0 * s, 5.6 * s, 3.0 * s, 16), Vector3.ZERO, Models.material(olive, 0.7, 0.2))
+	for x in [-4.2, 0.0, 4.2]:
+		_piece(turret, Models.cylinder(1.6 * s, 1.6 * s, 17.0 * s, 12), Vector3(x, 5.0, -1.0) * s,
+			Models.material(Color(0.56, 0.58, 0.5), 0.55, 0.25), 2 if x < 0.0 else 4, Vector3(-PI / 2.0 + 0.6, 0, 0))
+	_piece(root, Models.cylinder(0.6 * s, 0.8 * s, 9.0 * s, 8), Vector3(0, 13, -9) * s, Models.material(olive, 0.6, 0.3), 2)
+	var dish := Node3D.new()
+	dish.name = "Dish"
+	dish.position = Vector3(0, 18.5, -9) * s
+	dish.set_meta("fall", 2)
+	root.add_child(dish)
+	_piece(dish, Models.box(Vector3(10, 5, 0.9) * s), Vector3.ZERO, Models.material(Color(0.6, 0.62, 0.56), 0.4, 0.45))
 
 
 ## Radar: kabin, kafes kule ve dönen büyük anten ("Dish").

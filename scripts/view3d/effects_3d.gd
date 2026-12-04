@@ -34,7 +34,8 @@ func setup(clock: RefCounted, visual_seed: int) -> void:
 
 
 ## Mühimmat `from`dan `to`ya `duration` saniyede uçar; varınca on_arrive çağrılır.
-func launch(from: Vector3, to: Vector3, duration: float, on_arrive: Callable) -> void:
+## `follow` verilirse hareketli hedefe doğru gider (her adımda hedef noktası sorulur).
+func launch(from: Vector3, to: Vector3, duration: float, on_arrive: Callable, follow := Callable()) -> void:
 	var missile := Node3D.new()
 	var body := Models.material(Color(0.82, 0.84, 0.86), 0.5, 0.3)
 	Models.part(missile, Models.cylinder(0.55, 0.55, 7.0, 10), Vector3.ZERO, body, Vector3(PI / 2.0, 0, 0))
@@ -48,7 +49,7 @@ func launch(from: Vector3, to: Vector3, duration: float, on_arrive: Callable) ->
 	add_child(missile)
 	missile.position = from
 	_munitions.append({"node": missile, "from": from, "to": to, "age": 0.0, "duration": duration,
-		"on_arrive": on_arrive, "trail": from})
+		"on_arrive": on_arrive, "trail": from, "follow": follow})
 
 
 ## Hedef yıkılırken büyük patlama.
@@ -80,6 +81,14 @@ func miss(at: Vector3) -> void:
 	for i in 10:
 		_puff("dust", at + _jitter(5.0) + Vector3(0, 2, 0), _jitter(8.0) + Vector3(0, _rng.randf_range(10, 28), 0),
 			_rng.randf_range(0.8, 1.6), 5.0, 18.0, Color(0.5, 0.42, 0.3, 0.75), 22.0)
+
+
+## Havada patlama (ıskalayan savunma mühimmatı).
+func airburst(at: Vector3) -> void:
+	_flash(at, 18.0, 2.5)
+	for i in 8:
+		_puff("smoke", at + _jitter(5.0), _jitter(9.0), _rng.randf_range(0.9, 1.8), 5.0, 17.0, Color(0.28, 0.27, 0.26, 0.7))
+	_sparks(at, 10, 34.0)
 
 
 ## Süren duman: level 1 ince, 2 kalın ve alevli, 3 yoğun kara. Aynı anahtar yeniden verilirse güncellenir.
@@ -149,6 +158,8 @@ func _advance_munitions(delta: float) -> void:
 		var t: float = clampf(munition["age"] / munition["duration"], 0.0, 1.0)
 		var node: Node3D = munition["node"]
 		var from: Vector3 = munition["from"]
+		if (munition["follow"] as Callable).is_valid():
+			munition["to"] = (munition["follow"] as Callable).call()
 		var to: Vector3 = munition["to"]
 		var next := from.lerp(to, t)
 		next.y = lerpf(from.y, to.y, t * t * 0.45 + t * 0.55)   # hafif dalış eğrisi

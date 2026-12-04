@@ -375,8 +375,16 @@ Yalnızca 3D görünümde geçerlidir (`data/view3d.json`; deneme savunması `da
 | Yüksek | 360 | 1,00 |
 
 - Tırmanma ve alçalma hızı 45 birim/sn. Öndeki arazi seçili kademeden yüksekse uçak en az 28 birim üstünden aşacak kadar kendiliğinden yükselir ve uyarı verir.
-- Savunma ancak araç menzilindeyse **ve** arada arazi yoksa görür. Görüş kesilince kilit sıfırlanır.
-- Deneme savunması: menzil 520, direk 10, kilit 3 sn, yeniden dolum 5 sn. Asıl görevlerde savunma değerleri `data/air_defense.json` ve zorluktan gelecektir.
+- Savunma ancak araç fark etme menzilindeyse **ve** arada arazi yoksa görür. Görüş kesilince kilit sıfırlanır.
+- Fark etme menzili = savunma menzili × kademe çarpanı. Çarpan uçağın o anki yüksekliğinden hesaplanır (kademeler arasında ara değerli): Q'ya basınca etki, uçak alçaldıkça gelir.
+- Görüş, savunmanın 10 birim yüksekliğindeki direğinden uçağa bakılır. Gizli savunma da aynı koşulla (etkinleşme yarıçapı × çarpan **ve** görüş) açılır. Devriye savunması hareket ederken aynı kurallarla görür.
+- Atış için uçaktan hedefe (zeminin 8 birim üstüne) görüş hattı gerekir; yoksa atış yapılmaz, mühimmat harcanmaz.
+- TEHDİT uyarısı 3D'de yalnızca savunma uçağı gerçekten görüyorsa yanar (§23'teki 2D kuralından farklı).
+- Görüş örtüsü (C): tespit edilmiş, açık savunmaların **seçili** kademede uçağı görebileceği yerler kırmızıdır. Görüş çizgisi: kırmızı görüyor, yeşil menzilde ama arazi gizliyor.
+- Savunma mühimmatı 3D'de 0,9 sn uçar (yalnızca gösterim; sonuç atış anında belirlenir).
+
+**3D haritası (kullanıcı kararı, 4 Aralık 2026; `data/view3d.json` › `maps`):** Island-01 her yönden 512 birim büyütülür (2048 → 3072). Görev ve harita dosyalarındaki konumlar 2D sisteminde kalır, 3D açılışında birlikte kaydırılır; üs–hedef mesafeleri ve dolayısıyla enerji ve süre dengesi değişmez. Eklenenler: savunmaların çevresinde dik kaya sırtları (`walls`; yükseklik 115–125, taban yarıçapı 68–72), kıyı boyunca yeni sıradağlar, ormanlar ve nehir uzantıları. Büyütülen haritada arazi örnek aralığı 6 birimdir. Takımada haritası henüz büyütülmedi (1.4–1.5).
+- Görevlerde savunma değerleri `data/air_defense.json` ve zorluktan gelir (§15, §30–33). Eski deneme sahnesinin savunması ayrıdır (`data/proto3d.json`).
 
 **Kararlar (kullanıcı onaylı, 4 Aralık 2026):**
 1. Alçakta savunmanın fark etme menzili kısalır (yukarıdaki çarpanlar). — 1.3

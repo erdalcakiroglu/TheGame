@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "missions": ["first_sortie"],
+  "missions": ["first_sortie", "three_targets", "guarded_command"],
   "model_scale": 2.5,
   "cell_size": 4,
   "altitudes": [
@@ -16,5 +16,40 @@
   "base_flat_height": 9,
   "base_flat_radius": 170,
   "munition": { "speed": 280, "min_seconds": 0.6, "max_seconds": 1.6 },
+  "defense_mast_height": 10,
+  "target_aim_height": 8,
+  "defense_flight_seconds": 0.9,
+  "maps": {
+    "island_01": {
+      "margin": 512,
+      "cell_size": 6,
+      "ridges": [
+        { "points": [[180, 820], [260, 540], [430, 330]], "size_range": [70, 105] },
+        { "points": [[1840, 1280], [1910, 1010], [1830, 730]], "size_range": [65, 100] },
+        { "points": [[600, 170], [900, 70], [1220, 110]], "size_range": [60, 95] },
+        { "points": [[310, 1440], [470, 1700], [700, 1850]], "size_range": [45, 75] }
+      ],
+      "walls": [
+        { "points": [[938, 1122], [1000, 1136], [1064, 1118]], "height": 125, "radius": 72 },
+        { "points": [[1118, 938], [1128, 1000], [1114, 1058]], "height": 125, "radius": 72 },
+        { "points": [[884, 884], [928, 856], [986, 848]], "height": 120, "radius": 68 },
+        { "points": [[1186, 608], [1180, 650], [1190, 696]], "height": 120, "radius": 68 },
+        { "points": [[1416, 602], [1426, 660], [1412, 722]], "height": 120, "radius": 70 },
+        { "points": [[1252, 534], [1310, 524], [1368, 546]], "height": 115, "radius": 70 }
+      ],
+      "forests": [
+        { "position": [250, 1000], "radius": 150 },
+        { "position": [420, 650], "radius": 140 },
+        { "position": [1700, 1450], "radius": 170 },
+        { "position": [1750, 520], "radius": 140 },
+        { "position": [1050, 1870], "radius": 130 },
+        { "position": [900, 230], "radius": 130 }
+      ],
+      "river_extensions": [
+        [[60, 1210], [-60, 1260], [-200, 1280]],
+        [[2040, 950], [2170, 920], [2300, 940]]
+      ]
+    }
+  },
   "chase_camera": { "distance": 72, "pitch_deg": 21, "look_ahead": 18, "turn_follow": 2.5, "fov": 62 }
 }

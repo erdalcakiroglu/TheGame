@@ -101,6 +101,9 @@ Kesin Godot sürümü, test framework seçimi, hedef donanım, sprite kaynaklar�
 - Yükseklik: `scripts/systems/altitude_system.gd`. Görünüm: `scripts/view3d/`. Ayarlar: `data/view3d.json`. Eklenti veya dokular yoksa görev 2D açılır.
 - Çizici: Forward+. Arazi: **Terrain3D 1.1.0** eklentisi (GDExtension, MIT), `addons/terrain_3d/`, Git dışında; yeni bir bilgisayarda aynı sürüm elle kurulur.
 - Taarruz görünümü: `target_models.gd` ve `ground_target_view.gd` (hedef ve hasar), `effects_3d.gd` (mühimmat, patlama, duman), `ground_ring.gd` (menzil ve arama bölgesi). Atış sonucu kurallarda anında belirlenir; görüntü mühimmatın varışını bekler.
+- Görüş kuralları: `scripts/systems/sight_rules.gd`. `AirDefenseSystem.detector`, `CombatSystem.sight` ve gösterge panelindeki `sight` 3D'de buna bağlanır; 2D'de boştur ve eski mesafe kuralı geçerlidir.
+- Büyütülmüş harita: `scripts/view3d/map_variant.gd` harita ve görev verisinin kaydırılmış kopyasını üretir (veri dosyaları değişmez). Savunma görünümü `defense_view.gd`, görüş örtüsü `coverage_view.gd`.
+- Başarım: ağaçlar 384 birimlik gruplara ayrılır (görünmeyen çizilmez); arazi hesabı yalnızca yakındaki sırt ve nehir parçalarını dener. 4 Aralık 2026 ölçümü (büyük harita, 2. görev): yükleme ~4 sn, 1280×720'de ~78 FPS, 1920×1080'de ~46 FPS.
 - Uçak modelleri: `scripts/view3d/aircraft/` (kodla üretilen ağlar). Ağaçlar MultiMesh, su özel gölgelendirici.
 - Deneme sahnesi (`scenes/proto3d/`) savunma kuralları 1.3'te asıl göreve taşınana kadar durur, sonra silinir.
 - Ölçüm donanımı: Intel i7-1255U, Intel Iris Xe. Deneme sahnesi 1280×720'de yaklaşık 60 FPS, 1920×1080'de yaklaşık 44 FPS (4 Aralık 2026). Hedef 1080p'de 60 FPS'tir; garanti değildir.

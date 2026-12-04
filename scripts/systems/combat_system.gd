@@ -8,6 +8,8 @@ signal attack_resolved(result: Dictionary)
 
 ## Hava durumu isabet değiştiricisi (yüzde puanı). Açık hava = 0. Hava seçenekleri 0.0.9'da gelecek.
 var hit_modifier := 0.0
+## 3D görevde SightRules: hedefe görüş hattı yoksa atış reddedilir (KURALLAR §42).
+var sight: RefCounted = null
 
 var _catalog: RefCounted
 var _random: RefCounted
@@ -47,6 +49,8 @@ func request_attack(aircraft: Node2D, target: Node2D) -> Dictionary:
 	result["range"] = int(stats["range"])
 	if aircraft.position.distance_to(target.position) > float(stats["range"]):
 		return _reject(result, "out_of_range")
+	if sight != null and not sight.can_attack(target):
+		return _reject(result, "no_line_of_sight")
 	var chance := clampf(float(stats["base_hit_chance"]) + hit_modifier, 0.0, 100.0)
 	var roll: float = _random.roll_percent()
 	aircraft.consume_ammo(munition_id)

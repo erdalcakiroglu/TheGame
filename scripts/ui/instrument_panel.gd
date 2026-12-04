@@ -20,6 +20,7 @@ var energy_warning := false
 var threat_warning := false
 var lock_warning := false   # en az bir savunma kilitleniyor
 var gauges: Control
+var sight: RefCounted = null             # 3D görevde tehdit: savunma gerçekten görüyorsa
 var altitude_system: RefCounted = null   # 3D görevde gerçek yükseklik; yoksa gösterge değeri
 
 var _defenses: Array = []
@@ -188,7 +189,7 @@ func _refresh_warnings() -> void:
 		if alive and defense.is_locking():
 			locking = true
 			lock_left = minf(lock_left, defense.lock_left)
-		if alive and not defense.is_disabled and not defense.is_dormant and _aircraft.position.distance_to(defense.position) <= defense.weapon_range:
+		if alive and not defense.is_disabled and not defense.is_dormant and _threatens(defense):
 			threatened = true
 	if threatened and not threat_warning:
 		threat_started.emit()
@@ -211,3 +212,9 @@ func _state_key() -> String:
 		_aircraft.State.DISABLED:
 			return "disabled"
 	return "ready" if _aircraft.is_docked() else "loiter"
+
+
+func _threatens(defense: Node2D) -> bool:
+	if sight != null:
+		return sight.defense_sees(defense.position, defense.weapon_range)
+	return _aircraft.position.distance_to(defense.position) <= defense.weapon_range

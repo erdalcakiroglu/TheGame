@@ -1,6 +1,8 @@
 extends SceneTree
 ## 3D görev (1.1–1.2): yönlendirme, uçuş, yükseklik, zaman, enerji, ikmal, görevi bırakma, sonuç, tekrar,
 ## hedef modelleri, keşif, seçme, atış, mühimmat uçuşu, hasar görünümü ve görevi kazanma.
+## 1.3: büyütülmüş harita, sırt arkasına saklanma, kademeye göre fark etme, görüş hattı olmadan atış,
+## gizli ve devriye savunma, görüş örtüsü, vurulup düşme.
 ## Terrain3D eklentisi (addons/terrain_3d) gerekir.
 
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
@@ -21,8 +23,9 @@ func _init() -> void:
 	await process_frame
 	var catalog: RefCounted = CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
-	_check("1. görev 3D açılır, diğerleri 2D", SceneFlow.mission_scene_path("first_sortie").ends_with("_3d.tscn")
-		and not SceneFlow.mission_scene_path("three_targets").ends_with("_3d.tscn"), [])
+	_check("1–3. görevler 3D açılır, takımada 2D", ["first_sortie", "three_targets", "guarded_command"].all(
+			func(id): return SceneFlow.mission_scene_path(id).ends_with("_3d.tscn"))
+		and not SceneFlow.mission_scene_path("archipelago_strike").ends_with("_3d.tscn"), [])
 	# Oyuncunun yolu: hazırlık ekranı → seçili gelen görev → Başla düğmesi
 	Texts.load_locale(str(catalog.settings["locale"]))
 	SaveService.load_or_create(catalog)
@@ -31,7 +34,7 @@ func _init() -> void:
 	var picker: OptionButton = prep._mission_picker
 	_check("hazırlıkta 3D görev seçili ve işaretli gelir", prep._selected_mission_id() == "first_sortie"
 		and picker.get_item_text(picker.selected).ends_with("3D")
-		and not picker.get_item_text(picker.selected + 1).ends_with("3D"), picker.get_item_text(picker.selected))
+		and not picker.get_item_text(picker.item_count - 1).ends_with("3D"), picker.get_item_text(picker.selected))
 	if prep._start_button.disabled:
 		prep._loadout = {"light": 2}
 	else:
@@ -85,7 +88,7 @@ func _init() -> void:
 	_press_action(scene, &"speed_1")
 
 	# Dağın üstünden: arazi uyarısı ve yere girmeme
-	aircraft.command_move(Vector2(700, 480))
+	aircraft.command_move(Vector2(1212, 992))
 	var lowest := 1e9
 	var warned := false
 	for i in 600:
@@ -124,6 +127,9 @@ func _init() -> void:
 	scene.queue_free()
 	await process_frame
 	await _strike(catalog)
+	current_scene.queue_free()
+	await process_frame
+	await _defense(catalog)
 	if current_scene != null:
 		current_scene.queue_free()
 	await process_frame
@@ -216,6 +222,127 @@ func _strike(catalog: RefCounted) -> void:
 		scene._advance(0.1)
 	var results: Node = await _wait_scene("ResultsScreen")
 	_check("görev 3D'de kazanılır", results != null and results.result["success"], current_scene)
+
+
+## Büyütülmüş haritada konumlar görev dosyasındakinden bu kadar kaydırılmıştır.
+const SHIFT := Vector2(512, 512)
+
+
+func _place(scene: Node, at: Vector2, height: float) -> void:
+	scene._aircraft.position = at + SHIFT
+	scene.altitude.altitude = height
+	scene.aircraft_view.position = Vector3(scene._aircraft.position.x, height, scene._aircraft.position.y)
+
+
+func _defense_ticks(scene: Node, seconds: float) -> void:
+	for i in int(seconds * 10.0):
+		scene._defense_system.tick(0.1)
+
+
+func _defense(catalog: RefCounted) -> void:
+	SceneFlow.start_mission(self, catalog, {"light": 6}, "clear", "three_targets", "ac_1")
+	await process_frame
+	var scene: Node = await _wait_scene("MissionScene")
+	scene.set_process(false)
+	scene.effects_3d.set_process(false)
+	var aircraft: Node2D = scene._aircraft
+	var sight: RefCounted = scene.sight
+	var defense: Node2D = scene._find_ground_object("defense_01")
+	var view: Node3D = scene.target_views["defense_01"]
+	var source: Array = catalog.get_mission("three_targets")["air_defense_spawns"][0]["position"]
+	_check("harita büyür, konumlar kayar, veri dosyası değişmez", scene.terrain.size * scene.terrain.cell == 3072.0
+		and defense.position == Vector2(source[0], source[1]) + SHIFT and source[0] == 1000
+		and aircraft.get_base_position() == Vector2(1536, 1962), [scene.terrain.size, defense.position])
+	_check("kademeye göre fark etme çarpanı", is_equal_approx(sight.detection_factor(40), 0.7)
+		and is_equal_approx(sight.detection_factor(100), 0.775) and is_equal_approx(sight.detection_factor(500), 1.0),
+		sight.detection_factor(100))
+
+	var behind := Vector2(1000, 1200)     # güney sırtının arkası
+	var open := Vector2(880, 1120)        # güneybatı geçidi (170 birim)
+	_place(scene, behind, 60)
+	_check("alçakta sırt arkasında görülmez", not sight.defense_sees(defense.position, defense.weapon_range), [])
+	_defense_ticks(scene, 12.0)
+	scene._hud.instrument_panel.refresh()
+	_check("saklanırken kilit, ateş ve tehdit uyarısı yok", not defense.is_locking() and aircraft.hp == aircraft.max_hp
+		and not scene._hud.instrument_panel.threat_warning, [aircraft.hp])
+	_check("yüksekte aynı yerde görülür", _sees_at(scene, defense, behind, 360), [])
+	_place(scene, open, 140)
+	_check("açıkta görülür", sight.defense_sees(defense.position, defense.weapon_range), [])
+	var far := defense.position - SHIFT + Vector2(-0.7, 0.7) * 230.0
+	_check("alçakta fark etme menzili kısalır (230 birim)", not _sees_at(scene, defense, far, 60)
+		and _sees_at(scene, defense, far, 360), far)
+
+	# Atış için görüş hattı
+	aircraft.select_munition("light")
+	_place(scene, behind - Vector2(0, 40), 60)
+	var ammo: int = aircraft.get_ammo("light")
+	var blocked: Dictionary = scene._combat.request_attack(aircraft, defense)
+	_check("sırt arkasından atış reddedilir", not blocked["ok"] and blocked["reason"] == "no_line_of_sight"
+		and aircraft.get_ammo("light") == ammo, blocked["reason"])
+	_place(scene, open, 140)
+	scene._combat.hit_modifier = -100.0
+	var shot: Dictionary = scene._combat.request_attack(aircraft, defense)
+	_check("görüş varken atış yapılır", shot["ok"], shot["reason"])
+
+	# Keşfedilmemiş savunma yerini belli etmez; keşfedilince görünür, örtü ve çizgi çıkar
+	_check("keşfedilmeden savunma ve örtü görünmez", not view.visible and scene.coverage.cell_count("defense_01") == 0, [])
+	scene._update_fog(false)
+	defense.visible = true
+	scene.refresh_view()
+	var cells: int = scene.coverage.cell_count("defense_01")
+	_check("keşfedilince araç, görüş örtüsü ve kırmızı çizgi", view.visible and cells > 100 and view.sight_state == "seen", [cells, view.sight_state])
+	_press_action(scene, &"altitude_down")
+	scene.refresh_view()
+	_check("alçak kademede örtü küçülür", scene.coverage.cell_count("defense_01") < cells * 0.8,
+		[cells, scene.coverage.cell_count("defense_01")])
+	_press_action(scene, &"coverage_toggle")
+	scene.refresh_view()
+	_check("C örtüyü kapatır", scene.coverage.cell_count("defense_01") == 0, [])
+	_place(scene, behind, 60)
+	scene.refresh_view()
+	_check("saklanırken çizgi yeşil", view.sight_state == "hidden", view.sight_state)
+
+	# Vurulup düşme
+	_place(scene, open, 140)
+	defense.hit_chance = 100.0
+	defense.damage_to_aircraft = 1000
+	_defense_ticks(scene, 20.0)
+	_check("açıkta kalan uçak vurulup düşer", aircraft.is_disabled and aircraft.disabled_reason == "hp", aircraft.hp)
+	scene.set_process(true)
+	scene.effects_3d.set_process(true)
+	scene._controller.check()
+	var results: Node = await _wait_scene("ResultsScreen")
+	_check("sonuç ekranı: uçak kaybedildi", results != null and not results.result["success"]
+		and results.result["reason"] == "aircraft_lost", current_scene)
+	results.queue_free()
+	await process_frame
+
+	# Gizli ve devriye savunma
+	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "guarded_command", "ac_2")
+	await process_frame
+	scene = await _wait_scene("MissionScene")
+	scene.set_process(false)
+	var patrol: Node2D = scene._find_ground_object("defense_01")
+	var dormant: Node2D = scene._find_ground_object("defense_02")
+	var start := patrol.position
+	_place(scene, Vector2(1000, 1700), 140)
+	_defense_ticks(scene, 5.0)
+	scene.refresh_view()
+	var patrol_view: Node3D = scene.target_views["defense_01"]
+	_check("devriye hareket eder, 3D araç onu izler", patrol.position.distance_to(start) > 30.0
+		and Vector2(patrol_view.position.x, patrol_view.position.z).distance_to(patrol.position) < 0.1, [start, patrol.position])
+	var center := dormant.position - SHIFT
+	_place(scene, center + Vector2(-230, 0), 140)    # batı sırtının arkası
+	_defense_ticks(scene, 1.0)
+	_check("gizli savunma sırt arkasındayken açılmaz", dormant.is_dormant, [])
+	_place(scene, center + Vector2(0, 150), 140)     # güneyi açık
+	_defense_ticks(scene, 1.0)
+	_check("görüşe girince açılır", not dormant.is_dormant, [])
+
+
+func _sees_at(scene: Node, defense: Node2D, at: Vector2, height: float) -> bool:
+	_place(scene, at, height)
+	return scene.sight.defense_sees(defense.position, defense.weapon_range)
 
 
 func _fly(scene: Node, seconds: float, done: Callable) -> void:

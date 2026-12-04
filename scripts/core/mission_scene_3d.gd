@@ -1,7 +1,8 @@
 extends "res://scripts/core/mission_scene.gd"
 ## 3D görev sahnesi. Görev mantığı (uçuş, süre, enerji, panel, sonuç, kayıt) 2D sahneden aynen devralınır;
 ## burada 2D çizimler gizlenir, aynı durum 3D'de gösterilir, yükseklik eklenir ve komutlar 3D'den alınır.
-## Henüz yok: savunma ve görüş hattı (1.3), sis görünümü (1.4), hava görünümü ve kanat altı yükleme (1.5).
+## Harita 3D'de büyütülür; savunma ve atış arazinin görüş hattını sorar (KURALLAR §42).
+## Henüz yok: sis görünümü (1.4), hava görünümü ve kanat altı yükleme (1.5).
 
 const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
 const TerrainModel := preload("res://scripts/view3d/terrain_model.gd")
@@ -13,6 +14,10 @@ const Models := preload("res://scripts/view3d/models.gd")
 const GroundTargetView := preload("res://scripts/view3d/ground_target_view.gd")
 const Effects3D := preload("res://scripts/view3d/effects_3d.gd")
 const GroundRing := preload("res://scripts/view3d/ground_ring.gd")
+const MapVariant := preload("res://scripts/view3d/map_variant.gd")
+const DefenseView := preload("res://scripts/view3d/defense_view.gd")
+const CoverageView := preload("res://scripts/view3d/coverage_view.gd")
+const SightRules := preload("res://scripts/systems/sight_rules.gd")
 
 const CLICK_SLOP := 6.0   # sol düğme bu kadar piksel oynadıysa tık değil kamera sürüklemesidir
 
@@ -22,6 +27,8 @@ var world: Node3D
 var aircraft_view: Node3D
 var camera_rig: Node3D
 var effects_3d: Node3D
+var sight: RefCounted         # SightRules
+var coverage: Node3D
 var target_views := {}        # instance_id -> GroundTargetView
 var range_rings := {}         # mühimmat_id -> GroundRing
 var search_rings: Array = []
@@ -43,26 +50,32 @@ func _ready() -> void:
 		_clock = null
 		_show_errors(errors)
 		return
-	var map_data: Dictionary = catalog.get_map(str(catalog.get_mission(mission_id)["map_id"]))
+	var mission_data := _get_mission_data()
+	var map_data := _get_map_data(str(mission_data["map_id"]))
 	_hide_2d()
 	terrain = TerrainModel.new()
 	terrain.build(map_data, view_settings)
 	world = WorldView.new()
 	add_child(world)
-	var mission_data: Dictionary = catalog.get_mission(mission_id)
 	_view_settings = view_settings
 	world.build(terrain, map_data, _ground_objects.map(func(o): return o.position))
 	effects_3d = Effects3D.new()
 	add_child(effects_3d)
 	effects_3d.setup(_clock, int(map_data["seed"]) + 7)
-	_setup_targets()
-	_setup_rings(mission_data)
 	aircraft_view = AircraftView.new()
 	add_child(aircraft_view)
 	var type_id: String = _aircraft.aircraft_id
 	aircraft_view.setup(_aircraft, type_id, str(catalog.get_aircraft(type_id)["display_name"]),
 		float(view_settings["model_scale"]))
 	altitude = AltitudeSystem.new(_aircraft, terrain, view_settings, aircraft_view.rest)
+	sight = SightRules.new(_aircraft, terrain, altitude, view_settings)
+	_defense_system.detector = sight
+	_combat.sight = sight
+	_setup_targets()
+	_setup_rings(mission_data)
+	coverage = CoverageView.new()
+	world.add_child(coverage)
+	coverage.setup(_air_defenses, sight, terrain, altitude, view_settings)
 	aircraft_view.update(altitude.altitude, 0.0)
 	camera_rig = CameraRig.new()
 	add_child(camera_rig)
@@ -71,8 +84,19 @@ func _ready() -> void:
 	_connect_altitude()
 	_connect_crash()
 	_hud.instrument_panel.altitude_system = altitude
+	_hud.instrument_panel.sight = sight
 	_hud.controls_help.set_text_key("help.text_3d")
 	_aircraft.select()   # 3D'de tek araç hep seçilidir
+
+
+## Harita büyütülür ve yazılı konumlar birlikte kaydırılır (data/view3d.json › maps).
+func _get_mission_data() -> Dictionary:
+	var source: Dictionary = catalog.get_mission(mission_id)
+	return source if source.is_empty() else MapVariant.mission_data(source, ViewSettings.read())
+
+
+func _get_map_data(map_id: String) -> Dictionary:
+	return MapVariant.map_data(catalog.get_map(map_id), ViewSettings.read())
 
 
 ## 2D dünya mantık için yaşamaya devam eder, ama çizilmez ve girdi almaz.
@@ -128,6 +152,7 @@ func refresh_view() -> void:
 	for view in target_views.values():
 		view.update(game_delta)
 	_update_range_rings()
+	coverage.update()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -138,6 +163,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		altitude.set_level(altitude.level + 1)
 	elif event.is_action_pressed(&"altitude_down"):
 		altitude.set_level(altitude.level - 1)
+	elif event.is_action_pressed(&"coverage_toggle"):
+		coverage.enabled = not coverage.enabled
 	elif event is InputEventMouseButton:
 		if event.is_action_pressed(&"move_command"):
 			command_at(event.position)
@@ -186,11 +213,13 @@ func target_at(screen: Vector2) -> Node2D:
 
 func _setup_targets() -> void:
 	for object in _ground_objects:
-		if _air_defenses.has(object):
-			continue   # savunmaların 3D görüntüsü 1.3'te
-		var view := GroundTargetView.new()
+		var defense := _air_defenses.has(object)
+		var view: Node3D = DefenseView.new() if defense else GroundTargetView.new()
 		world.add_child(view)
-		view.setup(object, _pad_point(object.position, object.get_visual_size()), object.get_visual_size(), effects_3d)
+		view.setup(object, world.ground(object.position) if defense else _pad_point(object.position, object.get_visual_size()),
+			object.get_visual_size(), effects_3d)
+		if defense:
+			view.setup_defense(terrain, sight, aircraft_view)
 		view.visible = object.visible
 		target_views[object.instance_id] = view
 
@@ -272,13 +301,39 @@ func _flight_time(from: Vector2, to: Vector2) -> float:
 	return clampf(from.distance_to(to) / float(munition["speed"]), float(munition["min_seconds"]), float(munition["max_seconds"]))
 
 
-## Uçak düşerse (ör. enerji bitince) yerde patlar ve tüter.
+## Uçak düşerse patlar ve enkazı tüter; vurulduysa patlama gelen mühimmatın varışını bekler.
 func _connect_crash() -> void:
 	_aircraft.disabled.connect(func():
-		var at: Vector3 = world.ground(_aircraft.position)
-		aircraft_view.visible = false
-		effects_3d.explosion(at)
-		effects_3d.set_smoke("aircraft", at + Vector3(0, 4, 0), 3))
+		var shot_down: bool = _aircraft.disabled_reason == "hp"
+		_effects.after(_defense_flight_time() if shot_down else 0.0, func():
+			var ground: Vector3 = world.ground(_aircraft.position)
+			effects_3d.explosion(aircraft_view.position if shot_down else ground)
+			aircraft_view.visible = false
+			effects_3d.set_smoke("aircraft", ground + Vector3(0, 4, 0), 3)))
+
+
+## Savunma ateşi: tespit edilmemiş savunmanın mühimmatı çizilmez, yerini belli etmez (KURALLAR §23).
+func _on_defense_effect(result: Dictionary) -> void:
+	var view: Node3D = target_views.get(str(result["defense_id"]))
+	if view == null:
+		return
+	var hit: bool = result["hit"]
+	var offset := Vector3.ZERO
+	if not hit:
+		var side := _miss_offset()
+		offset = Vector3(side.x, 8.0, side.y)
+	var aim := func() -> Vector3: return aircraft_view.position + offset
+	if view.target.visible:
+		effects_3d.launch(view.get_mast_point(), aim.call(), _defense_flight_time(), func(): pass, aim)
+	_effects.after(_defense_flight_time(), func():
+		if hit:
+			effects_3d.impact(aim.call() - Vector3(0, 4, 0))
+		else:
+			effects_3d.airburst(aim.call()))
+
+
+func _defense_flight_time() -> float:
+	return float(_view_settings.get("defense_flight_seconds", super()))
 
 
 func _on_mission_finished(result: Dictionary) -> void:

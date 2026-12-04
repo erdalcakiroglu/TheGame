@@ -5,6 +5,8 @@ const TerrainBuilder := preload("res://scripts/view3d/terrain_builder.gd")
 const Models := preload("res://scripts/view3d/models.gd")
 const WATER_SHADER := preload("res://scripts/view3d/water.gdshader")
 
+const TREE_CHUNK := 384.0
+
 var model: RefCounted   # TerrainModel
 
 
@@ -52,7 +54,7 @@ func _setup_sky() -> void:
 	sun.light_color = Color(1.0, 0.94, 0.84)
 	sun.light_energy = 1.35
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 1400.0
+	sun.directional_shadow_max_distance = 900.0
 	add_child(sun)
 
 
@@ -96,17 +98,26 @@ func _setup_trees(seed_value: int, clear_spots: Array) -> void:
 				Vector3(at.x, height - 0.3, at.y)))
 			var shade := rng.randf_range(0.7, 1.35)
 			shades.append(Color(shade, shade * rng.randf_range(0.95, 1.1), shade * 0.9))
-	var multi := MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.use_colors = true
-	multi.mesh = Models.tree_mesh()
-	multi.instance_count = places.size()
+	# Ağaçlar bölgelere ayrılır: kameranın görmediği bölge ve gölgesi çizilmez.
+	var chunks := {}
 	for i in places.size():
-		multi.set_instance_transform(i, places[i])
-		multi.set_instance_color(i, shades[i])
-	var instance := MultiMeshInstance3D.new()
-	instance.multimesh = multi
-	add_child(instance)
+		var key := Vector2i(floori(places[i].origin.x / TREE_CHUNK), floori(places[i].origin.z / TREE_CHUNK))
+		if not chunks.has(key):
+			chunks[key] = []
+		chunks[key].append(i)
+	var mesh := Models.tree_mesh()
+	for members in chunks.values():
+		var multi := MultiMesh.new()
+		multi.transform_format = MultiMesh.TRANSFORM_3D
+		multi.use_colors = true
+		multi.mesh = mesh
+		multi.instance_count = members.size()
+		for i in members.size():
+			multi.set_instance_transform(i, places[members[i]])
+			multi.set_instance_color(i, shades[members[i]])
+		var instance := MultiMeshInstance3D.new()
+		instance.multimesh = multi
+		add_child(instance)
 
 
 func _setup_base(map_data: Dictionary) -> void:

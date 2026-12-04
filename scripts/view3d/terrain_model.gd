@@ -5,7 +5,7 @@ extends RefCounted
 
 const MapView := preload("res://scripts/entities/map_view.gd")
 
-const COAST_STEP := 8.0   # kıyı uzaklığı bu aralıkla hesaplanıp ara değerlenir
+const BUCKET := 128.0     # yakındaki sırt ve nehir parçaları bu karelerde toplanır
 
 var size := 0                 # kenardaki örnek sayısı
 var cell := 4.0
@@ -19,12 +19,14 @@ func build(map_data: Dictionary, settings: Dictionary) -> void:
 	map_view = MapView.new()
 	map_view.setup(map_data)
 	var world: float = float(map_data["world_size"][0])
-	cell = float(settings["cell_size"])
+	# Büyütülmüş haritada örnek aralığı açılır: yükleme süresi ve bellek aynı kalır.
+	cell = float((settings.get("maps", {}) as Dictionary).get(str(map_data["id"]), {}).get("cell_size", settings["cell_size"]))
 	size = int(world / cell)
 	var spawn: Array = map_data["spawn_points"][0]["position"]
 	base_position = Vector2(spawn[0], spawn[1])
-	var coarse := _coast_grid(world)
-	var coarse_size := int(world / COAST_STEP) + 1
+	var coast_step := cell * 2.0   # kıyı uzaklığı bu aralıkla hesaplanıp ara değerlenir
+	var coarse := _coast_grid(world, coast_step)
+	var coarse_size := int(world / coast_step) + 1
 	var rolling := FastNoiseLite.new()
 	rolling.seed = int(map_data["seed"])
 	rolling.frequency = 0.006
@@ -34,6 +36,16 @@ func build(map_data: Dictionary, settings: Dictionary) -> void:
 	rugged.fractal_type = FastNoiseLite.FRACTAL_RIDGED
 	rugged.fractal_octaves = 3
 	var segments := _ridge_segments(settings)
+	segments.append_array(_wall_segments(settings, str(map_data["id"])))
+	var near_ridges := _bucketed(segments)
+	var river_parts: Array = []
+	for river_index in map_view._rivers.size():
+		var river: Dictionary = map_view._rivers[river_index]
+		var path: PackedVector2Array = river["path"]
+		for i in path.size() - 1:
+			river_parts.append({"a": path[i], "b": path[i + 1], "river": river_index,
+				"bounds": Rect2(path[i], Vector2.ZERO).expand(path[i + 1]).grow(float(river["end"]) * 2.5)})
+	var near_rivers := _bucketed(river_parts)
 	var flat_height := float(settings["base_flat_height"])
 	var flat_radius := float(settings["base_flat_radius"])
 	heights.resize(size * size)
@@ -41,7 +53,8 @@ func build(map_data: Dictionary, settings: Dictionary) -> void:
 	for row in size:
 		for column in size:
 			var point := Vector2(column, row) * cell
-			var d := _sample(coarse, coarse_size, point / COAST_STEP)
+			var d := _sample(coarse, coarse_size, point / coast_step)
+			var bucket := Vector2i(point / BUCKET)
 			var h: float
 			if d <= 0.0:
 				h = maxf(-35.0, d * 0.3) - 1.0
@@ -49,7 +62,7 @@ func build(map_data: Dictionary, settings: Dictionary) -> void:
 				h = smoothstep(0.0, 35.0, d) * 5.0 + smoothstep(30.0, 320.0, d) * 12.0 \
 					+ (rolling.get_noise_2dv(point) + 0.4) * 14.0 * smoothstep(40.0, 220.0, d)
 			var mountain := 0.0
-			for s in segments:
+			for s in near_ridges.get(bucket, []):
 				if not (s["bounds"] as Rect2).has_point(point):
 					continue
 				var near := Geometry2D.get_closest_point_to_segment(point, s["a"], s["b"])
@@ -62,9 +75,14 @@ func build(map_data: Dictionary, settings: Dictionary) -> void:
 			var from_base := point.distance_to(base_position)
 			if from_base < flat_radius:
 				h = lerpf(flat_height, h, smoothstep(flat_radius * 0.55, flat_radius, from_base))
-			for river in map_view._rivers:
-				var width: float = river["end"]
-				var distance := _distance_to_path(point, river["path"], width * 2.5)
+			var closest := {}   # nehir -> en yakın uzaklık
+			for part in near_rivers.get(bucket, []):
+				if (part["bounds"] as Rect2).has_point(point):
+					var gap := Geometry2D.get_closest_point_to_segment(point, part["a"], part["b"]).distance_to(point)
+					closest[part["river"]] = minf(gap, closest.get(part["river"], 1e9))
+			for river_index in closest:
+				var width: float = map_view._rivers[river_index]["end"]
+				var distance: float = closest[river_index]
 				if distance < width * 2.5 and d > 0.0:
 					h -= 4.0 * (1.0 - smoothstep(width * 0.6, width * 2.5, distance))
 					h = maxf(h, 0.6)
@@ -107,13 +125,45 @@ func _ridge_segments(settings: Dictionary) -> Array:
 	return segments
 
 
-func _coast_grid(world: float) -> PackedFloat32Array:
-	var count := int(world / COAST_STEP) + 1
+## Büyütülmüş haritanın dik kaya sırtları (data/view3d.json › maps › walls): savunmadan gizlenme siperi.
+func _wall_segments(settings: Dictionary, map_id: String) -> Array:
+	var extra: Dictionary = (settings.get("maps", {}) as Dictionary).get(map_id, {})
+	var shift := Vector2.ONE * float(extra.get("margin", 0.0))
+	var segments: Array = []
+	for wall in extra.get("walls", []):
+		var points: Array = wall["points"]
+		var radius := float(wall["radius"])
+		for i in points.size() - 1:
+			var a := Vector2(points[i][0], points[i][1]) + shift
+			var b := Vector2(points[i + 1][0], points[i + 1][1]) + shift
+			segments.append({"a": a, "b": b, "radius": radius, "height": float(wall["height"]),
+				"bounds": Rect2(a, Vector2.ZERO).expand(b).grow(radius)})
+	return segments
+
+
+## "bounds" alanı olan parçaları değdikleri karelere dağıtır.
+func _bucketed(parts: Array) -> Dictionary:
+	var buckets := {}
+	for part in parts:
+		var bounds: Rect2 = part["bounds"]
+		var first := Vector2i((bounds.position / BUCKET).floor())
+		var last := Vector2i((bounds.end / BUCKET).floor())
+		for x in range(first.x, last.x + 1):
+			for y in range(first.y, last.y + 1):
+				var key := Vector2i(x, y)
+				if not buckets.has(key):
+					buckets[key] = []
+				buckets[key].append(part)
+	return buckets
+
+
+func _coast_grid(world: float, step: float) -> PackedFloat32Array:
+	var count := int(world / step) + 1
 	var grid := PackedFloat32Array()
 	grid.resize(count * count)
 	for row in count:
 		for column in count:
-			var point := Vector2(column, row) * COAST_STEP
+			var point := Vector2(column, row) * step
 			var best := -1e9
 			for island in map_view._islands:
 				var nearest := 1e9
@@ -124,15 +174,6 @@ func _coast_grid(world: float) -> PackedFloat32Array:
 				best = maxf(best, distance if Geometry2D.is_point_in_polygon(point, island) else -distance)
 			grid[row * count + column] = best
 	return grid
-
-
-func _distance_to_path(point: Vector2, path: PackedVector2Array, limit: float) -> float:
-	var best := limit
-	for i in path.size() - 1:
-		if absf(path[i].x - point.x) > limit + 40.0 or absf(path[i].y - point.y) > limit + 40.0:
-			continue
-		best = minf(best, Geometry2D.get_closest_point_to_segment(point, path[i], path[i + 1]).distance_to(point))
-	return best
 
 
 func _sample(grid: PackedFloat32Array, side: int, at: Vector2) -> float:

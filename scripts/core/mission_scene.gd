@@ -95,12 +95,12 @@ func _ready() -> void:
 	if catalog.get_difficulty(difficulty_id).is_empty():
 		_show_errors(PackedStringArray(["Zorluk bulunamadı: '%s'" % difficulty_id]))
 		return
-	var mission_data: Dictionary = catalog.get_mission(mission_id)
+	var mission_data: Dictionary = _get_mission_data()
 	if mission_data.is_empty():
 		_show_errors(PackedStringArray(["Görev bulunamadı: '%s'" % mission_id]))
 		return
 	var input_settings: Dictionary = settings["input_settings"]
-	var map_data: Dictionary = catalog.get_map(str(mission_data["map_id"]))
+	var map_data: Dictionary = _get_map_data(str(mission_data["map_id"]))
 	var type_id := str(settings["start_aircraft_id"])
 	var aircraft_name := ""
 	var aircraft_hp := 0
@@ -382,7 +382,7 @@ func _setup_sfx(combat: RefCounted, hud: Node) -> void:
 	_aircraft.returning_started.connect(func(): sfx.play("warning"))
 	# İsabet ve patlama sesleri, görüntüdeki mühimmat varınca çalar (_effects bu noktadan sonra kurulur).
 	_aircraft.disabled.connect(func():
-		_effects.after(EffectView.DEFENSE_FLIGHT if _aircraft.disabled_reason == "hp" else 0.0, sfx.play.bind("aircraft_down")))
+		_effects.after(_defense_flight_time() if _aircraft.disabled_reason == "hp" else 0.0, sfx.play.bind("aircraft_down")))
 	_aircraft.serviced.connect(func(): sfx.play("select"))
 	combat.attack_resolved.connect(func(result: Dictionary):
 		if not result["ok"]:
@@ -394,7 +394,7 @@ func _setup_sfx(combat: RefCounted, hud: Node) -> void:
 	_defense_system.defense_fired.connect(func(result: Dictionary):
 		sfx.play("defense_fire")
 		if result["hit"]:
-			_effects.after(EffectView.DEFENSE_FLIGHT, sfx.play.bind("aircraft_hit")))
+			_effects.after(_defense_flight_time(), sfx.play.bind("aircraft_hit")))
 	for obj in _ground_objects:
 		obj.disabled.connect(func():
 			_effects.after(_flight_time(_aircraft.position, obj.position), sfx.play.bind("explosion")))
@@ -435,6 +435,19 @@ func _on_defense_effect(result: Dictionary) -> void:
 	if defense.visible:
 		_effects.spawn_munition(defense.position, at, EffectView.DEFENSE_FLIGHT, _aircraft)
 	_effects.spawn("aircraft_hit" if result["hit"] else "miss", at, EffectView.DEFENSE_FLIGHT, _aircraft)
+
+
+## 3D görev, büyütülmüş harita ve kaydırılmış konumlar için bunları değiştirir.
+func _get_mission_data() -> Dictionary:
+	return catalog.get_mission(mission_id)
+
+
+func _get_map_data(map_id: String) -> Dictionary:
+	return catalog.get_map(map_id)
+
+
+func _defense_flight_time() -> float:
+	return EffectView.DEFENSE_FLIGHT
 
 
 ## Mühimmatın gösterim süresi; isabet sesi ve patlama bu kadar bekler.
