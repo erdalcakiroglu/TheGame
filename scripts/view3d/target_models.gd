@@ -1,0 +1,138 @@
+extends RefCounted
+## Yer hedeflerinin kodla üretilen 3D modelleri (depo, komuta tesisi, radar) ve hasar görünümü.
+## Hasar renk dışında biçimle de anlaşılır: parçalar yıkılır, moloz ve yanık izi çıkar (KURALLAR §42).
+
+const Models := preload("res://scripts/view3d/models.gd")
+
+const CHAR := Color(0.09, 0.07, 0.055)
+
+
+## size: katalogdaki görsel boyut (yarı genişlik). Yıkılacak parçalar "fall" etiketi taşır (hasar sırası 1–4).
+static func build(shape: String, size: float) -> Node3D:
+	var root := Node3D.new()
+	var s := size / 36.0
+	var concrete := Models.material(Color(0.27, 0.26, 0.22), 0.95)
+	# Temel zemine gömülür: eğimli arazide havada kalmaz.
+	Models.part(root, Models.box(Vector3(size * 2.0, 16, size * 1.7)), Vector3(0, -7.2, 0), concrete)
+	match shape:
+		"command":
+			_command(root, s)
+		"radar":
+			_radar(root, s)
+		_:
+			_depot(root, s)
+	var scorch := Node3D.new()
+	scorch.name = "Scorch"
+	var black := Models.material(CHAR, 1.0)
+	Models.part(scorch, Models.cylinder(size * 0.5, size * 0.5, 0.3, 20), Vector3(size * 0.25, 1.0, size * 0.2), black)
+	Models.part(scorch, Models.cylinder(size * 0.3, size * 0.3, 0.35, 16), Vector3(-size * 0.55, 1.0, -size * 0.35), black)
+	root.add_child(scorch)
+	var rubble := Node3D.new()
+	rubble.name = "Rubble"
+	for i in 18:
+		var angle := i * 2.4
+		var reach := size * (0.25 + 0.04 * (i % 11) * 2.0)
+		var chunk := Models.part(rubble, Models.box(Vector3(3.0 + i % 4, 1.5 + i % 3, 2.5 + i % 5) * s),
+			Vector3(cos(angle) * reach, 1.6, sin(angle) * reach * 0.7), Models.material(Color(0.2, 0.18, 0.16), 1.0),
+			Vector3(i * 0.7, i * 1.3, i * 0.4))
+		chunk.set_meta("from_state", 2 if i < 6 else 3 if i < 11 else 4)
+	root.add_child(rubble)
+	for node in root.find_children("*", "Node3D", true, false):
+		node.set_meta("rest", node.transform)
+		if node is MeshInstance3D:
+			node.set_meta("color", node.material_override.albedo_color)
+	apply_state(root, 0)
+	return root
+
+
+## index: 0 sağlam … 4 devre dışı.
+static func apply_state(root: Node3D, index: int) -> void:
+	var wear: float = [0.0, 0.12, 0.24, 0.38, 0.52][index]
+	var order := 0
+	for node in root.find_children("*", "Node3D", true, false):
+		if node is MeshInstance3D:
+			node.material_override.albedo_color = (node.get_meta("color") as Color).lerp(CHAR, wear)
+		if node.has_meta("fall"):
+			order += 1
+			var rest: Transform3D = node.get_meta("rest")
+			node.transform = rest
+			if index >= int(node.get_meta("fall")):
+				var side := 1.0 if order % 2 == 0 else -1.0
+				node.position.y = rest.origin.y * 0.4
+				node.rotation += Vector3(0.38 * side, 0.12 * order, -0.3 * side)
+		if node.has_meta("from_state"):
+			node.visible = index >= int(node.get_meta("from_state"))
+	root.get_node("Scorch").visible = index >= 1
+
+
+static func _piece(parent: Node3D, mesh: Mesh, at: Vector3, mat: Material, fall := 0, rotation := Vector3.ZERO) -> MeshInstance3D:
+	var instance := Models.part(parent, mesh, at, mat, rotation)
+	if fall > 0:
+		instance.set_meta("fall", fall)
+	return instance
+
+
+## İki kemer çatılı ambar, yakıt tankları ve sandıklar.
+static func _depot(root: Node3D, s: float) -> void:
+	var wall := Color(0.45, 0.37, 0.24)
+	for side in [-1.0, 1.0]:
+		var z: float = side * 14.0 * s
+		var first: bool = side < 0.0
+		_piece(root, Models.box(Vector3(40, 9, 18) * s), Vector3(-8, 4.5, 0) * s + Vector3(0, 0, z), Models.material(wall, 0.85), 4)
+		var roof := Models.cylinder(9.4 * s, 9.4 * s, 41.0 * s, 20)
+		var shell := _piece(root, roof, Vector3(-8 * s, 9.0 * s, z), Models.material(Color(0.33, 0.35, 0.34), 0.55, 0.35),
+			2 if first else 3, Vector3(0, 0, PI / 2.0))
+		shell.scale = Vector3(0.55, 1.0, 1.0)   # basık kemer
+		_piece(root, Models.box(Vector3(0.6, 6.5, 8) * s), Vector3(12.2 * s, 3.4 * s, z), Models.material(Color(0.16, 0.17, 0.18), 0.6, 0.4), 3)
+	for i in 3:
+		_piece(root, Models.cylinder(5.2 * s, 5.2 * s, 11.0 * s, 20), Vector3(25, 6.0, -17.0 + i * 15.0) * s,
+			Models.material(Color(0.62, 0.62, 0.57), 0.45, 0.45), 2 + i % 3)
+	for i in 5:
+		_piece(root, Models.box(Vector3(4, 3.5, 4) * s), Vector3(15, 2.2, -20.0 + i * 6.5) * s,
+			Models.material(Color(0.24, 0.28, 0.16), 0.9), 1 + i % 3, Vector3(0, i * 0.3, 0))
+
+
+## Beton sığınak, üst kat, anten direği, çanak ve koruma duvarları.
+static func _command(root: Node3D, s: float) -> void:
+	var body := Color(0.4, 0.43, 0.46)
+	var dark := Color(0.12, 0.15, 0.19)
+	_piece(root, Models.box(Vector3(38, 11, 28) * s), Vector3(0, 5.5, 0) * s, Models.material(body, 0.85), 4)
+	_piece(root, Models.box(Vector3(22, 8, 18) * s), Vector3(-5, 15, 0) * s, Models.material(body.lightened(0.12), 0.85), 3)
+	_piece(root, Models.box(Vector3(24, 1.2, 20) * s), Vector3(-5, 19.6, 0) * s, Models.material(Color(0.2, 0.22, 0.24), 0.5, 0.4), 2)
+	for i in 4:
+		_piece(root, Models.box(Vector3(3.5, 2.4, 0.4) * s), Vector3(-13.0 + i * 5.6, 15.5, 9.2) * s,
+			Models.material(dark, 0.2, 0.7), 3)
+	_piece(root, Models.cylinder(0.35 * s, 0.7 * s, 24.0 * s, 8), Vector3(10, 23, -7) * s, Models.material(Color(0.55, 0.14, 0.1), 0.6), 1)
+	_piece(root, Models.cylinder(5.0 * s, 1.0 * s, 1.6 * s, 20), Vector3(10, 13.5, 6) * s, Models.material(Color(0.7, 0.71, 0.68), 0.4, 0.3),
+		2, Vector3(0.6, 0.3, 0))
+	for i in 8:
+		var along := -33.0 + i * 9.4
+		for side in [-1.0, 1.0]:
+			_piece(root, Models.box(Vector3(8, 4, 2.4) * s), Vector3(along, 2.5, side * 30.0) * s,
+				Models.material(Color(0.36, 0.33, 0.24), 1.0), 3 if i % 3 == 0 else 0)
+
+
+## Radar: kabin, kafes kule ve dönen büyük anten ("Dish").
+static func _radar(root: Node3D, s: float) -> void:
+	var steel := Color(0.44, 0.48, 0.42)
+	_piece(root, Models.box(Vector3(18, 8, 14) * s), Vector3(-19, 4, 8) * s, Models.material(steel, 0.75, 0.15), 3)
+	for x in [-1.0, 1.0]:
+		for z in [-1.0, 1.0]:
+			_piece(root, Models.cylinder(0.6 * s, 0.9 * s, 25.0 * s, 8), Vector3(6.0 + x * 5.5, 12.5, z * 5.5) * s,
+				Models.material(steel, 0.6, 0.35), 4, Vector3(z * 0.14, 0, -x * 0.14))
+	_piece(root, Models.box(Vector3(11, 2, 11) * s), Vector3(6, 25.5, 0) * s, Models.material(steel.darkened(0.3), 0.6, 0.35), 4)
+	var dish := Node3D.new()
+	dish.name = "Dish"
+	dish.position = Vector3(6, 33, 0) * s
+	dish.set_meta("fall", 3)
+	root.add_child(dish)
+	var panel := Color(0.74, 0.75, 0.72)
+	for i in 5:
+		var offset := float(i - 2)
+		_piece(dish, Models.box(Vector3(5.6, 12, 0.7) * s), Vector3(offset * 5.4, 0, offset * offset * 0.8) * s,
+			Models.material(panel, 0.4, 0.45), 2 if i == 4 else 0, Vector3(0, -offset * 0.22, 0))
+	_piece(dish, Models.cylinder(0.45 * s, 0.45 * s, 11.0 * s, 6), Vector3(0, 0, 5.5) * s, Models.material(steel, 0.6, 0.35), 1,
+		Vector3(PI / 2.0, 0, 0))
+	for i in 3:
+		_piece(root, Models.box(Vector3(4.5, 4, 4.5) * s), Vector3(-24.0 + i * 8.0, 2.5, -17.0) * s,
+			Models.material(Color(0.2, 0.25, 0.17), 0.9), 1 + i)

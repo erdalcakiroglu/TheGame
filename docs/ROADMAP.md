@@ -116,7 +116,7 @@ Dal: `3d-deneme`. `main` dalındaki 2D oyun, 1.5 kabul edilene kadar çalışır
 
 **3D-0 deneme (tamamlandı):** arazi, yükseklik kademeleri, görüş hattı, takip kamerası, beş uçağın modeli ve adı.
 
-**Durum:** 1.1 tamamlandı; sırada 1.2. Hangi görevlerin 3D açılacağı `data/view3d.json` › `missions` listesindedir.
+**Durum:** 1.1 ve 1.2 tamamlandı; sırada 1.3. Hangi görevlerin 3D açılacağı `data/view3d.json` › `missions` listesindedir.
 
 | Aşama | İçerik | Kabul kriteri (kullanıcı testi) |
 |---|---|---|

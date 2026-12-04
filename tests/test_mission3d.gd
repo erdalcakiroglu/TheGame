@@ -1,5 +1,6 @@
 extends SceneTree
-## 3D görev iskeleti (1.1): yönlendirme, uçuş, yükseklik, zaman, enerji, ikmal, görevi bırakma, sonuç, tekrar.
+## 3D görev (1.1–1.2): yönlendirme, uçuş, yükseklik, zaman, enerji, ikmal, görevi bırakma, sonuç, tekrar,
+## hedef modelleri, keşif, seçme, atış, mühimmat uçuşu, hasar görünümü ve görevi kazanma.
 ## Terrain3D eklentisi (addons/terrain_3d) gerekir.
 
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
@@ -122,8 +123,120 @@ func _init() -> void:
 		and scene.altitude.level == 1, [])
 	scene.queue_free()
 	await process_frame
+	await _strike(catalog)
+	if current_scene != null:
+		current_scene.queue_free()
+	await process_frame
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
+
+
+## "1. İlk Sorti" baştan sona: bul, seç, vur, üsse dön, kazan.
+func _strike(catalog: RefCounted) -> void:
+	SceneFlow.start_mission(self, catalog, {"light": 8}, "clear", "first_sortie", "ac_1")
+	await process_frame
+	var scene: Node = await _wait_scene("MissionScene")
+	scene.set_process(false)
+	scene.effects_3d.set_process(false)
+	var aircraft: Node2D = scene._aircraft
+	var combat: RefCounted = scene._combat
+	combat.hit_modifier = 100.0   # sonuç zara bağlı kalmasın
+	var depot: Node2D = scene._find_ground_object("depot_01")
+	var radar: Node2D = scene._find_ground_object("radar_01")
+	var depot_view: Node3D = scene.target_views["depot_01"]
+	_check("hedefler kurulur, keşfedilene dek gizli", scene.target_views.size() == 2 and not depot_view.visible
+		and not depot.visible and scene.search_rings.size() == 1, scene.target_views.keys())
+
+	aircraft.command_move(depot.position + Vector2(-150, 0))
+	_fly(scene, 90.0, func(): return depot.visible and aircraft.position.distance_to(depot.position) < 165.0)
+	scene.refresh_view()
+	_check("yaklaşınca depo görünür", depot.visible and depot_view.visible, [aircraft.position, depot.position])
+
+	# Kamera hedefe baksın, ekran noktasından seç ve vur
+	scene.camera_rig.set_chase(false)
+	scene.camera_rig._focus = depot_view.position
+	scene.camera_rig._follow = false
+	scene.camera_rig._distance = 260.0
+	scene.camera_rig._apply()
+	var screen: Vector2 = scene.camera_rig.camera.unproject_position(depot_view.get_aim_point())
+	_check("ekrandaki hedef bulunur, boş yerde bulunmaz", scene.target_at(screen) == depot
+		and scene.target_at(screen + Vector2(400, 200)) == null, screen)
+	_press_mouse(scene, MOUSE_BUTTON_LEFT, screen)
+	_release_mouse(scene, MOUSE_BUTTON_LEFT, screen)
+	_check("sol tık hedef bilgisini açar", scene._hud.target_info.visible
+		and scene._hud.target_info.get_text().contains("Depo"), scene._hud.target_info.get_text())
+	_press_mouse(scene, MOUSE_BUTTON_LEFT, screen + Vector2(500, 0))
+	_release_mouse(scene, MOUSE_BUTTON_LEFT, screen)
+	_check("sürükleme tık sayılmaz", scene._hud.target_info.visible, [])
+
+	aircraft.select_munition("light")
+	scene.refresh_view()
+	_check("seçili mühimmatın menzil halkası", scene.range_rings["light"].visible
+		and scene.range_rings["light"].radius == 180.0, scene.range_rings.keys())
+	var ammo: int = aircraft.get_ammo("light")
+	_press_mouse(scene, MOUSE_BUTTON_RIGHT, screen)
+	_check("sağ tık atış yapar", aircraft.get_ammo("light") == ammo - 1 and depot.hp == 70
+		and scene.effects_3d.munitions_in_flight() == 1, [depot.hp, aircraft.get_ammo("light")])
+	_check("görüntü mühimmat varana dek değişmez", depot_view.shown_hp == 100 and depot_view.shown_state == 0, depot_view.shown_hp)
+	_advance_effects(scene, 2.0)
+	_check("varınca hasar görünür", scene.effects_3d.munitions_in_flight() == 0 and depot_view.shown_hp == 70
+		and depot_view.shown_state == 1 and depot_view.label.text.contains("70/100"), depot_view.label.text)
+	for i in 3:
+		scene.command_at(screen)
+	_advance_effects(scene, 2.5)
+	_check("depo yıkılır: yoğun duman ve çarpı işareti", depot.is_disabled and depot_view.shown_state == 4
+		and depot_view.label.text.begins_with("✕") and scene.effects_3d.smoke_level("depot_01") == 3, depot_view.label.text)
+	_press_action(scene, &"pause_toggle")
+	var held: int = scene.effects_3d.count("smoke")
+	await process_frame
+	scene.effects_3d._process(1.0)
+	_check("duraklatmada efektler donar", scene.effects_3d.count("smoke") == held, [held, scene.effects_3d.count("smoke")])
+	_press_action(scene, &"pause_toggle")
+
+	combat.hit_modifier = -100.0
+	aircraft.command_move(radar.position + Vector2(-140, 0))
+	_fly(scene, 90.0, func(): return radar.visible and aircraft.position.distance_to(radar.position) < 165.0)
+	combat.request_attack(aircraft, radar)
+	_advance_effects(scene, 0.0)
+	_check("ıskada hedef sağlam kalır", radar.hp == 60 and scene.effects_3d.munitions_in_flight() == 1, radar.hp)
+	_advance_effects(scene, 1.7)
+	_check("ıska toz kaldırır", scene.effects_3d.count("dust") > 0, [])
+	combat.hit_modifier = 100.0
+	for i in 2:
+		combat.request_attack(aircraft, radar)
+	_advance_effects(scene, 2.5)
+	_check("radar da yıkılır", radar.is_disabled and scene.target_views["radar_01"].shown_state == 4, radar.hp)
+	_check("üsse dönmeden görev bitmez", scene._controller.status == scene._controller.Status.RUNNING, [])
+
+	aircraft.command_move(aircraft.get_base_position())
+	scene.set_process(true)
+	for i in 3000:
+		if not is_instance_valid(scene) or scene._controller.status != scene._controller.Status.RUNNING:
+			break
+		scene._advance(0.1)
+	var results: Node = await _wait_scene("ResultsScreen")
+	_check("görev 3D'de kazanılır", results != null and results.result["success"], current_scene)
+
+
+func _fly(scene: Node, seconds: float, done: Callable) -> void:
+	for i in int(seconds * 10.0):
+		scene._advance(0.1)
+		scene.refresh_view()
+		if done.call():
+			return
+
+
+func _advance_effects(scene: Node, seconds: float) -> void:
+	for i in int(seconds * 20.0):
+		scene.effects_3d.advance(0.05)
+
+
+func _release_mouse(scene: Node, button: MouseButton, at: Vector2) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = false
+	event.position = at
+	scene._unhandled_input(event)
 
 
 func _wait_scene(scene_name: String) -> Node:

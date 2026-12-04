@@ -54,6 +54,7 @@ var _ground_objects: Array = []   # oyuncunun ateş edebildiği tüm yer nesnele
 var _air_defenses: Array = []
 var _defense_system: RefCounted
 var _controller: RefCounted      # MissionController
+var _combat: RefCounted
 var _clock: RefCounted
 var _fog: RefCounted             # FogSystem
 var _hud: CanvasLayer
@@ -167,6 +168,7 @@ func _ready() -> void:
 		mission_seed = RandomService.make_seed_from_clock()
 	var combat := CombatSystem.new(catalog, RandomService.new(mission_seed), _clock)
 	combat.hit_modifier = float(weather_data["game_stats"]["hit_modifier"])
+	_combat = combat
 	_command_controller.setup(_aircraft, _camera, input_settings, _ground_objects, combat)
 	_debug_damage_controller.setup(_ground_objects, _camera, settings["debug_settings"],
 		float(input_settings["select_min_screen_radius"]))
@@ -388,14 +390,14 @@ func _setup_sfx(combat: RefCounted, hud: Node) -> void:
 		else:
 			var target: Node2D = _find_ground_object(str(result["target_id"]))
 			sfx.play("launch")
-			_effects.after(EffectView.flight_time(_aircraft.position, target.position), sfx.play.bind("hit" if result["hit"] else "miss")))
+			_effects.after(_flight_time(_aircraft.position, target.position), sfx.play.bind("hit" if result["hit"] else "miss")))
 	_defense_system.defense_fired.connect(func(result: Dictionary):
 		sfx.play("defense_fire")
 		if result["hit"]:
 			_effects.after(EffectView.DEFENSE_FLIGHT, sfx.play.bind("aircraft_hit")))
 	for obj in _ground_objects:
 		obj.disabled.connect(func():
-			_effects.after(EffectView.flight_time(_aircraft.position, obj.position), sfx.play.bind("explosion")))
+			_effects.after(_flight_time(_aircraft.position, obj.position), sfx.play.bind("explosion")))
 
 
 ## Görsel geri bildirim: oyun olaylarını sinyallerden dinler, oyun durumunu değiştirmez.
@@ -413,7 +415,7 @@ func _setup_effects(combat: RefCounted) -> void:
 		_effects.spawn("explosion", _aircraft.position, EffectView.DEFENSE_FLIGHT if _aircraft.disabled_reason == "hp" else 0.0))
 	for obj in _ground_objects:
 		obj.disabled.connect(func():
-			_effects.spawn("explosion", obj.position, EffectView.flight_time(_aircraft.position, obj.position)))
+			_effects.spawn("explosion", obj.position, _flight_time(_aircraft.position, obj.position)))
 
 
 func _on_attack_effect(result: Dictionary) -> void:
@@ -421,7 +423,7 @@ func _on_attack_effect(result: Dictionary) -> void:
 		return
 	var target: Node2D = _find_ground_object(str(result["target_id"]))
 	var at: Vector2 = target.position if result["hit"] else target.position + _miss_offset()
-	var flight: float = EffectView.flight_time(_aircraft.position, target.position)
+	var flight: float = _flight_time(_aircraft.position, target.position)
 	_effects.spawn_munition(_aircraft.position, at, flight)
 	_effects.spawn("impact" if result["hit"] else "miss", at, flight)
 
@@ -433,6 +435,11 @@ func _on_defense_effect(result: Dictionary) -> void:
 	if defense.visible:
 		_effects.spawn_munition(defense.position, at, EffectView.DEFENSE_FLIGHT, _aircraft)
 	_effects.spawn("aircraft_hit" if result["hit"] else "miss", at, EffectView.DEFENSE_FLIGHT, _aircraft)
+
+
+## Mühimmatın gösterim süresi; isabet sesi ve patlama bu kadar bekler.
+func _flight_time(from: Vector2, to: Vector2) -> float:
+	return EffectView.flight_time(from, to)
 
 
 func _miss_offset() -> Vector2:

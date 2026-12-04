@@ -56,6 +56,19 @@ func get_view_zoom() -> float:
 	return get_viewport().get_canvas_transform().get_scale().x
 
 
+## 0 sağlam … 4 devre dışı.
+func get_state_index() -> int:
+	return _state_index
+
+
+func get_shape() -> String:
+	return _shape
+
+
+func get_visual_size() -> float:
+	return _size
+
+
 func get_pick_radius() -> float:
 	return _size * 1.2
 

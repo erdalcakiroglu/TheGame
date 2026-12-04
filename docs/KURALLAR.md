@@ -384,3 +384,5 @@ Yalnızca 3D görünümde geçerlidir (`data/view3d.json`; deneme savunması `da
 3. Atış için hedefe görüş hattı gerekir. — 1.3
 4. Tırmanmak ilk sürümde enerji harcamaz.
 5. Tuşlar: **Q** alçal, **E** yüksel; 1/2/3 zaman hızı olarak kalır. — 1.1
+
+**3D taarruz (1.2):** atış, isabet, hasar ve menzil kuralları 2D ile aynıdır; menzil harita düzleminde ölçülür, yükseklik sayılmaz. Görüş hattı koşulu 1.3'te eklenir. Yalnızca gösterim değeri: mühimmat 280 birim/sn hızla, en az 0,6 en çok 1,6 sn uçar (`data/view3d.json` › `munition`). Keşif görünümü gelene kadar (1.4) görevin arama bölgesi yerde sarı halka ile gösterilir.

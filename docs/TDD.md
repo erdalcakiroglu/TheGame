@@ -100,6 +100,7 @@ Kesin Godot sürümü, test framework seçimi, hedef donanım, sprite kaynaklar�
 - `scripts/core/mission_scene_3d.gd`, 2D görev sahnesini (`mission_scene.gd`) devralır: mantık tek yerdedir, 3D sahne 2D çizimleri gizleyip aynı durumu gösterir. 2D görünüm 1.5'te kaldırılırken mantık bu dosyalardan ayrıştırılır.
 - Yükseklik: `scripts/systems/altitude_system.gd`. Görünüm: `scripts/view3d/`. Ayarlar: `data/view3d.json`. Eklenti veya dokular yoksa görev 2D açılır.
 - Çizici: Forward+. Arazi: **Terrain3D 1.1.0** eklentisi (GDExtension, MIT), `addons/terrain_3d/`, Git dışında; yeni bir bilgisayarda aynı sürüm elle kurulur.
+- Taarruz görünümü: `target_models.gd` ve `ground_target_view.gd` (hedef ve hasar), `effects_3d.gd` (mühimmat, patlama, duman), `ground_ring.gd` (menzil ve arama bölgesi). Atış sonucu kurallarda anında belirlenir; görüntü mühimmatın varışını bekler.
 - Uçak modelleri: `scripts/view3d/aircraft/` (kodla üretilen ağlar). Ağaçlar MultiMesh, su özel gölgelendirici.
 - Deneme sahnesi (`scenes/proto3d/`) savunma kuralları 1.3'te asıl göreve taşınana kadar durur, sonra silinir.
 - Ölçüm donanımı: Intel i7-1255U, Intel Iris Xe. Deneme sahnesi 1280×720'de yaklaşık 60 FPS, 1920×1080'de yaklaşık 44 FPS (4 Aralık 2026). Hedef 1080p'de 60 FPS'tir; garanti değildir.

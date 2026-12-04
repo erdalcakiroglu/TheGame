@@ -1,0 +1,64 @@
+extends Node3D
+## Bir yer hedefinin 3D görüntüsü: model, hasar durumu, ad/can yazısı, duman. Nesneyi yalnızca okur.
+## Atışın sonucu atış anında belirlendiği için görüntü, mühimmat varınca show_damage ile güncellenir.
+
+const TargetModels := preload("res://scripts/view3d/target_models.gd")
+const Texts := preload("res://scripts/core/texts.gd")
+
+const DISH_SPEED := 0.9   # rad / oyun saniyesi
+
+var target: Node2D        # GroundObject
+var shown_state := 0
+var shown_hp := 0
+var label: Label3D
+
+var _model: Node3D
+var _dish: Node3D
+var _effects: Node3D      # Effects3D
+
+
+func setup(ground_object: Node2D, ground_point: Vector3, size: float, effects: Node3D) -> void:
+	target = ground_object
+	_effects = effects
+	position = ground_point
+	_model = TargetModels.build(target.get_shape(), size)
+	add_child(_model)
+	_dish = _model.get_node_or_null("Dish")
+	label = Label3D.new()
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.fixed_size = true         # uzaktan da okunur
+	label.no_depth_test = true
+	label.pixel_size = 0.00085
+	label.font_size = 28
+	label.outline_size = 10
+	label.position = Vector3(0, size * 1.45, 0)
+	add_child(label)
+	visible = false
+	show_damage(target.get_state_index(), target.hp)
+
+
+## Haritadaki keşif durumunu ve anten dönüşünü yansıtır.
+func update(game_delta: float) -> void:
+	visible = target.visible
+	if _dish != null and shown_state < 4 and game_delta > 0.0:
+		_dish.rotate_y(minf(game_delta, 0.1) * DISH_SPEED)
+
+
+func show_damage(state_index: int, hp: int) -> void:
+	shown_state = state_index
+	shown_hp = hp
+	TargetModels.apply_state(_model, state_index)
+	if hp <= 0:
+		label.text = "✕ %s · %s" % [target.display_name, Texts.t("damage." + target.state_id)]
+		label.modulate = Color(1.0, 0.55, 0.45)
+	else:
+		label.text = "%s %d/%d" % [target.display_name, hp, target.max_hp]
+		label.modulate = Color.WHITE
+	# Orta hasardan itibaren tüter; yıkılınca yoğun kara duman ve alev.
+	if state_index >= 2:
+		_effects.set_smoke(target.instance_id, global_position + Vector3(0, 8, 0), state_index - 1)
+
+
+## Kameranın hedefi seçerken baktığı nokta.
+func get_aim_point() -> Vector3:
+	return global_position + Vector3(0, 8, 0)
