@@ -116,7 +116,7 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **3D-0 deneme (tamamlandı):** arazi, yükseklik kademeleri, görüş hattı, takip kamerası, beş uçağın modeli ve adı.
 
-**Durum:** 1.1–1.4 tamamlandı (kullanıcı testi geçti). 1.5 tamamlandı: içerik kullanıcı testinden geçti, 2D görünüm kullanıcı onayıyla kaldırılıp `main`'e birleştirildi (kaldırma sonrası yalnızca otomatik testlerle doğrulandı). Exe paketinin şu an çalışmayacağı değerlendiriliyor (dışa aktarma ayarı eklentiyi, `.gdignore` da dokuları dışarıda bırakıyor; paketleme denenmedi); 1.6'da ele alınacak. 1.3 sırasında kullanıcı kararıyla (4 Aralık 2026) 3D haritası büyütüldü ve yeni yeryüzü şekilleri eklendi (KURALLAR §42). Hangi görevlerin 3D açılacağı `data/view3d.json` › `missions` listesindedir.
+**Durum:** 1.1–1.4 tamamlandı (kullanıcı testi geçti). 1.5 tamamlandı: içerik kullanıcı testinden geçti, 2D görünüm kullanıcı onayıyla kaldırılıp `main`'e birleştirildi (kaldırma sonrası yalnızca otomatik testlerle doğrulandı). **1.6 (sürüyor):** iş paketi 1 (exe paketi) hazır, kullanıcı testi bekliyor: `build/windows/` içinde exe ve yanında arazi eklentisinin DLL dosyası (ikisi birlikte taşınır). Paketlenmiş oyunda göreve girildiği 4 Aralık 2026'da denendi; o karede 1080p'de 36 FPS (hedef 60). Temiz bir bilgisayarda denenmedi. 1.3 sırasında kullanıcı kararıyla (4 Aralık 2026) 3D haritası büyütüldü ve yeni yeryüzü şekilleri eklendi (KURALLAR §42). Hangi görevlerin 3D açılacağı `data/view3d.json` › `missions` listesindedir.
 
 | Aşama | İçerik | Kabul kriteri (kullanıcı testi) |
 |---|---|---|

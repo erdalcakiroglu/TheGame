@@ -85,6 +85,7 @@ Prototipte ayarlar ve son görev özeti isteğe bağlı yerel JSON olarak user:/
 - Rastgelelik: sabit seed ve sınır değerleri; sonuçlar geçerli aralıkta.
 - Performans: referans PC belirlendikten sonra ölçüm; 60 FPS hedefi öneridir, garanti değildir.
 - Dağıtım: temiz Windows ortamında başlatma, çevrimdışı çalışma, varlıkların paketlenmesi.
+- Paketleme (1.6): `godot --headless --export-release "Windows Desktop" build/windows/AirForceCommander.exe`. Eklentinin yalnızca çalışma dosyaları pakete girer; DLL exe'nin yanında durur ve Terrain3D lisans metni (MIT) pakete elle eklenir (`Terrain3D_LICENSE.txt`). Arazi dokuları içe aktarılmaz (`importer="keep"`), dosya olarak okunur.
 
 ## 11. AI geliştirme protokolü
 Her görev öncesi GDD, TDD ve ROADMAP okunur. AI yalnızca ilgili modülü değiştirir; yeni bağımlılık veya kapsam değişikliği için onay ister. Değişiklik özeti, etkilenen dosyalar, test adımları ve bilinen eksikler sunulur. Test edilmemiş kod çalışıyor diye raporlanmaz. Küçük Git commit'leri ve sürüm etiketleri kullanılır. Gizli anahtarlar veya kişisel dosyalar depoya eklenmez.

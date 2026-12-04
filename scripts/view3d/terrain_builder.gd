@@ -50,7 +50,10 @@ static func _packed(color_name: String, alpha_name: String) -> ImageTexture:
 
 
 static func _load(file_name: String) -> Image:
-	return Image.load_from_file(ProjectSettings.globalize_path(TEXTURE_DIR + file_name + ".jpg"))
+	# Dosya olduğu gibi okunur: hem editörde hem paketlenmiş exe'de çalışır.
+	var image := Image.new()
+	image.load_jpg_from_buffer(FileAccess.get_file_as_bytes(TEXTURE_DIR + file_name + ".jpg"))
+	return image
 
 
 ## [yükseklik, doku seçimi, renk tonu] resimleri.
