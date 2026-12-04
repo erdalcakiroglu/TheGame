@@ -19,6 +19,7 @@ var _failed := 0
 func _init() -> void:
 	SaveService.path = "user://test_save.json"
 	OptionsService.path = "user://test_options.json"
+	DirAccess.remove_absolute("user://test_options.json")
 	DirAccess.remove_absolute(SaveService.path)
 	await process_frame
 	var catalog: RefCounted = CatalogLoader.new()
@@ -109,6 +110,21 @@ func _init() -> void:
 		and scene.altitude.altitude < 20.0 and scene.aircraft_view._gear.visible,
 		[aircraft.phase, aircraft.energy, scene.altitude.altitude])
 	_check("hedefler vurulmadan görev bitmez", scene._controller.status == scene._controller.Status.RUNNING, [])
+
+	# Görüntü kalitesi
+	var sun: DirectionalLight3D = scene.world.sun
+	_check("varsayılan görüntü Orta", scene.quality_control.buttons["medium"].button_pressed
+		and is_equal_approx(root.scaling_3d_scale, 0.8) and sun.shadow_enabled, root.scaling_3d_scale)
+	scene.quality_control.buttons["low"].pressed.emit()
+	_check("Düşük: gölge yok, 3D çözünürlük azalır", is_equal_approx(root.scaling_3d_scale, 0.67) and not sun.shadow_enabled,
+		root.scaling_3d_scale)
+	OptionsService.save_volume_percent(40)
+	_check("kalite ve ses birbirini silmez", OptionsService.load_quality("") == "low"
+		and OptionsService.load_volume_percent(100) == 40, [])
+	scene.quality_control.buttons["high"].pressed.emit()
+	_check("Yüksek: tam çözünürlük, gölge açık", is_equal_approx(root.scaling_3d_scale, 1.0) and sun.shadow_enabled, [])
+	OptionsService.save_quality("medium")
+	OptionsService.save_volume_percent(100)
 
 	# Görevi bırak → sonuç → tekrar dene yine 3D
 	scene.set_process(true)

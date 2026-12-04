@@ -269,6 +269,11 @@ func add_volume_control(control: Control) -> void:
 	_time_column.add_child(control)
 
 
+## Görüntü kalitesi seçimi ses ayarının altında durur.
+func add_quality_control(control: Control) -> void:
+	_time_column.add_child(control)
+
+
 func add_panels(clock: RefCounted, aircraft_data: Dictionary, weather: Dictionary, defenses: Array) -> void:
 	instrument_panel = InstrumentPanel.new()
 	add_child(instrument_panel)

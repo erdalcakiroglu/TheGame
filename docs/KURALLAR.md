@@ -418,3 +418,14 @@ Ayarlar `data/view3d.json` içindedir. Kademeler ve tırmanma 1.1'de, savunma ve
 5. Tuşlar: **Q** alçal, **E** yüksel; 1/2/3 zaman hızı olarak kalır. — 1.1
 
 **3D taarruz (1.2):** atış, isabet, hasar ve menzil kuralları 2D ile aynıdır; menzil harita düzleminde ölçülür, yükseklik sayılmaz. Görüş hattı koşulu 1.3'te eklenir. Yalnızca gösterim değeri: mühimmat 280 birim/sn hızla, en az 0,6 en çok 1,6 sn uçar (`data/view3d.json` › `munition`). Keşif görünümü gelene kadar (1.4) görevin arama bölgesi yerde sarı halka ile gösterilir.
+
+## 43. Görüntü kalitesi (1.6)
+Ana menüden ve görev ekranından seçilir, kaydedilir (`options.json`). Yalnızca görünümü etkiler. Değerler `data/view3d.json` › `quality`:
+
+| Kademe | 3D çözünürlüğü | Gölge | 1080p ölçümü (takip / kuş bakışı) |
+|---|---|---|---|
+| Düşük | %67 | yok | 124 / 98 FPS |
+| Orta (varsayılan) | %80 | 2 dilim, 600 birim | 87 / 69 FPS |
+| Yüksek | %100 | 4 dilim, 900 birim | 57 / 50 FPS |
+
+Ölçüm: Intel Iris Xe, açık hava, oyun duraklatılmış, kare sınırı kapalı (4 Aralık 2026). Çatışma, yağmur ve 5x hızda daha düşük olur. Arayüz her kademede tam çözünürlüktedir.

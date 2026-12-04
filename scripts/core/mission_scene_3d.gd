@@ -4,6 +4,8 @@ extends "res://scripts/core/mission_scene.gd"
 ## Harita 3D'de büyütülür; savunma, sensör ve atış arazinin görüş hattını sorar (KURALLAR §42).
 ## Hava koşulu 3D gökyüzü, pus ve yağmurla gösterilir; kanat altında seçilen yükleme görünür.
 
+const Quality := preload("res://scripts/view3d/quality.gd")
+const QualityControl := preload("res://scripts/ui/quality_control.gd")
 const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
 const TerrainModel := preload("res://scripts/view3d/terrain_model.gd")
 const WorldView := preload("res://scripts/view3d/world_3d.gd")
@@ -38,6 +40,7 @@ var fog_3d: MeshInstance3D    # keşfedilmemiş alanın örtüsü
 var scan_ring: MeshInstance3D
 var camera_cone: MeshInstance3D
 var weather_3d: Node3D
+var quality_control: HBoxContainer
 
 var _target_marker: MeshInstance3D
 var _view_elapsed := 0.0
@@ -96,6 +99,7 @@ func _ready() -> void:
 	camera_rig.setup(_aircraft, aircraft_view, terrain, view_settings["chase_camera"])
 	_setup_weather_3d(int(map_data["seed"]))
 	_setup_target_marker()
+	_setup_quality()
 	_connect_altitude()
 	_connect_crash()
 	_hud.instrument_panel.altitude_system = altitude
@@ -122,6 +126,14 @@ func _setup_weather_3d(map_seed: int) -> void:
 	add_child(weather_3d)
 	weather_3d.setup(world, look, _wind_to * float(catalog.get_weather(weather_id)["wind"]["speed"]),
 		map_seed ^ WEATHER_VISUAL_SALT, camera_rig.camera, _clock)
+
+
+func _setup_quality() -> void:
+	var settings: Dictionary = _view_settings["quality"]
+	Quality.apply(settings, Quality.current_id(settings), get_viewport(), world.sun)
+	quality_control = QualityControl.new()
+	quality_control.selected.connect(func(id: String): Quality.apply(settings, id, get_viewport(), world.sun))
+	_hud.add_quality_control(quality_control)
 
 
 func _setup_target_marker() -> void:

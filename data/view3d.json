@@ -1,5 +1,13 @@
 {
   "schema_version": 1,
+  "quality": {
+    "default": "medium",
+    "levels": [
+      { "id": "low", "render_scale": 0.67, "shadows": false, "shadow_splits": 2, "shadow_distance": 600, "shadow_size": 2048 },
+      { "id": "medium", "render_scale": 0.8, "shadows": true, "shadow_splits": 2, "shadow_distance": 600, "shadow_size": 2048 },
+      { "id": "high", "render_scale": 1.0, "shadows": true, "shadow_splits": 4, "shadow_distance": 900, "shadow_size": 4096 }
+    ]
+  },
   "model_scale": 2.5,
   "cell_size": 4,
   "altitudes": [

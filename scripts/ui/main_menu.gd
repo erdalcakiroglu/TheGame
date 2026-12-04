@@ -11,9 +11,11 @@ const SaveService := preload("res://scripts/core/save_service.gd")
 const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
 const SoundBank := preload("res://scripts/core/sound_bank.gd")
 const VolumeControl := preload("res://scripts/ui/volume_control.gd")
+const QualityControl := preload("res://scripts/ui/quality_control.gd")
 const WindowControls := preload("res://scripts/core/window_controls.gd")
 
 var volume_control: HBoxContainer
+var quality_control: HBoxContainer
 
 var _column: VBoxContainer
 var _catalog: RefCounted
@@ -43,6 +45,9 @@ func _ready() -> void:
 	volume_control = VolumeControl.new()
 	_column.add_child(volume_control)
 	_column.move_child(volume_control, _status_label.get_index())
+	quality_control = QualityControl.new()   # görevde uygulanır
+	_column.add_child(quality_control)
+	_column.move_child(quality_control, _status_label.get_index())
 
 
 func _build_ui() -> void:
