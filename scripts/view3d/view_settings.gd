@@ -1,8 +1,8 @@
 extends RefCounted
-## 3D görünüm ayarları (data/view3d.json) ve 3D'nin bu bilgisayarda açılıp açılamayacağı.
+## 3D görünüm ayarları (data/view3d.json) ve arazinin bu bilgisayarda kurulup kurulamayacağı.
 
 const PATH := "res://data/view3d.json"
-const REQUIRED := ["missions", "model_scale", "cell_size", "altitudes", "start_altitude", "climb_rate",
+const REQUIRED := ["munition", "model_scale", "cell_size", "altitudes", "start_altitude", "climb_rate",
 	"terrain_clearance", "mountain_height_per_width", "mountain_radius_per_width", "base_flat_height",
 	"base_flat_radius", "chase_camera"]
 

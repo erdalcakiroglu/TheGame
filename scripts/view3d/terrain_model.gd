@@ -1,9 +1,9 @@
 extends RefCounted
 ## 3D görünüm: haritanın yükseklik verisi ve görüş hattı. Görselden bağımsızdır, testle sınanır.
-## Adalar, dağ sırtları ve nehirler 2D haritanın (MapView) verisinden alınır; dünya birimi = metre,
+## Adalar, dağ sırtları ve nehirler MapLayout'tan alınır; dünya birimi = metre,
 ## 2D (x, y) → 3D (x, yükseklik, y).
 
-const MapView := preload("res://scripts/entities/map_view.gd")
+const MapLayout := preload("res://scripts/view3d/map_layout.gd")
 
 const BUCKET := 128.0     # yakındaki sırt ve nehir parçaları bu karelerde toplanır
 
@@ -11,13 +11,13 @@ var size := 0                 # kenardaki örnek sayısı
 var cell := 4.0
 var heights := PackedFloat32Array()
 var coast := PackedFloat32Array()   # kıyıya uzaklık (karada +, denizde -)
-var map_view: Node2D          # ada çokgenleri, sırtlar, nehirler, ağaçlar
+var layout: RefCounted        # MapLayout: ada çokgenleri, sırtlar, nehirler, ağaçlar
 var base_position := Vector2.ZERO
 
 
 func build(map_data: Dictionary, settings: Dictionary) -> void:
-	map_view = MapView.new()
-	map_view.setup(map_data)
+	layout = MapLayout.new()
+	layout.setup(map_data)
 	var world: float = float(map_data["world_size"][0])
 	# Büyütülmüş haritada örnek aralığı açılır: yükleme süresi ve bellek aynı kalır.
 	cell = float((settings.get("maps", {}) as Dictionary).get(str(map_data["id"]), {}).get("cell_size", settings["cell_size"]))
@@ -39,8 +39,8 @@ func build(map_data: Dictionary, settings: Dictionary) -> void:
 	segments.append_array(_wall_segments(settings, str(map_data["id"])))
 	var near_ridges := _bucketed(segments)
 	var river_parts: Array = []
-	for river_index in map_view._rivers.size():
-		var river: Dictionary = map_view._rivers[river_index]
+	for river_index in layout._rivers.size():
+		var river: Dictionary = layout._rivers[river_index]
 		var path: PackedVector2Array = river["path"]
 		for i in path.size() - 1:
 			river_parts.append({"a": path[i], "b": path[i + 1], "river": river_index,
@@ -81,7 +81,7 @@ func build(map_data: Dictionary, settings: Dictionary) -> void:
 					var gap := Geometry2D.get_closest_point_to_segment(point, part["a"], part["b"]).distance_to(point)
 					closest[part["river"]] = minf(gap, closest.get(part["river"], 1e9))
 			for river_index in closest:
-				var width: float = map_view._rivers[river_index]["end"]
+				var width: float = layout._rivers[river_index]["end"]
 				var distance: float = closest[river_index]
 				if distance < width * 2.5 and d > 0.0:
 					h -= 4.0 * (1.0 - smoothstep(width * 0.6, width * 2.5, distance))
@@ -114,7 +114,7 @@ func has_line_of_sight(from: Vector3, to: Vector3) -> bool:
 
 func _ridge_segments(settings: Dictionary) -> Array:
 	var segments: Array = []
-	for ridge in map_view._ridges:
+	for ridge in layout._ridges:
 		for i in ridge.size() - 1:
 			var width: float = (ridge[i]["width"] + ridge[i + 1]["width"]) / 2.0
 			var radius := width * float(settings["mountain_radius_per_width"])
@@ -165,7 +165,7 @@ func _coast_grid(world: float, step: float) -> PackedFloat32Array:
 		for column in count:
 			var point := Vector2(column, row) * step
 			var best := -1e9
-			for island in map_view._islands:
+			for island in layout._islands:
 				var nearest := 1e9
 				for i in island.size():
 					var q := Geometry2D.get_closest_point_to_segment(point, island[i], island[(i + 1) % island.size()])
@@ -186,7 +186,6 @@ func _sample(grid: PackedFloat32Array, side: int, at: Vector2) -> float:
 	return lerpf(top, bottom, fy)
 
 
-func free_view() -> void:
-	if map_view != null:
-		map_view.free()
-		map_view = null
+## Arazi kurulduktan sonra düzen verisi bırakılır.
+func free_layout() -> void:
+	layout = null

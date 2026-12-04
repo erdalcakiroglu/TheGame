@@ -11,7 +11,6 @@ var _total := 0
 
 
 func _init() -> void:
-	SceneFlow.allow_3d = false   # bu testler 2D görev sahnesini sınar
 	SaveService.path = "user://test_save.json"   # gerçek kayda dokunma
 	if FileAccess.file_exists(SaveService.path):
 		DirAccess.remove_absolute(SaveService.path)

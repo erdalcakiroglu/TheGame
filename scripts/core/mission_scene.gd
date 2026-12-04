@@ -1,7 +1,7 @@
-extends Node2D
-## Görev sahnesinin kökü: katalogları kullanır (hazırlık ekranından gelmediyse kendisi yükler);
-## başarısızsa hatayı ekranda gösterir, başarılıysa harita, yer nesneleri, araç, kamera, HUD, denetleyiciler,
-## seed'li rastgelelik, hava durumu, oyun saati ve olay kaydını kurar.
+extends Node
+## Görev mantığı: katalogları kullanır (hazırlık ekranından gelmediyse kendisi yükler); başarısızsa hatayı
+## ekranda gösterir, başarılıysa yer nesneleri, araç, HUD, denetleyiciler, seed'li rastgelelik, sis, oyun
+## saati, ses ve olay kaydını kurar. Çizim yapmaz; görüntü ve fare komutları mission_scene_3d.gd'dedir.
 ## Oyun zamanı tek yerden ilerler: GameClock adımları _advance() ile araç ve savunmaya verilir.
 
 const InputSetup := preload("res://scripts/core/input_setup.gd")
@@ -22,18 +22,14 @@ const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
 const EngineSound := preload("res://scripts/systems/engine_sound.gd")
 const VolumeControl := preload("res://scripts/ui/volume_control.gd")
+const DelayQueue := preload("res://scripts/core/delay_queue.gd")
 const FogSystem := preload("res://scripts/systems/fog_system.gd")
-const FogView := preload("res://scripts/entities/fog_view.gd")
-const EffectView := preload("res://scripts/entities/effect_view.gd")
-const MotionView := preload("res://scripts/entities/motion_view.gd")
-const WeatherView := preload("res://scripts/entities/weather_view.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const UiTheme := preload("res://scripts/ui/ui_theme.gd")
 const GroundObjectScene := preload("res://scenes/entities/ground_object.tscn")
 const AirDefenseScene := preload("res://scenes/entities/air_defense.tscn")
 const EVENT_LOG_PATH := "user://last_mission_log.json"
 const DEFENSE_STREAM_SALT := 0x9E3779B1   # savunma zarları, oyuncunun zar akışından ayrı bir akış kullanır
-const WEATHER_VISUAL_SALT := 0x5A5A5A     # bulut yerleşimi: görsel akış, oyun zarlarından ayrı
 
 ## Hazırlık ekranı başlatırken bunları doldurur. Doğrudan açılırsa (F6) boş kalır ve varsayılanlar kullanılır.
 var catalog: RefCounted = null
@@ -43,12 +39,8 @@ var mission_id := ""
 var difficulty_id := ""
 var aircraft_uid := ""   # hangardan seçilen uçak; boşsa varsayılan tip
 
-@onready var _map_view: Node2D = $MapView
 @onready var _ground_objects_root: Node2D = $GroundObjects
 @onready var _aircraft: Node2D = $Aircraft
-@onready var _camera: Camera2D = $Camera
-@onready var _command_controller: Node = $CommandController
-@onready var _debug_damage_controller: Node = $DebugDamageController
 
 var _ground_objects: Array = []   # oyuncunun ateş edebildiği tüm yer nesneleri (savunma dahil)
 var _air_defenses: Array = []
@@ -60,10 +52,7 @@ var _fog: RefCounted             # FogSystem
 var _hud: CanvasLayer
 var _engine_sound: Node
 var _sfx: Node           # SfxPlayer
-var _effects: Node2D     # EffectView
-var _fog_view: Node2D
-var _weather_view: Node2D
-var _motion: Node2D      # MotionView: gölge, iz, duman
+var _cues: Node          # DelayQueue
 var _wind_to := Vector2.ZERO
 var _shot_count := 0     # ıska noktasını sırayla farklı yöne koymak için
 var _speed_keys := {}             # eylem adı -> çarpan
@@ -99,7 +88,6 @@ func _ready() -> void:
 	if mission_data.is_empty():
 		_show_errors(PackedStringArray(["Görev bulunamadı: '%s'" % mission_id]))
 		return
-	var input_settings: Dictionary = settings["input_settings"]
 	var map_data: Dictionary = _get_map_data(str(mission_data["map_id"]))
 	var type_id := str(settings["start_aircraft_id"])
 	var aircraft_name := ""
@@ -136,7 +124,6 @@ func _ready() -> void:
 		return
 	var world_size := Vector2(map_data["world_size"][0], map_data["world_size"][1])
 	var spawn: Array = map_data["spawn_points"][0]["position"]
-	_map_view.setup(map_data)
 	_spawn_ground_objects(mission_data)
 	_spawn_air_defenses(mission_data, float(aircraft_data["game_stats"]["lock_multiplier"]))
 	_aircraft.setup(aircraft_data, Vector2(spawn[0], spawn[1]), world_size, float(map_data["base_radius"]))
@@ -159,8 +146,6 @@ func _ready() -> void:
 		ranges[str(munition["id"])] = float(munition["game_stats"]["range"])
 	_aircraft.set_munition_ranges(ranges)
 	_setup_fog(mission_data, world_size, settings["fog_settings"])
-	_camera.setup(world_size, input_settings)
-	_setup_weather(weather_data, world_size, int(map_data["seed"]))
 	_clock = GameClock.new(settings["time_modes"], settings["time_settings"])
 	_setup_speed_keys(settings["time_modes"])
 	var mission_seed := int(settings["mission_seed"])
@@ -169,9 +154,6 @@ func _ready() -> void:
 	var combat := CombatSystem.new(catalog, RandomService.new(mission_seed), _clock)
 	combat.hit_modifier = float(weather_data["game_stats"]["hit_modifier"])
 	_combat = combat
-	_command_controller.setup(_aircraft, _camera, input_settings, _ground_objects, combat)
-	_debug_damage_controller.setup(_ground_objects, _camera, settings["debug_settings"],
-		float(input_settings["select_min_screen_radius"]))
 	_defense_system = AirDefenseSystem.new(_air_defenses, _aircraft, RandomService.new(mission_seed ^ DEFENSE_STREAM_SALT))
 	# Görev hedefleri: savunma hariç tüm yer nesneleri. Savunma hedef sayılmaz (KURALLAR §15).
 	var objectives: Array = _ground_objects.filter(func(o): return not _air_defenses.has(o))
@@ -183,12 +165,16 @@ func _ready() -> void:
 	add_child(hud)
 	hud.setup(_aircraft, combat, catalog, settings["ui_settings"], _defense_system, _clock, str(weather_data["display_name"]), _controller)
 	_hud = hud
-	hud.add_panels(_clock, aircraft_data, weather_data, _command_controller, _air_defenses)
+	hud.add_panels(_clock, aircraft_data, weather_data, _air_defenses)
 	hud.show_mission_name(str(mission_data["display_name"]))
 	hud.abandon_requested.connect(_controller.abandon)
 	hud.show_message(Texts.t("hud.seed", [mission_seed]))
+	_cues = DelayQueue.new()
+	add_child(_cues)
+	_cues.setup(_clock)
 	_setup_sfx(combat, hud)
-	_setup_effects(combat)
+	combat.attack_resolved.connect(_on_attack_effect)
+	_defense_system.defense_fired.connect(_on_defense_effect)
 	_engine_sound = EngineSound.new()
 	add_child(_engine_sound)
 	_engine_sound.setup(_aircraft, _clock, catalog.get_engine(str(aircraft_data["engine_sound"])), settings["audio_settings"],
@@ -242,13 +228,6 @@ func _exit_tree() -> void:
 		_event_log.save(EVENT_LOG_PATH)
 
 
-func _setup_weather(weather_data: Dictionary, world_size: Vector2, map_seed: int) -> void:
-	var view: Node2D = WeatherView.new()
-	_weather_view = view
-	add_child(view)
-	view.setup(weather_data, world_size, map_seed ^ WEATHER_VISUAL_SALT)
-
-
 ## lock_multiplier: düşük görünürlüklü araca savunmaların kilitlenme süresi uzar.
 func _spawn_air_defenses(mission_data: Dictionary, lock_multiplier: float) -> void:
 	for spawn in mission_data["air_defense_spawns"]:
@@ -278,15 +257,9 @@ func _spawn_ground_objects(mission_data: Dictionary) -> void:
 		_ground_objects.append(obj)
 
 
-## Sis aracın altında, yer nesnelerinin üstünde çizilir; sis altındaki nesneler görünmez ve hedeflenemez.
+## Sis altındaki nesneler görünmez ve hedeflenemez.
 func _setup_fog(mission_data: Dictionary, world_size: Vector2, fog_settings: Dictionary) -> void:
 	_fog = FogSystem.new(world_size, mission_data["fog_zones"], float(fog_settings["cell_size"]))
-	var view: Node2D = FogView.new()
-	_fog_view = view
-	add_child(view)
-	move_child(view, _aircraft.get_index())
-	view.setup(_fog, Color.html(fog_settings["color"]))
-	_aircraft.z_index = 2   # görülmüş yer nesnelerinin (z 1) üstünde kalır
 	for obj in _ground_objects:
 		obj.visible = _fog.is_revealed(obj.position)
 	_update_fog(false)
@@ -303,10 +276,7 @@ func _update_fog(announce: bool) -> void:
 			if announce:
 				_hud.show_message(Texts.t("fog.spotted", [obj.display_name]))
 				_event_log.record(_clock.elapsed, obj.instance_id, "target_spotted", {})
-	# Görülen nesne ve yazıları sisin üstünde çizilir (devriye savunması sise girse de görünür kalır).
-	for obj in _ground_objects:
-		if obj.visible:
-			obj.z_index = 1
+
 
 
 ## Oyun olaylarını sinyallerden dinleyip olay kaydına yazar (kayıt oyun durumunu değiştirmez).
@@ -357,9 +327,8 @@ func _on_mission_finished(result: Dictionary) -> void:
 	_event_log.record(_clock.elapsed, "mission", "mission_finished", result.duplicate(true))
 	_apply_to_fleet(result)
 	# Uçak düştüyse enkaz patlaması görülsün diye sonuç ekranı kısa süre bekler (kayıt hemen yazılır).
-	if FleetRules.LOSS_REASONS.has(str(result["reason"])) and _effects != null:
-		_effects.run_while_paused = true
-		_motion.run_while_paused = true
+	if FleetRules.LOSS_REASONS.has(str(result["reason"])) and _cues != null:
+		_cues.run_while_paused = true
 		await get_tree().create_timer(float(catalog.settings["ui_settings"]["wreck_delay_seconds"])).timeout
 	SceneFlow.go_to_results(get_tree(), result, catalog, loadout, weather_id)
 
@@ -380,9 +349,9 @@ func _setup_sfx(combat: RefCounted, hud: Node) -> void:
 	_aircraft.move_rejected.connect(func(_target): sfx.play("error"))
 	_aircraft.move_blocked.connect(func(_reason): sfx.play("error"))
 	_aircraft.returning_started.connect(func(): sfx.play("warning"))
-	# İsabet ve patlama sesleri, görüntüdeki mühimmat varınca çalar (_effects bu noktadan sonra kurulur).
+	# İsabet ve patlama sesleri, görüntüdeki mühimmat varınca çalar (_cues bu noktadan önce kurulur).
 	_aircraft.disabled.connect(func():
-		_effects.after(_defense_flight_time() if _aircraft.disabled_reason == "hp" else 0.0, sfx.play.bind("aircraft_down")))
+		_cues.after(_defense_flight_time() if _aircraft.disabled_reason == "hp" else 0.0, sfx.play.bind("aircraft_down")))
 	_aircraft.serviced.connect(func(): sfx.play("select"))
 	combat.attack_resolved.connect(func(result: Dictionary):
 		if not result["ok"]:
@@ -390,51 +359,23 @@ func _setup_sfx(combat: RefCounted, hud: Node) -> void:
 		else:
 			var target: Node2D = _find_ground_object(str(result["target_id"]))
 			sfx.play("launch")
-			_effects.after(_flight_time(_aircraft.position, target.position), sfx.play.bind("hit" if result["hit"] else "miss")))
+			_cues.after(_flight_time(_aircraft.position, target.position), sfx.play.bind("hit" if result["hit"] else "miss")))
 	_defense_system.defense_fired.connect(func(result: Dictionary):
 		sfx.play("defense_fire")
 		if result["hit"]:
-			_effects.after(_defense_flight_time(), sfx.play.bind("aircraft_hit")))
+			_cues.after(_defense_flight_time(), sfx.play.bind("aircraft_hit")))
 	for obj in _ground_objects:
 		obj.disabled.connect(func():
-			_effects.after(_flight_time(_aircraft.position, obj.position), sfx.play.bind("explosion")))
+			_cues.after(_flight_time(_aircraft.position, obj.position), sfx.play.bind("explosion")))
 
 
-## Görsel geri bildirim: oyun olaylarını sinyallerden dinler, oyun durumunu değiştirmez.
-func _setup_effects(combat: RefCounted) -> void:
-	_motion = MotionView.new()
-	add_child(_motion)
-	_motion.setup(_clock, _aircraft, _ground_objects, _wind_to)
-	_effects = EffectView.new()
-	add_child(_effects)
-	_effects.setup(_clock)
-	combat.attack_resolved.connect(_on_attack_effect)
-	_defense_system.defense_fired.connect(_on_defense_effect)
-	# Vurularak düşen uçağın patlaması, gelen mühimmatın varışını bekler.
-	_aircraft.disabled.connect(func():
-		_effects.spawn("explosion", _aircraft.position, EffectView.DEFENSE_FLIGHT if _aircraft.disabled_reason == "hp" else 0.0))
-	for obj in _ground_objects:
-		obj.disabled.connect(func():
-			_effects.spawn("explosion", obj.position, _flight_time(_aircraft.position, obj.position)))
+## Görüntü katmanı (3D) bunları doldurur: atış ve savunma ateşinin gösterimi, mühimmat uçuş süreleri.
+func _on_attack_effect(_result: Dictionary) -> void:
+	pass
 
 
-func _on_attack_effect(result: Dictionary) -> void:
-	if not result["ok"]:
-		return
-	var target: Node2D = _find_ground_object(str(result["target_id"]))
-	var at: Vector2 = target.position if result["hit"] else target.position + _miss_offset()
-	var flight: float = _flight_time(_aircraft.position, target.position)
-	_effects.spawn_munition(_aircraft.position, at, flight)
-	_effects.spawn("impact" if result["hit"] else "miss", at, flight)
-
-
-## Görülmemiş savunmanın mühimmatı çizilmez: yerini belli etmez (KURALLAR §23).
-func _on_defense_effect(result: Dictionary) -> void:
-	var defense: Node2D = _find_ground_object(str(result["defense_id"]))
-	var at: Vector2 = _aircraft.position if result["hit"] else _aircraft.position + _miss_offset()
-	if defense.visible:
-		_effects.spawn_munition(defense.position, at, EffectView.DEFENSE_FLIGHT, _aircraft)
-	_effects.spawn("aircraft_hit" if result["hit"] else "miss", at, EffectView.DEFENSE_FLIGHT, _aircraft)
+func _on_defense_effect(_result: Dictionary) -> void:
+	pass
 
 
 ## 3D görev, büyütülmüş harita ve kaydırılmış konumlar için bunları değiştirir.
@@ -447,12 +388,12 @@ func _get_map_data(map_id: String) -> Dictionary:
 
 
 func _defense_flight_time() -> float:
-	return EffectView.DEFENSE_FLIGHT
+	return 0.0
 
 
 ## Mühimmatın gösterim süresi; isabet sesi ve patlama bu kadar bekler.
-func _flight_time(from: Vector2, to: Vector2) -> float:
-	return EffectView.flight_time(from, to)
+func _flight_time(_from: Vector2, _to: Vector2) -> float:
+	return 0.0
 
 
 func _miss_offset() -> Vector2:
@@ -474,4 +415,3 @@ func _apply_to_fleet(result: Dictionary) -> void:
 	var state: RefCounted = SaveService.load_or_create(catalog)["state"]
 	result["fleet"] = FleetRules.apply_mission_result(state, result, catalog)
 	SaveService.save(state)
-

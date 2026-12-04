@@ -10,7 +10,6 @@ static func register_actions() -> void:
 	_add_key_action(&"zoom_out", [KEY_MINUS])
 	_add_mouse_action(&"zoom_in", MOUSE_BUTTON_WHEEL_UP)
 	_add_mouse_action(&"zoom_out", MOUSE_BUTTON_WHEEL_DOWN)
-	_add_mouse_action(&"pan_drag", MOUSE_BUTTON_MIDDLE)
 	_add_mouse_action(&"select", MOUSE_BUTTON_LEFT)
 	_add_mouse_action(&"move_command", MOUSE_BUTTON_RIGHT)
 	_add_key_action(&"pause_toggle", [KEY_SPACE])
@@ -20,7 +19,7 @@ static func register_actions() -> void:
 	_add_key_action(&"speed_1", [KEY_1])
 	_add_key_action(&"speed_2", [KEY_2])
 	_add_key_action(&"speed_3", [KEY_3])
-	# Yalnızca 3D görevde kullanılır
+	# Yükseklik, kamera ve savunma örtüsü
 	_add_key_action(&"altitude_down", [KEY_Q])
 	_add_key_action(&"altitude_up", [KEY_E])
 	_add_key_action(&"camera_toggle", [KEY_V])

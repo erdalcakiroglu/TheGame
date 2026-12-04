@@ -1,7 +1,7 @@
 extends PanelContainer
 ## Sol üstteki kokpit benzeri gösterge paneli: durum, hız, yükseklik, yön, üs mesafesi, enerji, can, hava ve rüzgar.
 ## Pusula, yapay ufuk, enerji ve tehdit uyarıları da buradadır. Yalnızca okur (KURALLAR §23).
-## Yükseklik ve yapay ufuk gösterge amaçlıdır; rüzgarın hıza etkisi aracın kendisinde uygulanır.
+## Yükseklik AltitudeSystem'den okunur; rüzgarın hıza etkisi aracın kendisinde uygulanır.
 
 const Texts := preload("res://scripts/core/texts.gd")
 const FlightGauges := preload("res://scripts/ui/flight_gauges.gd")
@@ -15,13 +15,13 @@ const BLINK_MS := 400
 const MAX_BANK := 30.0    # yapay ufukta en çok yatış (derece)
 const BANK_RATE := 90.0   # yatışın değişme hızı (derece/oyun sn)
 
-var altitude := 0.0   # gösterge değeri (m)
+var altitude := 0.0   # gösterilen yükseklik (m); yerde 0
 var energy_warning := false
 var threat_warning := false
 var lock_warning := false   # en az bir savunma kilitleniyor
 var gauges: Control
-var sight: RefCounted = null             # 3D görevde tehdit: savunma gerçekten görüyorsa
-var altitude_system: RefCounted = null   # 3D görevde gerçek yükseklik; yoksa gösterge değeri
+var sight: RefCounted = null             # tehdit: savunma gerçekten görüyorsa (boşsa yalnız menzil)
+var altitude_system: RefCounted = null
 
 var _defenses: Array = []
 var _energy_lamp: Label
@@ -123,33 +123,20 @@ func _process(_delta: float) -> void:
 		refresh()
 
 
-## Göstergeleri günceller. Yükseklik oyun zamanıyla tırmanır; iniş rotasında kalan yola orantılı alçalır
-## ve teker koyunca 0 olur (duraklatmada sabit kalır).
+## Göstergeleri günceller (duraklatmada sabit kalır).
 func refresh() -> void:
 	var game_delta := maxf(0.0, _clock.elapsed - _last_elapsed)
 	_last_elapsed = _clock.elapsed
 	var flying: bool = not _aircraft.is_disabled and _aircraft.is_airborne()
 	var before := altitude
-	if not flying:
-		altitude = 0.0   # yerde veya devre dışı
-	elif _aircraft.get_landing_distance() >= 0.0:
-		# Süzülüş: uçulan yol / kalan yol kadar alçalır; inişte sıfıra varır ve hiç geri tırmanmaz.
-		var travelled: float = _aircraft.get_current_speed() * game_delta
-		var remaining: float = _aircraft.get_landing_distance()
-		if travelled > 0.0:
-			altitude *= remaining / (remaining + travelled)
-	else:
-		altitude = move_toward(altitude, float(_display["cruise_altitude"]), float(_display["climb_rate"]) * game_delta)
+	altitude = altitude_system.altitude if flying and altitude_system != null else 0.0
 	if game_delta > 0.0:
-		_pitch = signf(altitude - before) * 0.6 if flying else 0.0
+		_pitch = signf(altitude - before) * 0.6 if flying and absf(altitude - before) > 0.05 else 0.0
 	var speed: float = _aircraft.get_current_speed() * float(_display["speed_scale"])
 	_values["state"].text = Texts.t("panel.state_" + _state_key())
 	_values["speed"].text = Texts.t("panel.speed_value", [int(round(speed))])
-	if altitude_system == null:
-		_values["altitude"].text = Texts.t("panel.altitude_value", [int(round(altitude))])
-	else:
-		altitude = altitude_system.altitude if flying else 0.0
-		_values["altitude"].text = Texts.t("panel.altitude_level", [int(round(altitude)), altitude_system.level_name()])
+	var level: String = altitude_system.level_name() if altitude_system != null else "-"
+	_values["altitude"].text = Texts.t("panel.altitude_level", [int(round(altitude)), level])
 	var heading := int(round(fposmod(rad_to_deg(_aircraft.rotation), 360.0))) % 360
 	_values["heading"].text = Texts.t("panel.heading_value", [heading, wind_name(heading)])
 	_values["base"].text = Texts.t("panel.base_value", [int(_aircraft.position.distance_to(_aircraft.get_base_position()))])

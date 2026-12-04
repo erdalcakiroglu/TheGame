@@ -15,10 +15,10 @@ const DEFAULT_PATHS := {
 	"weather": "res://data/weather.json",
 	"sounds": "res://data/sounds.json",
 }
+const AIRCRAFT_SHAPES := ["tb2", "anka", "akinci", "flying_wing", "delta_canard"]
 const WEATHER_EFFECTS := ["none", "clouds", "rain", "fog"]
 const SOUND_WAVEFORMS := ["sine", "square", "triangle", "noise"]
 const SOUND_FADES := ["linear", "none"]
-const AircraftShapes := preload("res://scripts/entities/aircraft_shapes.gd")
 const LOCALE_PATH_FORMAT := "res://data/locales/%s.json"
 const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "air_defense"]
 const MUNITION_CLASSES := ["light", "standard", "heavy", "bomb", "standoff"]
@@ -281,8 +281,8 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 	if not visual.is_empty():
 		var vctx := ctx + " › visual"
 		_check_number(visual, "size", vctx, 0.0, INF, false, true)
-		if _check_string(visual, "shape", vctx) and not AircraftShapes.IDS.has(visual["shape"]):
-			_err(vctx, "'shape' geçersiz: '%s' (izinli: %s)" % [visual["shape"], ", ".join(AircraftShapes.IDS)])
+		if _check_string(visual, "shape", vctx) and not AIRCRAFT_SHAPES.has(visual["shape"]):
+			_err(vctx, "'shape' geçersiz: '%s' (izinli: %s)" % [visual["shape"], ", ".join(AIRCRAFT_SHAPES)])
 		for color_key in ["color", "outline_color", "selection_color", "target_color", "range_color", "sensor_color"]:
 			_check_color(visual, color_key, vctx)
 

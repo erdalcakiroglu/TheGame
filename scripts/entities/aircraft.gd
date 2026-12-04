@@ -2,7 +2,7 @@ extends Node2D
 ## Hava aracı: seçilebilir, hareket komutu alır, mühimmat taşır. Durum geçişlerini yalnızca bu sınıf yapar.
 ## Uçuş (KURALLAR §25): pist doğrultusunda kalkış, sınırlı dönüş hızı, havada duramama (hedefte daire),
 ## pist doğrultusunda iniş. Basitleştirilmiş oyun hareketidir, uçuş fiziği değildir.
-## Şimdilik sprite yerine kodla çizilen basit bir şekil kullanılır (sprite_id sonraki aşamalarda).
+## Görünümü yoktur; 3D model (view3d/aircraft_view.gd) bu durumu okur.
 
 enum State { READY, MOVING, RETURNING, DISABLED, SERVICING }
 ## Uçuş aşaması. READY durumu yerde (PARKED) veya havada bekleme (LOITER) olabilir.
@@ -15,7 +15,6 @@ const LINE_LOOKAHEAD := 60.0    # son yaklaşmada pist eksenine yönelme mesafes
 const LANDING_OFFSET := 25.0    # inişte eksenden izin verilen sapma
 const LANDING_ANGLE := 25.0     # inişte izin verilen yön sapması (derece)
 
-const AircraftShapes := preload("res://scripts/entities/aircraft_shapes.gd")
 
 signal selected_changed(is_selected: bool)
 signal state_changed(new_state: State)
@@ -73,14 +72,6 @@ var _base_position := Vector2.ZERO
 var _base_radius := 1.0
 var _world_rect := Rect2()
 var _target := Vector2.ZERO
-var _size := 0.0
-var _shape: Dictionary = {}   # AircraftShapes: parçalar ve pervaneler
-var _color := Color.WHITE
-var _outline_color := Color.BLACK
-var _selection_color := Color.YELLOW
-var _target_color := Color.YELLOW
-var _range_color := Color.CYAN
-var _sensor_color := Color.YELLOW
 var sensors: Dictionary = {}   # sis açma değerleri: scan_radius, camera_range, camera_angle_deg
 var _munition_ranges: Dictionary = {}   # mühimmat_id -> menzil (yalnızca çizim için)
 
@@ -110,19 +101,9 @@ func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vecto
 	phase = Phase.PARKED
 	rotation = _runway_angle
 	_base_radius = base_radius
-	var visual: Dictionary = aircraft_data["visual"]
-	_size = float(visual["size"])
-	_shape = AircraftShapes.get_shape(str(visual["shape"]))
-	_color = Color.html(visual["color"])
-	_outline_color = Color.html(visual["outline_color"])
-	_selection_color = Color.html(visual["selection_color"])
-	_target_color = Color.html(visual["target_color"])
-	_range_color = Color.html(visual["range_color"])
-	_sensor_color = Color.html(visual["sensor_color"])
 	sensors = aircraft_data["sensors"]
 	_world_rect = Rect2(Vector2.ZERO, world_size)
 	position = start_position
-	queue_redraw()
 
 
 ## Görev başında hazırlıkta seçilen yüklemeyi alır: {mühimmat_id: adet}.
@@ -152,7 +133,6 @@ func select_munition(munition_id: String) -> bool:
 		return false
 	selected_munition_id = munition_id
 	munition_selected.emit(munition_id)
-	queue_redraw()
 	return true
 
 
@@ -166,7 +146,6 @@ func consume_ammo(munition_id: String) -> bool:
 		selected_munition_id = ""
 		munition_selected.emit("")
 	ammo_changed.emit()
-	queue_redraw()
 	return true
 
 
@@ -217,7 +196,6 @@ func get_forward() -> Vector2:
 ## Menzil halkaları için mühimmat menzillerini alır. Atış kuralı menzili katalogdan okur.
 func set_munition_ranges(ranges: Dictionary) -> void:
 	_munition_ranges = ranges
-	queue_redraw()
 
 
 ## Çizilecek halkalar: araç seçiliyken eldeki her mühimmat için bir menzil; seçili mühimmatınki vurgulu.
@@ -243,17 +221,11 @@ func get_used_ammo() -> Dictionary:
 	return _used.duplicate()
 
 
-## Tıklamanın "araca isabet" sayılacağı dünya yarıçapı.
-func get_pick_radius() -> float:
-	return _size * 1.3
-
-
 func select() -> void:
 	if is_selected:
 		return
 	is_selected = true
 	selected_changed.emit(true)
-	queue_redraw()
 
 
 func deselect() -> void:
@@ -261,7 +233,6 @@ func deselect() -> void:
 		return
 	is_selected = false
 	selected_changed.emit(false)
-	queue_redraw()
 
 
 ## Hasar uygular (komut). Can 0 olunca araç devre dışı kalır, hareket durur.
@@ -272,7 +243,6 @@ func apply_damage(amount: int) -> void:
 	hp_changed.emit(hp, max_hp)
 	if hp == 0:
 		_disable("hp")
-	queue_redraw()
 
 
 ## Pist yönü (pusula derecesi). Araç yerdeyken pist doğrultusunda durur.
@@ -318,7 +288,6 @@ func command_move(target: Vector2) -> bool:
 	_target = _base_position if to_base else target
 	_set_state(State.MOVING)
 	move_commanded.emit(_target)
-	queue_redraw()
 	return true
 
 
@@ -337,7 +306,6 @@ func tick(game_delta: float) -> void:
 	while _flight_time >= SUBSTEP_SECONDS - 0.000001 and not is_disabled and is_airborne():
 		_flight_time -= SUBSTEP_SECONDS
 		_fly(SUBSTEP_SECONDS)
-	queue_redraw()
 
 
 func is_airborne() -> bool:
@@ -352,12 +320,6 @@ func get_visual_lift() -> float:
 		return clampf(position.distance_to(_base_position) / _takeoff_distance, 0.0, 1.0)
 	var remaining := get_landing_distance()
 	return 1.0 if remaining < 0.0 else clampf(remaining / _slowdown_distance, 0.0, 1.0)
-
-
-## Siluet parçaları, araç ölçeğinde ve yerel eksende.
-func get_silhouette() -> Array:
-	var scaled := Transform2D.IDENTITY.scaled(Vector2(_size, _size))
-	return _shape["parts"].map(func(part): return scaled * part)
 
 
 func _fly(dt: float) -> void:
@@ -482,7 +444,6 @@ func _finish_service() -> void:
 	serviced.emit()
 	if short:
 		ammo_shortage.emit()
-	queue_redraw()
 
 
 ## Mühimmatı hazırlıktaki yüklemeye tamamlar. Bütçe, harcananlar düşüldükten sonra yetmiyorsa eksik yükler
@@ -554,46 +515,3 @@ func _set_state(new_state: State) -> void:
 		return
 	state = new_state
 	state_changed.emit(new_state)
-
-
-func _draw() -> void:
-	var s := _size
-	if is_selected and not is_disabled:
-		_draw_sensors()
-	for ring in get_range_rings():
-		var alpha := 0.9 if ring["active"] else 0.3
-		draw_arc(Vector2.ZERO, ring["radius"], 0.0, TAU, 96, Color(_range_color, alpha), 3.0 if ring["active"] else 1.5)
-	if state == State.MOVING or state == State.RETURNING:
-		var local_target := to_local(_target)
-		draw_line(Vector2.ZERO, local_target, _target_color, 2.0)
-		draw_arc(local_target, s * 0.4, 0.0, TAU, 24, _target_color, 3.0)
-	_draw_body(s)
-	if is_selected:
-		draw_arc(Vector2.ZERO, get_pick_radius(), 0.0, TAU, 48, _selection_color, 3.0)
-
-
-## Siluet: önce tüm parçaların dış çizgisi, sonra dolgular çizilir; parçalar tek gövde gibi görünür.
-func _draw_body(s: float) -> void:
-	var parts := get_silhouette()
-	for part in parts:
-		var outline: PackedVector2Array = part.duplicate()
-		outline.append(part[0])
-		draw_polyline(outline, _outline_color, 3.5)
-	var fill := _color.lerp(Color(0.25, 0.25, 0.25), 0.7) if is_disabled else _color
-	for part in parts:
-		draw_colored_polygon(part, fill)
-	for prop in _shape["props"]:
-		var at: Vector2 = prop * s
-		draw_line(at - Vector2(s * 0.22, 0), at + Vector2(s * 0.22, 0), _outline_color, 2.0)
-
-
-## Kamera konisi (yerel eksende ileri = yukarı) ve çevresel tarama dairesi.
-func _draw_sensors() -> void:
-	var half := deg_to_rad(float(sensors["camera_angle_deg"])) / 2.0
-	var points := PackedVector2Array([Vector2.ZERO])
-	for i in 17:
-		var angle := lerpf(-half, half, i / 16.0)
-		points.append(Vector2.UP.rotated(angle) * float(sensors["camera_range"]))
-	draw_colored_polygon(points, Color(_sensor_color, 0.10))
-	draw_arc(Vector2.ZERO, float(sensors["scan_radius"]), 0.0, TAU, 64, Color(_sensor_color, 0.35), 1.0)
-

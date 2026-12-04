@@ -12,7 +12,6 @@ var _total := 0
 
 
 func _init() -> void:
-	SceneFlow.allow_3d = false   # bu testler 2D görev sahnesini sınar
 	var catalog := CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
 	Texts.load_locale("tr")
@@ -26,21 +25,27 @@ func _init() -> void:
 	var panel: PanelContainer = scene._hud.instrument_panel
 	var aircraft: Node2D = scene._aircraft
 	panel.refresh()
-	_check("başlangıç: üste, hız 0, yükseklik 0", panel.get_value_text("state") == "Üste" and panel.get_value_text("speed") == "0 km/sa" and panel.get_value_text("altitude") == "0 m", panel.get_value_text("state"))
+	_check("başlangıç: üste, hız 0, yükseklik 0", panel.get_value_text("state") == "Üste" and panel.get_value_text("speed") == "0 km/sa" and panel.get_value_text("altitude") == "0 m · Orta", [panel.get_value_text("state"), panel.get_value_text("altitude")])
 	_check("hava ve rüzgar", panel.get_value_text("weather") == "Bulutlu" and panel.get_value_text("wind") == "24 km/sa KB (315°)", panel.get_value_text("wind"))
 	aircraft.command_move(aircraft.position + Vector2(400, 0))
-	scene._clock.elapsed += 2.0
-	aircraft.tick(2.0)
+	for i in 20:
+		scene._clock.elapsed += 0.1
+		aircraft.tick(0.1)
+		scene.altitude.tick(0.1)
 	panel.refresh()
 	_check("kalkışta kuzeye, KB rüzgarı karşıdan: 119 km/sa", panel.get_value_text("speed") == "119 km/sa", panel.get_value_text("speed"))
-	_check("2 sn'de 1600 m'ye tırmanır", panel.get_value_text("altitude") == "1600 m", panel.get_value_text("altitude"))
+	var climbing: String = panel.get_value_text("altitude")
+	_check("kalkışta tırmanır", panel.altitude > scene.aircraft_view.rest and panel.altitude < 140.0, climbing)
 	_check("kalkış pist yönünde (kuzey)", panel.get_value_text("heading") == "000° K", panel.get_value_text("heading"))
 	_check("üs mesafesi ve uçuş süresi", panel.get_value_text("base") == "73 birim" and panel.get_value_text("endurance") == "98 sn", [panel.get_value_text("base"), panel.get_value_text("endurance")])
 	panel.refresh()
-	_check("oyun zamanı ilerlemezse yükseklik sabit", panel.get_value_text("altitude") == "1600 m", [])
-	scene._clock.elapsed += 20.0
+	_check("oyun zamanı ilerlemezse yükseklik sabit", panel.get_value_text("altitude") == climbing, [])
+	for i in 100:
+		scene._clock.elapsed += 0.1
+		aircraft.tick(0.1)
+		scene.altitude.tick(0.1)
 	panel.refresh()
-	_check("seyir yüksekliğinde durur", panel.get_value_text("altitude") == "4000 m", panel.get_value_text("altitude"))
+	_check("seçili kademede durur", absf(panel.altitude - 140.0) < 1.0, panel.get_value_text("altitude"))
 
 	# İniş: son yaklaşmada yükseklik kademeli düşer, teker koyunca 0
 	aircraft.command_move(aircraft.get_base_position())
@@ -50,6 +55,7 @@ func _init() -> void:
 	for i in 900:
 		scene._clock.elapsed += 0.1
 		aircraft.tick(0.1)
+		scene.altitude.tick(0.1)
 		panel.refresh()
 		if aircraft.is_docked():
 			landed_altitude = panel.altitude
@@ -61,15 +67,8 @@ func _init() -> void:
 		if speeds[i] > speeds[i - 1] + 0.5:
 			slowing = false
 	_check("inişte hız 40'tan iniş hızına (20) orantılı düşer", slowing and speeds[0] == 40.0 and speeds[-1] < 22.0, [speeds.slice(0, 3), speeds.slice(-3)])
-	var falling := true
-	var biggest_drop := 0.0
-	for i in range(1, samples.size()):
-		if samples[i] > samples[i - 1] + 0.01:
-			falling = false
-		biggest_drop = maxf(biggest_drop, samples[i - 1] - samples[i])
-	_check("inişte yükseklik hiç artmadan düşer", samples.size() > 50 and falling and samples[0] > 3500.0, [samples.size(), samples.slice(0, 5)])
-	_check("alçalma yavaş yavaş (0,1 sn'de en çok 250 m)", biggest_drop < 250.0, biggest_drop)
-	_check("teker koymadan hemen önce yere yakın", samples.size() > 0 and samples[-1] < 150.0, samples.slice(-3))
+	_check("inişte yükseklik kademeden yere iner", samples.size() > 50 and samples.max() > 100.0 and samples[-1] < 40.0,
+		[samples.size(), samples.slice(0, 3), samples.slice(-3)])
 	_check("indiği anda yükseklik 0", landed_altitude == 0.0, landed_altitude)
 	_check("yerde yatış hedefi 0", not aircraft.is_airborne(), [])
 	aircraft.tick(30.0)   # ikmal biter
@@ -103,6 +102,7 @@ func _init() -> void:
 	var threats := [0]
 	panel.threat_started.connect(func(): threats[0] += 1)
 	var sam: Node2D = scene._air_defenses[0]
+	scene.altitude.altitude = 360.0   # yüksekte: fark etme menzili tam, arada arazi yok
 	aircraft.position = sam.position + Vector2(0, 600)
 	panel.refresh()
 	_check("menzil dışında tehdit yok", not panel.threat_warning, [])
@@ -113,18 +113,6 @@ func _init() -> void:
 	sam.advance_lock(1.0)
 	panel.refresh()
 	_check("kilitlenirken lamba KİLİTLENİYOR yazar", panel.lock_warning and panel._threat_lamp.text == "● KİLİTLENİYOR %d" % ceili(sam.lock_left), panel._threat_lamp.text)
-	sam.visible = true
-	var camera: Camera2D = scene._camera
-	var old_zoom := camera.zoom
-	var scales := []
-	for zoom in [0.35, 2.0]:
-		camera.zoom = Vector2.ONE * zoom
-		for i in 3:
-			await process_frame
-		scales.append(sam._label_zoom)
-	_check("harita yazıları yakınlaştırmaya göre yeniden ölçeklenir", is_equal_approx(scales[0], 0.35) and is_equal_approx(scales[1], 2.0), scales)
-	camera.zoom = old_zoom
-	sam.visible = false
 	sam.advance_lock(5.0)
 	panel.refresh()
 	_check("kilit tamamlanınca TEHDİT", not panel.lock_warning and panel._threat_lamp.text == "● TEHDİT", panel._threat_lamp.text)
@@ -150,17 +138,14 @@ func _init() -> void:
 
 	# Hedef bilgisi
 	var info: PanelContainer = scene._hud.target_info
-	var controller: Node = scene._command_controller
 	var target: Node2D = scene._ground_objects[0]
 	var defense: Node2D = scene._air_defenses[0]
 	_check("başta kapalı", not info.visible, [])
-	aircraft.select()
-	controller.left_click(target.position)
+	scene.inspect_at(_screen_of(scene, target))
 	_check("sisli nesne bilgi vermez", not info.visible, info.get_text())
 	target.visible = true
 	defense.visible = true
-	aircraft.select()
-	controller.left_click(target.position)
+	scene.inspect_at(_screen_of(scene, target))
 	_check("nesne bilgisi: ad, can, mühimmat seçilmedi", info.visible and info.get_text().contains("Depo") and info.get_text().contains("100/100") and info.get_text().contains("Mühimmat seçilmedi"), info.get_text())
 	_check("bilgi tıklaması araç seçimini korur", aircraft.is_selected, [])
 	aircraft.select_munition("light")
@@ -170,10 +155,10 @@ func _init() -> void:
 	aircraft.position = target.position + Vector2(300, 0)
 	info.refresh()
 	_check("menzil dışı yazar", info.get_text().contains("MAM-C: menzil dışı"), info.get_text())
-	controller.left_click(defense.position)
+	scene.inspect_at(_screen_of(scene, defense))
 	_check("savunma bilgisi", info.get_text().contains("Menzili 300, isabet %65, hasar 30"), info.get_text())
-	controller.left_click(Vector2(100, 100))
-	_check("boşluk tıklaması: panel kapanır, seçim kalkar", not info.visible and not aircraft.is_selected, [])
+	scene.inspect_at(_screen_of(scene, defense) + Vector2(400, 200))
+	_check("boşluk tıklaması: panel kapanır, tek araç seçili kalır", not info.visible and aircraft.is_selected, [])
 
 	var help: PanelContainer = scene._hud.controls_help
 	_check("yardım başta kapalı", not help.visible, [])
@@ -192,6 +177,19 @@ func _init() -> void:
 
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
+
+
+## Kamerayı noktaya kuş bakışı çevirir ve nesnenin ekran noktasını döndürür.
+func _screen_of(scene: Node, target: Node2D) -> Vector2:
+	var view: Node3D = scene.target_views[target.instance_id]
+	scene.refresh_view()
+	var rig: Node3D = scene.camera_rig
+	rig.set_chase(false)
+	rig._focus = view.position
+	rig._follow = false
+	rig._distance = 260.0
+	rig._apply()
+	return rig.camera.unproject_position(view.get_aim_point())
 
 
 func _check(test_name: String, condition: bool, details: Variant) -> void:

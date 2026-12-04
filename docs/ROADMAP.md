@@ -112,11 +112,11 @@ Pist doğrultusunda kalkış ve iniş, sınırlı dönüş hızı, havada durmad
 | D | Lisans ve kaynak kaydı | Ertelendi: en sonda (kullanıcı kararı) |
 
 ### 3D geçiş planı (kullanıcı onaylı yön, 4 Aralık 2026)
-Dal: `3d-deneme`. `main` dalındaki 2D oyun, 1.5 kabul edilene kadar çalışır halde kalır. Her aşama kendi başına denenir; onaylanmadan sonrakine geçilmez. Commit mesajı aşama numarasıyla başlar.
+Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına denenir; onaylanmadan sonrakine geçilmez. Commit mesajı aşama numarasıyla başlar.
 
 **3D-0 deneme (tamamlandı):** arazi, yükseklik kademeleri, görüş hattı, takip kamerası, beş uçağın modeli ve adı.
 
-**Durum:** 1.1–1.4 tamamlandı (kullanıcı testi geçti). 1.5'in içeriği tamamlandı (kullanıcı testi geçti); 2D görünümün kaldırılması ve `main`'e birleştirme testten ve ayrı onaydan sonra yapılacak. 1.3 sırasında kullanıcı kararıyla (4 Aralık 2026) 3D haritası büyütüldü ve yeni yeryüzü şekilleri eklendi (KURALLAR §42). Hangi görevlerin 3D açılacağı `data/view3d.json` › `missions` listesindedir.
+**Durum:** 1.1–1.4 tamamlandı (kullanıcı testi geçti). 1.5 tamamlandı: içerik kullanıcı testinden geçti, 2D görünüm kullanıcı onayıyla kaldırılıp `main`'e birleştirildi (kaldırma sonrası yalnızca otomatik testlerle doğrulandı). Exe paketi şu an çalışmaz (dışa aktarma eklentiyi ve dokuları dışarıda bırakıyor); 1.6'da ele alınacak. 1.3 sırasında kullanıcı kararıyla (4 Aralık 2026) 3D haritası büyütüldü ve yeni yeryüzü şekilleri eklendi (KURALLAR §42). Hangi görevlerin 3D açılacağı `data/view3d.json` › `missions` listesindedir.
 
 | Aşama | İçerik | Kabul kriteri (kullanıcı testi) |
 |---|---|---|

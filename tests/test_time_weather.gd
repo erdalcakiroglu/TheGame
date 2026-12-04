@@ -6,7 +6,6 @@ const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const CombatSystem := preload("res://scripts/systems/combat_system.gd")
 const AirDefenseSystem := preload("res://scripts/systems/air_defense_system.gd")
 const GameClock := preload("res://scripts/core/game_clock.gd")
-const WeatherView := preload("res://scripts/entities/weather_view.gd")
 const FixedBalance := preload("res://tests/fixed_balance.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const AircraftScene := preload("res://scenes/entities/aircraft.tscn")
@@ -35,7 +34,6 @@ func _init() -> void:
 	_test_pause_blocks_game()
 	_test_defense_time_independence()
 	_test_weather_hit_modifier()
-	_test_weather_view()
 	_test_texts()
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -243,30 +241,6 @@ func _test_weather_hit_modifier() -> void:
 	_check("bulutlu: hafif şansı %75, zar 77 = ıska", cloudy["hit_chance"] == 75.0 and not cloudy["hit"], cloudy)
 	var edge := _attack_with_weather("cloudy", 74.99)
 	_check("bulutlu: zar 74.99 = isabet", edge["hit"], edge)
-
-
-func _test_weather_view() -> void:
-	var clear: Node2D = WeatherView.new()
-	clear.setup(_catalog.get_weather("clear"), Vector2(2048, 2048), 7)
-	var cloudy: Node2D = WeatherView.new()
-	cloudy.setup(_catalog.get_weather("cloudy"), Vector2(2048, 2048), 7)
-	var cloudy_again: Node2D = WeatherView.new()
-	cloudy_again.setup(_catalog.get_weather("cloudy"), Vector2(2048, 2048), 7)
-	var other_seed: Node2D = WeatherView.new()
-	other_seed.setup(_catalog.get_weather("cloudy"), Vector2(2048, 2048), 8)
-	_check("açık hava: bulut yok", clear.get_cloud_count() == 0, clear.get_cloud_count())
-	_check("bulutlu: katalogdaki bulut sayısı (12)", cloudy.get_cloud_count() == 12, cloudy.get_cloud_count())
-	_check("iki hava görünümünün renk tonu farklı", clear.tint_color != cloudy.tint_color, [])
-	_check("aynı seed: bulut yerleşimi aynı", cloudy.get_clouds() == cloudy_again.get_clouds(), [])
-	_check("farklı seed: bulut yerleşimi farklı", cloudy.get_clouds() != other_seed.get_clouds(), [])
-	var inside := true
-	for cloud in cloudy.get_clouds():
-		var p: Vector2 = cloud[0]
-		if p.x < 0.0 or p.x > 2048.0 or p.y < 0.0 or p.y > 2048.0:
-			inside = false
-	_check("bulutlar harita içinde", inside, [])
-	for v in [clear, cloudy, cloudy_again, other_seed]:
-		v.free()
 
 
 func _test_texts() -> void:

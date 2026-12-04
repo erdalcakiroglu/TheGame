@@ -1,6 +1,6 @@
 extends "res://scripts/core/mission_scene.gd"
-## 3D görev sahnesi. Görev mantığı (uçuş, süre, enerji, panel, sonuç, kayıt) 2D sahneden aynen devralınır;
-## burada 2D çizimler gizlenir, aynı durum 3D'de gösterilir, yükseklik eklenir ve komutlar 3D'den alınır.
+## Görev sahnesi. Görev mantığı (uçuş, süre, enerji, panel, sonuç, kayıt) mission_scene.gd'den devralınır;
+## burada aynı durum 3D'de gösterilir, yükseklik eklenir ve fare komutları alınır.
 ## Harita 3D'de büyütülür; savunma, sensör ve atış arazinin görüş hattını sorar (KURALLAR §42).
 ## Hava koşulu 3D gökyüzü, pus ve yağmurla gösterilir; kanat altında seçilen yükleme görünür.
 
@@ -21,6 +21,7 @@ const SightRules := preload("res://scripts/systems/sight_rules.gd")
 const FogView3D := preload("res://scripts/view3d/fog_view_3d.gd")
 const Weather3D := preload("res://scripts/view3d/weather_3d.gd")
 
+const WEATHER_VISUAL_SALT := 0x5A5A5A   # görsel rastgelelik akışı, oyun zarlarından ayrı
 const CLICK_SLOP := 6.0   # sol düğme bu kadar piksel oynadıysa tık değil kamera sürüklemesidir
 
 var terrain: RefCounted      # TerrainModel
@@ -48,6 +49,11 @@ func _ready() -> void:
 	super()
 	if _clock == null:
 		return   # temel sahne hatayı zaten gösterdi
+	if not ViewSettings.is_supported():
+		_clock.set_speed(0.0)
+		_clock = null
+		_show_errors(PackedStringArray(["3D arazi eklentisi (addons/terrain_3d) veya arazi dokuları bulunamadı."]))
+		return
 	var errors := PackedStringArray()
 	var view_settings := ViewSettings.read(errors)
 	if view_settings.is_empty():
@@ -57,7 +63,8 @@ func _ready() -> void:
 		return
 	var mission_data := _get_mission_data()
 	var map_data := _get_map_data(str(mission_data["map_id"]))
-	_hide_2d()
+	_ground_objects_root.visible = false   # mantık düğümleri çizilmez
+	_aircraft.visible = false
 	terrain = TerrainModel.new()
 	terrain.build(map_data, view_settings)
 	world = WorldView.new()
@@ -93,7 +100,6 @@ func _ready() -> void:
 	_connect_crash()
 	_hud.instrument_panel.altitude_system = altitude
 	_hud.instrument_panel.sight = sight
-	_hud.controls_help.set_text_key("help.text_3d")
 	_aircraft.select()   # 3D'de tek araç hep seçilidir
 
 
@@ -116,16 +122,6 @@ func _setup_weather_3d(map_seed: int) -> void:
 	add_child(weather_3d)
 	weather_3d.setup(world, look, _wind_to * float(catalog.get_weather(weather_id)["wind"]["speed"]),
 		map_seed ^ WEATHER_VISUAL_SALT, camera_rig.camera, _clock)
-
-
-## 2D dünya mantık için yaşamaya devam eder, ama çizilmez ve girdi almaz.
-func _hide_2d() -> void:
-	for item in [_map_view, _ground_objects_root, _aircraft, _fog_view, _weather_view, _motion, _effects]:
-		item.visible = false
-	_fog.changed.disconnect(_fog_view._refresh)   # görünmeyen 2D sis resmi güncellenmez
-	_camera.enabled = false
-	for node in [_camera, _command_controller, _debug_damage_controller]:
-		node.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func _setup_target_marker() -> void:
@@ -341,9 +337,9 @@ func _on_attack_effect(result: Dictionary) -> void:
 
 ## 3D'de mühimmat daha yavaş gösterilir (data/view3d.json › munition): uçuşu görülebilsin.
 func _flight_time(from: Vector2, to: Vector2) -> float:
-	var munition: Dictionary = _view_settings.get("munition", {})
-	if munition.is_empty():
-		return super(from, to)
+	if _view_settings.is_empty():
+		return 0.0
+	var munition: Dictionary = _view_settings["munition"]
 	return clampf(from.distance_to(to) / float(munition["speed"]), float(munition["min_seconds"]), float(munition["max_seconds"]))
 
 
@@ -351,7 +347,7 @@ func _flight_time(from: Vector2, to: Vector2) -> float:
 func _connect_crash() -> void:
 	_aircraft.disabled.connect(func():
 		var shot_down: bool = _aircraft.disabled_reason == "hp"
-		_effects.after(_defense_flight_time() if shot_down else 0.0, func():
+		_cues.after(_defense_flight_time() if shot_down else 0.0, func():
 			var ground: Vector3 = world.ground(_aircraft.position)
 			effects_3d.explosion(aircraft_view.position if shot_down else ground)
 			aircraft_view.visible = false
@@ -371,7 +367,7 @@ func _on_defense_effect(result: Dictionary) -> void:
 	var aim := func() -> Vector3: return aircraft_view.position + offset
 	if view.target.visible:
 		effects_3d.launch(view.get_mast_point(), aim.call(), _defense_flight_time(), func(): pass, aim)
-	_effects.after(_defense_flight_time(), func():
+	_cues.after(_defense_flight_time(), func():
 		if hit:
 			effects_3d.impact(aim.call() - Vector3(0, 4, 0))
 		else:
@@ -379,7 +375,7 @@ func _on_defense_effect(result: Dictionary) -> void:
 
 
 func _defense_flight_time() -> float:
-	return float(_view_settings.get("defense_flight_seconds", super()))
+	return float(_view_settings.get("defense_flight_seconds", 0.0))
 
 
 func _on_mission_finished(result: Dictionary) -> void:

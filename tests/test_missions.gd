@@ -4,6 +4,7 @@ extends SceneTree
 
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const FogSystem := preload("res://scripts/systems/fog_system.gd")
+const MapLayout := preload("res://scripts/view3d/map_layout.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 
@@ -14,7 +15,6 @@ var _total := 0
 
 
 func _init() -> void:
-	SceneFlow.allow_3d = false   # bu testler 2D görev sahnesini sınar
 	var catalog := CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
 	Texts.load_locale("tr")
@@ -55,10 +55,12 @@ func _init() -> void:
 		_check("%s: nesneler gizli" % m["id"], scene._ground_objects.all(func(o): return not o.visible), [])
 		_check("%s: hedef sayısı" % m["id"], scene._controller.get_objective_progress() == Vector2i(0, m["object_spawns"].size()), [])
 		var target: Node2D = scene._ground_objects[0]
-		_check("%s: gizli nesne tıklanamaz" % m["id"], scene._command_controller._ground_object_at(target.position) == null, [])
+		_check("%s: gizli nesne tıklanamaz" % m["id"], scene.target_at(_screen_of(scene, target)) == null, [])
+		scene.set_process(false)
+		scene.altitude.altitude = 360.0
 		scene._aircraft.position = target.position + Vector2(0, 120)
 		scene._update_fog(true)
-		_check("%s: yaklaşınca görünür ve tıklanır" % m["id"], target.visible and scene._command_controller._ground_object_at(target.position) == target, [])
+		_check("%s: yaklaşınca görünür ve tıklanır" % m["id"], target.visible and scene.target_at(_screen_of(scene, target)) == target, [])
 		scene.queue_free()
 		current_scene = null
 		await process_frame
@@ -91,13 +93,16 @@ func _test_mobile_visibility(catalog: RefCounted) -> void:
 	var scene := current_scene
 	var patrol: Node2D = scene._air_defenses[0]
 	var start := patrol.position
+	scene.set_process(false)
+	scene.altitude.altitude = 360.0
 	scene._aircraft.position = patrol.position + Vector2(0, 120)
 	scene._update_fog(false)
-	_check("devriye savunması görülünce sisin üstünde, araç onun üstünde", patrol.visible and patrol.z_index == 1 and scene._aircraft.z_index == 2, [patrol.visible, patrol.z_index])
+	scene.refresh_view()
+	_check("devriye savunması görülünce 3D'de de görünür", patrol.visible and scene.target_views[patrol.instance_id].visible, [patrol.visible])
 	scene._aircraft.position = Vector2(1024, 1450)
 	patrol.patrol_step(20.0)
 	scene._update_fog(false)
-	_check("hareket etse de görünür ve tıklanır", patrol.position != start and patrol.visible and scene._command_controller._ground_object_at(patrol.position) == patrol, patrol.position)
+	_check("hareket etse de görünür ve tıklanır", patrol.position != start and patrol.visible and scene.target_at(_screen_of(scene, patrol)) == patrol, patrol.position)
 
 
 ## İkinci harita: pist doğuya bakar, uçak oradan kalkar; ada listesi çizilir.
@@ -107,7 +112,9 @@ func _test_second_map(catalog: RefCounted) -> void:
 		await process_frame
 	var scene := current_scene
 	var aircraft: Node2D = scene._aircraft
-	_check("takımada: 4 ada çizilir", scene._map_view._islands.size() == 4, scene._map_view._islands.size())
+	var layout: RefCounted = MapLayout.new()
+	layout.setup(catalog.get_map("island_02"))
+	_check("takımada: 4 ada", layout._islands.size() == 4, layout._islands.size())
 	_check("takımada: üs konumu", aircraft.position == Vector2(400, 1450), aircraft.position)
 	aircraft.command_move(Vector2(520, 560))
 	for i in 20:
@@ -148,6 +155,7 @@ func _test_recon(catalog: RefCounted) -> void:
 	for i in 60:
 		aircraft.tick(0.1)
 	for i in points.size():
+		scene.altitude.altitude = 360.0
 		aircraft.position = points[i].position
 		scene._update_fog(false)
 	_check("keşif: görülen noktalar sayılır", controller.get_objective_progress() == Vector2i(4, 4), controller.get_objective_progress())
@@ -170,6 +178,19 @@ func _test_recon(catalog: RefCounted) -> void:
 			await process_frame
 		var labels: Array = current_scene.find_children("*", "Label", true, false).map(func(l): return l.text)
 		_check("keşif sonucu: tespit satırı", labels.has("Tespit edilen nokta: 4/4"), labels)
+
+
+## Kamerayı noktaya kuş bakışı çevirir ve nesnenin ekran noktasını döndürür.
+func _screen_of(scene: Node, target: Node2D) -> Vector2:
+	var view: Node3D = scene.target_views[target.instance_id]
+	scene.refresh_view()
+	var rig: Node3D = scene.camera_rig
+	rig.set_chase(false)
+	rig._focus = view.position
+	rig._follow = false
+	rig._distance = 260.0
+	rig._apply()
+	return rig.camera.unproject_position(view.get_aim_point())
 
 
 func _check(test_name: String, condition: bool, details: Variant) -> void:

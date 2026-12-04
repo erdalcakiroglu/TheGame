@@ -4,6 +4,8 @@
 
 Bu doküman GDD'deki soyut kuralları somutlaştırır. Tüm sayılar kurgusal ve oyun içi birimlerle verilmiştir. Gerçek mühimmat, hedef, menzil veya performans verisi değildir. Değerler `data/` altındaki JSON dosyalarında tutulur, koda gömülmez.
 
+**2D görünümün kaldırılması (1.5, 4 Aralık 2026):** Oyun yalnızca 3D'dir. Eski bölümlerde 2D çizime, 2D kameraya ve sprite/siluete ilişkin maddeler (§10 kamera ve kontroller, §11 araç seçimi, nesne çizimleri, §39–41'deki 2D görseller) tarih kaydıdır; güncel görünüm ve komutlar §42'dedir. Kurallar ve sayılar geçerliliğini korur. `data/` içindeki yalnızca 2D çizime ait alanlar (renkler, `visual.shape`, 2D kamera ayarları, `debug_settings`, `instrument_display` içindeki `cruise_altitude`/`climb_rate`) artık kullanılmaz.
+
 ## 1. Zaman
 - Oyun zamanı saniye cinsinden ölçülür. Gerçek kare hızından bağımsızdır.
 - Hızlar: duraklatma, 1x, 2x, 5x.
@@ -105,7 +107,6 @@ Değerler `data/ground_targets.json` ve `data/missions.json` (`object_spawns`) i
 - Devre dışı nesne hasar almaz. Oyunda onarım yoktur.
 - Durumlar renk dışında da ayırt edilir: çatlak çizgisi sayısı artar, devre dışı iken büyük çarpı çizilir. Can çubuğu ve "ad can/maks" yazısı nesnenin üstünde görünür.
 - Island-01 yerleşimi: Depo (800, 1150), Komuta tesisi (1250, 800), Radar (1350, 1200).
-- **Test aracı (yalnızca debug sürüm):** Ctrl + sol tık nesneye 10 hasar verir (`debug_settings.damage_per_click`), Ctrl + sağ tık 10 can yeniler. Oyuncu özelliği değildir.
 
 ## 13. Ekipman, hazırlık ve atış (0.0.6)
 Değerler `data/munitions.json`, `data/aircraft.json` ve `data/game_settings.json` içindedir.
@@ -196,7 +197,7 @@ Değerler `data/missions.json` (`fog_zones`), `data/aircraft.json` (`sensors`) v
 
 ## 23. Gösterge paneli, hedef bilgisi ve yardım (0.2)
 - **Gösterge paneli (sol üst):** durum, hız, yükseklik, yön, üs mesafesi, kalan uçuş süresi, hava, rüzgar, enerji ve can.
-- Yükseklik, hız birimi ve yapay ufuk **kurgusal gösterge değerleridir; oyun sonuçlarını etkilemez.** Rüzgar ise uçuş hızını etkiler (§24). Değerler: `aircraft.json` → `instrument_display` (`speed_scale` 3,25: 40 birim/sn → 130 km/sa; `cruise_altitude` 4000 m; `climb_rate` 800 m/sn), `weather.json` → `wind` (Açık 8 km/sa 270°, Bulutlu 24 km/sa 315°).
+- Hız birimi ve yapay ufuk **kurgusal gösterge değerleridir; oyun sonuçlarını etkilemez.** Yükseklik 3D'deki gerçek yüksekliktir ve kuralları etkiler (§42). Rüzgar ise uçuş hızını etkiler (§24). Değerler: `aircraft.json` → `instrument_display` (`speed_scale` 3,25: 40 birim/sn → 130 km/sa; `cruise_altitude` 4000 m; `climb_rate` 800 m/sn), `weather.json` → `wind` (Açık 8 km/sa 270°, Bulutlu 24 km/sa 315°).
 - Yükseklik araç havadayken seyir değerine tırmanır. İniş rotasına girince (üs komutu veya otomatik dönüş) kalan yola orantılı olarak kademeli alçalır ve teker koyduğu anda 0 olur; devre dışı araçta 0'dır.
 - **Hedef bilgisi (sağ):** görünür bir nesneye sol tık can, durum, mesafe ve seçili mühimmatın menzilde olup olmadığını gösterir; savunmada menzil, isabet ve hasar da yazar. Nesneye sol tık araç seçimini kaldırmaz.
 - **Yardım:** H tuşu veya "Kontroller (H)" düğmesi.
@@ -365,8 +366,8 @@ Her görevin `data/missions.json` içinde `objective` alanı vardır: `strike` (
 - Oyuncunun atışında atış anında kısa fırlatma sesi (`launch`) çalar.
 - Araç inince motor sesi ve perdesi `audio_settings.engine_fade_out_seconds` (2,5 sn) içinde sönerek durur; görev inişle bitse de sönme sonuç ekranında sürer.
 
-## 42. Yükseklik (3D)
-Yalnızca 3D görünümde geçerlidir (`data/view3d.json`); 2D oyunu etkilemez. Kademeler ve tırmanma 1.1'de, savunma ve görüş kuralları 1.3 ve 1.4'te uygulanır.
+## 42. Yükseklik ve 3D görünüm
+Ayarlar `data/view3d.json` içindedir. Kademeler ve tırmanma 1.1'de, savunma ve görüş kuralları 1.3 ve 1.4'te uygulanır.
 
 | Kademe | Yükseklik (oyun birimi) | Savunmanın fark etme menzili çarpanı | Kendi sensör ve kamera menzili çarpanı |
 |---|---|---|---|

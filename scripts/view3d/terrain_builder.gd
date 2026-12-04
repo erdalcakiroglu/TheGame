@@ -68,7 +68,7 @@ static func _maps(model: RefCounted, seed_value: int) -> Array[Image]:
 	var coarse := int(side * model.cell / FOREST_STEP) + 2
 	var forest := PackedFloat32Array()
 	forest.resize(coarse * coarse)
-	for tree in model.map_view._trees:
+	for tree in model.layout._trees:
 		var at := Vector2i(tree[0] / FOREST_STEP)
 		forest[clampi(at.y, 0, coarse - 1) * coarse + clampi(at.x, 0, coarse - 1)] = 1.0
 	for y in side:

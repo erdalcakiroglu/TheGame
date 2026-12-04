@@ -1,11 +1,8 @@
-extends Node2D
-## Kurgusal adayı veya takımadayı çizer: sığ su, kıyı köpüğü, kumsal, ova, nehir, orman, sıradağ, yol, pist, ızgara.
-## Arazi dekoratiftir: uçuşu ve oyun kurallarını etkilemez.
+extends RefCounted
+## Haritanın yeryüzü düzeni: ada kıyıları, nehirler, dağ sırtları ve ağaç yerleri (data/maps.json › visual).
+## Ayrıntılar harita seed'inden üretilir; aynı harita her zaman aynıdır. Arazi modeli (terrain_model.gd) okur.
 ## `visual.islands` yoksa ortada tek ada vardır; varsa her öğe {position, radius} bir adadır (ilki üs adası).
-## Dağ sırtları, ormanlar ve nehirler veriden gelir; ayrıntıları haritanın seed'inden üretilir.
 
-const TerrainMesh := preload("res://scripts/entities/terrain_mesh.gd")
-const LIGHT := Vector2(-0.7, -0.7)   # ışık kuzeybatıdan gelir
 const BEACH_WIDTH := 30.0
 const RIVER_STEPS := 10              # nehir kontrol noktaları arasına eklenen ara nokta
 
@@ -16,13 +13,11 @@ var _centers: Array = []     # her öğe: [merkez Vector2, yarıçap float]
 var _rivers: Array = []      # her öğe: {path: PackedVector2Array, start: genişlik, end: genişlik}
 var _trees: Array = []       # her öğe: [merkez Vector2, yarıçap float]
 var _ridges: Array = []      # her öğe: sırt çizgisi kesitleri [{top, left, right: Vector2, width}]
-var _patches: Array = []     # ova üstünde açık/koyu lekeler: [çokgen, koyu mu]
+var _patches: Array = []     # kullanılmaz; üretimi rastgelelik sırasını korur (ağaç ve sırt yerleri değişmesin)
 var _road := PackedVector2Array()
 var _pad_position := Vector2.ZERO
 var _pad_radius := 0.0
-var _runway_angle := 0.0
 var _runway_length := 0.0
-var _mesh: ArrayMesh = null
 
 
 func setup(map_data: Dictionary) -> void:
@@ -43,14 +38,11 @@ func setup(map_data: Dictionary) -> void:
 	_road = PackedVector2Array([Vector2(spawn[0], spawn[1]), _centers[0][0]])
 	_pad_position = Vector2(spawn[0], spawn[1])
 	_pad_radius = float(map_data["base_radius"])
-	_runway_angle = deg_to_rad(float(map_data["runway_heading_deg"]))
 	_runway_length = float(map_data["runway_length"])
 	_generate_patches(rng)
 	_generate_rivers(rng)
 	_generate_ridges(rng)
 	_generate_trees(rng)
-	_mesh = _build_mesh().build()
-	queue_redraw()
 
 
 func is_on_land(point: Vector2) -> bool:
@@ -201,156 +193,3 @@ func _near_path(point: Vector2, path: PackedVector2Array, margin: float) -> bool
 		if Geometry2D.get_closest_point_to_segment(point, path[i], path[i + 1]).distance_to(point) < margin:
 			return true
 	return false
-
-
-func _color(key: String, alpha := 1.0) -> Color:
-	var color := Color.html(_visual[key])
-	color.a *= alpha
-	return color
-
-
-## Kıyı çokgenini dışa (+) veya içe (−) kaydırır; birden çok parça çıkarsa en büyüğü alınır.
-func _offset(island: PackedVector2Array, amount: float) -> PackedVector2Array:
-	var result := PackedVector2Array()
-	for polygon in Geometry2D.offset_polygon(island, amount, Geometry2D.JOIN_ROUND):
-		if polygon.size() > result.size():
-			result = polygon
-	return result
-
-
-func _build_mesh() -> RefCounted:
-	var mesh := TerrainMesh.new()
-	mesh.polygon(PackedVector2Array([Vector2.ZERO, Vector2(_world_size.x, 0), _world_size, Vector2(0, _world_size.y)]),
-		_color("sea_color"))
-	# Sığ su basamakları ve köpük (tüm adalarda önce, kara sonra çizilir)
-	for step in [[70.0, 0.22], [44.0, 0.35], [22.0, 0.65]]:
-		for island in _islands:
-			mesh.polygon(_offset(island, step[0]), _color("shallow_color", step[1]))
-	for island in _islands:
-		mesh.polygon(_offset(island, 7.0), _color("foam_color", 0.75))
-	for island in _islands:
-		mesh.polygon(island, _color("sand_color"))
-		mesh.polygon(_offset(island, -BEACH_WIDTH), _color("land_color"))
-	for patch in _patches:
-		mesh.polygon(patch[0], _color("land_dark_color" if patch[1] else "land_light_color", 0.16))
-	_add_foothills(mesh)
-	for river in _rivers:
-		mesh.strip(river["path"], river["start"] + 10.0, river["end"] + 12.0, _color("sand_color", 0.9))
-		mesh.strip(river["path"], river["start"], river["end"], _color("river_color"))
-	_add_trees(mesh)
-	_add_mountains(mesh)
-	return mesh
-
-
-## Dağ eteği: ova ile kaya arasında geçiş tonu.
-func _add_foothills(mesh: RefCounted) -> void:
-	var color := _color("land_color").lerp(_color("mountain_color"), 0.4)
-	for ridge in _ridges:
-		for i in ridge.size():
-			var cut: Dictionary = ridge[i]
-			mesh.circle(cut["top"], cut["width"] * 0.9, color, 12)
-			for side in ["left", "right"]:
-				if i + 1 < ridge.size():
-					var next: Dictionary = ridge[i + 1]
-					var a: Vector2 = cut["top"].lerp(cut[side], 1.2)
-					var b: Vector2 = next["top"].lerp(next[side], 1.2)
-					mesh.triangle(cut["top"], a, b, color)
-					mesh.triangle(cut["top"], b, next["top"], color)
-
-
-func _add_trees(mesh: RefCounted) -> void:
-	for tree in _trees:
-		mesh.circle(tree[0] + Vector2(5, 6), tree[1], Color(0, 0.08, 0.02, 0.3), 8)
-	for tree in _trees:
-		mesh.circle(tree[0], tree[1], _color("forest_color"), 9)
-		mesh.circle(tree[0] + LIGHT * tree[1] * 0.35, tree[1] * 0.5, _color("forest_light_color"), 7)
-
-
-## Sırt çizgisinden eteğe inen yüzler: ışığa (kuzeybatı) bakan yamaç açık, öbürü koyu; ardışık yüzlerin
-## tonu hafifçe değişir. Yeterince yüksek tepelerde kar vardır.
-func _add_mountains(mesh: RefCounted) -> void:
-	var shadow_offset := Vector2(18, 22)
-	for ridge in _ridges:
-		for i in ridge.size() - 1:
-			for side in ["left", "right"]:
-				var a: Dictionary = ridge[i]
-				var b: Dictionary = ridge[i + 1]
-				mesh.triangle(a["top"] + shadow_offset, a[side] + shadow_offset, b[side] + shadow_offset, Color(0.06, 0.07, 0.03, 0.12))
-	for ridge in _ridges:
-		for i in ridge.size() - 1:
-			var a: Dictionary = ridge[i]
-			var b: Dictionary = ridge[i + 1]
-			for side in ["left", "right"]:
-				_add_face(mesh, a["top"], a[side], b[side], a["width"])
-				_add_face(mesh, a["top"], b[side], b["top"], b["width"])
-		# uçlar kapanır
-		for end in [[ridge[0], ridge[1]], [ridge[-1], ridge[-2]]]:
-			var cap: Dictionary = end[0]
-			var tip: Vector2 = cap["top"] + (cap["top"] - end[1]["top"]).normalized() * cap["width"]
-			_add_face(mesh, cap["top"], cap["left"], tip, 0.0)
-			_add_face(mesh, cap["top"], tip, cap["right"], 0.0)
-	for ridge in _ridges:
-		for i in ridge.size():
-			var cut: Dictionary = ridge[i]
-			if cut["width"] >= float(_visual["snow_min_size"]):
-				_add_snow(mesh, ridge, i)
-
-
-## `a` sırt üstündeki noktadır; `b`-`c` yüzün öbür kenarı.
-func _add_face(mesh: RefCounted, a: Vector2, b: Vector2, c: Vector2, width: float) -> void:
-	var outward := (c - b).orthogonal().normalized()
-	if outward.dot((b + c) / 2.0 - a) < 0.0:
-		outward = -outward
-	var light := clampf(outward.dot(LIGHT.normalized()) * 0.5 + 0.5, 0.0, 1.0)
-	var color := _color("mountain_shadow_color").lerp(_color("mountain_light_color"), light)
-	color = color.lerp(_color("mountain_color"), 0.25)
-	if width > 0.0:
-		color = color.darkened(0.06 * fmod(absf(b.x + c.y) * 0.13, 1.0))
-	mesh.triangle(a, b, c, color)
-
-
-## Tepe noktasının çevresinde, yamaçlara doğru uzanan düzensiz kar örtüsü.
-func _add_snow(mesh: RefCounted, ridge: Array, i: int) -> void:
-	var cut: Dictionary = ridge[i]
-	var top: Vector2 = cut["top"]
-	var before: Vector2 = top.lerp(ridge[maxi(i - 1, 0)]["top"], 0.55)
-	var after: Vector2 = top.lerp(ridge[mini(i + 1, ridge.size() - 1)]["top"], 0.55)
-	var left: Vector2 = top.lerp(cut["left"], 0.4)
-	var right: Vector2 = top.lerp(cut["right"], 0.4)
-	for edge in [[before, left], [left, after], [after, right], [right, before]]:
-		var middle: Vector2 = (edge[0] + edge[1]) / 2.0
-		var light := clampf((middle - top).normalized().dot(LIGHT.normalized()) * 0.5 + 0.5, 0.0, 1.0)
-		mesh.triangle(top, edge[0], edge[1], _color("snow_color").lerp(_color("mountain_light_color"), 0.55 * (1.0 - light)))
-
-
-func _draw() -> void:
-	if _mesh == null:
-		return
-	draw_mesh(_mesh, null)
-	draw_polyline(_road, _color("road_color"), 8.0)
-	var base_color := _color("base_color")
-	draw_circle(_pad_position, _pad_radius, base_color)
-	draw_arc(_pad_position, _pad_radius, 0.0, TAU, 48, Color.WHITE, 3.0)
-	draw_line(_pad_position + Vector2(-_pad_radius * 0.5, 0), _pad_position + Vector2(_pad_radius * 0.5, 0), Color.WHITE, 4.0)
-	draw_line(_pad_position + Vector2(0, -_pad_radius * 0.5), _pad_position + Vector2(0, _pad_radius * 0.5), Color.WHITE, 4.0)
-	_draw_runway()
-	var step := float(_visual["grid_step"])
-	var grid_color := _color("grid_color")
-	var x := step
-	while x < _world_size.x:
-		draw_line(Vector2(x, 0), Vector2(x, _world_size.y), grid_color, 2.0)
-		x += step
-	var y := step
-	while y < _world_size.y:
-		draw_line(Vector2(0, y), Vector2(_world_size.x, y), grid_color, 2.0)
-		y += step
-	draw_rect(Rect2(Vector2.ZERO, _world_size), _color("border_color"), false, 6.0)
-
-
-## Pist: üssün ortasından kalkış/iniş doğrultusunda, kesik orta çizgili şerit.
-func _draw_runway() -> void:
-	var direction := Vector2.UP.rotated(_runway_angle)
-	var start := _pad_position - direction * (_runway_length * 0.35)
-	var finish := _pad_position + direction * (_runway_length * 0.65)
-	draw_line(start, finish, _color("runway_color"), 22.0)
-	draw_dashed_line(start, finish, Color.WHITE, 2.0, 12.0)

@@ -66,5 +66,5 @@ Kalıcı üs, hangar, araç satın alma, bakım, görev ödülleri, kredi, deney
 - Harita, görevler, ekonomi, filo, zorluk ve soyut savaş kuralları 2D sürümden aynen taşınır; yenisi ayrıca onaylanır.
 - Hava araçları gerçek adlarını taşır ve adları gövdede yazar. Modeller kodla üretilir; arazi dokuları `docs/KAYNAKLAR.md` içinde kayıtlıdır.
 - Gerçek silah veya sensör performansı yine modellenmez (§6, §7).
-- 3D sürüm tamamlanana kadar 2D oyun `main` dalında çalışır halde kalır.
+- 2D görünüm 1.5 aşamasında kaldırıldı (kullanıcı kararı); eski 2D sürüm Git geçmişindedir.
 - Mobil hedefi (§1) 3D kararından sonra yeniden değerlendirilecektir.

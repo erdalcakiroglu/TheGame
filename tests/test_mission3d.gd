@@ -23,8 +23,7 @@ func _init() -> void:
 	await process_frame
 	var catalog: RefCounted = CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
-	_check("beş görevin hepsi 3D açılır", catalog.get_all_missions().size() == 5 and catalog.get_all_missions().all(
-			func(m): return SceneFlow.mission_scene_path(str(m["id"])).ends_with("_3d.tscn")), [])
+	_check("beş görev var", catalog.get_all_missions().size() == 5, [])
 	# Oyuncunun yolu: hazırlık ekranı → seçili gelen görev → Başla düğmesi
 	Texts.load_locale(str(catalog.settings["locale"]))
 	SaveService.load_or_create(catalog)
@@ -43,7 +42,7 @@ func _init() -> void:
 		and scene.camera_rig.camera.current, [])
 	scene.set_process(false)
 	var aircraft: Node2D = scene._aircraft
-	_check("2D çizim gizli", not scene._map_view.visible and not aircraft.visible and not scene._camera.enabled, [])
+	_check("mantık düğümleri çizilmez", not aircraft.visible and scene.get_node("GroundObjects").visible == false, [])
 	_check("görev kuralları aynı: araç, yükleme, süre", aircraft.get_ammo("light") == 2
 		and scene._controller.get_time_limit() == 900.0, [])
 	_check("yerde başlar", not aircraft.is_airborne() and scene.altitude.altitude < 20.0, scene.altitude.altitude)

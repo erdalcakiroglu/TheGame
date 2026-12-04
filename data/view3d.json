@@ -1,6 +1,5 @@
 {
   "schema_version": 1,
-  "missions": ["first_sortie", "three_targets", "guarded_command", "archipelago_strike", "archipelago_recon"],
   "model_scale": 2.5,
   "cell_size": 4,
   "altitudes": [

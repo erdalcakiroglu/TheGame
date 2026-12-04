@@ -1,28 +1,11 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=4 format=3]
 
-[ext_resource type="Script" path="res://scripts/core/mission_scene.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/entities/map_view.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/systems/camera_controller.gd" id="3"]
-[ext_resource type="PackedScene" path="res://scenes/entities/aircraft.tscn" id="4"]
-[ext_resource type="Script" path="res://scripts/systems/command_controller.gd" id="5"]
-[ext_resource type="PackedScene" path="res://scenes/entities/ground_object.tscn" id="6"]
-[ext_resource type="Script" path="res://scripts/systems/debug_damage_controller.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/core/mission_scene_3d.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/entities/aircraft.tscn" id="2"]
 
-[node name="MissionScene" type="Node2D"]
+[node name="MissionScene" type="Node"]
 script = ExtResource("1")
-
-[node name="MapView" type="Node2D" parent="."]
-script = ExtResource("2")
 
 [node name="GroundObjects" type="Node2D" parent="."]
 
-[node name="Aircraft" parent="." instance=ExtResource("4")]
-
-[node name="Camera" type="Camera2D" parent="."]
-script = ExtResource("3")
-
-[node name="CommandController" type="Node" parent="."]
-script = ExtResource("5")
-
-[node name="DebugDamageController" type="Node" parent="."]
-script = ExtResource("7")
+[node name="Aircraft" parent="." instance=ExtResource("2")]

@@ -269,15 +269,13 @@ func add_volume_control(control: Control) -> void:
 	_time_column.add_child(control)
 
 
-func add_panels(clock: RefCounted, aircraft_data: Dictionary, weather: Dictionary, command_controller: Node,
-		defenses: Array) -> void:
+func add_panels(clock: RefCounted, aircraft_data: Dictionary, weather: Dictionary, defenses: Array) -> void:
 	instrument_panel = InstrumentPanel.new()
 	add_child(instrument_panel)
 	instrument_panel.setup(_aircraft, clock, aircraft_data["instrument_display"], weather, defenses)
 	target_info = TargetInfoPanel.new()
 	add_child(target_info)
 	target_info.setup(_aircraft, _catalog)
-	command_controller.inspected.connect(target_info.show_target)
 	controls_help = ControlsHelp.new()
 	add_child(controls_help)
 	controls_help.setup()

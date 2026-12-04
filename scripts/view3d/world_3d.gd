@@ -13,7 +13,7 @@ var environment: Environment
 var sun: DirectionalLight3D
 
 
-## clear_spots: ağaç dikilmeyecek noktalar. Kurulumdan sonra model.map_view serbest bırakılır.
+## clear_spots: ağaç dikilmeyecek noktalar. Kurulumdan sonra model.layout serbest bırakılır.
 func build(terrain_model: RefCounted, map_data: Dictionary, clear_spots: Array = []) -> void:
 	model = terrain_model
 	var seed_value := int(map_data["seed"])
@@ -22,7 +22,7 @@ func build(terrain_model: RefCounted, map_data: Dictionary, clear_spots: Array =
 	_setup_water()
 	_setup_trees(seed_value, clear_spots)
 	_setup_base(map_data)
-	model.free_view()
+	model.free_layout()
 
 
 ## Haritadaki noktanın zemin (veya su) üstündeki 3D karşılığı.
@@ -89,7 +89,7 @@ func _setup_trees(seed_value: int, clear_spots: Array) -> void:
 	rng.seed = seed_value + 3
 	var places: Array[Transform3D] = []
 	var shades: Array[Color] = []
-	for tree in model.map_view._trees:
+	for tree in model.layout._trees:
 		for i in 7:
 			var at: Vector2 = tree[0] + Vector2(rng.randf_range(-15, 15), rng.randf_range(-15, 15))
 			var height: float = model.get_height(at)
