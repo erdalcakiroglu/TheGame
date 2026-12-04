@@ -103,6 +103,7 @@ Kesin Godot sürümü, test framework seçimi, hedef donanım, sprite kaynaklar�
 - Taarruz görünümü: `target_models.gd` ve `ground_target_view.gd` (hedef ve hasar), `effects_3d.gd` (mühimmat, patlama, duman), `ground_ring.gd` (menzil ve arama bölgesi). Atış sonucu kurallarda anında belirlenir; görüntü mühimmatın varışını bekler.
 - Görüş kuralları: `scripts/systems/sight_rules.gd`. `AirDefenseSystem.detector`, `CombatSystem.sight` ve gösterge panelindeki `sight` 3D'de buna bağlanır; 2D'de boştur ve eski mesafe kuralı geçerlidir.
 - Keşif (1.4): `FogSystem.sight` 3D'de `SightRules`'a bağlanır (2D'de boş). Örtü `fog_view_3d.gd` + `fog_3d.gdshader`: araziyi izleyen sabit ağ, sis karelerini tek kanallı resimden okur; derinlik yazmadığı için halkalar ve görüş örtüsü üstünde kalır.
+- Hava görünümü: `weather_3d.gd` (`world_3d.gd`'nin gökyüzü, ortam ve güneşini ayarlar; yağmur sabit seed'li GPU parçacığıdır). Kanat altı: uçak modellerindeki `Station*` düğümleri, `aircraft_view.gd` kalan mühimmata göre gösterir.
 - Büyütülmüş harita: `scripts/view3d/map_variant.gd` harita ve görev verisinin kaydırılmış kopyasını üretir (veri dosyaları değişmez). Savunma görünümü `defense_view.gd`, görüş örtüsü `coverage_view.gd`.
 - Başarım: ağaçlar 384 birimlik gruplara ayrılır (görünmeyen çizilmez); arazi hesabı yalnızca yakındaki sırt ve nehir parçalarını dener. 4 Aralık 2026 ölçümü (büyük harita, 2. görev): yükleme ~4 sn, 1280×720'de ~78 FPS, 1920×1080'de ~46 FPS.
 - Uçak modelleri: `scripts/view3d/aircraft/` (kodla üretilen ağlar). Ağaçlar MultiMesh, su özel gölgelendirici.

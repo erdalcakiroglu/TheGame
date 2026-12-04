@@ -8,6 +8,7 @@ const Models := preload("res://scripts/view3d/models.gd")
 const SMOKE_INTERVAL := 0.28
 
 var run_while_paused := false
+var drift := Vector3(4.5, 0, 0)   # dumanın rüzgarla sürüklenme hızı
 
 var _clock: RefCounted
 var _rng := RandomNumberGenerator.new()
@@ -124,7 +125,7 @@ func advance(delta: float) -> void:
 		smoke["wait"] += SMOKE_INTERVAL
 		var level: int = smoke["level"]
 		var shade := 0.36 - 0.1 * level
-		_puff("smoke", smoke["position"] + _jitter(5.0), Vector3(_rng.randf_range(2, 7), _rng.randf_range(9, 15), _jitter(3.0).z),
+		_puff("smoke", smoke["position"] + _jitter(5.0), drift + Vector3(_jitter(2.5).x, _rng.randf_range(9, 15), _jitter(3.0).z),
 			_rng.randf_range(3.5, 5.0), 4.0 + 2.0 * level, 12.0 + 8.0 * level, Color(shade, shade, shade, 0.35 + 0.12 * level))
 		if level >= 2:
 			for i in level - 1:

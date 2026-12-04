@@ -23,18 +23,16 @@ func _init() -> void:
 	await process_frame
 	var catalog: RefCounted = CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
-	_check("1–3 ve 5. görevler 3D açılır, 4. görev 2D", ["first_sortie", "three_targets", "guarded_command", "archipelago_recon"].all(
-			func(id): return SceneFlow.mission_scene_path(id).ends_with("_3d.tscn"))
-		and not SceneFlow.mission_scene_path("archipelago_strike").ends_with("_3d.tscn"), [])
+	_check("beş görevin hepsi 3D açılır", catalog.get_all_missions().size() == 5 and catalog.get_all_missions().all(
+			func(m): return SceneFlow.mission_scene_path(str(m["id"])).ends_with("_3d.tscn")), [])
 	# Oyuncunun yolu: hazırlık ekranı → seçili gelen görev → Başla düğmesi
 	Texts.load_locale(str(catalog.settings["locale"]))
 	SaveService.load_or_create(catalog)
 	SceneFlow.go_to_preparation(self, catalog, "", "ac_1")
 	var prep: Node = await _wait_scene("PreparationScreen")
 	var picker: OptionButton = prep._mission_picker
-	_check("hazırlıkta 3D görev seçili ve işaretli gelir", prep._selected_mission_id() == "first_sortie"
-		and picker.get_item_text(picker.selected).ends_with("3D")
-		and not picker.get_item_text(3).ends_with("3D"), picker.get_item_text(picker.selected))
+	_check("hazırlıkta ilk görev seçili, dört hava seçeneği var", prep._selected_mission_id() == "first_sortie"
+		and picker.item_count == 5 and prep._weather_picker.item_count == 4, picker.get_item_text(picker.selected))
 	if prep._start_button.disabled:
 		prep._loadout = {"light": 2}
 	else:
@@ -137,6 +135,10 @@ func _init() -> void:
 	if current_scene != null:
 		current_scene.queue_free()
 	await process_frame
+	await _content(catalog)
+	if current_scene != null:
+		current_scene.queue_free()
+	await process_frame
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -150,6 +152,7 @@ func _strike(catalog: RefCounted) -> void:
 	scene.effects_3d.set_process(false)
 	var aircraft: Node2D = scene._aircraft
 	var combat: RefCounted = scene._combat
+	var credits_before: int = SaveService.load_or_create(catalog)["state"].credits
 	combat.hit_modifier = 100.0   # sonuç zara bağlı kalmasın
 	var depot: Node2D = scene._find_ground_object("depot_01")
 	var radar: Node2D = scene._find_ground_object("radar_01")
@@ -226,6 +229,8 @@ func _strike(catalog: RefCounted) -> void:
 		scene._advance(0.1)
 	var results: Node = await _wait_scene("ResultsScreen")
 	_check("görev 3D'de kazanılır", results != null and results.result["success"], current_scene)
+	var credits_after: int = SaveService.load_or_create(catalog)["state"].credits
+	_check("filo ve ekonomi 3D sonucunu işler: kredi artar", credits_after > credits_before, [credits_before, credits_after])
 
 
 ## Büyütülmüş haritada konumlar görev dosyasındakinden bu kadar kaydırılmıştır.
@@ -401,6 +406,70 @@ func _recon(catalog: RefCounted) -> void:
 	var results: Node = await _wait_scene("ResultsScreen")
 	_check("keşif görevi 3D'de tamamlanır", results != null and results.result["success"]
 		and results.result["reason"] == "recon_done", results.result if results != null else current_scene)
+
+
+## 1.5: her görevde hedefler karada ve vurulabilir; dört hava koşulu; kanat altı yükleme; 4. görev.
+func _content(catalog: RefCounted) -> void:
+	DirAccess.remove_absolute(SaveService.path)
+	SaveService.load_or_create(catalog)
+	for mission in catalog.get_all_missions():
+		var id := str(mission["id"])
+		SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", id, "ac_1")
+		await process_frame
+		var scene: Node = await _wait_scene("MissionScene")
+		scene.set_process(false)
+		var bad: Array = []
+		for object in scene._ground_objects:
+			if scene.terrain.get_height(object.position) < 1.0 or not _attackable(scene, object):
+				bad.append([object.instance_id, object.position, scene.terrain.get_height(object.position)])
+		_check("%s: nesneler karada, bir yerden görülüp vurulabilir" % id, scene.get("world") != null and bad.is_empty(), bad)
+		scene.queue_free()
+		await process_frame
+
+	var energy := {}
+	for weather in ["clear", "cloudy", "rain", "fog"]:
+		SceneFlow.start_mission(self, catalog, {"light": 3, "standard": 2}, weather, "archipelago_strike", "ac_1")
+		await process_frame
+		var scene: Node = await _wait_scene("MissionScene")
+		var environment: Environment = scene.world.environment
+		energy[weather] = [scene.world.sun.light_energy, environment.fog_density, scene.weather_3d.rain != null,
+			scene._combat.hit_modifier]
+		if weather == "rain":
+			await process_frame
+			var camera: Camera3D = scene.camera_rig.camera
+			_check("yağmur kamerayı izler, duraklatınca donar", scene.weather_3d.rain.global_position.distance_to(camera.global_position) < 200.0
+				and scene.weather_3d.rain.speed_scale == 1.0, scene.weather_3d.rain.global_position)
+			_press_action(scene, &"pause_toggle")
+			await process_frame
+			_check("duraklatmada yağmur durur", scene.weather_3d.rain.speed_scale == 0.0, scene.weather_3d.rain.speed_scale)
+		if weather == "fog":
+			var view: Node3D = scene.aircraft_view
+			var aircraft: Node2D = scene._aircraft
+			_check("TB2 kanadında seçilen yükleme: dört istasyon, büyükler içte", view.get_shown_stores() == ["standard", "standard", "light", "light"],
+				view.get_shown_stores())
+			var release: Vector3 = view.get_release_point()
+			for i in 2:
+				aircraft.consume_ammo("light")
+			_check("atıldıkça kanat boşalır", view.get_shown_stores() == ["standard", "standard", "light"], view.get_shown_stores())
+			var point: Vector3 = view.get_release_point()
+			_check("mühimmat boşalan istasyondan çıkar", point.distance_to(view.position) > release.distance_to(view.position)
+				and point.distance_to(view.position) < 40.0, [point, view.position])
+		scene.queue_free()
+		await process_frame
+	_check("hava koşulları: güneş, pus, yağmur ve isabet farkı", energy["clear"][0] > energy["cloudy"][0]
+		and energy["cloudy"][0] > energy["rain"][0] and energy["fog"][1] > energy["rain"][1]
+		and energy["rain"][2] and not energy["clear"][2]
+		and [energy["clear"][3], energy["cloudy"][3], energy["rain"][3], energy["fog"][3]] == [0.0, -5.0, -10.0, -8.0], energy)
+
+
+## Orta yükseklikte hafif mühimmat menzilinde, nesneye görüş hattı olan en az bir yer var mı.
+func _attackable(scene: Node, object: Node2D) -> bool:
+	var found := false
+	for turn in 16:
+		scene._aircraft.position = object.position + Vector2.from_angle(TAU * turn / 16.0) * 160.0
+		scene.altitude.altitude = maxf(140.0, scene.terrain.get_surface(scene._aircraft.position) + 28.0)
+		found = found or scene.sight.can_attack(object)
+	return found
 
 
 ## Alçaktan sensör menzilinde olup arazinin gizlediği, yüksekten görülen sisli bir nokta arar.

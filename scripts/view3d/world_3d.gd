@@ -8,6 +8,9 @@ const WATER_SHADER := preload("res://scripts/view3d/water.gdshader")
 const TREE_CHUNK := 384.0
 
 var model: RefCounted   # TerrainModel
+var sky_material: ProceduralSkyMaterial   # hava görünümü bunları değiştirir (weather_3d.gd)
+var environment: Environment
+var sun: DirectionalLight3D
 
 
 ## clear_spots: ağaç dikilmeyecek noktalar. Kurulumdan sonra model.map_view serbest bırakılır.
@@ -28,14 +31,14 @@ func ground(point: Vector2) -> Vector3:
 
 
 func _setup_sky() -> void:
-	var sky_material := ProceduralSkyMaterial.new()
+	sky_material = ProceduralSkyMaterial.new()
 	sky_material.sky_top_color = Color(0.17, 0.36, 0.66)
 	sky_material.sky_horizon_color = Color(0.66, 0.76, 0.86)
 	sky_material.ground_horizon_color = Color(0.6, 0.68, 0.76)
 	sky_material.ground_bottom_color = Color(0.2, 0.26, 0.32)
 	var sky := Sky.new()
 	sky.sky_material = sky_material
-	var environment := Environment.new()
+	environment = Environment.new()
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
@@ -49,7 +52,7 @@ func _setup_sky() -> void:
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)
-	var sun := DirectionalLight3D.new()
+	sun = DirectionalLight3D.new()
 	sun.rotation = Vector3(deg_to_rad(-34), deg_to_rad(-48), 0)
 	sun.light_color = Color(1.0, 0.94, 0.84)
 	sun.light_energy = 1.35

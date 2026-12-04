@@ -15,7 +15,7 @@ const DEFAULT_PATHS := {
 	"weather": "res://data/weather.json",
 	"sounds": "res://data/sounds.json",
 }
-const WEATHER_EFFECTS := ["none", "clouds"]
+const WEATHER_EFFECTS := ["none", "clouds", "rain", "fog"]
 const SOUND_WAVEFORMS := ["sine", "square", "triangle", "noise"]
 const SOUND_FADES := ["linear", "none"]
 const AircraftShapes := preload("res://scripts/entities/aircraft_shapes.gd")

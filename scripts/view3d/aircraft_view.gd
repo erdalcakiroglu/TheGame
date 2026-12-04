@@ -7,6 +7,9 @@ const AircraftModels := preload("res://scripts/view3d/aircraft/catalog.gd")
 var rest := 3.0   # yerdeyken gövde merkezinin zeminden yüksekliği
 
 var _aircraft: Node2D
+var _stations: Array[Node] = []     # kanat altı istasyonları, içten dışa
+var _store_scale: Dictionary = {}
+var _released_from := Vector3.INF   # son boşalan istasyon (yerel konum)
 var _propellers: Array[Node] = []
 var _gear: Node3D
 var _exhaust: Node3D   # yalnızca jetlerde
@@ -16,7 +19,7 @@ var _bank := 0.0
 var _pitch := 0.0
 
 
-func setup(aircraft: Node2D, type_id: String, title: String, scale_factor: float) -> void:
+func setup(aircraft: Node2D, type_id: String, title: String, scale_factor: float, store_scale := {}) -> void:
 	_aircraft = aircraft
 	var body: Node3D = AircraftModels.build(type_id, title)
 	body.name = "Body"
@@ -27,6 +30,48 @@ func setup(aircraft: Node2D, type_id: String, title: String, scale_factor: float
 	_exhaust = body.get_node_or_null("Exhaust")
 	rest = float(body.get_meta("ground_height")) * scale_factor + 0.5
 	_last_rotation = aircraft.rotation
+	_store_scale = store_scale
+	_stations = body.find_children("Station*", "Node3D", false, false)
+	_stations.sort_custom(func(a, b): return absf(a.position.x) < absf(b.position.x) - 0.01 \
+		or (is_equal_approx(absf(a.position.x), absf(b.position.x)) and a.position.x < b.position.x))
+	aircraft.ammo_changed.connect(show_stores)
+	show_stores()
+
+
+## Kalan mühimmatı istasyonlara dizer: büyükler içte, istasyondan fazlası görünmez (gövdede iç yuvalı
+## uçaklarda istasyon yoktur).
+func show_stores() -> void:
+	var rounds: Array = []
+	var ids: Array = _aircraft.get_ammo_ids()
+	ids.sort_custom(func(a, b): return float(_store_scale.get(a, 1.0)) > float(_store_scale.get(b, 1.0)))
+	for id in ids:
+		for i in _aircraft.get_ammo(id):
+			rounds.append(id)
+	for i in _stations.size():
+		var store: Node3D = _stations[i].get_node("Store")
+		var loaded := i < rounds.size()
+		if store.visible and not loaded:
+			_released_from = _stations[i].position
+		store.visible = loaded
+		if loaded:
+			store.scale = Vector3.ONE * float(_store_scale.get(rounds[i], 1.0))
+			store.set_meta("munition_id", rounds[i])
+
+
+## Kanat altında görünen mühimmatların kimlikleri.
+func get_shown_stores() -> Array:
+	return _stations.filter(func(s): return s.get_node("Store").visible) \
+		.map(func(s): return str(s.get_node("Store").get_meta("munition_id")))
+
+
+## Atışın çıktığı nokta (dünya): az önce boşalan istasyon, yoksa gövdenin altı.
+func get_release_point() -> Vector3:
+	if _released_from == Vector3.INF:
+		return position + Vector3(0, -3, 0)
+	var body: Node3D = get_node("Body")
+	var point := transform * (body.transform * _released_from)
+	_released_from = Vector3.INF
+	return point
 
 
 ## game_delta: geçen oyun süresi (duraklatmada 0: görüntü donar).

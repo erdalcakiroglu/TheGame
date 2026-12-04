@@ -72,7 +72,7 @@ func _run_real_seconds(clock: RefCounted, seconds: float, fps: int, aircraft: No
 func _test_weather_catalog() -> void:
 	_check("açık hava değiştiricisi 0", float(_catalog.get_weather("clear")["game_stats"]["hit_modifier"]) == 0.0, [])
 	_check("bulutlu değiştiricisi −5", float(_catalog.get_weather("cloudy")["game_stats"]["hit_modifier"]) == -5.0, [])
-	_check("iki hava seçeneği var", _catalog.get_all_weather().size() == 2, _catalog.get_all_weather().size())
+	_check("dört hava seçeneği var", _catalog.get_all_weather().size() == 4, _catalog.get_all_weather().size())
 	_check("başlangıç havası katalogda", not _catalog.get_weather(str(_catalog.settings["start_weather_id"])).is_empty(), [])
 
 

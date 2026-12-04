@@ -389,9 +389,23 @@ Yalnızca 3D görünümde geçerlidir (`data/view3d.json`); 2D oyunu etkilemez. 
 - Görülmemiş hedef görünmez, seçilemez ve vurulamaz (2D ile aynı).
 - Görüş, uçak en az 6 birim yer, yaklaşık 3,4° yön veya 6 birim yükseklik değiştirince yeniden hesaplanır (akıcılık için).
 - Görünüm: keşfedilmemiş alan araziyi izleyen yarı saydam sis örtüsüdür; mavi çizgi sensör dairesinin ve kamera konisinin sınırıdır. 1.2–1.3'teki sarı arama halkası kaldırıldı.
-- 3D'de "5. Takımada Keşfi" de açılır; Takımada haritası büyütülmedi.
 
-**3D haritası (kullanıcı kararı, 4 Aralık 2026; `data/view3d.json` › `maps`):** Island-01 her yönden 512 birim büyütülür (2048 → 3072). Görev ve harita dosyalarındaki konumlar 2D sisteminde kalır, 3D açılışında birlikte kaydırılır; üs–hedef mesafeleri ve dolayısıyla enerji ve süre dengesi değişmez. Eklenenler: savunmaların çevresinde dik kaya sırtları (`walls`; yükseklik 115–125, taban yarıçapı 68–72), kıyı boyunca yeni sıradağlar, ormanlar ve nehir uzantıları. Büyütülen haritada arazi örnek aralığı 6 birimdir. Takımada haritası henüz büyütülmedi (1.5).
+**Tüm içerik (1.5):**
+- Beş görevin beşi de 3D açılır.
+- Hava seçenekleri dörde çıktı (`data/weather.json`; yalnızca atış isabeti ve rüzgar etkilenir, sensör ve savunma etkilenmez):
+
+| Hava | İsabet değiştiricisi | Rüzgar (km/sa, geldiği yön) |
+|---|---|---|
+| Açık | 0 | 8, 270° |
+| Bulutlu | −5 | 24, 315° |
+| Yağmurlu | −10 | 32, 225° |
+| Sisli | −8 | 4, 90° |
+
+- Gökyüzü, güneş, pus, yağmur ve dumanın sürüklenmesi görünümdür (`data/view3d.json` › `weather`).
+- Kanat altında kalan mühimmat görünür: büyükler içte, istasyon sayısından fazlası çizilmez, atışta boşalır ve mühimmat o istasyondan çıkar. ANKA-3 iç yuvalıdır, dışarıda mühimmat görünmez. Boyutlar `store_scale` (yalnızca görünüm).
+- Filo, tamir, kredi ve görev geçmişi 2D ile aynı kurallarla işler.
+
+**3D haritası (kullanıcı kararı, 4 Aralık 2026; `data/view3d.json` › `maps`):** Island-01 her yönden 512 birim büyütülür (2048 → 3072). Görev ve harita dosyalarındaki konumlar 2D sisteminde kalır, 3D açılışında birlikte kaydırılır; üs–hedef mesafeleri ve dolayısıyla enerji ve süre dengesi değişmez. Eklenenler: savunmaların çevresinde dik kaya sırtları (`walls`; yükseklik 115–125, taban yarıçapı 68–72), kıyı boyunca yeni sıradağlar, ormanlar ve nehir uzantıları. Büyütülen haritada arazi örnek aralığı 6 birimdir. Takımada haritası büyütülmedi.
 - Görevlerde savunma değerleri `data/air_defense.json` ve zorluktan gelir (§15, §30–33).
 
 **Kararlar (kullanıcı onaylı, 4 Aralık 2026):**

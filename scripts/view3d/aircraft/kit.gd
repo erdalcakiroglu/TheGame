@@ -255,14 +255,21 @@ static func gear(parent: Node3D, legs: Array, wheel: float) -> void:
 ## Kanat altı askı ve mühimmat (süs; uçağın gerçek yüküne bağlı değil).
 static func munition(parent: Node3D, at: Vector3, pylon: float, body: Material, size := 1.0) -> void:
 	var black := dark()
-	Models.part(parent, Models.box(Vector3(0.05, pylon, 0.42 * size)), at + Vector3(0, 0.05 * size + pylon / 2.0, 0.05), metal())
-	add(parent, tube([[at + Vector3(0, 0, -0.52) * size, 0.01], [at + Vector3(0, 0, -0.42) * size, 0.065 * size],
-		[at + Vector3(0, 0, 0.42) * size, 0.075 * size], [at + Vector3(0, 0, 0.50) * size, 0.04 * size]], 10), body)
-	Models.part(parent, Models.cylinder(0.078 * size, 0.078 * size, 0.05, 10), at + Vector3(0, 0, -0.30 * size), black,
-		Vector3(PI / 2.0, 0, 0))
+	# İstasyon: pilon sabit durur, altındaki mühimmat ("Store") yüklemeye göre gösterilir ve ölçeklenir.
+	var station := Node3D.new()
+	station.name = "Station%d" % parent.get_child_count()
+	station.position = at
+	parent.add_child(station)
+	Models.part(station, Models.box(Vector3(0.05, pylon, 0.42 * size)), Vector3(0, 0.05 * size + pylon / 2.0, 0.05), metal())
+	var store := Node3D.new()
+	store.name = "Store"
+	store.scale = Vector3.ONE * size
+	station.add_child(store)
+	add(store, tube([[Vector3(0, 0, -0.52), 0.01], [Vector3(0, 0, -0.42), 0.065], [Vector3(0, 0, 0.42), 0.075],
+		[Vector3(0, 0, 0.50), 0.04]], 10), body)
+	Models.part(store, Models.cylinder(0.078, 0.078, 0.05, 10), Vector3(0, 0, -0.30), black, Vector3(PI / 2.0, 0, 0))
 	for turn in [PI / 4.0, -PI / 4.0]:
-		Models.part(parent, Models.box(Vector3(0.32 * size, 0.012, 0.14 * size)), at + Vector3(0, 0, 0.38 * size), black,
-			Vector3(0, 0, turn))
+		Models.part(store, Models.box(Vector3(0.32, 0.012, 0.14)), Vector3(0, 0, 0.38), black, Vector3(0, 0, turn))
 
 
 ## Elektro-optik kamera küresi.

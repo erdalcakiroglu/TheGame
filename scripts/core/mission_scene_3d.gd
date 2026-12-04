@@ -2,7 +2,7 @@ extends "res://scripts/core/mission_scene.gd"
 ## 3D görev sahnesi. Görev mantığı (uçuş, süre, enerji, panel, sonuç, kayıt) 2D sahneden aynen devralınır;
 ## burada 2D çizimler gizlenir, aynı durum 3D'de gösterilir, yükseklik eklenir ve komutlar 3D'den alınır.
 ## Harita 3D'de büyütülür; savunma, sensör ve atış arazinin görüş hattını sorar (KURALLAR §42).
-## Henüz yok: hava görünümü ve kanat altı yükleme (1.5).
+## Hava koşulu 3D gökyüzü, pus ve yağmurla gösterilir; kanat altında seçilen yükleme görünür.
 
 const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
 const TerrainModel := preload("res://scripts/view3d/terrain_model.gd")
@@ -19,6 +19,7 @@ const DefenseView := preload("res://scripts/view3d/defense_view.gd")
 const CoverageView := preload("res://scripts/view3d/coverage_view.gd")
 const SightRules := preload("res://scripts/systems/sight_rules.gd")
 const FogView3D := preload("res://scripts/view3d/fog_view_3d.gd")
+const Weather3D := preload("res://scripts/view3d/weather_3d.gd")
 
 const CLICK_SLOP := 6.0   # sol düğme bu kadar piksel oynadıysa tık değil kamera sürüklemesidir
 
@@ -35,6 +36,7 @@ var range_rings := {}         # mühimmat_id -> GroundRing
 var fog_3d: MeshInstance3D    # keşfedilmemiş alanın örtüsü
 var scan_ring: MeshInstance3D
 var camera_cone: MeshInstance3D
+var weather_3d: Node3D
 
 var _target_marker: MeshInstance3D
 var _view_elapsed := 0.0
@@ -69,7 +71,7 @@ func _ready() -> void:
 	add_child(aircraft_view)
 	var type_id: String = _aircraft.aircraft_id
 	aircraft_view.setup(_aircraft, type_id, str(catalog.get_aircraft(type_id)["display_name"]),
-		float(view_settings["model_scale"]))
+		float(view_settings["model_scale"]), view_settings.get("store_scale", {}))
 	altitude = AltitudeSystem.new(_aircraft, terrain, view_settings, aircraft_view.rest)
 	sight = SightRules.new(_aircraft, terrain, altitude, view_settings)
 	_defense_system.detector = sight
@@ -85,6 +87,7 @@ func _ready() -> void:
 	camera_rig = CameraRig.new()
 	add_child(camera_rig)
 	camera_rig.setup(_aircraft, aircraft_view, terrain, view_settings["chase_camera"])
+	_setup_weather_3d(int(map_data["seed"]))
 	_setup_target_marker()
 	_connect_altitude()
 	_connect_crash()
@@ -102,6 +105,17 @@ func _get_mission_data() -> Dictionary:
 
 func _get_map_data(map_id: String) -> Dictionary:
 	return MapVariant.map_data(catalog.get_map(map_id), ViewSettings.read())
+
+
+func _setup_weather_3d(map_seed: int) -> void:
+	var look: Dictionary = (_view_settings.get("weather", {}) as Dictionary).get(weather_id, {})
+	effects_3d.drift = Vector3(_wind_to.x, 0, _wind_to.y) * float(catalog.get_weather(weather_id)["wind"]["speed"]) * 0.4
+	if look.is_empty():
+		return
+	weather_3d = Weather3D.new()
+	add_child(weather_3d)
+	weather_3d.setup(world, look, _wind_to * float(catalog.get_weather(weather_id)["wind"]["speed"]),
+		map_seed ^ WEATHER_VISUAL_SALT, camera_rig.camera, _clock)
 
 
 ## 2D dünya mantık için yaşamaya devam eder, ama çizilmez ve girdi almaz.
@@ -313,7 +327,7 @@ func _on_attack_effect(result: Dictionary) -> void:
 	if not hit:
 		var beside: Vector2 = object.position + _miss_offset().normalized() * (object.get_visual_size() * 1.9)
 		to = world.ground(beside)
-	effects_3d.launch(aircraft_view.position + Vector3(0, -3, 0), to, _flight_time(_aircraft.position, object.position),
+	effects_3d.launch(aircraft_view.get_release_point(), to, _flight_time(_aircraft.position, object.position),
 		func():
 			if not hit:
 				effects_3d.miss(to)

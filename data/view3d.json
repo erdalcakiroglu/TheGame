@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "missions": ["first_sortie", "three_targets", "guarded_command", "archipelago_recon"],
+  "missions": ["first_sortie", "three_targets", "guarded_command", "archipelago_strike", "archipelago_recon"],
   "model_scale": 2.5,
   "cell_size": 4,
   "altitudes": [
@@ -19,6 +19,13 @@
   "defense_mast_height": 10,
   "target_aim_height": 8,
   "defense_flight_seconds": 0.9,
+  "store_scale": { "light": 0.75, "standard": 1.0, "heavy": 1.35, "teber": 1.55, "tolun": 1.15 },
+  "weather": {
+    "clear": { "sky_top": "2b5ca8", "sky_horizon": "a8c2db", "cloud_color": "ffffff", "cloud_cover": 0.0, "sun_color": "fff0d6", "sun_energy": 1.35, "ambient_energy": 0.75, "fog_color": "9eb8d6", "fog_density": 0.00016, "fog_sky_affect": 0.15, "rain_drops": 0 },
+    "cloudy": { "sky_top": "66788f", "sky_horizon": "aab5c2", "cloud_color": "e6ebf0", "cloud_cover": 0.6, "sun_color": "eef0f4", "sun_energy": 0.7, "ambient_energy": 0.8, "fog_color": "a7b2bf", "fog_density": 0.00028, "fog_sky_affect": 0.2, "rain_drops": 0 },
+    "rain": { "sky_top": "3f4754", "sky_horizon": "737d87", "cloud_color": "9aa3ad", "cloud_cover": 0.85, "sun_color": "c8d0da", "sun_energy": 0.35, "ambient_energy": 0.75, "fog_color": "6f7985", "fog_density": 0.0007, "fog_sky_affect": 0.4, "rain_drops": 5000 },
+    "fog": { "sky_top": "93a0ab", "sky_horizon": "c0c7cd", "cloud_color": "dfe3e7", "cloud_cover": 0.4, "sun_color": "f0ede4", "sun_energy": 0.45, "ambient_energy": 0.85, "fog_color": "b9c0c6", "fog_density": 0.0012, "fog_sky_affect": 0.85, "rain_drops": 0 }
+  },
   "maps": {
     "island_01": {
       "margin": 512,

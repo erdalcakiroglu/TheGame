@@ -186,10 +186,7 @@ func _add_mission_picker(parent: Control) -> void:
 	parent.add_child(_mission_picker)
 	var selected := mission_id if mission_id != "" else _default_mission_id()
 	for mission in _catalog.get_all_missions():
-		var title := str(mission["display_name"])
-		if _opens_3d(str(mission["id"])):
-			title = Texts.t("prep.mission_3d", [title])
-		_mission_picker.add_item(title)
+		_mission_picker.add_item(str(mission["display_name"]))
 		_mission_picker.set_item_metadata(_mission_picker.item_count - 1, str(mission["id"]))
 		if mission["id"] == selected:
 			_mission_picker.select(_mission_picker.item_count - 1)
