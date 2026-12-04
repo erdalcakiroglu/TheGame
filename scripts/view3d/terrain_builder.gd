@@ -1,5 +1,5 @@
 extends RefCounted
-## 3D denemesi: yükseklik verisinden Terrain3D arazisi kurar ve dokuları (çimen, kaya, kum, kar) yerleştirir.
+## 3D görünüm: yükseklik verisinden Terrain3D arazisi kurar ve dokuları (çimen, kaya, kum, kar) yerleştirir.
 
 const TEXTURE_DIR := "res://assets/textures3d/"
 const GRASS := 0

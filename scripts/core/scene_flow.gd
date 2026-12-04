@@ -39,12 +39,27 @@ static func go_to_preparation(tree: SceneTree, catalog: RefCounted = null, missi
 
 const MISSION_PATH := "res://scenes/mission/mission_scene.tscn"
 const RESULTS_PATH := "res://scenes/results/results_screen.tscn"
+const MISSION_3D_PATH := "res://scenes/mission/mission_scene_3d.tscn"
+const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
+
+## 2D testleri kapatır; oyunda açıktır.
+static var allow_3d := true
+
+
+## Görev data/view3d.json › missions listesindeyse ve 3D bu bilgisayarda açılabiliyorsa 3D sahne.
+static func mission_scene_path(mission_id: String) -> String:
+	if not allow_3d or not (ViewSettings.read().get("missions", []) as Array).has(mission_id):
+		return MISSION_PATH
+	if not ViewSettings.is_supported():
+		push_warning("3D açılamadı (Terrain3D eklentisi veya dokular yok); görev 2D açılıyor.")
+		return MISSION_PATH
+	return MISSION_3D_PATH
 
 
 ## Yeni görev başlatır (hazırlık ekranından veya "tekrar dene" ile). Her görev yeni bir sahne örneğidir.
 static func start_mission(tree: SceneTree, catalog: RefCounted, loadout: Dictionary, weather_id: String, mission_id := "",
 		aircraft_uid := "", difficulty_id := "") -> void:
-	var mission: Node = (load(MISSION_PATH) as PackedScene).instantiate()
+	var mission: Node = (load(mission_scene_path(mission_id)) as PackedScene).instantiate()
 	mission.catalog = catalog
 	mission.loadout = loadout.duplicate()
 	mission.weather_id = weather_id

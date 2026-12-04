@@ -1,8 +1,8 @@
 extends RefCounted
 ## TUSAŞ ANKA görünümü: kanat 17,5 m, boy 8,6 m; iri kubbeli burun, yukarı V kuyruk, itici pervane.
 
-const Kit := preload("res://scripts/proto3d/aircraft/kit.gd")
-const Models := preload("res://scripts/proto3d/models.gd")
+const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
+const Models := preload("res://scripts/view3d/models.gd")
 
 const FUSELAGE := [
 	[-4.30, 0.02, 0.02, 0.02, -0.10], [-4.18, 0.22, 0.20, 0.17, -0.09], [-3.85, 0.38, 0.52, 0.28, -0.06],

@@ -2,8 +2,8 @@ extends RefCounted
 ## Bayraktar Kızılelma görünümü: kanat 10 m, boy 14,5 m; köşeli gövde, ön kanatçık, delta kanat,
 ## iki eğik dik kuyruk, yan hava girişleri, tek jet çıkışı.
 
-const Kit := preload("res://scripts/proto3d/aircraft/kit.gd")
-const Models := preload("res://scripts/proto3d/models.gd")
+const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
+const Models := preload("res://scripts/view3d/models.gd")
 
 ## Gövde kesitinin köşeleri (yan kenarlar keskin)
 const SHAPE := [Vector2(1, 0), Vector2(0.56, 0.60), Vector2(0.26, 0.96), Vector2(-0.26, 0.96), Vector2(-0.56, 0.60),

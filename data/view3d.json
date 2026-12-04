@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "missions": ["first_sortie"],
+  "model_scale": 2.5,
+  "cell_size": 4,
+  "altitudes": [
+    { "name": "Alçak", "height": 60, "detection_range_factor": 0.7 },
+    { "name": "Orta", "height": 140, "detection_range_factor": 0.85 },
+    { "name": "Yüksek", "height": 360, "detection_range_factor": 1.0 }
+  ],
+  "start_altitude": 1,
+  "climb_rate": 45,
+  "terrain_clearance": 28,
+  "mountain_height_per_width": 2.0,
+  "mountain_radius_per_width": 2.3,
+  "base_flat_height": 9,
+  "base_flat_radius": 170,
+  "chase_camera": { "distance": 72, "pitch_deg": 21, "look_ahead": 18, "turn_follow": 2.5, "fov": 62 }
+}

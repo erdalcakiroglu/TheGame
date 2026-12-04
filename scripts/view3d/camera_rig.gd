@@ -1,0 +1,143 @@
+extends Node3D
+## 3D kamera: uçağın arkasından izleyen takip kamerası ve kuş bakışı.
+## Gerçek zamanla çalışır (duraklatmada da döndürülebilir). Oyun durumunu değiştirmez.
+
+const OVERHEAD_FOV := 55.0
+
+var camera: Camera3D
+var chase := true
+
+var _settings: Dictionary
+var _aircraft: Node2D
+var _view: Node3D
+var _terrain: RefCounted
+var _focus := Vector3.ZERO
+var _yaw := 0.4
+var _pitch := 0.62
+var _distance := 330.0
+var _follow := true
+var _chase_distance := 72.0
+var _chase_pitch := 0.37
+var _chase_offset := 0.0   # sürükleyerek verilen yan açı
+var _chase_yaw := 0.0
+var _dragging := false
+
+
+func setup(aircraft: Node2D, view: Node3D, terrain: RefCounted, chase_settings: Dictionary) -> void:
+	_aircraft = aircraft
+	_view = view
+	_terrain = terrain
+	_settings = chase_settings
+	camera = Camera3D.new()
+	camera.far = 20000.0
+	camera.near = 2.0
+	add_child(camera)
+	camera.make_current()
+	reset()
+	_chase_yaw = -aircraft.rotation
+	_focus = view.position
+	_apply()
+
+
+func reset() -> void:
+	_follow = true
+	_chase_distance = float(_settings["distance"])
+	_chase_pitch = deg_to_rad(float(_settings["pitch_deg"]))
+	_chase_offset = 0.0
+
+
+func set_chase(on: bool) -> void:
+	if chase == on:
+		return
+	chase = on
+	if not on:   # kuş bakışı, takip kamerasının baktığı yönden başlar
+		_yaw = _chase_yaw + _chase_offset
+		_focus = _view.position
+
+
+func toggle_chase() -> void:
+	set_chase(not chase)
+
+
+func zoom(direction: int) -> void:
+	var factor := 1.15 if direction > 0 else 1.0 / 1.15
+	if chase:
+		_chase_distance = clampf(_chase_distance * factor, 20.0, 400.0)
+	else:
+		_distance = clampf(_distance * factor, 60.0, 2600.0)
+
+
+## Takip kamerası uçağın dönüşünü biraz geriden izler: dönüş hissedilir, görüntü sarsılmaz.
+func follow_heading(delta: float) -> void:
+	_chase_yaw = lerp_angle(_chase_yaw, -_aircraft.rotation, minf(1.0, delta * float(_settings["turn_follow"])))
+
+
+func _process(delta: float) -> void:
+	if camera == null:
+		return
+	var pan := Input.get_vector(&"pan_left", &"pan_right", &"pan_up", &"pan_down")
+	if pan != Vector2.ZERO:
+		set_chase(false)
+		_follow = false
+		_focus += Vector3(pan.x, 0, pan.y).rotated(Vector3.UP, _yaw) * _distance * 0.8 * delta
+	if _follow:
+		_focus = _focus.lerp(_view.position, minf(1.0, delta * 5.0))
+	follow_heading(delta)
+	_apply()
+
+
+func _apply() -> void:
+	var focus := _focus
+	var yaw := _yaw
+	var pitch := _pitch
+	var distance := _distance
+	if chase:
+		var forward := Vector3(_aircraft.get_forward().x, 0, _aircraft.get_forward().y)
+		focus = _view.position + forward * float(_settings["look_ahead"])
+		yaw = _chase_yaw + _chase_offset
+		pitch = _chase_pitch
+		distance = _chase_distance
+	camera.fov = float(_settings["fov"]) if chase else OVERHEAD_FOV
+	var at := focus + Vector3(0, sin(pitch), cos(pitch)).rotated(Vector3.UP, yaw) * distance
+	at.y = maxf(at.y, _terrain.get_surface(Vector2(at.x, at.z)) + 6.0)   # kamera dağın içine girmez
+	camera.position = at
+	camera.look_at(focus)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if camera == null:
+		return
+	if event.is_action_pressed(&"zoom_in"):
+		zoom(-1)
+	elif event.is_action_pressed(&"zoom_out"):
+		zoom(1)
+	elif event.is_action_pressed(&"camera_toggle"):
+		toggle_chase()
+	elif event.is_action_pressed(&"camera_reset"):
+		reset()
+	elif event is InputEventMouseButton \
+			and (event.button_index == MOUSE_BUTTON_LEFT or event.button_index == MOUSE_BUTTON_MIDDLE):
+		_dragging = event.pressed
+	elif event is InputEventMouseMotion and _dragging:
+		# Düğme arayüz üstünde bırakıldıysa sürükleme takılı kalmasın.
+		if event.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_MIDDLE) == 0:
+			_dragging = false
+		elif chase:
+			_chase_offset = wrapf(_chase_offset - event.relative.x * 0.006, -PI, PI)
+			_chase_pitch = clampf(_chase_pitch + event.relative.y * 0.005, 0.05, 1.3)
+		else:
+			_yaw -= event.relative.x * 0.006
+			_pitch = clampf(_pitch + event.relative.y * 0.005, 0.12, 1.45)
+
+
+## Ekrandaki noktanın altındaki zemin (veya su) noktası; bulunamazsa Vector2.INF.
+func pick_ground(screen: Vector2) -> Vector2:
+	var origin := camera.project_ray_origin(screen)
+	var direction := camera.project_ray_normal(screen)
+	var travelled := 0.0
+	while travelled < 8000.0:
+		var p := origin + direction * travelled
+		if p.y <= _terrain.get_surface(Vector2(p.x, p.z)):
+			return Vector2(p.x, p.z)
+		travelled += 4.0
+	return Vector2.INF

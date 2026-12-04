@@ -5,13 +5,14 @@ extends Node3D
 
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const AircraftScene := preload("res://scenes/entities/aircraft.tscn")
-const TerrainModel := preload("res://scripts/proto3d/terrain_model.gd")
-const TerrainBuilder := preload("res://scripts/proto3d/terrain_builder.gd")
-const Models := preload("res://scripts/proto3d/models.gd")
-const AircraftModels := preload("res://scripts/proto3d/aircraft/catalog.gd")
+const TerrainModel := preload("res://scripts/view3d/terrain_model.gd")
+const TerrainBuilder := preload("res://scripts/view3d/terrain_builder.gd")
+const Models := preload("res://scripts/view3d/models.gd")
+const AircraftModels := preload("res://scripts/view3d/aircraft/catalog.gd")
 const InputSetup := preload("res://scripts/core/input_setup.gd")
-const WATER_SHADER := preload("res://scripts/proto3d/water.gdshader")
+const WATER_SHADER := preload("res://scripts/view3d/water.gdshader")
 const SETTINGS_PATH := "res://data/proto3d.json"
+const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
 
 var settings: Dictionary
 var model: RefCounted                  # TerrainModel
@@ -58,7 +59,8 @@ var _reload := 0.0
 
 func _ready() -> void:
 	InputSetup.register_actions()
-	settings = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS_PATH))
+	settings = ViewSettings.read()
+	settings.merge(JSON.parse_string(FileAccess.get_file_as_string(SETTINGS_PATH)), true)
 	var catalog: RefCounted = CatalogLoader.new()
 	if not catalog.load_all():
 		push_error("\n".join(catalog.errors))

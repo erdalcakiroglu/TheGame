@@ -4,13 +4,20 @@ extends PanelContainer
 const Texts := preload("res://scripts/core/texts.gd")
 
 
+var _label: Label
+
+
+func set_text_key(key: String) -> void:
+	_label.text = Texts.t(key)
+
+
 func setup() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BOTH
-	var label := Label.new()
-	label.text = Texts.t("help.text")
-	add_child(label)
+	_label = Label.new()
+	add_child(_label)
+	set_text_key("help.text")
 	visible = false
 
 

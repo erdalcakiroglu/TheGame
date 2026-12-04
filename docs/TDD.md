@@ -97,8 +97,9 @@ Kesin Godot sürümü, test framework seçimi, hedef donanım, sprite kaynaklar�
 
 - Oyun mantığı harita düzleminde 2D koordinatla çalışır (görünmez Node2D nesneleri). 3D karşılığı: 2D `(x, y)` → 3D `(x, yükseklik, y)`; 2D dönüş `r` → 3D `rotation.y = -r`.
 - Yükseklik mantık tarafının yeni durumudur (görüntüde tutulmaz). Arazi yüksekliği ve görüş hattı tek bir arazi modelinden okunur; savunma, sensör ve atış aynı modeli sorar.
-- Görev orkestrasyonu (şimdi `scripts/core/mission_scene.gd`) mantık ve görünüm olarak ayrılır; 2D ve 3D görünüm aynı mantığı kullanabilmelidir.
+- `scripts/core/mission_scene_3d.gd`, 2D görev sahnesini (`mission_scene.gd`) devralır: mantık tek yerdedir, 3D sahne 2D çizimleri gizleyip aynı durumu gösterir. 2D görünüm 1.5'te kaldırılırken mantık bu dosyalardan ayrıştırılır.
+- Yükseklik: `scripts/systems/altitude_system.gd`. Görünüm: `scripts/view3d/`. Ayarlar: `data/view3d.json`. Eklenti veya dokular yoksa görev 2D açılır.
 - Çizici: Forward+. Arazi: **Terrain3D 1.1.0** eklentisi (GDExtension, MIT), `addons/terrain_3d/`, Git dışında; yeni bir bilgisayarda aynı sürüm elle kurulur.
-- Uçak modelleri: `scripts/proto3d/aircraft/` (kodla üretilen ağlar). Ağaçlar MultiMesh, su özel gölgelendirici.
-- Deneme kodu `scripts/proto3d/` altındadır; aşamalar ilerledikçe kalıcı dizinlere (`scripts/view3d/`, `scenes/mission/`) taşınır ve deneme sahnesi silinir.
+- Uçak modelleri: `scripts/view3d/aircraft/` (kodla üretilen ağlar). Ağaçlar MultiMesh, su özel gölgelendirici.
+- Deneme sahnesi (`scenes/proto3d/`) savunma kuralları 1.3'te asıl göreve taşınana kadar durur, sonra silinir.
 - Ölçüm donanımı: Intel i7-1255U, Intel Iris Xe. Deneme sahnesi 1280×720'de yaklaşık 60 FPS, 1920×1080'de yaklaşık 44 FPS (4 Aralık 2026). Hedef 1080p'de 60 FPS'tir; garanti değildir.

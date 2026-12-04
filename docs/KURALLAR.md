@@ -366,7 +366,7 @@ Her görevin `data/missions.json` içinde `objective` alanı vardır: `strike` (
 - Araç inince motor sesi ve perdesi `audio_settings.engine_fade_out_seconds` (2,5 sn) içinde sönerek durur; görev inişle bitse de sönme sonuç ekranında sürer.
 
 ## 42. Yükseklik (3D)
-Yalnızca 3D görünümde geçerlidir (`data/view3d.json`); 2D oyunu etkilemez. Kademeler ve tırmanma 1.1'de, savunma ve görüş kuralları 1.3 ve 1.4'te uygulanır.
+Yalnızca 3D görünümde geçerlidir (`data/view3d.json`; deneme savunması `data/proto3d.json`); 2D oyunu etkilemez. Kademeler ve tırmanma 1.1'de, savunma ve görüş kuralları 1.3 ve 1.4'te uygulanır.
 
 | Kademe | Yükseklik (oyun birimi) | Savunmanın fark etme menzili çarpanı |
 |---|---|---|

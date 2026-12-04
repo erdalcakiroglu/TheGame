@@ -1,5 +1,5 @@
 extends RefCounted
-## 3D denemesi: geçici modeller (ağaç, hava savunması, bina). Gerçek modellerin yerini tutar.
+## 3D görünüm: geçici modeller (ağaç, hava savunması, bina). Gerçek modellerin yerini tutar.
 
 const MapView := preload("res://scripts/entities/map_view.gd")
 

@@ -14,6 +14,7 @@ var _total := 0
 
 
 func _init() -> void:
+	SceneFlow.allow_3d = false   # bu testler 2D görev sahnesini sınar
 	var catalog := CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
 	Texts.load_locale("tr")

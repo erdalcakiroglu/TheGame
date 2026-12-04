@@ -18,6 +18,7 @@ var _total := 0
 
 
 func _init() -> void:
+	SceneFlow.allow_3d = false   # bu testler 2D görev sahnesini sınar
 	SaveService.path = "user://test_save.json"
 	OptionsService.path = "user://test_options.json"
 	OptionsService.save_volume_percent(100)

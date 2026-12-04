@@ -18,6 +18,7 @@ var _total := 0
 
 
 func _init() -> void:
+	SceneFlow.allow_3d = false   # bu testler 2D görev sahnesini sınar
 	SaveService.path = PATH
 	_clean()
 	var catalog := CatalogLoader.new()

@@ -60,6 +60,8 @@ var _hud: CanvasLayer
 var _engine_sound: Node
 var _sfx: Node           # SfxPlayer
 var _effects: Node2D     # EffectView
+var _fog_view: Node2D
+var _weather_view: Node2D
 var _motion: Node2D      # MotionView: gölge, iz, duman
 var _wind_to := Vector2.ZERO
 var _shot_count := 0     # ıska noktasını sırayla farklı yöne koymak için
@@ -240,6 +242,7 @@ func _exit_tree() -> void:
 
 func _setup_weather(weather_data: Dictionary, world_size: Vector2, map_seed: int) -> void:
 	var view: Node2D = WeatherView.new()
+	_weather_view = view
 	add_child(view)
 	view.setup(weather_data, world_size, map_seed ^ WEATHER_VISUAL_SALT)
 
@@ -277,6 +280,7 @@ func _spawn_ground_objects(mission_data: Dictionary) -> void:
 func _setup_fog(mission_data: Dictionary, world_size: Vector2, fog_settings: Dictionary) -> void:
 	_fog = FogSystem.new(world_size, mission_data["fog_zones"], float(fog_settings["cell_size"]))
 	var view: Node2D = FogView.new()
+	_fog_view = view
 	add_child(view)
 	move_child(view, _aircraft.get_index())
 	view.setup(_fog, Color.html(fog_settings["color"]))

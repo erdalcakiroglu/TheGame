@@ -20,6 +20,7 @@ var energy_warning := false
 var threat_warning := false
 var lock_warning := false   # en az bir savunma kilitleniyor
 var gauges: Control
+var altitude_system: RefCounted = null   # 3D görevde gerçek yükseklik; yoksa gösterge değeri
 
 var _defenses: Array = []
 var _energy_lamp: Label
@@ -143,7 +144,11 @@ func refresh() -> void:
 	var speed: float = _aircraft.get_current_speed() * float(_display["speed_scale"])
 	_values["state"].text = Texts.t("panel.state_" + _state_key())
 	_values["speed"].text = Texts.t("panel.speed_value", [int(round(speed))])
-	_values["altitude"].text = Texts.t("panel.altitude_value", [int(round(altitude))])
+	if altitude_system == null:
+		_values["altitude"].text = Texts.t("panel.altitude_value", [int(round(altitude))])
+	else:
+		altitude = altitude_system.altitude if flying else 0.0
+		_values["altitude"].text = Texts.t("panel.altitude_level", [int(round(altitude)), altitude_system.level_name()])
 	var heading := int(round(fposmod(rad_to_deg(_aircraft.rotation), 360.0))) % 360
 	_values["heading"].text = Texts.t("panel.heading_value", [heading, wind_name(heading)])
 	_values["base"].text = Texts.t("panel.base_value", [int(_aircraft.position.distance_to(_aircraft.get_base_position()))])

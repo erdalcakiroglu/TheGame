@@ -1,9 +1,9 @@
 extends RefCounted
-## 3D denemesi: kodla uçak modeli kurmak için ortak parçalar. Ölçüler metre, burun -Z yönünde.
+## 3D görünüm: kodla uçak modeli kurmak için ortak parçalar. Ölçüler metre, burun -Z yönünde.
 ## Yalnızca görünümdür; oyun kuralı içermez.
 
-const Models := preload("res://scripts/proto3d/models.gd")
-const SKIN_SHADER := preload("res://scripts/proto3d/aircraft/skin.gdshader")
+const Models := preload("res://scripts/view3d/models.gd")
+const SKIN_SHADER := preload("res://scripts/view3d/aircraft/skin.gdshader")
 
 const RING := 28
 

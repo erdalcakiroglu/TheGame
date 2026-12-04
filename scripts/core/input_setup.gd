@@ -20,6 +20,11 @@ static func register_actions() -> void:
 	_add_key_action(&"speed_1", [KEY_1])
 	_add_key_action(&"speed_2", [KEY_2])
 	_add_key_action(&"speed_3", [KEY_3])
+	# Yalnızca 3D görevde kullanılır
+	_add_key_action(&"altitude_down", [KEY_Q])
+	_add_key_action(&"altitude_up", [KEY_E])
+	_add_key_action(&"camera_toggle", [KEY_V])
+	_add_key_action(&"camera_reset", [KEY_F])
 
 
 static func _ensure_action(action: StringName) -> void:

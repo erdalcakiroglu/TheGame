@@ -1,0 +1,29 @@
+extends RefCounted
+## 3D görünüm ayarları (data/view3d.json) ve 3D'nin bu bilgisayarda açılıp açılamayacağı.
+
+const PATH := "res://data/view3d.json"
+const REQUIRED := ["missions", "model_scale", "cell_size", "altitudes", "start_altitude", "climb_rate",
+	"terrain_clearance", "mountain_height_per_width", "mountain_radius_per_width", "base_flat_height",
+	"base_flat_radius", "chase_camera"]
+
+
+## Ayarlar eksik veya bozuksa boş sözlük döner ve `errors` doldurulur.
+static func read(errors: PackedStringArray = PackedStringArray()) -> Dictionary:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	if not data is Dictionary:
+		errors.append("view3d.json okunamadı veya geçersiz JSON.")
+		return {}
+	for key in REQUIRED:
+		if not data.has(key):
+			errors.append("view3d.json: '%s' alanı eksik." % key)
+			return {}
+	var levels: Variant = data["altitudes"]
+	if not levels is Array or levels.is_empty() or int(data["start_altitude"]) < 0 or int(data["start_altitude"]) >= levels.size():
+		errors.append("view3d.json: 'altitudes' boş veya 'start_altitude' geçersiz.")
+		return {}
+	return data
+
+
+## Arazi eklentisi ve dokular varsa 3D açılabilir.
+static func is_supported() -> bool:
+	return ClassDB.class_exists("Terrain3D") and FileAccess.file_exists("res://assets/textures3d/grass_color.jpg")

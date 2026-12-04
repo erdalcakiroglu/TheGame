@@ -15,6 +15,7 @@ var _total := 0
 
 
 func _init() -> void:
+	SceneFlow.allow_3d = false   # bu testler 2D görev sahnesini sınar
 	OptionsService.path = TEST_OPTIONS
 	DirAccess.remove_absolute(TEST_OPTIONS)
 	var catalog := CatalogLoader.new()

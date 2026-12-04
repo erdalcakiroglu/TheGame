@@ -1,5 +1,5 @@
 extends RefCounted
-## 3D denemesi: haritanın yükseklik verisi ve görüş hattı. Görselden bağımsızdır, testle sınanır.
+## 3D görünüm: haritanın yükseklik verisi ve görüş hattı. Görselden bağımsızdır, testle sınanır.
 ## Adalar, dağ sırtları ve nehirler 2D haritanın (MapView) verisinden alınır; dünya birimi = metre,
 ## 2D (x, y) → 3D (x, yükseklik, y).
 

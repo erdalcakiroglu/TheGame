@@ -1,8 +1,8 @@
 extends RefCounted
 ## Bayraktar Akıncı görünümü: kanat 20 m, boy 12,2 m; iki turboprop, tek dik kuyruk, alçak yatay kuyruk.
 
-const Kit := preload("res://scripts/proto3d/aircraft/kit.gd")
-const Models := preload("res://scripts/proto3d/models.gd")
+const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
+const Models := preload("res://scripts/view3d/models.gd")
 
 const FUSELAGE := [
 	[-6.10, 0.02, 0.02, 0.02, -0.05], [-5.90, 0.28, 0.23, 0.22, -0.04], [-5.30, 0.52, 0.45, 0.40, -0.02],

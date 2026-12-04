@@ -116,10 +116,12 @@ Dal: `3d-deneme`. `main` dalındaki 2D oyun, 1.5 kabul edilene kadar çalışır
 
 **3D-0 deneme (tamamlandı):** arazi, yükseklik kademeleri, görüş hattı, takip kamerası, beş uçağın modeli ve adı.
 
+**Durum:** 1.1 tamamlandı; sırada 1.2. Hangi görevlerin 3D açılacağı `data/view3d.json` › `missions` listesindedir.
+
 | Aşama | İçerik | Kabul kriteri (kullanıcı testi) |
 |---|---|---|
-| 1.1 Görev iskeleti | Görev mantığı görünümden ayrılır; "1. Hedef Taarruzu" 3D açılır: kalkış, hareket, yükseklik (Q/E), enerji, ikmal, zaman hızı, gösterge paneli, duraklatma, görevi bırakma, sonuç ekranı | Hazırlık ekranından 3D göreve girilir, uçulur, üsse dönülür, sonuç ekranı gelir; 2D testleri geçmeye devam eder |
-| 1.2 Taarruz | Yer hedeflerinin 3D modelleri ve hasar durumları, hedef seçme, mühimmat atışı ve uçuşu, patlama, duman, sesler, ikmal | "1. Hedef Taarruzu" 3D'de kazanılabilir |
+| 1.1 Görev iskeleti | Görev mantığı görünümden ayrılır; "1. İlk Sorti" 3D açılır: kalkış, hareket, yükseklik (Q/E), enerji, ikmal, zaman hızı, gösterge paneli, duraklatma, görevi bırakma, sonuç ekranı | Hazırlık ekranından 3D göreve girilir, uçulur, üsse dönülür, sonuç ekranı gelir; 2D testleri geçmeye devam eder |
+| 1.2 Taarruz | Yer hedeflerinin 3D modelleri ve hasar durumları, hedef seçme, mühimmat atışı ve uçuşu, patlama, duman, sesler, ikmal | "1. İlk Sorti" 3D'de kazanılabilir |
 | 1.3 Savunma ve yükseklik | KURALLAR §42 kesinleşir; savunma görüş hattı ve kademeye göre kilitlenip ateş eder; gizli ve devriye savunma; zorluk; hasar ve kayıp | Dağ arkasına saklanarak savunmadan kaçınılabilir; vurulunca uçak kaybedilir |
 | 1.4 Sensör ve keşif | Sis yerine 3D keşif görünümü; sensör ve kamera araziye takılır; keşif görevi | Keşif görevi 3D'de tamamlanır; görülmeyen hedef vurulamaz |
 | 1.5 Tüm içerik | Beş görev, iki harita, hava koşulları (bulut, yağmur, sis, rüzgar), kanat altında seçilen yükleme, filo ve ekonomi akışı | Menüden başlayan her görev 3D'de oynanır; 2D görünüm kaldırılır ve `main`'e birleştirilir |

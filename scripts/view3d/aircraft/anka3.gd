@@ -1,8 +1,8 @@
 extends RefCounted
 ## TUSAŞ ANKA-3 görünümü: kanat 13,1 m, boy 8,9 m; kuyruksuz uçan kanat, sırtta hava girişi, jet.
 
-const Kit := preload("res://scripts/proto3d/aircraft/kit.gd")
-const Models := preload("res://scripts/proto3d/models.gd")
+const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
+const Models := preload("res://scripts/view3d/models.gd")
 
 ## Sağ yarının kesitleri: [x, hücum kenarı z, firar kenarı z, yükseklik, kalınlık (m)]
 const PLAN := [

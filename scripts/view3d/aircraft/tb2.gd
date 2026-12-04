@@ -1,8 +1,8 @@
 extends RefCounted
 ## Bayraktar TB2 görünümü: kanat 12 m, boy 6,5 m; çift kuyruk kirişi, ters V kuyruk, itici pervane.
 
-const Kit := preload("res://scripts/proto3d/aircraft/kit.gd")
-const Models := preload("res://scripts/proto3d/models.gd")
+const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
+const Models := preload("res://scripts/view3d/models.gd")
 
 const FUSELAGE := [
 	[-2.90, 0.015, 0.015, 0.015, -0.04], [-2.80, 0.15, 0.12, 0.12, -0.04], [-2.55, 0.27, 0.24, 0.21, -0.02],

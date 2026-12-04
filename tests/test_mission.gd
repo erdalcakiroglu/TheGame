@@ -20,6 +20,7 @@ var _last_result: Dictionary = {}
 
 
 func _init() -> void:
+	SceneFlow.allow_3d = false   # bu testler 2D görev sahnesini sınar
 	SaveService.path = "user://test_save.json"   # gerçek kayda dokunma
 	_catalog = CatalogLoader.new()
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)

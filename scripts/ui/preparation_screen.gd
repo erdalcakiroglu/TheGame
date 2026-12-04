@@ -184,9 +184,12 @@ func _add_mission_picker(parent: Control) -> void:
 	parent.add_child(header)
 	_mission_picker = OptionButton.new()
 	parent.add_child(_mission_picker)
-	var selected := mission_id if mission_id != "" else str(_catalog.settings["start_mission_id"])
+	var selected := mission_id if mission_id != "" else _default_mission_id()
 	for mission in _catalog.get_all_missions():
-		_mission_picker.add_item(str(mission["display_name"]))
+		var title := str(mission["display_name"])
+		if _opens_3d(str(mission["id"])):
+			title = Texts.t("prep.mission_3d", [title])
+		_mission_picker.add_item(title)
 		_mission_picker.set_item_metadata(_mission_picker.item_count - 1, str(mission["id"]))
 		if mission["id"] == selected:
 			_mission_picker.select(_mission_picker.item_count - 1)
@@ -323,6 +326,18 @@ func _refresh() -> void:
 	_hint_label.text = Texts.t("prep.recon_no_ammo" if recon else "prep.need_one") if empty else ""
 	_hint_label.visible = empty
 	_start_button.disabled = empty and not recon
+
+
+func _opens_3d(id: String) -> bool:
+	return SceneFlow.mission_scene_path(id) != SceneFlow.MISSION_PATH
+
+
+## 3D geçişi sürerken görev seçilmeden gelinirse ilk 3D görev seçili gelir.
+func _default_mission_id() -> String:
+	for mission in _catalog.get_all_missions():
+		if _opens_3d(str(mission["id"])):
+			return str(mission["id"])
+	return str(_catalog.settings["start_mission_id"])
 
 
 func _on_start_pressed() -> void:
