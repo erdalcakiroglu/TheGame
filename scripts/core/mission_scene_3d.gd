@@ -6,6 +6,7 @@ extends "res://scripts/core/mission_scene.gd"
 
 const Quality := preload("res://scripts/view3d/quality.gd")
 const QualityControl := preload("res://scripts/ui/quality_control.gd")
+const SteeringIndicator := preload("res://scripts/ui/steering_indicator.gd")
 const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
 const TerrainModel := preload("res://scripts/view3d/terrain_model.gd")
 const WorldView := preload("res://scripts/view3d/world_3d.gd")
@@ -43,6 +44,9 @@ var camera_cone: MeshInstance3D
 var weather_3d: Node3D
 var quality_control: HBoxContainer
 var altitude_control: HBoxContainer
+var steering_indicator: Control
+var steering := false        # sol tuş basılı çekiliyor
+var stick := Vector2.ZERO    # x: sağa dönüş, y: yükselme; -1 … 1
 
 var _target_marker: MeshInstance3D
 var _view_elapsed := 0.0
@@ -104,6 +108,7 @@ func _ready() -> void:
 	_setup_target_marker()
 	_setup_quality()
 	_connect_altitude()
+	_setup_steering()
 	_connect_crash()
 	_hud.instrument_panel.altitude_system = altitude
 	_hud.instrument_panel.sight = sight
@@ -172,9 +177,66 @@ func _connect_altitude() -> void:
 
 
 func _advance(game_step: float) -> void:
+	if steering and altitude != null:
+		_apply_stick(game_step)
 	super(game_step)
 	if altitude != null:
 		altitude.tick(game_step)
+
+
+func _setup_steering() -> void:
+	steering_indicator = SteeringIndicator.new()
+	steering_indicator.radius = float(_view_settings["steering"]["full_deflection"])
+	_hud.add_child(steering_indicator)
+	_aircraft.manual_started.connect(func():
+		_event_log.record(_clock.elapsed, _aircraft.aircraft_id, "manual_control", {}))
+
+
+## Çekme miktarı: ölü bölgeden sonra doğrusal, `full_deflection` pikselde tam.
+func _steer_to(screen: Vector2) -> void:
+	var settings: Dictionary = _view_settings["steering"]
+	var dead := float(settings["dead_zone"])
+	var span := float(settings["full_deflection"]) - dead
+	var offset := screen - _press_at
+	var was_vertical := stick.y != 0.0
+	stick.x = signf(offset.x) * clampf((absf(offset.x) - dead) / span, 0.0, 1.0)
+	stick.y = -signf(offset.y) * clampf((absf(offset.y) - dead) / span, 0.0, 1.0)   # yukarı çekmek yükseltir
+	if was_vertical and stick.y == 0.0:
+		altitude.settle()
+	steering_indicator.show_stick(_press_at, screen)
+	_aircraft.command_steer(stick.x)
+
+
+func _apply_stick(game_step: float) -> void:
+	if not _aircraft.command_steer(stick.x):
+		return
+	var rate := float(_view_settings["climb_rate"] if stick.y > 0.0 else _view_settings["terrain_follow"]["descend_rate"])
+	altitude.adjust(stick.y * rate * game_step)
+
+
+## Sürükleme biter: uçak o anki yönünü ve seçilen yüksekliği korur.
+func _end_steering() -> void:
+	if not steering:
+		return
+	steering = false
+	if stick.y != 0.0:
+		altitude.settle()
+	stick = Vector2.ZERO
+	steering_indicator.visible = false
+	_aircraft.command_steer(0.0)
+
+
+## Bırakma arayüz üstünde olsa da sürükleme takılı kalmaz.
+func _input(event: InputEvent) -> void:
+	if steering and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		_end_steering()
+		_press_at = Vector2.INF
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_end_steering()
+		_press_at = Vector2.INF
 
 
 func _process(delta: float) -> void:
@@ -187,7 +249,7 @@ func refresh_view() -> void:
 	var game_delta: float = _clock.elapsed - _view_elapsed
 	aircraft_view.update(altitude.altitude, game_delta)
 	_view_elapsed = _clock.elapsed
-	_target_marker.visible = _aircraft.state == _aircraft.State.MOVING
+	_target_marker.visible = _aircraft.state == _aircraft.State.MOVING and _aircraft.phase != _aircraft.Phase.MANUAL
 	for view in target_views.values():
 		view.update(game_delta)
 	_update_range_rings()
@@ -209,12 +271,27 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		if event.is_action_pressed(&"move_command"):
 			command_at(event.position)
-		elif event.is_action_pressed(&"select"):
+		elif event.is_action_pressed(&"select") and not event.shift_pressed:
 			_press_at = event.position
 		elif event.is_action_released(&"select"):
-			if _press_at != Vector2.INF and _press_at.distance_to(event.position) <= CLICK_SLOP:
+			if steering:
+				_end_steering()   # sürükleme sonu tık sayılmaz
+			elif _press_at != Vector2.INF and _press_at.distance_to(event.position) <= CLICK_SLOP:
 				inspect_at(event.position)
 			_press_at = Vector2.INF
+	elif event is InputEventMouseMotion and _press_at != Vector2.INF:
+		if event.button_mask & MOUSE_BUTTON_MASK_LEFT == 0:   # bırakma kaçırılmış
+			_end_steering()
+			_press_at = Vector2.INF
+			return
+		if not steering and _press_at.distance_to(event.position) > CLICK_SLOP:
+			steering = true
+			if not _aircraft.is_airborne():
+				_hud.show_message(Texts.t("steer.parked"))
+			elif not _aircraft.can_steer():
+				_hud.show_message(Texts.t("steer.blocked"))
+		if steering:
+			_steer_to(event.position)
 
 
 ## Sağ tık: hedefin üstündeyse seçili mühimmatla atış, değilse o yere uçma komutu.

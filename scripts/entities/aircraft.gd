@@ -6,7 +6,8 @@ extends Node2D
 
 enum State { READY, MOVING, RETURNING, DISABLED, SERVICING }
 ## Uçuş aşaması. READY durumu yerde (PARKED) veya havada bekleme (LOITER) olabilir.
-enum Phase { PARKED, TAKEOFF, ENROUTE, LOITER, APPROACH, FINAL }
+## MANUAL: oyuncu fareyle yönlendiriyor (durum MOVING).
+enum Phase { PARKED, TAKEOFF, ENROUTE, LOITER, APPROACH, FINAL, MANUAL }
 
 const SUBSTEP_SECONDS := 1.0 / 60.0   # uçuş sabit adımla ilerler: yol kare hızından bağımsız
 const ARRIVE_RADIUS := 6.0      # hedef noktaya "vardı" sayılan uzaklık
@@ -14,6 +15,7 @@ const APPROACH_RADIUS := 30.0   # yaklaşma noktasına varış payı
 const LINE_LOOKAHEAD := 60.0    # son yaklaşmada pist eksenine yönelme mesafesi
 const LANDING_OFFSET := 25.0    # inişte eksenden izin verilen sapma
 const LANDING_ANGLE := 25.0     # inişte izin verilen yön sapması (derece)
+const EDGE_MARGIN := 160.0      # elle uçarken harita kenarına bu kadar yaklaşınca içeri dönülür
 
 
 signal selected_changed(is_selected: bool)
@@ -22,6 +24,7 @@ signal move_rejected(target: Vector2)
 signal ammo_changed
 signal munition_selected(munition_id: String)
 signal move_commanded(target: Vector2)
+signal manual_started
 signal hp_changed(hp: int, max_hp: int)
 signal disabled
 signal energy_changed(energy: float, max_energy: float)
@@ -58,6 +61,7 @@ var _low_energy_threshold := 0.0
 var _service_seconds := 0.0
 var _service_left := 0.0
 var phase: Phase = Phase.PARKED
+var manual_turn := 0.0         # elle yönlendirme: -1 tam sola … 1 tam sağa
 var _turn_rate := 0.0          # radyan/sn
 var _loiter_speed := 0.0
 var _takeoff_distance := 0.0
@@ -285,9 +289,30 @@ func command_move(target: Vector2) -> bool:
 	elif phase != Phase.TAKEOFF:
 		phase = Phase.APPROACH if to_base else Phase.ENROUTE
 	_landing = to_base
+	manual_turn = 0.0
 	_target = _base_position if to_base else target
 	_set_state(State.MOVING)
 	move_commanded.emit(_target)
+	return true
+
+
+## Elle yönlendirme yalnızca havada: kalkış, iniş sonrası ikmal ve otomatik dönüş sırasında yapılamaz.
+func can_steer() -> bool:
+	return not is_disabled and is_airborne() and phase != Phase.TAKEOFF \
+		and state != State.RETURNING and state != State.SERVICING
+
+
+## Otomatik rotayı bırakıp elle yönlendirmeye geçer. turn: -1 … 1, dönüş hızının payı.
+## 0 verilince uçak o anki yönünde düz uçmayı sürdürür.
+func command_steer(turn: float) -> bool:
+	if not can_steer():
+		return false
+	manual_turn = clampf(turn, -1.0, 1.0)
+	if phase != Phase.MANUAL:
+		phase = Phase.MANUAL
+		_landing = false
+		_set_state(State.MOVING)
+		manual_started.emit()
 	return true
 
 
@@ -335,6 +360,8 @@ func _fly(dt: float) -> void:
 			_steer(_target, speed, dt)
 		Phase.LOITER:
 			rotation = wrapf(rotation + _turn_rate * dt, -PI, PI)
+		Phase.MANUAL:
+			_fly_manual(speed, dt)
 		Phase.APPROACH:
 			if _is_lined_up():
 				phase = Phase.FINAL
@@ -361,6 +388,16 @@ func _fly(dt: float) -> void:
 			_try_land()
 	if is_airborne():
 		_check_low_energy()
+
+
+## Oyuncunun istediği yöne döner; harita kenarında dışarı gidiyorsa kendiliğinden içeri döner.
+func _fly_manual(speed: float, dt: float) -> void:
+	var inner := _world_rect.grow(-EDGE_MARGIN)
+	var inward := position.clamp(inner.position, inner.end) - position
+	if inward != Vector2.ZERO and get_forward().dot(inward) <= 0.0:
+		_steer(_world_rect.get_center(), speed, dt)
+	else:
+		rotation = wrapf(rotation + manual_turn * _turn_rate * dt, -PI, PI)
 
 
 ## Sınırlı dönüş hızıyla noktaya yönelir. Nokta dönüş dairesinin içinde kalıyorsa önce düz uzaklaşır.

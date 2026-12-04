@@ -7,7 +7,10 @@ signal terrain_warning_changed(active: bool)
 
 const WARNING_DISTANCE := 120.0   # arazi uyarısı bu uzaklığa kadar bakar
 
+const SETTLE_SECONDS := 0.35
+
 var level := 0
+var manual_height := -1.0      # elle seçilen hedef yükseklik; -1: kademe geçerli
 var altitude := 0.0           # deniz seviyesinden
 var vertical_speed := 0.0     # birim/sn; ivmesi sınırlıdır, sıçramaz
 var terrain_warning := false  # arazi seçili kademeden yüksek: uçak kendiliğinden yükseliyor
@@ -64,10 +67,45 @@ func level_name() -> String:
 
 func set_level(new_level: int) -> void:
 	var clamped := clampi(new_level, 0, level_count() - 1)
-	if clamped == level:
+	if clamped == level and manual_height < 0.0:
 		return
+	manual_height = -1.0
 	level = clamped
 	level_changed.emit(level)
+
+
+## Dikey çekme bitti: uçak hedefe doğru tırmanmayı sürdürmez, bulunduğu yerin hemen ilerisinde düzleşir.
+func settle() -> void:
+	if manual_height < 0.0 or (manual_height - altitude) * vertical_speed <= 0.0:
+		return
+	var stop := altitude + vertical_speed * SETTLE_SECONDS
+	manual_height = clampf(stop, minf(altitude, manual_height), maxf(altitude, manual_height))
+
+
+## Uçağın tutmaya çalıştığı yükseklik: elle seçilen değer veya kademe.
+func wanted_height() -> float:
+	return manual_height if manual_height >= 0.0 else float(_settings["altitudes"][level]["height"])
+
+
+## Elle yükselme/alçalma: en alçak ve en yüksek kademe arasında kalır. `level` en yakın kademeyi gösterir.
+func adjust(amount: float) -> void:
+	if amount == 0.0:
+		return
+	var levels: Array = _settings["altitudes"]
+	var lowest := float(levels[0]["height"])
+	var highest := float(levels[-1]["height"])
+	# Ters yöne çekince beklemeden tepki verir: hedef, uçağın bulunduğu yükseklikten geride kalmaz.
+	if manual_height < 0.0:
+		manual_height = altitude
+	manual_height = maxf(manual_height, altitude) if amount > 0.0 else minf(manual_height, altitude)
+	manual_height = clampf(manual_height + amount, lowest, highest)
+	var nearest := 0
+	for i in levels.size():
+		if absf(float(levels[i]["height"]) - manual_height) < absf(float(levels[nearest]["height"]) - manual_height):
+			nearest = i
+	if nearest != level:
+		level = nearest
+		level_changed.emit(level)
 
 
 func tick(game_delta: float) -> void:
@@ -114,7 +152,7 @@ func _follow(plan: Dictionary, game_delta: float) -> void:
 ## Öndeki araziye göre hedef yükseklik, tepelere yetişmek için gereken tırmanma hızı ve uyarı.
 func _plan() -> Dictionary:
 	var follow: Dictionary = _settings["terrain_follow"]
-	var wanted := float(_settings["altitudes"][level]["height"])
+	var wanted := wanted_height()
 	var clearance := float(_settings["terrain_clearance"])
 	var forward: Vector2 = _aircraft.get_forward()
 	var speed: float = maxf(1.0, _aircraft.get_ground_speed(forward, _aircraft.get_airspeed()))

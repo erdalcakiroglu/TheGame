@@ -128,9 +128,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_chase()
 	elif event.is_action_pressed(&"camera_reset"):
 		reset()
-	elif event is InputEventMouseButton \
-			and (event.button_index == MOUSE_BUTTON_LEFT or event.button_index == MOUSE_BUTTON_MIDDLE):
-		_dragging = event.pressed
+	elif event is InputEventMouseButton and (event.button_index == MOUSE_BUTTON_MIDDLE
+			or (event.button_index == MOUSE_BUTTON_LEFT and (event.shift_pressed or not event.pressed))):
+		_dragging = event.pressed   # düz sol sürükleme uçağı yönlendirir
 	elif event is InputEventMouseMotion and _dragging:
 		# Düğme arayüz üstünde bırakıldıysa sürükleme takılı kalmasın.
 		if event.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_MIDDLE) == 0:

@@ -219,6 +219,7 @@ Değerler `data/aircraft.json` (`flight`) ve `data/maps.json` (`runway_heading_d
 - **İnişte yavaşlama:** iniş rotasında son `slowdown_distance` (400) birimde hız, kalan yola orantılı olarak seyir hızından (40) `landing_speed` (20) değerine düşer. Bu gerçek harekettir, yalnızca gösterge değil.
 - **Otomatik dönüş (eskisinin yerine):** enerji, `low_energy_threshold` (20) ile "dönüş için tahmini enerji + `return_reserve_energy` (8)" değerlerinden büyük olanın altına inince başlar. Uzakta ve karşı rüzgarda eşik yükselir.
 - Uçuş sabit zaman adımıyla ilerler; yol kare hızından bağımsızdır.
+- Elle yönlendirme için §44.
 
 ## 26. Kayıt ve filo (0.3, iş paketi 1)
 Değerler `data/game_settings.json` → `fleet_settings`.
@@ -458,3 +459,13 @@ Ana menüden ve görev ekranından seçilir, kaydedilir (`options.json`). Yalnı
 | Yüksek | %100 | 4 dilim, 900 birim | 57 / 50 FPS |
 
 Ölçüm: Intel Iris Xe, açık hava, oyun duraklatılmış, kare sınırı kapalı (4 Aralık 2026). Çatışma, yağmur ve 5x hızda daha düşük olur. Arayüz her kademede tam çözünürlüktedir.
+
+## 44. Elle yönlendirme (1.6, kullanıcı kararı)
+- **Sol tuş basılı çekme:** sağa/sola çekmek uçağı o yöne döndürür; yukarı çekmek yükseltir, aşağı çekmek alçaltır. Yön uçağa göredir (ekrana göre değil).
+- Çekme miktarıyla orantılıdır: ilk 14 piksel etkisiz, 140 pikselde tam (`data/view3d.json` › `steering`). Tam dönüş uçağın kendi `turn_rate_deg` değeridir; tırmanma ve alçalma hızı §42'deki değerlerdir.
+- **Serbest yükseklik:** Alçak ile uçağın Yüksek kademesi arasında her değer seçilebilir. Q / E veya düğmeler yeniden kademeye döndürür. Yanan düğme en yakın kademedir. Savunma ve sensör çarpanları o anki yükseklikten hesaplanır (§42); arazi takibi sürer, uçak dağa çarpmaz.
+- **Bırakınca** uçak yönünü ve yüksekliğini koruyup düz uçar. Sağ tık otomatik rotaya döndürür; inmek için üsse sağ tıklanır.
+- **Harita kenarı:** kenara 160 birim kala dışarı doğru uçan uçak kendiliğinden içeri döner.
+- Yerde, kalkışta, otomatik dönüşte ve ikmalde yönlendirilemez. Düşük enerjide otomatik dönüş elle uçuşu keser (§25).
+- Elle uçarken sağ tıkla atış ve sol tıkla (sürüklemeden) hedef bilgisi aynen çalışır.
+- Kamera artık **orta tuşla** (veya Shift + sol sürükleme) döndürülür.

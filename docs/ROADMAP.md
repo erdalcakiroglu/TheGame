@@ -116,7 +116,7 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **3D-0 deneme (tamamlandı):** arazi, yükseklik kademeleri, görüş hattı, takip kamerası, beş uçağın modeli ve adı.
 
-**Durum:** 1.1–1.4 tamamlandı (kullanıcı testi geçti). 1.5 tamamlandı: içerik kullanıcı testinden geçti, 2D görünüm kullanıcı onayıyla kaldırılıp `main`'e birleştirildi (kaldırma sonrası yalnızca otomatik testlerle doğrulandı). **1.6 (sürüyor):** iş paketi 3 (binalar ve üs) hazır, kullanıcı testi bekliyor. İş paketi 2 (görüntü kalitesi ayarı, KURALLAR §43) kullanıcı testinden geçti; en ağır ölçümde (yağmur, 5x) Orta 55 FPS. İş paketi 1 (exe paketi) kullanıcı testinden geçti: `build/windows/` içinde exe ve yanında arazi eklentisinin DLL dosyası (ikisi birlikte taşınır). Paketlenmiş oyunda göreve girildiği 4 Aralık 2026'da denendi; o karede 1080p'de 36 FPS (hedef 60). Temiz bir bilgisayarda denenmedi. 1.3 sırasında kullanıcı kararıyla (4 Aralık 2026) 3D haritası büyütüldü ve yeni yeryüzü şekilleri eklendi (KURALLAR §42). Hangi görevlerin 3D açılacağı `data/view3d.json` › `missions` listesindedir.
+**Durum:** 1.1–1.4 tamamlandı (kullanıcı testi geçti). 1.5 tamamlandı: içerik kullanıcı testinden geçti, 2D görünüm kullanıcı onayıyla kaldırılıp `main`'e birleştirildi (kaldırma sonrası yalnızca otomatik testlerle doğrulandı). **1.6 (sürüyor):** iş paketi 3 (binalar ve üs), uçağa göre tavan/hız/uçuş süresi ve fareyle yönlendirme (KURALLAR §44) kullanıcı testinden geçti. İş paketi 2 (görüntü kalitesi ayarı, KURALLAR §43) kullanıcı testinden geçti; en ağır ölçümde (yağmur, 5x) Orta 55 FPS. İş paketi 1 (exe paketi) kullanıcı testinden geçti: `build/windows/` içinde exe ve yanında arazi eklentisinin DLL dosyası (ikisi birlikte taşınır). Paketlenmiş oyunda göreve girildiği 4 Aralık 2026'da denendi; o karede 1080p'de 36 FPS (hedef 60). Temiz bir bilgisayarda denenmedi. 1.3 sırasında kullanıcı kararıyla (4 Aralık 2026) 3D haritası büyütüldü ve yeni yeryüzü şekilleri eklendi (KURALLAR §42). Hangi görevlerin 3D açılacağı `data/view3d.json` › `missions` listesindedir.
 
 | Aşama | İçerik | Kabul kriteri (kullanıcı testi) |
 |---|---|---|
@@ -129,7 +129,7 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 - Her aşamada akıcılık ölçülür; ciddi düşüş varsa sonraki aşamadan önce ele alınır.
 - Görev dengesi (1.0-A) 3D kurallarıyla 1.5'ten sonra yapılır; lisans ve kaynak kaydı (1.0-D) en sonda kalır.
-- Kapsam dışı (ayrıca onay gerektirir): uçağı elle uçurma, serbest yükseklik, yeni görev türleri, yeni uçaklar, mobil.
+- Kapsam dışı (ayrıca onay gerektirir): yeni görev türleri, yeni uçaklar, mobil. Elle yönlendirme ve serbest yükseklik 4 Aralık 2026'da onaylanıp 1.6'ya eklendi (KURALLAR §44).
 
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 

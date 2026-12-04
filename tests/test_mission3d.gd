@@ -176,6 +176,70 @@ func _init() -> void:
 	_check("panel gerçek ölçekli metre yazar", scene._hud.instrument_panel.get_value_text("altitude").begins_with("6.100 m")
 		or not aircraft.is_airborne(), scene._hud.instrument_panel.get_value_text("altitude"))
 
+	# Fareyle yönlendirme (sol tuş basılı çekme)
+	aircraft.energy = aircraft.max_energy
+	scene.altitude.set_level(1)
+	aircraft.command_move(aircraft.get_base_position() + Vector2(0, -600))
+	_run(scene, 8.0)
+	var steer_origin: Vector2 = root.get_visible_rect().size / 2.0
+	_press_mouse(scene, MOUSE_BUTTON_LEFT, steer_origin)
+	_drag(scene, steer_origin + Vector2(-140, 0))
+	var steer_heading: float = aircraft.rotation
+	_check("sola çekince elle yönlendirme başlar", scene.steering and aircraft.phase == aircraft.Phase.MANUAL
+		and scene.stick.x == -1.0 and scene.steering_indicator.visible, [aircraft.phase, scene.stick])
+	_run(scene, 1.0)
+	_check("sola döner", wrapf(aircraft.rotation - steer_heading, -PI, PI) < -0.2, [steer_heading, aircraft.rotation])
+	_drag(scene, steer_origin + Vector2(140, 0))
+	steer_heading = aircraft.rotation
+	_run(scene, 1.0)
+	_check("sağa çekince sağa döner", wrapf(aircraft.rotation - steer_heading, -PI, PI) > 0.2, [steer_heading, aircraft.rotation])
+	var steer_before: float = scene.altitude.altitude
+	_drag(scene, steer_origin + Vector2(0, -140))
+	_run(scene, 3.0)
+	_check("yukarı çekince yükselir", scene.altitude.manual_height > steer_before + 60.0 and scene.altitude.altitude > steer_before + 40.0,
+		[steer_before, scene.altitude.altitude])
+	steer_before = scene.altitude.altitude
+	_drag(scene, steer_origin + Vector2(0, 140))
+	_run(scene, 3.0)
+	_check("aşağı çekince alçalır", scene.altitude.altitude < steer_before - 30.0, [steer_before, scene.altitude.altitude])
+	_release_mouse(scene, MOUSE_BUTTON_LEFT, steer_origin + Vector2(0, 140))
+	var steer_held: float = scene.altitude.manual_height
+	steer_heading = aircraft.rotation
+	var steer_from: Vector2 = aircraft.position
+	_run(scene, 4.0)
+	_check("bırakınca yönünü ve yüksekliğini korur", not scene.steering and is_equal_approx(aircraft.rotation, steer_heading)
+		and aircraft.position.distance_to(steer_from) > 100.0 and absf(scene.altitude.altitude - steer_held) < 12.0,
+		[scene.altitude.altitude, steer_held])
+	_press_action(scene, &"altitude_up")
+	_check("Q / E elle seçilen yüksekliğin yerini alır", scene.altitude.manual_height < 0.0, scene.altitude.manual_height)
+	_press_mouse(scene, MOUSE_BUTTON_LEFT, steer_origin)
+	_release_mouse(scene, MOUSE_BUTTON_LEFT, steer_origin + Vector2(2, 1))
+	_check("sürüklemeden sol tık yönlendirmez", not scene.steering, [])
+	aircraft.command_move(aircraft.get_base_position() + Vector2(0, -300))
+	_check("sağ tık komutu otomatik rotaya döndürür", aircraft.phase == aircraft.Phase.ENROUTE and aircraft.manual_turn == 0.0, aircraft.phase)
+	# Harita kenarında dışarı çıkmaz
+	aircraft.command_steer(0.0)
+	aircraft.position = Vector2(200, 1500)
+	aircraft.rotation = -PI / 2.0   # batıya
+	var steer_leftmost := 1e9
+	for i in 200:
+		aircraft.tick(0.1)
+		steer_leftmost = minf(steer_leftmost, aircraft.position.x)
+	_check("elle uçarken harita kenarında içeri döner", steer_leftmost > 0.0 and aircraft.position.x > 100.0, [steer_leftmost, aircraft.position])
+	aircraft.position = aircraft.get_base_position() + Vector2(0, -400)
+	aircraft.command_steer(0.5)
+	aircraft.energy = 1.0
+	aircraft.tick(0.1)
+	_check("düşük enerjide elle uçuş biter, üsse döner", aircraft.state == aircraft.State.RETURNING
+		and not aircraft.command_steer(1.0), [aircraft.state, aircraft.phase])
+	aircraft.energy = aircraft.max_energy
+	for i in 600:
+		aircraft.tick(0.1)
+		if aircraft.is_docked():
+			break
+	_check("elle uçuştan sonra iner; yerde yönlendirilemez", aircraft.is_docked() and not aircraft.command_steer(1.0), aircraft.phase)
+	aircraft.energy = aircraft.max_energy
+
 	# Görüntü kalitesi
 	var sun: DirectionalLight3D = scene.world.sun
 	_check("varsayılan görüntü Orta", scene.quality_control.buttons["medium"].button_pressed
@@ -631,6 +695,13 @@ func _press_mouse(scene: Node, button: MouseButton, at: Vector2) -> void:
 	event.button_index = button
 	event.pressed = true
 	event.position = at
+	scene._unhandled_input(event)
+
+
+func _drag(scene: Node, at: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = at
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT
 	scene._unhandled_input(event)
 
 

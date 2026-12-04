@@ -8,6 +8,7 @@
       { "id": "high", "render_scale": 1.0, "shadows": true, "shadow_splits": 4, "shadow_distance": 900, "shadow_size": 4096 }
     ]
   },
+  "steering": { "dead_zone": 14, "full_deflection": 140 },
   "model_scale": 2.5,
   "cell_size": 4,
   "altitudes": [

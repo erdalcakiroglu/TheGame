@@ -60,7 +60,7 @@ Kalıcı üs, hangar, araç satın alma, bakım, görev ödülleri, kredi, deney
 
 ## 11. 3D sürümü (kullanıcı kararı, 4 Aralık 2026)
 - Oyun 3D olarak sunulur; görünüm **gerçekçi** hedeflenir (stilize değil).
-- Oyuncu yine komutandır, pilot değildir: sağ tıkla yer gösterir, yükseklik kademesi seçer.
+- Oyuncu öncelikle komutandır: sağ tıkla yer gösterir, yükseklik kademesi seçer. Ayrıca (kullanıcı kararı) sol tuşla sürükleyerek uçağı elle yönlendirebilir ve yüksekliği serbestçe ayarlayabilir. Bu bir uçuş simülasyonu değildir: yatış, tutunma kaybı ve çarpma yoktur; kalkış ve iniş otomatiktir.
 - Varsayılan kamera uçağın arkasından ve biraz yukarısından izler; kuş bakışına geçilebilir.
 - **Yükseklik oyun kurallarını etkiler:** arazi görüşü keser, dağın arkasına saklanılabilir (KURALLAR §42).
 - Harita, görevler, ekonomi, filo, zorluk ve soyut savaş kuralları 2D sürümden aynen taşınır; yenisi ayrıca onaylanır.
