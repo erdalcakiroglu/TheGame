@@ -17,7 +17,7 @@ const CANARD := [[0.95, -2.85, 1.35, 0.14, 0.05], [2.55, -1.70, 0.38, 0.20, 0.04
 const WING := [[1.05, -0.90, 4.90, 0.0, 0.06], [2.60, 0.62, 3.38, -0.03, 0.05], [5.00, 2.75, 1.20, -0.07, 0.04]]
 
 
-static func build() -> Node3D:
+static func build(title: String) -> Node3D:
 	var root := Kit.root(1.50)
 	var skin := Kit.matte(Color(0.13, 0.14, 0.16))
 	var panel := Kit.matte(Color(0.17, 0.18, 0.20))
@@ -28,6 +28,13 @@ static func build() -> Node3D:
 		Kit.wing(root, WING, side, panel)
 		Kit.wing(root, CANARD, side, panel)
 		Kit.fin(root, [[Vector3(side * 0.72, 0.40, 3.35), 2.65, 0.05], [Vector3(side * 1.55, 2.02, 5.30), 1.05, 0.05]], panel)
+		# Kuyruğun dış yüzüne isim
+		var up := Vector3(side * 0.83, 1.62, 0).normalized()
+		var right := Vector3(0, 0, -side)
+		var outward := right.cross(up)
+		var lead := Vector3(side * 0.72, 0.40, 3.35).lerp(Vector3(side * 1.55, 2.02, 5.30), 0.38)
+		Kit.lettering(root, title.trim_prefix("BAYRAKTAR "), lead + Vector3(0, 0, 1.12) + outward * 0.065, right, up, 0.2,
+			Color(0.66, 0.68, 0.72))
 		# Yan hava girişi
 		var intake: Array = []
 		for s in [[-3.15, 0.86, 1.34, 0.34, -0.42], [-1.6, 0.86, 1.46, 0.36, -0.46], [0.6, 0.80, 1.36, 0.28, -0.40]]:

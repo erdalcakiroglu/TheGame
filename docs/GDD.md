@@ -2,6 +2,8 @@
 
 **Sürüm:** 0.1 | **Tarih:** 2 Aralık 2026 | **Durum:** Başlangıç tasarım referansı
 
+> **4 Aralık 2026 karar değişikliği:** oyun 3D'ye taşınacak. Güncel yön §11'dedir; §1–§10 içindeki 2D ifadeleri mevcut 2D sürümü anlatır.
+
 ## 1. Vizyon
 PC öncelikli, çevrimdışı, tek oyunculu, 2D kuş bakışı gerçek zamanlı taktik strateji oyunu. Oyuncu pilot değil komutandır; araçları seçer ve görev verir. Uzun vadede Android, iOS ve tablet desteği hedeflenir. Model C: kalıcı üs ve filo ile bağımsız görev haritalarının birleşimi. Sürekli çevrimiçi olma, bekleme veya gerçek para harcama zorunluluğu yoktur.
 
@@ -54,4 +56,15 @@ Açık, bulutlu, yağmurlu, sisli ve rüzgârlı koşullar için görsel atmosfe
 Kalıcı üs, hangar, araç satın alma, bakım, görev ödülleri, kredi, deneyim ve görev geçmişi. Görev sonucu kalıcı filoya yansır. Ana menüden onayla yeni oyun başlatılabilir. Zorluk seçimi savunma gücünü ve ödülü değiştirir. Eğitim, keşif, taarruz, savunma, eskort ve karma görevler sonraki içerik seçenekleridir. Ekonomi gerçek para yerine kurgusal kredi kullanır. Yeni araçlar veri kataloglarıyla eklenir.
 
 ## 10. Başarı ölçütleri ve açık kararlar
-İlk prototipte oyuncu yardım almadan görev başlatabilmeli, aracı seçip hareket ettirebilmeli, oyun etkileşimlerini anlayabilmeli ve sonuç ekranına ulaşabilmelidir. Önerilen hedef oturum 5–15 dakikadır; test edilmemiştir. Nihai isim, görsel stil, puan dengesi, lisanslar, mobil arayüz ve kesin görev koşulları açık kararlardır. Çok oyunculu, 3D, gerçek coğrafya, diplomasi ve ileri simülasyon kapsam dışıdır.
+İlk prototipte oyuncu yardım almadan görev başlatabilmeli, aracı seçip hareket ettirebilmeli, oyun etkileşimlerini anlayabilmeli ve sonuç ekranına ulaşabilmelidir. Önerilen hedef oturum 5–15 dakikadır; test edilmemiştir. Nihai isim, görsel stil, puan dengesi, lisanslar, mobil arayüz ve kesin görev koşulları açık kararlardır. Çok oyunculu, gerçek coğrafya, diplomasi ve ileri simülasyon kapsam dışıdır. (3D başlangıçta kapsam dışıydı; §11 ile kapsama alındı.)
+
+## 11. 3D sürümü (kullanıcı kararı, 4 Aralık 2026)
+- Oyun 3D olarak sunulur; görünüm **gerçekçi** hedeflenir (stilize değil).
+- Oyuncu yine komutandır, pilot değildir: sağ tıkla yer gösterir, yükseklik kademesi seçer.
+- Varsayılan kamera uçağın arkasından ve biraz yukarısından izler; kuş bakışına geçilebilir.
+- **Yükseklik oyun kurallarını etkiler:** arazi görüşü keser, dağın arkasına saklanılabilir (KURALLAR §42).
+- Harita, görevler, ekonomi, filo, zorluk ve soyut savaş kuralları 2D sürümden aynen taşınır; yenisi ayrıca onaylanır.
+- Hava araçları gerçek adlarını taşır ve adları gövdede yazar. Modeller kodla üretilir; arazi dokuları `docs/KAYNAKLAR.md` içinde kayıtlıdır.
+- Gerçek silah veya sensör performansı yine modellenmez (§6, §7).
+- 3D sürüm tamamlanana kadar 2D oyun `main` dalında çalışır halde kalır.
+- Mobil hedefi (§1) 3D kararından sonra yeniden değerlendirilecektir.

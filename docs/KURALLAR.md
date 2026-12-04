@@ -364,3 +364,23 @@ Her görevin `data/missions.json` içinde `objective` alanı vardır: `strike` (
 - İsabet, ıska, patlama, uçağa isabet ve düşme sesleri görüntüyle birlikte, mühimmat varınca çalar; savunmanın atış sesi atış anında çalar.
 - Oyuncunun atışında atış anında kısa fırlatma sesi (`launch`) çalar.
 - Araç inince motor sesi ve perdesi `audio_settings.engine_fade_out_seconds` (2,5 sn) içinde sönerek durur; görev inişle bitse de sönme sonuç ekranında sürer.
+
+## 42. Yükseklik (3D)
+Yalnızca 3D görünümde geçerlidir (`data/view3d.json`); 2D oyunu etkilemez. Kademeler ve tırmanma 1.1'de, savunma ve görüş kuralları 1.3 ve 1.4'te uygulanır.
+
+| Kademe | Yükseklik (oyun birimi) | Savunmanın fark etme menzili çarpanı |
+|---|---|---|
+| Alçak | 60 | 0,70 |
+| Orta (başlangıç) | 140 | 0,85 |
+| Yüksek | 360 | 1,00 |
+
+- Tırmanma ve alçalma hızı 45 birim/sn. Öndeki arazi seçili kademeden yüksekse uçak en az 28 birim üstünden aşacak kadar kendiliğinden yükselir ve uyarı verir.
+- Savunma ancak araç menzilindeyse **ve** arada arazi yoksa görür. Görüş kesilince kilit sıfırlanır.
+- Deneme savunması: menzil 520, direk 10, kilit 3 sn, yeniden dolum 5 sn. Asıl görevlerde savunma değerleri `data/air_defense.json` ve zorluktan gelecektir.
+
+**Kararlar (kullanıcı onaylı, 4 Aralık 2026):**
+1. Alçakta savunmanın fark etme menzili kısalır (yukarıdaki çarpanlar). — 1.3
+2. Kendi sensör ve kameran da araziye takılır: arazi arkası görülmez; yüksekte menzil tam, alçakta daralır (daralma değeri 1.4'te belirlenir). — 1.4
+3. Atış için hedefe görüş hattı gerekir. — 1.3
+4. Tırmanmak ilk sürümde enerji harcamaz.
+5. Tuşlar: **Q** alçal, **E** yüksel; 1/2/3 zaman hızı olarak kalır. — 1.1

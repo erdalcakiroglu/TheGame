@@ -91,3 +91,14 @@ Her görev öncesi GDD, TDD ve ROADMAP okunur. AI yalnızca ilgili modülü değ
 
 ## 12. Açık teknik kararlar
 Kesin Godot sürümü, test framework seçimi, hedef donanım, sprite kaynakları, lisanslar, nihai kayıt şeması ve mobil paketleme doğrulanmadı. İlk aşamada yalnızca gerekli bileşenler uygulanır.
+
+## 13. 3D mimarisi (4 Aralık 2026)
+**İlke: kurallar görüntüden bağımsızdır.** Uçuş, savaş, savunma, sis, görev, filo ve kayıt kodu aynen kullanılır; 3D sahne yalnızca durumu okuyup gösterir ve oyuncu komutlarını iletir.
+
+- Oyun mantığı harita düzleminde 2D koordinatla çalışır (görünmez Node2D nesneleri). 3D karşılığı: 2D `(x, y)` → 3D `(x, yükseklik, y)`; 2D dönüş `r` → 3D `rotation.y = -r`.
+- Yükseklik mantık tarafının yeni durumudur (görüntüde tutulmaz). Arazi yüksekliği ve görüş hattı tek bir arazi modelinden okunur; savunma, sensör ve atış aynı modeli sorar.
+- Görev orkestrasyonu (şimdi `scripts/core/mission_scene.gd`) mantık ve görünüm olarak ayrılır; 2D ve 3D görünüm aynı mantığı kullanabilmelidir.
+- Çizici: Forward+. Arazi: **Terrain3D 1.1.0** eklentisi (GDExtension, MIT), `addons/terrain_3d/`, Git dışında; yeni bir bilgisayarda aynı sürüm elle kurulur.
+- Uçak modelleri: `scripts/proto3d/aircraft/` (kodla üretilen ağlar). Ağaçlar MultiMesh, su özel gölgelendirici.
+- Deneme kodu `scripts/proto3d/` altındadır; aşamalar ilerledikçe kalıcı dizinlere (`scripts/view3d/`, `scenes/mission/`) taşınır ve deneme sahnesi silinir.
+- Ölçüm donanımı: Intel i7-1255U, Intel Iris Xe. Deneme sahnesi 1280×720'de yaklaşık 60 FPS, 1920×1080'de yaklaşık 44 FPS (4 Aralık 2026). Hedef 1080p'de 60 FPS'tir; garanti değildir.

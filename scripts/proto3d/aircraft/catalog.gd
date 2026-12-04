@@ -10,5 +10,6 @@ const BUILDERS := {
 }
 
 
-static func build(aircraft_id: String) -> Node3D:
-	return BUILDERS[aircraft_id].build()
+## title: uçağın üzerine yazılacak ad.
+static func build(aircraft_id: String, title: String) -> Node3D:
+	return BUILDERS[aircraft_id].build(title.to_upper())

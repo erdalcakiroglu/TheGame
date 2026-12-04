@@ -11,7 +11,7 @@ const PLAN := [
 ]
 
 
-static func build() -> Node3D:
+static func build(title: String) -> Node3D:
 	var root := Kit.root(1.32)
 	var skin := Kit.matte(Color(0.15, 0.16, 0.175))
 	var dark := Kit.dark()
@@ -20,7 +20,10 @@ static func build() -> Node3D:
 		rings.append(_ring(PLAN[i], -1.0))
 	for s in PLAN:
 		rings.append(_ring(s, 1.0))
-	Kit.add(root, Kit.loft(rings), skin)
+	var hull := Kit.loft(rings)
+	Kit.add(root, hull, skin)
+	Kit.surface_name(root, hull, title, Vector3(2.55, 0, 1.0), Vector3.UP, Vector3.RIGHT, Vector3.FORWARD, 0.27,
+		Color(0.58, 0.6, 0.65))
 	# Sırttaki hava girişi
 	Kit.add(root, Kit.tube([[Vector3(0, 0.52, -2.0), 0.36], [Vector3(0, 0.60, -1.4), 0.46], [Vector3(0, 0.50, 0.4), 0.42],
 		[Vector3(0, 0.30, 1.9), 0.20], [Vector3(0, 0.12, 2.7), 0.04]], 12), skin)

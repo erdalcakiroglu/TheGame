@@ -16,11 +16,13 @@ const WING := [
 ]
 
 
-static func build() -> Node3D:
+static func build(title: String) -> Node3D:
 	var root := Kit.root(1.32)
 	var skin := Kit.skin(Color(0.46, 0.52, 0.57))
 	var dark := Kit.dark()
-	Kit.add(root, Kit.fuselage(FUSELAGE), skin)
+	var hull := Kit.fuselage(FUSELAGE)
+	Kit.add(root, hull, skin)
+	Kit.side_names(root, hull, title, 0.02, -2.0, 0.2, Color(0.07, 0.08, 0.1))
 	for side in [-1.0, 1.0]:
 		Kit.wing(root, WING, side, skin)
 		var foot := Vector3(side * 0.22, 0.28, 2.25)

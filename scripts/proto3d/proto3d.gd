@@ -221,7 +221,7 @@ func _setup_aircraft(id: String) -> void:
 	aircraft.set_runway(float(map_data["runway_heading_deg"]))
 	_view = Node3D.new()
 	add_child(_view)
-	var body: Node3D = AircraftModels.build(id)
+	var body: Node3D = AircraftModels.build(id, str(data["display_name"]))
 	body.name = "Body"
 	body.scale = Vector3.ONE * float(settings["model_scale"])
 	_view.add_child(body)
@@ -493,7 +493,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var button := event as InputEventMouseButton
 		if button.button_index == MOUSE_BUTTON_WHEEL_UP and button.pressed:
 			if chase:
-				_chase_distance = maxf(35.0, _chase_distance / 1.15)
+				_chase_distance = maxf(20.0, _chase_distance / 1.15)
 			else:
 				_distance = maxf(60.0, _distance / 1.15)
 		elif button.button_index == MOUSE_BUTTON_WHEEL_DOWN and button.pressed:

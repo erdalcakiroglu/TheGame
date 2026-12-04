@@ -293,6 +293,60 @@ static func exhaust(parent: Node3D, at: Vector3, radius: float) -> void:
 	plate.name = "Exhaust"
 
 
+## Yüzeye yazı: center yazının ortası, right okuma yönü, up harflerin üstü; height büyük harf boyu (m).
+static func lettering(parent: Node3D, text: String, center: Vector3, right: Vector3, up: Vector3, height: float,
+		color: Color) -> void:
+	var label := Label3D.new()
+	label.name = "Lettering"
+	label.text = text
+	label.font_size = 128
+	label.pixel_size = height / (128.0 * 0.72)
+	label.outline_size = 0
+	label.modulate = color
+	label.shaded = true
+	label.double_sided = false
+	var x := right.normalized()
+	var z := x.cross(up).normalized()
+	label.transform = Transform3D(Basis(x, z.cross(x), z), center)
+	parent.add_child(label, true)
+
+
+## Yazıyı bir gövde ya da kanat ağının yüzeyine yatırır: iki ucu yüzeye değecek şekilde eğilir.
+## outward: yüzeyden dışarı yön (yan için ±X, kanat üstü için +Y); center bu yöndeki bileşeni yok sayılır.
+static func surface_name(parent: Node3D, mesh: Mesh, text: String, center: Vector3, outward: Vector3, right: Vector3,
+		up: Vector3, height: float, color: Color) -> void:
+	var half := ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 128).x * height / (128.0 * 0.72) / 2.0
+	var faces := mesh.get_faces()
+	var left_end := _surface_point(faces, center - right * half, outward)
+	var right_end := _surface_point(faces, center + right * half, outward)
+	var middle := _surface_point(faces, center, outward)
+	var bottom := _surface_point(faces, center - up * height / 2.0, outward)
+	var top := _surface_point(faces, center + up * height / 2.0, outward)
+	var at := (left_end + right_end) / 2.0
+	at += outward * (maxf(0.0, (middle - at).dot(outward)) + 0.012)
+	lettering(parent, text, at, right_end - left_end, top - bottom, height, color)
+
+
+## Noktanın hizasında, dışarıdan içeri bakınca yüzeye ilk değen yer.
+static func _surface_point(faces: PackedVector3Array, point: Vector3, outward: Vector3) -> Vector3:
+	var flat := point - outward * point.dot(outward)
+	var from := flat + outward * 30.0
+	var best := flat
+	var nearest := INF
+	for i in range(0, faces.size(), 3):
+		var hit: Variant = Geometry3D.ray_intersects_triangle(from, -outward, faces[i], faces[i + 1], faces[i + 2])
+		if hit != null and from.distance_to(hit) < nearest:
+			nearest = from.distance_to(hit)
+			best = hit
+	return best
+
+
+## Gövdenin iki yanına isim.
+static func side_names(parent: Node3D, mesh: Mesh, text: String, y: float, z: float, height: float, color: Color) -> void:
+	for side in [-1.0, 1.0]:
+		surface_name(parent, mesh, text, Vector3(0, y, z), Vector3(side, 0, 0), Vector3(0, 0, -side), Vector3.UP, height, color)
+
+
 static func ball(parent: Node3D, at: Vector3, radius: float, material: Material) -> void:
 	var mesh := SphereMesh.new()
 	mesh.radius = radius

@@ -18,13 +18,15 @@ const WING := [
 const TAILPLANE := [[0.15, 4.45, 1.20, 0.38, 0.10], [1.60, 4.95, 0.86, 0.28, 0.09], [2.95, 5.45, 0.55, 0.17, 0.08]]
 
 
-static func build() -> Node3D:
+static func build(title: String) -> Node3D:
 	var root := Kit.root(1.61)
 	var skin := Kit.skin(Color(0.55, 0.57, 0.59))
 	var dark := Kit.dark()
 	var metal := Kit.metal()
 	var edge := Kit.skin(Color(0.05, 0.055, 0.065))
-	Kit.add(root, Kit.fuselage(FUSELAGE), skin)
+	var hull := Kit.fuselage(FUSELAGE)
+	Kit.add(root, hull, skin)
+	Kit.side_names(root, hull, title, 0.08, -3.5, 0.24, Color(0.07, 0.08, 0.1))
 	for side in [-1.0, 1.0]:
 		Kit.wing(root, WING, side, skin, edge)
 		Kit.wing(root, TAILPLANE, side, skin, edge)

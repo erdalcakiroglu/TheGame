@@ -39,6 +39,7 @@ Başarısız test varsa yeni aşamaya geçmeden düzeltme yapılır. Görsel kal
 | 0.7 | Görsel, ses, erişilebilirlik ve performans iyileştirmeleri |
 | 0.8 | Görsel yenileme: arayüz teması, arazi, hareket hissi |
 | 1.0 | Test edilmiş PC sürümü, lisans ve dağıtım kontrolü |
+| 1.1–1.6 | 3D geçişi (aşağıdaki plan) |
 | 2.0 | Android/iOS/tablet uyarlaması ve cihaz testleri |
 
 Model C'nin kalıcı ilerleme döngüsü 0.3–0.4 aşamalarında tamamlanır. Mobil uyumluluk ilk tasarımdan dikkate alınır ancak mobil dağıtım ayrı iş paketidir.
@@ -109,6 +110,26 @@ Pist doğrultusunda kalkış ve iniş, sınırlı dönüş hızı, havada durmad
 | B | Sağlamlık: kayıt dosyası, ekran düzeni, uzun oturum; F11 tam ekran, onay penceresinde duraklatma | Tamamlandı |
 | C | Paketleme: simge, sürüm bilgisi, exe içeriği | Tamamlandı |
 | D | Lisans ve kaynak kaydı | Ertelendi: en sonda (kullanıcı kararı) |
+
+### 3D geçiş planı (kullanıcı onaylı yön, 4 Aralık 2026)
+Dal: `3d-deneme`. `main` dalındaki 2D oyun, 1.5 kabul edilene kadar çalışır halde kalır. Her aşama kendi başına denenir; onaylanmadan sonrakine geçilmez. Commit mesajı aşama numarasıyla başlar.
+
+**3D-0 deneme (tamamlandı):** arazi, yükseklik kademeleri, görüş hattı, takip kamerası, beş uçağın modeli ve adı.
+
+| Aşama | İçerik | Kabul kriteri (kullanıcı testi) |
+|---|---|---|
+| 1.1 Görev iskeleti | Görev mantığı görünümden ayrılır; "1. Hedef Taarruzu" 3D açılır: kalkış, hareket, yükseklik (Q/E), enerji, ikmal, zaman hızı, gösterge paneli, duraklatma, görevi bırakma, sonuç ekranı | Hazırlık ekranından 3D göreve girilir, uçulur, üsse dönülür, sonuç ekranı gelir; 2D testleri geçmeye devam eder |
+| 1.2 Taarruz | Yer hedeflerinin 3D modelleri ve hasar durumları, hedef seçme, mühimmat atışı ve uçuşu, patlama, duman, sesler, ikmal | "1. Hedef Taarruzu" 3D'de kazanılabilir |
+| 1.3 Savunma ve yükseklik | KURALLAR §42 kesinleşir; savunma görüş hattı ve kademeye göre kilitlenip ateş eder; gizli ve devriye savunma; zorluk; hasar ve kayıp | Dağ arkasına saklanarak savunmadan kaçınılabilir; vurulunca uçak kaybedilir |
+| 1.4 Sensör ve keşif | Sis yerine 3D keşif görünümü; sensör ve kamera araziye takılır; keşif görevi | Keşif görevi 3D'de tamamlanır; görülmeyen hedef vurulamaz |
+| 1.5 Tüm içerik | Beş görev, iki harita, hava koşulları (bulut, yağmur, sis, rüzgar), kanat altında seçilen yükleme, filo ve ekonomi akışı | Menüden başlayan her görev 3D'de oynanır; 2D görünüm kaldırılır ve `main`'e birleştirilir |
+| 1.6 Görsel ve performans | Binalar ve üs, bitki örtüsü, nehir suyu, gün ışığı, efektler, görüntü kalitesi ayarı, exe paketi | Temiz bir exe çalışır; 1080p akıcılığı ölçülüp raporlanır (hedef 60 FPS) |
+
+- Her aşamada akıcılık ölçülür; ciddi düşüş varsa sonraki aşamadan önce ele alınır.
+- Görev dengesi (1.0-A) 3D kurallarıyla 1.5'ten sonra yapılır; lisans ve kaynak kaydı (1.0-D) en sonda kalır.
+- Kapsam dışı (ayrıca onay gerektirir): uçağı elle uçurma, serbest yükseklik, yeni görev türleri, yeni uçaklar, mobil.
+
+**Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
 ## 5. Riskler
 | Risk | Önlem |

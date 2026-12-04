@@ -32,6 +32,10 @@ func _init() -> void:
 		var clearance: float = scene._view.position.y + span.position.y - model.get_surface(scene.aircraft.position)
 		_check("%s yerde: iniş takımı zeminde, pervane sayısı" % spec[0], scene._gear.visible
 			and absf(clearance) < 1.0 and scene._propellers.size() == spec[3], [clearance, scene._propellers.size()])
+		var names := body.find_children("Lettering*", "Label3D", false, false)
+		_check("%s üzerinde adı yazar" % spec[0], not names.is_empty() and names.all(func(label):
+			return span.grow(0.5).has_point(body.transform * label.position) and str(label.text).length() > 4),
+			names.map(func(label): return [label.text, label.position]))
 	scene.next_aircraft()
 	_check("T sıradaki uçağa geçer", scene.aircraft_id == "uav_scout", scene.aircraft_id)
 	scene.set_aircraft("uav_01")
