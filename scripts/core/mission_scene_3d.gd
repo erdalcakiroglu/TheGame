@@ -80,7 +80,7 @@ func _ready() -> void:
 	add_child(world)
 	view_settings = AltitudeSystem.for_aircraft(view_settings, catalog.get_aircraft(_aircraft.aircraft_id)["altitude"])
 	_view_settings = view_settings
-	world.build(terrain, map_data, _ground_objects.map(func(o): return o.position))
+	world.build(terrain, map_data, _view_settings, _ground_objects.map(func(o): return o.position))
 	effects_3d = Effects3D.new()
 	add_child(effects_3d)
 	effects_3d.setup(_clock, int(map_data["seed"]) + 7)
@@ -139,9 +139,9 @@ func _setup_weather_3d(map_seed: int) -> void:
 
 func _setup_quality() -> void:
 	var settings: Dictionary = _view_settings["quality"]
-	Quality.apply(settings, Quality.current_id(settings), get_viewport(), world.sun)
+	Quality.apply(settings, Quality.current_id(settings), get_viewport(), world)
 	quality_control = QualityControl.new()
-	quality_control.selected.connect(func(id: String): Quality.apply(settings, id, get_viewport(), world.sun))
+	quality_control.selected.connect(func(id: String): Quality.apply(settings, id, get_viewport(), world))
 	_hud.add_quality_control(quality_control)
 
 

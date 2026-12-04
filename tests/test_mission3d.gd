@@ -240,6 +240,45 @@ func _init() -> void:
 	_check("elle uçuştan sonra iner; yerde yönlendirilemez", aircraft.is_docked() and not aircraft.command_steer(1.0), aircraft.phase)
 	aircraft.energy = aircraft.max_energy
 
+	# Nehir suyu ve bitki örtüsü
+	var terrain_model: RefCounted = scene.world.model
+	_check("iki nehirde su yüzeyi var", terrain_model.rivers.size() == 2 and scene.world.river_view.get_child_count() == 2, terrain_model.rivers.size())
+	var uphill := 0.0
+	var highest_mouth_half := 0.0
+	for river in terrain_model.rivers:
+		var bed: PackedFloat32Array = river["bed"]
+		for i in range(1, bed.size()):
+			uphill = maxf(uphill, bed[i] - bed[i - 1])
+		for i in range(bed.size() / 2, bed.size()):
+			highest_mouth_half = maxf(highest_mouth_half, bed[i])
+	_check("nehir yatağı kaynaktan denize yükselmez", uphill < 0.01, uphill)
+	_check("nehirlerin alt yarısı dağa çıkmaz", highest_mouth_half < 45.0, highest_mouth_half)
+	var covered := 0
+	var samples := 0
+	for river in terrain_model.rivers:
+		var path: PackedVector2Array = river["path"]
+		for i in range(14, int(river["mouth"]) - 8):
+			samples += 1
+			if terrain_model.get_height(path[i]) < river["bed"][i] + 1.0:
+				covered += 1
+	_check("su yatağın üstünde kalır, zemin delmez", covered >= samples * 0.97, [covered, samples])
+	var vegetation: Node3D = scene.world.vegetation
+	var planted: Array = Array(vegetation.forest_positions) + Array(vegetation.scatter_positions)
+	_check("bitkiler suda ve üs çevresinde değil", planted.size() > 3000 and planted.all(func(at):
+		var point := Vector2(at.x, at.z)
+		return not vegetation.is_wet(point) and point.distance_to(terrain_model.base_position) > 200.0), planted.size())
+	var drawn := func() -> int:
+		var total := 0
+		for child in vegetation.get_children():
+			var multi: MultiMesh = child.multimesh
+			total += multi.instance_count if multi.visible_instance_count < 0 else multi.visible_instance_count
+		return total
+	vegetation.set_density(1.0)
+	var full: int = drawn.call()
+	vegetation.set_density(0.25)
+	_check("düşük kalitede ek bitkiler seyrelir, ormanlar kalır", drawn.call() < full
+		and drawn.call() >= vegetation.forest_positions.size(), [drawn.call(), full])
+
 	# Görüntü kalitesi
 	var sun: DirectionalLight3D = scene.world.sun
 	_check("varsayılan görüntü Orta", scene.quality_control.buttons["medium"].button_pressed

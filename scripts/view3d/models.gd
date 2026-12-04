@@ -54,6 +54,44 @@ static func tree_mesh() -> ArrayMesh:
 	return mesh
 
 
+## Yapraklı ağaç: gövde ve üç yuvarlak taç, tek ağ.
+static func broadleaf_mesh() -> ArrayMesh:
+	var trunk := cylinder(0.45, 0.65, 4.0, 5)
+	trunk.rings = 0
+	return _joined([[trunk, Vector3(0, 2.0, 0), Color(0.19, 0.13, 0.08)],
+		[_blob(3.6, 5.6), Vector3(0, 6.2, 0), Color(0.09, 0.2, 0.05)],
+		[_blob(2.5, 4.0), Vector3(2.0, 5.2, 1.0), Color(0.12, 0.24, 0.06)],
+		[_blob(2.2, 3.6), Vector3(-1.6, 7.8, -0.8), Color(0.14, 0.27, 0.07)]])
+
+
+## Çalı: basık iki küme.
+static func bush_mesh() -> ArrayMesh:
+	return _joined([[_blob(2.0, 2.6), Vector3(0, 0.9, 0), Color(0.1, 0.19, 0.05)],
+		[_blob(1.4, 1.9), Vector3(1.7, 0.6, 0.7), Color(0.14, 0.23, 0.07)]])
+
+
+static func _blob(radius: float, height: float) -> SphereMesh:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = height
+	mesh.radial_segments = 6
+	mesh.rings = 3
+	return mesh
+
+
+## parts: [ağ, konum, renk]. Her parça kendi malzemeli yüzey olur; ton farkı örnek renginden gelir.
+static func _joined(parts: Array) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	for i in parts.size():
+		var surface := SurfaceTool.new()
+		surface.append_from(parts[i][0], 0, Transform3D(Basis(), parts[i][1]))
+		surface.commit(mesh)
+		var mat := material(parts[i][2], 0.95)
+		mat.vertex_color_use_as_albedo = true
+		mesh.surface_set_material(i, mat)
+	return mesh
+
+
 static func building() -> Node3D:
 	var root := Node3D.new()
 	part(root, box(Vector3(26, 9, 16)), Vector3(0, 4.5, 0), material(Color(0.52, 0.47, 0.38)))

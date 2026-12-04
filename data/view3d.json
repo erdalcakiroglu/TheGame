@@ -3,12 +3,17 @@
   "quality": {
     "default": "medium",
     "levels": [
-      { "id": "low", "render_scale": 0.67, "shadows": false, "shadow_splits": 2, "shadow_distance": 600, "shadow_size": 2048 },
-      { "id": "medium", "render_scale": 0.8, "shadows": true, "shadow_splits": 2, "shadow_distance": 600, "shadow_size": 2048 },
-      { "id": "high", "render_scale": 1.0, "shadows": true, "shadow_splits": 4, "shadow_distance": 900, "shadow_size": 4096 }
+      { "id": "low", "render_scale": 0.67, "vegetation": 0.25, "shadows": false, "shadow_splits": 2, "shadow_distance": 600, "shadow_size": 2048 },
+      { "id": "medium", "render_scale": 0.8, "vegetation": 0.6, "shadows": true, "shadow_splits": 2, "shadow_distance": 600, "shadow_size": 2048 },
+      { "id": "high", "render_scale": 1.0, "vegetation": 1.0, "shadows": true, "shadow_splits": 4, "shadow_distance": 900, "shadow_size": 4096 }
     ]
   },
   "steering": { "dead_zone": 14, "full_deflection": 140 },
+  "river": { "carve": 3, "max_cut": 28, "min_width": 16, "depth": 1.6, "bank": 1.2, "half_width": 1.5 },
+  "vegetation": {
+    "broadleaf_share": 0.28, "riverside_spacing": 16, "meadow_groups": 700, "bush_groups": 1100,
+    "bush_draw_distance": 1100, "bank_margin": 1.55, "base_clearance": 250
+  },
   "model_scale": 2.5,
   "cell_size": 4,
   "altitudes": [
@@ -62,9 +67,12 @@
         { "position": [1050, 1870], "radius": 130 },
         { "position": [900, 230], "radius": 130 }
       ],
+      "river_courses": {
+        "1": [[1195, 390], [1245, 325], [1330, 302], [1385, 255], [1388, 190], [1452, 138], [1510, 78], [1580, 18], [1660, -70]]
+      },
       "river_extensions": [
         [[60, 1210], [-60, 1260], [-200, 1280]],
-        [[2040, 950], [2170, 920], [2300, 940]]
+        []
       ]
     }
   },

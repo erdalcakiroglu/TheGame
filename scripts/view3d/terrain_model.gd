@@ -12,6 +12,7 @@ var cell := 4.0
 var heights := PackedFloat32Array()
 var coast := PackedFloat32Array()   # kıyıya uzaklık (karada +, denizde -)
 var layout: RefCounted        # MapLayout: ada çokgenleri, sırtlar, nehirler, ağaçlar
+var rivers: Array = []        # nehir yatakları: [{path, bed (yükseklik), width (yarım genişlik ölçüsü), mouth: ilk deniz noktası}]
 var base_position := Vector2.ZERO
 
 
@@ -38,57 +39,97 @@ func build(map_data: Dictionary, settings: Dictionary) -> void:
 	var segments := _ridge_segments(settings)
 	segments.append_array(_wall_segments(settings, str(map_data["id"])))
 	var near_ridges := _bucketed(segments)
-	var river_parts: Array = []
-	for river_index in layout._rivers.size():
-		var river: Dictionary = layout._rivers[river_index]
-		var path: PackedVector2Array = river["path"]
-		for i in path.size() - 1:
-			river_parts.append({"a": path[i], "b": path[i + 1], "river": river_index,
-				"bounds": Rect2(path[i], Vector2.ZERO).expand(path[i + 1]).grow(float(river["end"]) * 2.5)})
-	var near_rivers := _bucketed(river_parts)
 	var flat_height := float(settings["base_flat_height"])
 	var flat_radius := float(settings["base_flat_radius"])
 	var flat_core := float(settings["base_flat_core"])   # üs yapılarının altı tam düz
+	# Nehirsiz yükseklik: ada, tepeler, sıradağlar ve üs düzlüğü.
+	var land := func(point: Vector2, d: float) -> float:
+		var h: float
+		if d <= 0.0:
+			h = maxf(-35.0, d * 0.3) - 1.0
+		else:
+			h = smoothstep(0.0, 35.0, d) * 5.0 + smoothstep(30.0, 320.0, d) * 12.0 \
+				+ (rolling.get_noise_2dv(point) + 0.4) * 14.0 * smoothstep(40.0, 220.0, d)
+		var mountain := 0.0
+		for s in near_ridges.get(Vector2i(point / BUCKET), []):
+			if not (s["bounds"] as Rect2).has_point(point):
+				continue
+			var near := Geometry2D.get_closest_point_to_segment(point, s["a"], s["b"])
+			var t: float = 1.0 - near.distance_to(point) / float(s["radius"])
+			if t > 0.0:
+				mountain = maxf(mountain, float(s["height"]) * pow(t, 1.5))
+		if mountain > 0.0:
+			var detail := rugged.get_noise_2dv(point)
+			h += mountain * (0.9 + 0.2 * detail) * smoothstep(-5.0, 45.0, d)
+		var from_base := point.distance_to(base_position)
+		if from_base < flat_radius:
+			h = lerpf(flat_height, h, smoothstep(flat_core, flat_radius, from_base))
+		return h
+	_trace_rivers(settings["river"], func(point: Vector2) -> Vector2:
+		var d := _sample(coarse, coarse_size, point / coast_step)
+		return Vector2(land.call(point, d), d))
+	var rim_height := float(settings["river"]["depth"]) + float(settings["river"]["bank"])
+	var river_parts: Array = []
+	for river_index in rivers.size():
+		var path: PackedVector2Array = rivers[river_index]["path"]
+		for i in path.size() - 1:
+			river_parts.append({"a": path[i], "b": path[i + 1], "river": river_index, "index": i,
+				"bounds": Rect2(path[i], Vector2.ZERO).expand(path[i + 1]).grow(float(rivers[river_index]["width"][i + 1]) * 2.5)})
+	var near_rivers := _bucketed(river_parts)
 	heights.resize(size * size)
 	coast.resize(size * size)
 	for row in size:
 		for column in size:
 			var point := Vector2(column, row) * cell
 			var d := _sample(coarse, coarse_size, point / coast_step)
-			var bucket := Vector2i(point / BUCKET)
-			var h: float
-			if d <= 0.0:
-				h = maxf(-35.0, d * 0.3) - 1.0
-			else:
-				h = smoothstep(0.0, 35.0, d) * 5.0 + smoothstep(30.0, 320.0, d) * 12.0 \
-					+ (rolling.get_noise_2dv(point) + 0.4) * 14.0 * smoothstep(40.0, 220.0, d)
-			var mountain := 0.0
-			for s in near_ridges.get(bucket, []):
-				if not (s["bounds"] as Rect2).has_point(point):
-					continue
-				var near := Geometry2D.get_closest_point_to_segment(point, s["a"], s["b"])
-				var t: float = 1.0 - near.distance_to(point) / float(s["radius"])
-				if t > 0.0:
-					mountain = maxf(mountain, float(s["height"]) * pow(t, 1.5))
-			if mountain > 0.0:
-				var detail := rugged.get_noise_2dv(point)
-				h += mountain * (0.9 + 0.2 * detail) * smoothstep(-5.0, 45.0, d)
-			var from_base := point.distance_to(base_position)
-			if from_base < flat_radius:
-				h = lerpf(flat_height, h, smoothstep(flat_core, flat_radius, from_base))
-			var closest := {}   # nehir -> en yakın uzaklık
-			for part in near_rivers.get(bucket, []):
+			var h: float = land.call(point, d)
+			var closest := {}   # nehir -> [en yakın uzaklık, yatak yüksekliği, genişlik]
+			for part in near_rivers.get(Vector2i(point / BUCKET), []):
 				if (part["bounds"] as Rect2).has_point(point):
-					var gap := Geometry2D.get_closest_point_to_segment(point, part["a"], part["b"]).distance_to(point)
-					closest[part["river"]] = minf(gap, closest.get(part["river"], 1e9))
-			for river_index in closest:
-				var width: float = layout._rivers[river_index]["end"]
-				var distance: float = closest[river_index]
-				if distance < width * 2.5 and d > 0.0:
-					h -= 4.0 * (1.0 - smoothstep(width * 0.6, width * 2.5, distance))
-					h = maxf(h, 0.6)
+					var near := Geometry2D.get_closest_point_to_segment(point, part["a"], part["b"])
+					var gap := near.distance_to(point)
+					var river: Dictionary = rivers[part["river"]]
+					var i: int = part["index"]
+					var along := (near.distance_to(part["a"]) / maxf(0.001, (part["a"] as Vector2).distance_to(part["b"])))
+					if not closest.has(part["river"]) or gap < closest[part["river"]][0]:
+						closest[part["river"]] = [gap, lerpf(river["bed"][i], river["bed"][i + 1], along), river["width"][i]]
+			for entry in closest.values():
+				var width: float = entry[2]
+				if entry[0] < width * 2.5 and d > 0.0:
+					# Düz yatak, su seviyesinden yüksek kıyı, sonra doğal araziye geçiş (su taşmaz).
+					var rim := maxf(h, float(entry[1]) + rim_height)
+					var shaped := lerpf(entry[1], rim, smoothstep(width * 0.6, width * 1.5, entry[0]))
+					h = maxf(lerpf(shaped, h, smoothstep(width * 1.5, width * 2.5, entry[0])), 0.6)
 			heights[row * size + column] = h
 			coast[row * size + column] = d
+
+
+## Nehir yataklarını çıkarır. `sample` noktadaki (nehirsiz yükseklik, kıyı uzaklığı) çiftini verir.
+## Yatak kaynaktan denize doğru yükselmez; arazi en çok `max_cut` kadar yarılır.
+func _trace_rivers(settings: Dictionary, sample: Callable) -> void:
+	rivers.clear()
+	var spacing := cell
+	for river in layout._rivers:
+		var control: PackedVector2Array = river["path"]
+		var path := PackedVector2Array([control[0]])
+		for i in control.size() - 1:
+			var count := maxi(1, ceili(control[i].distance_to(control[i + 1]) / spacing))
+			for k in count:
+				path.append(control[i].lerp(control[i + 1], float(k + 1) / count))
+		var bed := PackedFloat32Array()
+		var width := PackedFloat32Array()
+		var mouth := path.size()
+		var level := 1e9
+		for i in path.size():
+			var at: Vector2 = sample.call(path[i])
+			level = maxf(minf(level, at.x - float(settings["carve"])), at.x - float(settings["max_cut"]))
+			level = maxf(level, 0.6)
+			bed.append(level)
+			width.append(maxf(float(settings["min_width"]),
+				lerpf(float(river["start"]), float(river["end"]), float(i) / (path.size() - 1))))
+			if at.y <= 0.0 and mouth == path.size():
+				mouth = i
+		rivers.append({"path": path, "bed": bed, "width": width, "mouth": mouth})
 
 
 ## Yükseklik (metre), komşu örnekler arasında ara değerli. Harita dışı deniz tabanıdır.

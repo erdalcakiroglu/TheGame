@@ -1,5 +1,5 @@
 extends RefCounted
-## Görüntü kalitesi (data/view3d.json › quality): 3D çözünürlüğü ve gölgeler.
+## Görüntü kalitesi (data/view3d.json › quality): 3D çözünürlüğü, gölgeler ve bitki sıklığı.
 ## Yalnızca görünümü etkiler; arayüz her kademede tam çözünürlükte çizilir.
 
 const OptionsService := preload("res://scripts/core/options_service.gd")
@@ -12,10 +12,12 @@ static func current_id(settings: Dictionary) -> String:
 	return saved if settings["levels"].any(func(level): return level["id"] == saved) else fallback
 
 
-static func apply(settings: Dictionary, id: String, viewport: Viewport, sun: DirectionalLight3D) -> void:
+static func apply(settings: Dictionary, id: String, viewport: Viewport, world: Node3D) -> void:
+	var sun: DirectionalLight3D = world.sun
 	for level in settings["levels"]:
 		if level["id"] != id:
 			continue
+		world.vegetation.set_density(float(level["vegetation"]))
 		viewport.scaling_3d_scale = float(level["render_scale"])
 		sun.shadow_enabled = bool(level["shadows"])
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if int(level["shadow_splits"]) >= 4 \

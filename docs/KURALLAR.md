@@ -454,11 +454,11 @@ Ana menüden ve görev ekranından seçilir, kaydedilir (`options.json`). Yalnı
 
 | Kademe | 3D çözünürlüğü | Gölge | 1080p ölçümü (takip / kuş bakışı) |
 |---|---|---|---|
-| Düşük | %67 | yok | 124 / 98 FPS |
-| Orta (varsayılan) | %80 | 2 dilim, 600 birim | 87 / 69 FPS |
-| Yüksek | %100 | 4 dilim, 900 birim | 57 / 50 FPS |
+| Düşük | %67 | yok | 102 / 86 FPS |
+| Orta (varsayılan) | %80 | 2 dilim, 600 birim | 74 / 63 FPS |
+| Yüksek | %100 | 4 dilim, 900 birim | 52 / 43 FPS |
 
-Ölçüm: Intel Iris Xe, açık hava, oyun duraklatılmış, kare sınırı kapalı (4 Aralık 2026). Çatışma, yağmur ve 5x hızda daha düşük olur. Arayüz her kademede tam çözünürlüktedir.
+Ölçüm: Intel Iris Xe, açık hava, oyun duraklatılmış, kare sınırı kapalı, Godot editörü açık (4 Aralık 2026, §45 sonrası). Çatışma, yağmur ve 5x hızda daha düşük olur. Arayüz her kademede tam çözünürlüktedir.
 
 ## 44. Elle yönlendirme (1.6, kullanıcı kararı)
 - **Sol tuş basılı çekme:** sağa/sola çekmek uçağı o yöne döndürür; yukarı çekmek yükseltir, aşağı çekmek alçaltır. Yön uçağa göredir (ekrana göre değil).
@@ -469,3 +469,13 @@ Ana menüden ve görev ekranından seçilir, kaydedilir (`options.json`). Yalnı
 - Yerde, kalkışta, otomatik dönüşte ve ikmalde yönlendirilemez. Düşük enerjide otomatik dönüş elle uçuşu keser (§25).
 - Elle uçarken sağ tıkla atış ve sol tıkla (sürüklemeden) hedef bilgisi aynen çalışır.
 - Kamera artık **orta tuşla** (veya Shift + sol sürükleme) döndürülür.
+
+## 45. Nehir suyu ve bitki örtüsü (1.6)
+Yalnızca görünümdür; atış, savunma ve uçuş kuralları değişmez. Değerler `data/view3d.json` › `river`, `vegetation`.
+- **Nehir:** yatak kaynaktan denize hiç yükselmez; arazi en az 3, en çok 28 birim yarılır ve iki yakada su seviyesinden yüksek bir kıyı bırakılır. Kaynakta ince, denize doğru genişler.
+- **Arazi değişikliği:** bu yarma nehir çevresinde zemin yüksekliğini değiştirir; görüş hattı yalnızca bu dar şeritte etkilenebilir.
+- **Island-01'in ikinci nehri** 3D haritaya eklenen dağların üzerinden geçtiği için 3D'de ayrı bir güzergahtan kuzey kıyısına akar (`maps` › `river_courses`).
+- **Bitkiler:** ormanlarda iğne yapraklı ve yapraklı ağaçlar karışıktır (yapraklı payı %28); nehir kıyılarında ve çayırlarda seyrek ağaç ve çalı vardır. Su, üs çevresi (250 birim) ve hedef çevresi (45 birim) boş kalır. Çalılar 1.100 birimden uzakta çizilmez.
+- Ağaçlar ve çalılar görüşü kesmez, hedef gizlemez.
+- Ek bitkilerin (kıyı ve çayır) sıklığı görüntü kalitesine bağlıdır: Düşük %25, Orta %60, Yüksek %100. Ormanlar her kademede aynıdır.
+

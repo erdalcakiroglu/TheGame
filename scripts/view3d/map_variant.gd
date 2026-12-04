@@ -23,6 +23,10 @@ static func map_data(source: Dictionary, settings: Dictionary) -> Dictionary:
 		var list: Array = (visual.get(key, []) as Array)
 		list.append_array((extra.get(key, []) as Array).duplicate(true))
 		visual[key] = list
+	# Eklenen dağların üzerinden geçecek nehirlere 3D'de ayrı güzergah verilir.
+	var courses: Dictionary = extra.get("river_courses", {})
+	for index in courses:
+		visual["rivers"][int(index)]["points"] = (courses[index] as Array).duplicate(true)
 	# Nehirlerin eski ağzı artık karanın içinde kaldığı için uçlar yeni kıyıya uzatılır.
 	var extensions: Array = extra.get("river_extensions", [])
 	for i in extensions.size():
