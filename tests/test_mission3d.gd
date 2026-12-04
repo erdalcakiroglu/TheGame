@@ -609,6 +609,33 @@ func _content(catalog: RefCounted) -> void:
 		scene.queue_free()
 		await process_frame
 
+	# Gün saati: hazırlık ekranından seçilir, yalnızca ışığı değiştirir
+	SceneFlow.go_to_preparation(self, catalog, "archipelago_strike")
+	var prep: Node = await _wait_scene("PreparationScreen")
+	var picker: OptionButton = prep._daytime_picker
+	_check("hazırlıkta üç gün saati, varsayılan öğle", picker.item_count == 3 and picker.get_item_text(picker.selected) == "Öğle",
+		[picker.item_count, picker.selected])
+	var lights := {}
+	for index in [1, 0, 2]:
+		picker = prep._daytime_picker
+		picker.select(index)
+		picker.item_selected.emit(index)
+		var id: String = picker.get_item_metadata(index)
+		SceneFlow.start_mission(self, catalog, {"light": 3}, "clear", "archipelago_strike", "ac_1")
+		await process_frame
+		var lit: Node = await _wait_scene("MissionScene")
+		var sun: DirectionalLight3D = lit.world.sun
+		lights[id] = [rad_to_deg(sun.rotation.x), sun.light_color, lit._combat.hit_modifier, sun.shadow_enabled]
+		SceneFlow.go_to_preparation(self, catalog, "archipelago_strike")
+		await process_frame
+		prep = await _wait_scene("PreparationScreen")
+	_check("öğle bugünkü ışıktır", is_equal_approx(lights["noon"][0], -34.0) and lights["noon"][1].is_equal_approx(Color.html("fff0d6")), lights["noon"])
+	_check("sabah ve akşam güneş alçak ve sıcak renkli", lights["morning"][0] > -20.0 and lights["evening"][0] > -20.0
+		and lights["evening"][1].b < lights["morning"][1].b and lights["morning"][1].b < lights["noon"][1].b, lights)
+	_check("gün saati atış kurallarını değiştirmez", lights["morning"][2] == lights["noon"][2] and lights["evening"][2] == lights["noon"][2], lights)
+	_check("seçim kaydedilir", prep._daytime_picker.get_item_text(prep._daytime_picker.selected) == "Akşam", prep._daytime_picker.selected)
+	OptionsService.save_daytime("noon")
+
 	var energy := {}
 	var sea_states := {}
 	for weather in ["clear", "cloudy", "rain", "fog"]:

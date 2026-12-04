@@ -2,6 +2,9 @@ extends Control
 ## Görev hazırlığı: ekipman (mühimmat) seçimi. Seçim bitince görev sahnesini yükleme bilgisiyle başlatır.
 ## Oyun durumunu değiştirmez; yalnızca yükleme listesi üretip göreve verir.
 
+const Daytime := preload("res://scripts/view3d/daytime.gd")
+const OptionsService := preload("res://scripts/core/options_service.gd")
+const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
 const DifficultyRules := preload("res://scripts/systems/difficulty_rules.gd")
 const InfoCard := preload("res://scripts/ui/info_card.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
@@ -42,6 +45,7 @@ var _capacity_label: Label
 var _hint_label: Label
 var _start_button: Button
 var _weather_picker: OptionButton
+var _daytime_picker: OptionButton
 var _difficulty_picker: OptionButton
 var _difficulty_info: Label
 var _mission_picker: OptionButton
@@ -125,6 +129,7 @@ func _build_ui(aircraft: Dictionary) -> void:
 		if weather["id"] == start_weather:
 			_weather_picker.select(_weather_picker.item_count - 1)
 	left.add_child(_weather_picker)
+	_add_daytime_picker(left)
 	_add_difficulty_picker(left)
 	_difficulty_info = Label.new()
 	_difficulty_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -196,6 +201,26 @@ func _add_mission_picker(parent: Control) -> void:
 	parent.add_child(_mission_description)
 	_mission_picker.item_selected.connect(func(_i): _show_mission_description())
 	_show_mission_description()
+
+
+## Gün saati yalnızca görünümdür; görüntü ayarları gibi seçenek olarak kaydedilir.
+func _add_daytime_picker(parent: Control) -> void:
+	var header := Label.new()
+	header.text = Texts.t("prep.daytime")
+	header.theme_type_variation = &"HeaderLabel"
+	header.add_theme_font_size_override("font_size", 20)
+	parent.add_child(header)
+	_daytime_picker = OptionButton.new()
+	parent.add_child(_daytime_picker)
+	var settings: Dictionary = ViewSettings.read()["daytime"]
+	var selected := Daytime.current_id(settings)
+	for level in settings["levels"]:
+		_daytime_picker.add_item(Texts.t("daytime.%s" % level["id"]))
+		_daytime_picker.set_item_metadata(_daytime_picker.item_count - 1, str(level["id"]))
+		if level["id"] == selected:
+			_daytime_picker.select(_daytime_picker.item_count - 1)
+	_daytime_picker.item_selected.connect(func(index: int):
+		OptionsService.save_daytime(str(_daytime_picker.get_item_metadata(index))))
 
 
 func _add_difficulty_picker(parent: Control) -> void:

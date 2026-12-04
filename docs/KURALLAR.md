@@ -492,3 +492,10 @@ Yalnızca görünümdür; isabet, rüzgar etkisi ve uçuş değişmez. Değerler
 - Kıyıya yaklaşırken dalga küçülür; karayı basmaz.
 - Dalganın yüksekliği kameranın önündeki yaklaşık 900 birimde gerçektir; daha uzakta yalnızca ışık ve köpükle görünür.
 - Nehirler hava durumundan etkilenmez.
+
+## 47. Gün saati (1.6, kullanıcı kararı)
+Hazırlık ekranında seçilir: **Sabah**, **Öğle** (varsayılan), **Akşam**. Değerler `data/view3d.json` › `daytime`.
+- Yalnızca görünümdür: isabet, savunma, sensör ve uçuş aynıdır. Gece yoktur.
+- Sabah güneş doğuda alçak ve pembe-sarı; akşam batıda alçak ve turuncu, gölgeler uzun. Öğle önceki görünümdür.
+- Kapalı havada saatin renk tonu soluklaşır. Keşif örtüsü sabah ve akşam koyulaşır.
+- Seçim ses ve görüntü kalitesi gibi kaydedilir (`options.json`); "tekrar dene" aynı saati kullanır.

@@ -1,5 +1,5 @@
 extends RefCounted
-## Oyuncu seçenekleri (ses seviyesi, görüntü kalitesi). Oyun kaydından ayrıdır: "Yeni Oyun" seçenekleri sıfırlamaz.
+## Oyuncu seçenekleri (ses seviyesi, görüntü kalitesi, gün saati). Oyun kaydından ayrıdır: "Yeni Oyun" seçenekleri sıfırlamaz.
 ## Dosya yoksa veya bozuksa verilen varsayılan kullanılır.
 
 const DEFAULT_PATH := "user://options.json"
@@ -26,6 +26,15 @@ static func load_quality(default_id: String) -> String:
 
 static func save_quality(id: String) -> void:
 	_write("quality", id)
+
+
+static func load_daytime(default_id: String) -> String:
+	var value: Variant = _read().get("daytime")
+	return value if typeof(value) == TYPE_STRING else default_id
+
+
+static func save_daytime(id: String) -> void:
+	_write("daytime", id)
 
 
 static func _read() -> Dictionary:

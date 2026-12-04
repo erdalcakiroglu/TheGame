@@ -23,6 +23,7 @@ const DefenseView := preload("res://scripts/view3d/defense_view.gd")
 const CoverageView := preload("res://scripts/view3d/coverage_view.gd")
 const SightRules := preload("res://scripts/systems/sight_rules.gd")
 const FogView3D := preload("res://scripts/view3d/fog_view_3d.gd")
+const Daytime := preload("res://scripts/view3d/daytime.gd")
 const Weather3D := preload("res://scripts/view3d/weather_3d.gd")
 
 const WEATHER_VISUAL_SALT := 0x5A5A5A   # görsel rastgelelik akışı, oyun zarlarından ayrı
@@ -110,6 +111,9 @@ func _ready() -> void:
 	_connect_altitude()
 	_setup_steering()
 	_connect_crash()
+	if fog_3d != null:
+		var daytime: Dictionary = _view_settings["daytime"]
+		Daytime.shade_cover(daytime, Daytime.current_id(daytime), fog_3d.material_override)
 	_hud.instrument_panel.altitude_system = altitude
 	_hud.instrument_panel.sight = sight
 	_aircraft.select()   # 3D'de tek araç hep seçilidir
@@ -135,6 +139,8 @@ func _setup_weather_3d(map_seed: int) -> void:
 	add_child(weather_3d)
 	weather_3d.setup(world, look, _wind_to * float(catalog.get_weather(weather_id)["wind"]["speed"]),
 		map_seed ^ WEATHER_VISUAL_SALT, camera_rig.camera, _clock)
+	var daytime: Dictionary = _view_settings["daytime"]
+	Daytime.apply(daytime, Daytime.current_id(daytime), world, float(look["cloud_cover"]))
 
 
 func _setup_quality() -> void:
