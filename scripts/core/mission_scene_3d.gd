@@ -118,6 +118,7 @@ func _get_map_data(map_id: String) -> Dictionary:
 
 
 func _setup_weather_3d(map_seed: int) -> void:
+	world.set_wind(_wind_to)
 	var look: Dictionary = (_view_settings.get("weather", {}) as Dictionary).get(weather_id, {})
 	effects_3d.drift = Vector3(_wind_to.x, 0, _wind_to.y) * float(catalog.get_weather(weather_id)["wind"]["speed"]) * 0.4
 	if look.is_empty():

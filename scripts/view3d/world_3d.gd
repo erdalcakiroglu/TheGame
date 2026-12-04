@@ -3,6 +3,7 @@ extends Node3D
 
 const TerrainBuilder := preload("res://scripts/view3d/terrain_builder.gd")
 const Models := preload("res://scripts/view3d/models.gd")
+const BaseModel := preload("res://scripts/view3d/base_model.gd")
 const WATER_SHADER := preload("res://scripts/view3d/water.gdshader")
 
 const TREE_CHUNK := 384.0
@@ -11,6 +12,8 @@ var model: RefCounted   # TerrainModel
 var sky_material: ProceduralSkyMaterial   # hava görünümü bunları değiştirir (weather_3d.gd)
 var environment: Environment
 var sun: DirectionalLight3D
+var base: Node3D          # hava üssü (base_model.gd)
+var windsock: Node3D      # rüzgar tulumu; set_wind döndürür
 
 
 ## clear_spots: ağaç dikilmeyecek noktalar. Kurulumdan sonra model.layout serbest bırakılır.
@@ -124,20 +127,24 @@ func _setup_trees(seed_value: int, clear_spots: Array) -> void:
 
 
 func _setup_base(map_data: Dictionary) -> void:
-	var at := ground(model.base_position)
 	var heading := deg_to_rad(float(map_data["runway_heading_deg"]))
-	var length := float(map_data["runway_length"])
-	var middle: Vector2 = model.base_position + Vector2.UP.rotated(heading) * length * 0.15
-	var runway := Node3D.new()
-	runway.position = Vector3(middle.x, at.y + 0.5, middle.y)
-	runway.rotation.y = -heading
-	add_child(runway)
-	Models.part(runway, Models.box(Vector3(30, 0.4, length)), Vector3.ZERO, Models.material(Color(0.09, 0.095, 0.1), 0.9))
-	var stripe := Models.material(Color(0.8, 0.8, 0.78), 0.8)
-	for i in int(length / 22.0):
-		Models.part(runway, Models.box(Vector3(1.0, 0.1, 10)), Vector3(0, 0.26, -length / 2.0 + 11 + i * 22), stripe)
-	for offset in [Vector2(55, 30), Vector2(55, -30)]:   # hangarlar pistin yanında
-		var hangar := Models.building()
-		hangar.position = ground(model.base_position + offset.rotated(heading))
-		hangar.rotation.y = -heading
-		add_child(hangar)
+	base = BaseModel.new()
+	base.position = ground(model.base_position)
+	base.rotation.y = -heading
+	add_child(base)
+	base.build(float(map_data["runway_length"]))
+	# Rüzgar tulumu üsle birlikte dönmez: rüzgarın estiği yönü gösterir.
+	var offset := Vector2(-28, 52).rotated(heading)
+	var at := ground(model.base_position + offset)
+	Models.part(self, Models.cylinder(0.3, 0.4, 12.0, 8), at + Vector3(0, 6, 0), Models.material(Color(0.7, 0.72, 0.74), 0.4, 0.5))
+	windsock = Node3D.new()
+	windsock.position = at + Vector3(0, 11.5, 0)
+	add_child(windsock)
+	Models.part(windsock, Models.cylinder(0.5, 1.4, 7.0, 10), Vector3(3.5, 0, 0), Models.material(Color(0.95, 0.35, 0.03), 0.8),
+		Vector3(0, 0, -PI / 2.0))
+
+
+## wind_to: rüzgarın estiği yön (harita düzlemi).
+func set_wind(wind_to: Vector2) -> void:
+	if wind_to != Vector2.ZERO:
+		windsock.rotation.y = -wind_to.angle()

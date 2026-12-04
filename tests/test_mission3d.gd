@@ -111,6 +111,21 @@ func _init() -> void:
 		[aircraft.phase, aircraft.energy, scene.altitude.altitude])
 	_check("hedefler vurulmadan görev bitmez", scene._controller.status == scene._controller.Status.RUNNING, [])
 
+	# Üs: düz zeminde durur, rüzgar tulumu rüzgarın estiği yönü gösterir
+	var base: Node3D = scene.world.base
+	var uneven: Array = []
+	var parts := base.find_children("*", "MeshInstance3D", true, false)
+	for node in parts:
+		for vertex in (node as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			var at: Vector3 = base.global_transform * vertex
+			if absf(scene.terrain.get_surface(Vector2(at.x, at.z)) - base.position.y) > 2.0:
+				uneven.append(at)
+	_check("üs düz zeminde, birleştirilmiş az parça", uneven.is_empty() and parts.size() > 5 and parts.size() < 40,
+		[uneven.size(), uneven.slice(0, 5), parts.size()])
+	var blows := scene.world.windsock.global_basis.x as Vector3
+	_check("rüzgar tulumu rüzgar yönünde", Vector2(blows.x, blows.z).distance_to(scene._wind_to.normalized()) < 0.01,
+		[blows, scene._wind_to])
+
 	# Görüntü kalitesi
 	var sun: DirectionalLight3D = scene.world.sun
 	_check("varsayılan görüntü Orta", scene.quality_control.buttons["medium"].button_pressed

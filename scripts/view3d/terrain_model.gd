@@ -48,6 +48,7 @@ func build(map_data: Dictionary, settings: Dictionary) -> void:
 	var near_rivers := _bucketed(river_parts)
 	var flat_height := float(settings["base_flat_height"])
 	var flat_radius := float(settings["base_flat_radius"])
+	var flat_core := float(settings["base_flat_core"])   # üs yapılarının altı tam düz
 	heights.resize(size * size)
 	coast.resize(size * size)
 	for row in size:
@@ -74,7 +75,7 @@ func build(map_data: Dictionary, settings: Dictionary) -> void:
 				h += mountain * (0.9 + 0.2 * detail) * smoothstep(-5.0, 45.0, d)
 			var from_base := point.distance_to(base_position)
 			if from_base < flat_radius:
-				h = lerpf(flat_height, h, smoothstep(flat_radius * 0.55, flat_radius, from_base))
+				h = lerpf(flat_height, h, smoothstep(flat_core, flat_radius, from_base))
 			var closest := {}   # nehir -> en yakın uzaklık
 			for part in near_rivers.get(bucket, []):
 				if (part["bounds"] as Rect2).has_point(point):

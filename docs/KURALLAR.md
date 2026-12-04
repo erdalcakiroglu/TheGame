@@ -419,6 +419,8 @@ Ayarlar `data/view3d.json` içindedir. Kademeler ve tırmanma 1.1'de, savunma ve
 
 **3D taarruz (1.2):** atış, isabet, hasar ve menzil kuralları 2D ile aynıdır; menzil harita düzleminde ölçülür, yükseklik sayılmaz. Görüş hattı koşulu 1.3'te eklenir. Yalnızca gösterim değeri: mühimmat 280 birim/sn hızla, en az 0,6 en çok 1,6 sn uçar (`data/view3d.json` › `munition`). Keşif görünümü gelene kadar (1.4) görevin arama bölgesi yerde sarı halka ile gösterilir.
 
+**Üs çevresi (1.6):** üssün 160 birim çevresi tam düzdür (yükseklik 9), 240 birimde araziye karışır (`data/view3d.json` › `base_flat_core`, `base_flat_radius`; önceki değerler 94 ve 170). Üs yapıları yalnızca görünümdür: vurulamaz, görüş hattını ve uçuşu etkilemez.
+
 ## 43. Görüntü kalitesi (1.6)
 Ana menüden ve görev ekranından seçilir, kaydedilir (`options.json`). Yalnızca görünümü etkiler. Değerler `data/view3d.json` › `quality`:
 
