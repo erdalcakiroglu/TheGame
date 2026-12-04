@@ -1,0 +1,78 @@
+extends SceneTree
+## 3D denemesi: yükseklik verisi, görüş hattı ve yükseklik kademeleri.
+## Terrain3D eklentisi (addons/terrain_3d) gerekir.
+
+var _total := 0
+var _failed := 0
+
+
+func _init() -> void:
+	await process_frame
+	var scene: Node = load("res://scenes/proto3d/proto3d.tscn").instantiate()
+	root.add_child(scene)
+	current_scene = scene
+	scene.set_process(false)
+	var model: RefCounted = scene.model
+	_check("deniz seviyesi altında deniz, tepede dağ", model.get_height(Vector2(100, 100)) < 0.0
+		and model.get_height(Vector2(700, 520)) > 80.0, [model.get_height(Vector2(100, 100)), model.get_height(Vector2(700, 520))])
+	_check("üs düz", absf(model.get_height(model.base_position) - 9.0) < 0.1, model.get_height(model.base_position))
+	_check("dağ görüşü keser", not model.has_line_of_sight(Vector3(700, 40, 750), Vector3(700, 60, 300)), [])
+	_check("dağın çok üstünden görülür", model.has_line_of_sight(Vector3(700, 400, 750), Vector3(700, 400, 300)), [])
+	var counts: Array = [0, 1, 2].map(func(l): return scene.visible_cells(l).size())
+	_check("yükseldikçe daha çok yerden görülürsün", counts[0] < counts[1] and counts[1] < counts[2], counts)
+	var home: Vector2 = scene.aircraft.position
+	for heading in [0.0, PI / 2.0, -2.0]:
+		scene.aircraft.rotation = heading
+		scene.step(0.0)
+		for i in 60:
+			scene.follow_heading(0.1)
+		scene._update_camera()
+		var to_camera: Vector3 = scene._camera.position - scene._view.position
+		var forward: Vector2 = scene.aircraft.get_forward()
+		_check("takip kamerası arkada ve yukarıda (yön %.1f)" % heading, Vector2(to_camera.x, to_camera.z).normalized().dot(forward) < -0.98
+			and to_camera.y > 10.0 and to_camera.length() < 130.0, to_camera)
+	scene.aircraft.rotation = 0.0
+	scene.set_chase(false)
+	scene._update_camera()
+	_check("V ile kuş bakışına geçilir", scene._camera.position.distance_to(scene._view.position) > 200.0, scene._camera.position)
+	scene.set_chase(true)
+	scene.step(0.1)
+	_check("yerdeyken savunma görmez", scene.sam_state == "out" and scene.altitude < 20.0, [scene.sam_state, scene.altitude])
+	scene.set_level(2)
+	scene.aircraft.command_move(Vector2(880, 700))
+	for i in 600:
+		scene.step(0.1)
+		if scene.shots > 0:
+			break
+	_check("yüksekte menzile girince kilitlenip atış yapar", scene.shots > 0 and scene.sam_state == "seen",
+		[scene.shots, scene.sam_state, scene.altitude])
+	scene.set_level(0)
+	var lowest := 1e9
+	var hidden := false
+	scene.aircraft.command_move(Vector2(780, 330))
+	for i in 900:
+		scene.step(0.1)
+		hidden = hidden or scene.sam_state == "hidden"
+		lowest = minf(lowest, scene.altitude - scene.model.get_surface(scene.aircraft.position))
+	_check("alçakta dağın arkasına saklanılabilir", hidden, [scene.sam_state, scene.aircraft.position])
+	_check("uçak araziye girmez", lowest >= 2.9, lowest)
+	scene.set_level(1)
+	scene.aircraft.command_move(home)
+	for i in 1500:
+		scene.step(0.1)
+		if not scene.aircraft.is_airborne():
+			break
+	for i in 100:
+		scene.step(0.1)
+	_check("üsse inince yere iner", not scene.aircraft.is_airborne() and scene.altitude < 20.0, [scene.aircraft.phase, scene.altitude])
+	print("\n%d test, %d başarısız" % [_total, _failed])
+	quit(1 if _failed > 0 else 0)
+
+
+func _check(test_name: String, condition: bool, details: Variant) -> void:
+	_total += 1
+	if condition:
+		print("PASS  ", test_name)
+	else:
+		_failed += 1
+		print("FAIL  ", test_name, "  ", details)
