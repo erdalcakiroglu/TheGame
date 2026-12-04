@@ -1,6 +1,0 @@
-{
-  "map_id": "island_01",
-  "aircraft_id": "uav_01",
-  "sam": { "position": [880, 640], "range": 520, "mast_height": 10, "lock_seconds": 3.0, "reload_seconds": 5.0 },
-  "buildings": [ [850, 1150], [1200, 1100], [1100, 820] ]
-}
