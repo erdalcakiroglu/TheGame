@@ -61,7 +61,7 @@ func _init() -> void:
 	_run(scene, 25.0)
 	_check("kalkar ve seçili kademeye tırmanır", aircraft.is_airborne() and absf(scene.altitude.altitude - 140.0) < 15.0
 		and aircraft.position.distance_to(start) > 50.0, [scene.altitude.altitude, aircraft.position])
-	_check("enerji harcanır", aircraft.energy < aircraft.max_energy - 15.0, aircraft.energy)
+	_check("enerji harcanır", aircraft.energy < aircraft.max_energy - 4.0, aircraft.energy)
 	_press_action(scene, &"altitude_up")
 	_run(scene, 8.0)
 	_check("E ile yükselir", scene.altitude.level == 2 and scene.altitude.altitude > 280.0, scene.altitude.altitude)

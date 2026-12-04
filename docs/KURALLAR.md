@@ -17,7 +17,7 @@ Bu doküman GDD'deki soyut kuralları somutlaştırır. Tüm sayılar kurgusal v
 | Can (HP) | 100 |
 | Enerji | 100 |
 | Hareket | 40 birim/sn, 1x hızda (0.0.3: görünür test için 1 birim/sn değerinden yükseltildi, `data/aircraft.json`) |
-| Enerji tüketimi | Havadayken saniyede 1 enerji (`energy_per_second`) |
+| Enerji tüketimi | Havadayken saniyede 0,25 enerji (`energy_per_second`) |
 | Ekipman kapasitesi | 12 yuva, `data/aircraft.json` → `equipment_slots` (hafif=1, standart=2, ağır=3 maliyet) |
 
 - Enerji 20'nin altına düşerse araç otomatik olarak **RETURNING** durumuna geçer ve üsse döner.
@@ -149,9 +149,9 @@ Değerler `data/weather.json` ve `data/game_settings.json` (`start_weather_id`, 
 
 ## 17. Enerji ve görev sonucu (0.1.0, iş paketi 2)
 Değerler `data/aircraft.json` (`energy`, `energy_per_second`, `low_energy_threshold`), `data/maps.json` (`base_radius`) ve `data/game_settings.json` (`scoring`) içindedir.
-- **Enerji (yakıt):** 100. Araç **havadayken** saniyede 1 enerji azalır (`energy_per_second`, oyun zamanı). Havada = hareket ediyor veya üs dairesi dışında bekliyor. Üste beklerken ve duraklatmada azalmaz.
+- **Enerji (yakıt):** 100. Araç **havadayken** saniyede 0,25 enerji azalır (`energy_per_second`, oyun zamanı). Havada = hareket ediyor veya üs dairesi dışında bekliyor. Üste beklerken ve duraklatmada azalmaz.
 - **Üste ikmal:** uçuş üs dairesi içinde bitince enerji tamamen dolar ve mühimmat hazırlıkta seçilen yüklemeye tamamlanır. İkmal **10 sn** oyun zamanı sürer (`service_seconds`); bu sırada araç hareket edemez ve atış yapamaz, süre bitince enerji ve mühimmat birlikte dolar. Duraklatmada ikmal ilerlemez. Hedefler bitmişse üse iniş anında görev başarılıdır, ikmal beklenmez. Can onarılmaz. Üssün üzerinden durmadan geçmek ikmal sayılmaz.
-- **Otomatik dönüş:** enerji 20'nin altına inince araç RETURNING durumuna geçer ve üsse gider; bu sırada komut kabul etmez. Üsse varınca hazır olur. 20 enerji ~800 birimlik yola yeter; araç bundan uzaktayken eşiği geçerse düşer.
+- **Otomatik dönüş:** enerji 20'nin altına inince araç RETURNING durumuna geçer ve üsse gider; bu sırada komut kabul etmez. Üsse varınca hazır olur. 20 enerji ~3200 birimlik yola yeter; araç bundan uzaktayken eşiği geçerse düşer.
 - **Hareket halinde atış:** araç hareket ederken veya üsse dönerken de menzildeki hedefe ateş edebilir; atış hareketi durdurmaz.
 - **Enerji 0:** araç, enerjisinin yettiği son noktada DEVRE DIŞI kalır; görev başarısızdır.
 - **Üs:** Island-01'de (1024, 1450), yarıçap 60. Araç bu daire içindeyken "üste" sayılır; harita üzerinde işaretlidir.
@@ -159,7 +159,7 @@ Değerler `data/aircraft.json` (`energy`, `energy_per_second`, `low_energy_thres
 - **Başarısızlık nedenleri:** araç düştü (can 0), enerji bitti, süre doldu (900 sn oyun zamanı = 15 dk), oyuncu "Görevi Bırak"ı onayladı (onay penceresi açıkken oyun durur, vazgeçilince önceki hıza döner). İlk gerçekleşen koşul görevi bitirir. Süre tam dolduğu anda araç hedefler bitmiş şekilde üsteyse görev başarılıdır.
 - **Puan (yalnızca başarıda):** devre dışı hedef × 100 + hayatta kalma bonusu 50 + son inişteki (ikmalden önceki) enerji × 1 (tam sayıya aşağı yuvarlanır). Başarısız görevde puan 0.
 - **Sonuç ekranı:** başarı/başarısızlık ve nedeni, süre, kalan can, kalan enerji, devre dışı hedef, kullanılan ekipman, puan ve seed. Seçenekler: Tekrar Dene (aynı yükleme ve hava, yeni görev), Hazırlığa Dön, Ana Menü.
-- **Denge notu (açık):** bir sorti yaklaşık 100 sn uçuş verir. Üç hedefin toplam canı 310'dur; ıskalar hesaba katılınca birden fazla sorti gerekebilir. `energy_per_second` ve `equipment_slots` test sonrası ayarlanabilir.
+- **Uçuş süresi (kullanıcı kararı, 4 Aralık 2026):** test kolaylığı için enerji tüketimi 1'den 0,25'e indirildi. Bir sorti: TB2 400 sn, ANKA 600 sn, Akıncı 460 sn, ANKA-3 320 sn, Kızılelma 240 sn. Kalan enerji daha yüksek olduğundan puanlar da yükselir. **Denge notu (açık):** 1.0-A dengesinde yeniden ele alınacak.
 
 ## 18. Ses efektleri (0.1.0)
 
@@ -375,7 +375,8 @@ Ayarlar `data/view3d.json` içindedir. Kademeler ve tırmanma 1.1'de, savunma ve
 | Orta (başlangıç) | 140 | 0,85 | 0,85 |
 | Yüksek | 360 | 1,00 | 1,00 |
 
-- Tırmanma ve alçalma hızı 45 birim/sn. Öndeki arazi seçili kademeden yüksekse uçak en az 28 birim üstünden aşacak kadar kendiliğinden yükselir ve uyarı verir.
+- Tırmanma hızı 45 birim/sn, alçalma hızı 28 birim/sn. Dikey hız birden değişmez (ivme 22 birim/sn²; tırmanışı keserken 60).
+- **Arazi takibi** (`data/view3d.json` › `terrain_follow`): uçak 8 sn ilerisine (en çok 360 birim) bakar, tepelere en az 28 birim üstünden aşacak şekilde erken ve yumuşak tırmanır; ileride yine yüksek arazi varsa iki tepe arasında alçalmaz. Önüne aniden dağ çıkarsa (keskin dönüş) 90 birim/sn'ye kadar sert tırmanabilir. Arazi seçili kademeden yüksekse uyarı verir.
 - Savunma ancak araç fark etme menzilindeyse **ve** arada arazi yoksa görür. Görüş kesilince kilit sıfırlanır.
 - Fark etme menzili = savunma menzili × kademe çarpanı. Çarpan uçağın o anki yüksekliğinden hesaplanır (kademeler arasında ara değerli): Q'ya basınca etki, uçak alçaldıkça gelir.
 - Görüş, savunmanın 10 birim yüksekliğindeki direğinden uçağa bakılır. Gizli savunma da aynı koşulla (etkinleşme yarıçapı × çarpan **ve** görüş) açılır. Devriye savunması hareket ederken aynı kurallarla görür.

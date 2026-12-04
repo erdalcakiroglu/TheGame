@@ -10,6 +10,7 @@
   "start_altitude": 1,
   "climb_rate": 45,
   "terrain_clearance": 28,
+  "terrain_follow": { "lookahead_seconds": 8, "max_lookahead": 360, "sample_step": 20, "plan_climb_rate": 18, "descend_rate": 28, "vertical_accel": 22, "level_off_accel": 60, "response": 0.9, "max_climb_rate": 90 },
   "mountain_height_per_width": 2.0,
   "mountain_radius_per_width": 2.3,
   "base_flat_height": 9,

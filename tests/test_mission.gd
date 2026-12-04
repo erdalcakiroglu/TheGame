@@ -2,6 +2,7 @@ extends SceneTree
 ## Enerji, görev sonucu (başarı/başarısızlık), puan ve sonuç ekranı testleri. Çalıştırma:
 ##   godot --headless --path . --script tests/test_mission.gd
 
+const FixedBalance := preload("res://tests/fixed_balance.gd")
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const MissionController := preload("res://scripts/systems/mission_controller.gd")
 const CombatSystem := preload("res://scripts/systems/combat_system.gd")
@@ -25,6 +26,7 @@ func _init() -> void:
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
 	Texts.load_locale("tr")
 	_test_rules_values()
+	FixedBalance.pin_energy(_catalog)
 	_test_energy()
 	_test_low_energy_return()
 	_test_energy_depleted()
@@ -71,7 +73,7 @@ func _test_rules_values() -> void:
 	_check("süre sınırı 15 dk (900 sn)", _catalog.get_all_missions().all(func(m): return float(m["time_limit_seconds"]) == 900.0), [])
 	_check("puan: hedef 100, hayatta kalma 50, enerji 1", int(s["scoring"]["points_per_target"]) == 100 and int(s["scoring"]["survival_bonus"]) == 50 and int(s["scoring"]["points_per_energy"]) == 1, s["scoring"])
 	var stats: Dictionary = _catalog.get_aircraft("uav_01")["game_stats"]
-	_check("enerji 100, saniyede 1 enerji, eşik 20, ikmal 10 sn", float(stats["energy"]) == 100.0 and float(stats["energy_per_second"]) == 1.0 and float(stats["service_seconds"]) == 10.0 and float(stats["low_energy_threshold"]) == 20.0, stats)
+	_check("enerji 100, saniyede 0,25 enerji, eşik 20, ikmal 10 sn", float(stats["energy"]) == 100.0 and float(stats["energy_per_second"]) == 0.25 and float(stats["service_seconds"]) == 10.0 and float(stats["low_energy_threshold"]) == 20.0, stats)
 
 
 func _test_energy() -> void:

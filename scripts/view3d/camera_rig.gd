@@ -3,6 +3,7 @@ extends Node3D
 ## Gerçek zamanla çalışır (duraklatmada da döndürülebilir). Oyun durumunu değiştirmez.
 
 const OVERHEAD_FOV := 55.0
+const GROUND_MARGIN := 14.0   # kamera ile arazi arasında hedeflenen boşluk
 
 var camera: Camera3D
 var chase := true
@@ -21,6 +22,7 @@ var _chase_pitch := 0.37
 var _chase_offset := 0.0   # sürükleyerek verilen yan açı
 var _chase_yaw := 0.0
 var _dragging := false
+var _ground_lift := 0.0   # dağ üstünde kameraya eklenen, yumuşak değişen yükseklik
 
 
 func setup(aircraft: Node2D, view: Node3D, terrain: RefCounted, chase_settings: Dictionary) -> void:
@@ -83,10 +85,11 @@ func _process(delta: float) -> void:
 	if _follow:
 		_focus = _focus.lerp(_view.position, minf(1.0, delta * 5.0))
 	follow_heading(delta)
-	_apply()
+	_apply(delta)
 
 
-func _apply() -> void:
+## delta verilmezse arazi payı yumuşatılmadan uygulanır (ilk kare, anlık yerleştirme).
+func _apply(delta := -1.0) -> void:
 	var focus := _focus
 	var yaw := _yaw
 	var pitch := _pitch
@@ -99,7 +102,15 @@ func _apply() -> void:
 		distance = _chase_distance
 	camera.fov = float(_settings["fov"]) if chase else OVERHEAD_FOV
 	var at := focus + Vector3(0, sin(pitch), cos(pitch)).rotated(Vector3.UP, yaw) * distance
-	at.y = maxf(at.y, _terrain.get_surface(Vector2(at.x, at.z)) + 6.0)   # kamera dağın içine girmez
+	# Arazi yaklaşırken kamera yavaşça yükselir ve iner; sırtların üstünde zıplamaz.
+	var needed := 0.0
+	for along in [0.0, 0.2, 0.4]:   # kameradan bakılan noktaya doğru
+		var p := at.lerp(focus, along)
+		needed = maxf(needed, (_terrain.get_surface(Vector2(p.x, p.z)) + GROUND_MARGIN - p.y) / (1.0 - along))
+	var rate := 3.0 if needed > _ground_lift else 1.2
+	_ground_lift = needed if delta < 0.0 else lerpf(_ground_lift, needed, minf(1.0, delta * rate))
+	at.y += _ground_lift
+	at.y = maxf(at.y, _terrain.get_surface(Vector2(at.x, at.z)) + 4.0)   # kamera dağın içine girmez
 	camera.position = at
 	camera.look_at(focus)
 
