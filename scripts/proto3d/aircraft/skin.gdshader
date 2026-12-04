@@ -6,6 +6,9 @@ uniform vec3 paint : source_color = vec3(0.62, 0.65, 0.68);
 uniform vec2 panel_size = vec2(0.62, 0.46);
 uniform float line_width = 0.007;
 uniform float line_dark = 0.38;
+uniform float roughness = 0.42;
+uniform float metallic = 0.2;
+uniform float specular = 0.5;
 
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -22,6 +25,7 @@ void fragment() {
 	float strength = max(line.x, line.y) * clamp(line_width * 3.0 / max(soft.x, soft.y), 0.0, 1.0);
 	float tone = 1.0 + (hash(floor(cell)) - 0.5) * 0.09;
 	ALBEDO = paint * tone * (1.0 - strength * line_dark);
-	ROUGHNESS = 0.42 + hash(floor(cell) + 7.0) * 0.12;
-	METALLIC = 0.2;
+	ROUGHNESS = roughness + hash(floor(cell) + 7.0) * 0.12;
+	METALLIC = metallic;
+	SPECULAR = specular;
 }

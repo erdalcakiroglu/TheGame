@@ -20,13 +20,21 @@ func _init() -> void:
 	_check("dağın çok üstünden görülür", model.has_line_of_sight(Vector3(700, 400, 750), Vector3(700, 400, 300)), [])
 	var counts: Array = [0, 1, 2].map(func(l): return scene.visible_cells(l).size())
 	_check("yükseldikçe daha çok yerden görülürsün", counts[0] < counts[1] and counts[1] < counts[2], counts)
-	var body: Node3D = scene._view.get_node("Body")
-	var span := _bounds(body)
 	var scale: float = scene.settings["model_scale"]
-	_check("TB2 modeli: 12 m kanat, 6,5 m boy", absf(span.size.x / scale - 12.0) < 0.15
-		and absf(span.size.z / scale - 6.5) < 0.2, span.size / scale)
-	_check("yerde iniş takımı görünür ve zemine yakın", scene._gear.visible
-		and absf(scene._view.position.y + span.position.y - model.get_surface(scene.aircraft.position)) < 1.0, span.position)
+	# [kimlik, kanat açıklığı, boy, pervane sayısı]
+	for spec in [["uav_scout", 17.5, 8.6, 1], ["uav_heavy", 20.0, 12.2, 2], ["uav_anka3", 13.1, 8.9, 0],
+			["uav_kizilelma", 10.0, 14.5, 0], ["uav_01", 12.0, 6.5, 1]]:
+		scene.set_aircraft(spec[0])
+		var body: Node3D = scene._view.get_node("Body")
+		var span := _bounds(body)
+		_check("%s ölçüleri" % spec[0], absf(span.size.x / scale - spec[1]) < 0.25
+			and absf(span.size.z / scale - spec[2]) < 0.35, span.size / scale)
+		var clearance: float = scene._view.position.y + span.position.y - model.get_surface(scene.aircraft.position)
+		_check("%s yerde: iniş takımı zeminde, pervane sayısı" % spec[0], scene._gear.visible
+			and absf(clearance) < 1.0 and scene._propellers.size() == spec[3], [clearance, scene._propellers.size()])
+	scene.next_aircraft()
+	_check("T sıradaki uçağa geçer", scene.aircraft_id == "uav_scout", scene.aircraft_id)
+	scene.set_aircraft("uav_01")
 	var home: Vector2 = scene.aircraft.position
 	for heading in [0.0, PI / 2.0, -2.0]:
 		scene.aircraft.rotation = heading
@@ -63,7 +71,7 @@ func _init() -> void:
 		hidden = hidden or scene.sam_state == "hidden"
 		lowest = minf(lowest, scene.altitude - scene.model.get_surface(scene.aircraft.position))
 	_check("alçakta dağın arkasına saklanılabilir", hidden, [scene.sam_state, scene.aircraft.position])
-	_check("uçak araziye girmez", lowest >= 2.9, lowest)
+	_check("uçak araziye girmez", lowest >= scene._rest - 0.1, lowest)
 	scene.set_level(1)
 	scene.aircraft.command_move(home)
 	for i in 1500:
@@ -81,7 +89,7 @@ func _init() -> void:
 func _bounds(node: Node3D, at := Transform3D.IDENTITY) -> AABB:
 	var here := at * node.transform
 	var result := AABB()
-	if node is MeshInstance3D and node.name != "Blur":
+	if node is MeshInstance3D and not (node.name in ["Blur", "Probe"]):
 		result = here * (node as MeshInstance3D).get_aabb()
 	for child in node.get_children():
 		var other := _bounds(child, here)

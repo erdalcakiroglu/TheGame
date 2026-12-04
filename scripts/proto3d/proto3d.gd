@@ -8,7 +8,7 @@ const AircraftScene := preload("res://scenes/entities/aircraft.tscn")
 const TerrainModel := preload("res://scripts/proto3d/terrain_model.gd")
 const TerrainBuilder := preload("res://scripts/proto3d/terrain_builder.gd")
 const Models := preload("res://scripts/proto3d/models.gd")
-const Tb2Model := preload("res://scripts/proto3d/tb2_model.gd")
+const AircraftModels := preload("res://scripts/proto3d/aircraft/catalog.gd")
 const InputSetup := preload("res://scripts/core/input_setup.gd")
 const WATER_SHADER := preload("res://scripts/proto3d/water.gdshader")
 const SETTINGS_PATH := "res://data/proto3d.json"
@@ -24,8 +24,13 @@ var lock_left := 0.0
 var shots := 0
 
 var _view: Node3D
-var _propeller: Node3D
+var _propellers: Array[Node] = []
 var _gear: Node3D
+var _exhaust: Node3D                   # yalnızca jetlerde
+var _rest := 3.0                       # yerdeyken gövde merkezinin zeminden yüksekliği
+var _catalog: RefCounted
+var _map_data: Dictionary
+var aircraft_id := ""
 var _dish: Node3D
 var _sam_at := Vector3.ZERO
 var _sight_line: MeshInstance3D
@@ -66,7 +71,9 @@ func _ready() -> void:
 	_setup_water()
 	_setup_trees(int(map_data["seed"]))
 	_setup_base(map_data)
-	_setup_aircraft(catalog, map_data)
+	_catalog = catalog
+	_map_data = map_data
+	_setup_aircraft(str(settings["aircraft_id"]))
 	_setup_defense()
 	_setup_camera()
 	_setup_hud()
@@ -182,8 +189,30 @@ func _setup_base(map_data: Dictionary) -> void:
 		add_child(building)
 
 
-func _setup_aircraft(catalog: RefCounted, map_data: Dictionary) -> void:
-	var data: Dictionary = catalog.get_aircraft(str(settings["aircraft_id"]))
+## Başka bir uçağa geçer; yeni uçak üste, yerde başlar.
+func set_aircraft(id: String) -> void:
+	for old in [aircraft, _view]:
+		remove_child(old)
+		old.queue_free()
+	shots = 0
+	_reload = 0.0
+	_bank = 0.0
+	_setup_aircraft(id)
+	_target_marker.visible = false
+	_follow = true
+	_reset_chase()
+	_chase_yaw = -aircraft.rotation
+
+
+func next_aircraft() -> void:
+	var ids: Array = _catalog.get_all_aircraft().map(func(a): return str(a["id"]))
+	set_aircraft(ids[(ids.find(aircraft_id) + 1) % ids.size()])
+
+
+func _setup_aircraft(id: String) -> void:
+	aircraft_id = id
+	var data: Dictionary = _catalog.get_aircraft(id)
+	var map_data := _map_data
 	aircraft = AircraftScene.instantiate()
 	add_child(aircraft)
 	aircraft.visible = false   # yalnızca uçuş mantığı
@@ -192,13 +221,15 @@ func _setup_aircraft(catalog: RefCounted, map_data: Dictionary) -> void:
 	aircraft.set_runway(float(map_data["runway_heading_deg"]))
 	_view = Node3D.new()
 	add_child(_view)
-	var body: Node3D = Tb2Model.build()
+	var body: Node3D = AircraftModels.build(id)
 	body.name = "Body"
 	body.scale = Vector3.ONE * float(settings["model_scale"])
 	_view.add_child(body)
-	_propeller = body.get_node("Propeller")
+	_propellers = body.find_children("Propeller*", "Node3D", false, false)
 	_gear = body.get_node("Gear")
-	altitude = model.get_surface(model.base_position) + 3.0
+	_exhaust = body.get_node_or_null("Exhaust")
+	_rest = float(body.get_meta("ground_height")) * float(settings["model_scale"]) + 0.5
+	altitude = model.get_surface(model.base_position) + _rest
 	_focus = Vector3(model.base_position.x, altitude, model.base_position.y)
 	_update_view(0.0)
 
@@ -289,7 +320,7 @@ func step(delta: float) -> void:
 ## Seçili kademeye tırmanır; öndeki arazi yüksekse üstünden aşacak kadar yükselir. İnişte yere iner.
 func _update_altitude(delta: float) -> void:
 	var here: float = model.get_surface(aircraft.position)
-	var target := here + 3.0
+	var target := here + _rest
 	terrain_warning = false
 	if aircraft.is_airborne():
 		var wanted := float(settings["altitudes"][level]["height"])
@@ -298,19 +329,22 @@ func _update_altitude(delta: float) -> void:
 		for distance in [0.0, 40.0, 80.0, 120.0]:
 			ahead = maxf(ahead, model.get_surface(aircraft.position + aircraft.get_forward() * distance))
 		terrain_warning = ahead + clearance > wanted and aircraft.get_visual_lift() >= 1.0
-		target = lerpf(here + 3.0, maxf(wanted, ahead + clearance), aircraft.get_visual_lift())
+		target = lerpf(here + _rest, maxf(wanted, ahead + clearance), aircraft.get_visual_lift())
 	var rate := float(settings["climb_rate"]) * (2.0 if terrain_warning else 1.0)
 	altitude = move_toward(altitude, target, rate * delta)
-	altitude = maxf(altitude, here + 3.0)
+	altitude = maxf(altitude, here + _rest)
 
 
 func _update_view(delta: float) -> void:
 	_view.position = Vector3(aircraft.position.x, altitude, aircraft.position.y)
 	_view.rotation = Vector3(0, -aircraft.rotation, _bank)
 	_gear.visible = aircraft.get_visual_lift() < 0.6
-	_propeller.get_node("Blur").visible = aircraft.is_airborne()
-	if aircraft.is_airborne():
-		_propeller.rotate_z(delta * 38.0)
+	if _exhaust != null:
+		_exhaust.visible = aircraft.is_airborne()
+	for propeller in _propellers:
+		propeller.get_node("Blur").visible = aircraft.is_airborne()
+		if aircraft.is_airborne():
+			propeller.rotate_z(delta * 38.0)
 
 
 func _update_defense(delta: float) -> void:
@@ -432,8 +466,8 @@ func _update_hud() -> void:
 	var sam_text: String = states[sam_state]
 	if sam_state == "seen":
 		sam_text += " — yeniden dolum %.0f sn" % _reload if _reload > 0.0 else " — kilit %.1f sn" % lock_left
-	_hud.text = "3D DENEMESİ%s\nSağ tık: uçur · 1 / 2 / 3: yükseklik · C: görüş örtüsü\nV: takip / kuş bakışı kamera · F: kamerayı sıfırla\nSol sürükle: kamerayı döndür · tekerlek: yakınlaş · Boşluk: duraklat · F11: tam ekran\n\nKademe: %s    Yükseklik: %d m%s\nHava savunması: %s\nAtış sayısı: %d\nFPS: %d" % [
-		"  (DURAKLATILDI)" if _paused else "", settings["altitudes"][level]["name"], roundi(altitude),
+	_hud.text = "3D DENEMESİ%s\n%s · T: sonraki uçak (üsten başlar)\nSağ tık: uçur · 1 / 2 / 3: yükseklik · C: görüş örtüsü\nV: takip / kuş bakışı kamera · F: kamerayı sıfırla\nSol sürükle: kamerayı döndür · tekerlek: yakınlaş · Boşluk: duraklat · F11: tam ekran\n\nKademe: %s    Yükseklik: %d m%s\nHava savunması: %s\nAtış sayısı: %d\nFPS: %d" % [
+		"  (DURAKLATILDI)" if _paused else "", _catalog.get_aircraft(aircraft_id)["display_name"], settings["altitudes"][level]["name"], roundi(altitude),
 		"    ⚠ ARAZİ — yükseliniyor" if terrain_warning else "", sam_text, shots, Engine.get_frames_per_second()]
 
 
@@ -450,6 +484,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_follow = true
 				_reset_chase()
 			KEY_V: set_chase(not chase)
+			KEY_T: next_aircraft()
 			KEY_SPACE: _paused = not _paused
 			KEY_F11:
 				var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN

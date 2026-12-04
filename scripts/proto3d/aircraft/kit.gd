@@ -1,0 +1,306 @@
+extends RefCounted
+## 3D denemesi: kodla uçak modeli kurmak için ortak parçalar. Ölçüler metre, burun -Z yönünde.
+## Yalnızca görünümdür; oyun kuralı içermez.
+
+const Models := preload("res://scripts/proto3d/models.gd")
+const SKIN_SHADER := preload("res://scripts/proto3d/aircraft/skin.gdshader")
+
+const RING := 28
+
+
+## Boş model kökü. ground_height: gövde merkezinden tekerlek altına uzaklık.
+static func root(ground_height: float) -> Node3D:
+	var node := Node3D.new()
+	node.set_meta("ground_height", ground_height)
+	return node
+
+
+static func skin(color: Color) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = SKIN_SHADER
+	material.set_shader_parameter("paint", color)
+	return material
+
+
+## Mat koyu boya (jetler): güneşte beyaz parlamaz.
+static func matte(color: Color) -> ShaderMaterial:
+	var material := skin(color)
+	material.set_shader_parameter("roughness", 0.68)
+	material.set_shader_parameter("metallic", 0.05)
+	material.set_shader_parameter("specular", 0.22)
+	return material
+
+
+static func metal() -> StandardMaterial3D:
+	return Models.material(Color(0.32, 0.33, 0.35), 0.3, 0.85)
+
+
+static func dark() -> StandardMaterial3D:
+	return Models.material(Color(0.045, 0.048, 0.055), 0.35, 0.5)
+
+
+static func add(parent: Node3D, mesh: Mesh, material: Material) -> MeshInstance3D:
+	return Models.part(parent, mesh, Vector3.ZERO, material)
+
+
+## Yumuşak gövde. stations: [z, yarı genişlik, üst, alt, merkez yüksekliği]
+static func fuselage(stations: Array) -> ArrayMesh:
+	var rings: Array = []
+	for i in stations.size() - 1:
+		for k in 4:
+			rings.append(_round_ring(stations, i, k / 4.0))
+	rings.append(_round_ring(stations, stations.size() - 2, 1.0))
+	return loft(rings)
+
+
+## Verilen kesitler arasını yumuşatarak (Catmull-Rom) ara kesit üretir.
+static func _round_ring(stations: Array, index: int, t: float) -> PackedVector3Array:
+	var values: Array = []
+	for column in 5:
+		var p0: float = stations[maxi(index - 1, 0)][column]
+		var p1: float = stations[index][column]
+		var p2: float = stations[index + 1][column]
+		var p3: float = stations[mini(index + 2, stations.size() - 1)][column]
+		var value := lerpf(p1, p2, t) if column == 0 else cubic_interpolate(p1, p2, p0, p3, t)
+		if column > 0 and column < 4:
+			value = maxf(value, 0.01)
+		values.append(value)
+	var ring := PackedVector3Array()
+	for j in RING:
+		var angle := TAU * j / RING
+		var c := cos(angle)
+		var s := sin(angle)
+		# Köşeleri hafif dolgun elips: gövde yanları düzleşir.
+		ring.append(Vector3(signf(c) * pow(absf(c), 0.85) * values[1],
+			values[4] + signf(s) * pow(absf(s), 0.85) * (values[2] if s > 0 else values[3]), values[0]))
+	return ring
+
+
+## Köşeli (az görünürlüklü) gövde: shape, birim kesitin köşeleridir.
+static func faceted(stations: Array, shape: Array) -> ArrayMesh:
+	var rings: Array = []
+	for s in stations:
+		var ring := PackedVector3Array()
+		for p in shape:
+			ring.append(Vector3(p.x * s[1], s[4] + p.y * (s[2] if p.y > 0 else s[3]), s[0]))
+		rings.append(ring)
+	return loft(rings, true)
+
+
+## Kanat profili: hücum kenarı noktasından veter boyunca; `up` kalınlık yönüdür.
+static func section(leading: Vector3, chord: Vector3, up: Vector3, thickness: float, camber := 0.07) -> PackedVector3Array:
+	var ring := PackedVector3Array()
+	var half := RING / 2
+	for j in RING:
+		var upper := j <= half
+		var x := (1.0 - cos(PI * (float(j) / half if upper else float(RING - j) / half))) / 2.0
+		var y := 5.0 * thickness * (0.2969 * sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * pow(x, 3) - 0.1015 * pow(x, 4))
+		ring.append(leading + chord * x + up * (camber * x * (1.0 - x) + (y if upper else -y)) * chord.length())
+	return ring
+
+
+## Yatay kanat yarısı. sections: [x, hücum kenarı z, veter, yükseklik, kalınlık oranı]; side: -1 sol, 1 sağ.
+## edge verilirse hücum kenarına koyu şerit çekilir.
+static func wing(parent: Node3D, sections: Array, side: float, material: Material, edge: Material = null) -> void:
+	var rings: Array = []
+	for s in sections:
+		rings.append(section(Vector3(side * s[0], s[3], s[1]), Vector3(0, 0, s[2]), Vector3.UP, s[4]))
+	add(parent, loft(rings), material)
+	if edge != null:
+		var line: Array = []
+		for s in sections:
+			line.append([Vector3(side * s[0], s[3], s[1] + 0.035), maxf(0.02, s[2] * s[4] * 0.34)])
+		add(parent, tube(line, 8), edge)
+
+
+## Dik veya eğik kuyruk yüzeyi. sections: [hücum kenarı noktası, veter, kalınlık oranı]
+static func fin(parent: Node3D, sections: Array, material: Material, edge: Material = null) -> void:
+	var span: Vector3 = sections[sections.size() - 1][0] - sections[0][0]
+	var across := span.cross(Vector3.BACK).normalized()
+	var rings: Array = []
+	for s in sections:
+		rings.append(section(s[0], Vector3(0, 0, s[1]), across, s[2], 0.0))
+	add(parent, loft(rings), material)
+	if edge != null:
+		var line: Array = []
+		for s in sections:
+			line.append([s[0] + Vector3(0, 0, 0.04), maxf(0.02, s[1] * s[2] * 0.4)])
+		add(parent, tube(line, 8), edge)
+
+
+## Yuvarlak kesitli çubuk: [[merkez, yarıçap], ...]
+static func tube(points: Array, sides := 14) -> ArrayMesh:
+	var rings: Array = []
+	for i in points.size():
+		var along: Vector3 = (points[mini(i + 1, points.size() - 1)][0] - points[maxi(i - 1, 0)][0]).normalized()
+		var first := along.cross(Vector3.UP if absf(along.y) < 0.9 else Vector3.RIGHT).normalized()
+		var second := along.cross(first)
+		var ring := PackedVector3Array()
+		for j in sides:
+			var angle := TAU * j / sides
+			ring.append(points[i][0] + (first * cos(angle) + second * sin(angle)) * points[i][1])
+		rings.append(ring)
+	return loft(rings)
+
+
+## Kesit halkalarını birleştirip uçları kapatır; yüzeylerin dışa bakmasını kendisi sağlar.
+## hard: halkanın her köşesi keskin kenar olur.
+static func loft(rings: Array, hard := false) -> ArrayMesh:
+	var count: int = rings[0].size()
+	var vertices := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var groups := PackedInt32Array()
+	var indices := PackedInt32Array()
+	var around := PackedFloat32Array()   # kesit çevresinde biriken uzunluk (doku koordinatı, metre)
+	around.resize(rings.size())
+	for j in count:
+		var along := 0.0
+		var start := vertices.size()
+		for r in rings.size():
+			if r > 0:
+				along += _centre(rings[r]).distance_to(_centre(rings[r - 1]))
+			var next: Vector3 = rings[r][(j + 1) % count]
+			var width: float = next.distance_to(rings[r][j])
+			vertices.append(rings[r][j])
+			uvs.append(Vector2(along, around[r]))
+			vertices.append(next)
+			uvs.append(Vector2(along, around[r] + width))
+			around[r] += width
+			for k in 2:
+				groups.append(j if hard else 0)
+		for r in rings.size() - 1:
+			var a := start + r * 2
+			indices.append_array([a, a + 2, a + 1, a + 1, a + 2, a + 3])
+	for end in [0, rings.size() - 1]:
+		var middle := vertices.size()
+		vertices.append(_centre(rings[end]))
+		vertices.append_array(rings[end])
+		for j in count + 1:
+			uvs.append(Vector2.ZERO)
+			groups.append(count + (1 if end > 0 else 0) if hard else 0)
+		for j in count:
+			var a := middle + 1 + j
+			var b := middle + 1 + (j + 1) % count
+			indices.append_array([middle, a, b] if end == 0 else [middle, b, a])
+	var volume := 0.0
+	for i in range(0, indices.size(), 3):
+		volume += vertices[indices[i]].dot(vertices[indices[i + 1]].cross(vertices[indices[i + 2]]))
+	var order: Array = [0, 2, 1] if volume > 0.0 else [0, 1, 2]   # Godot'da ön yüz saat yönündedir
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(0, indices.size(), 3):
+		for k in order:
+			var index := indices[i + k]
+			surface.set_smooth_group(groups[index])
+			surface.set_uv(uvs[index])
+			surface.add_vertex(vertices[index])
+	surface.generate_normals()
+	surface.index()
+	return surface.commit()
+
+
+static func _centre(ring: PackedVector3Array) -> Vector3:
+	var sum := Vector3.ZERO
+	for point in ring:
+		sum += point
+	return sum / ring.size()
+
+
+## Pervane: adı "Propeller" ile başlar; sahne döndürür. pusher: göbek ucu arkaya bakar.
+static func propeller(parent: Node3D, at: Vector3, radius: float, blades: int, pusher: bool, spinner: Material,
+		label := "Propeller") -> void:
+	var node := Node3D.new()
+	node.name = label
+	node.position = at
+	parent.add_child(node)
+	var hub := radius * 0.17
+	var out := 1.0 if pusher else -1.0
+	add(node, tube([[Vector3(0, 0, -out * hub * 0.9), hub], [Vector3(0, 0, out * hub * 0.6), hub * 0.85],
+		[Vector3(0, 0, out * hub * 2.2), 0.015]]), spinner)
+	var black := dark()
+	for i in blades:
+		var arm := Node3D.new()
+		arm.rotation.z = TAU * i / blades
+		node.add_child(arm)
+		var blade: Array = []
+		for s in [[0.10, 0.12, 0.10], [0.40, 0.20, 0.09], [0.80, 0.16, 0.07], [1.0, 0.07, 0.06]]:
+			var chord: float = s[1] * radius
+			blade.append(section(Vector3(-chord / 2.0, s[0] * radius, 0), Vector3(chord, 0, chord * 0.35), Vector3.BACK, s[2]))
+		add(arm, loft(blade), black)
+	var blur := StandardMaterial3D.new()   # dönen pervanenin soluk izi
+	blur.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	blur.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	blur.cull_mode = BaseMaterial3D.CULL_DISABLED
+	blur.albedo_color = Color(0.1, 0.11, 0.12, 0.11)
+	var plate := Models.part(node, disc(radius), Vector3.ZERO, blur, Vector3(PI / 2.0, 0, 0))
+	plate.name = "Blur"
+	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Üç tekerlekli iniş takımı. legs: [üst nokta, tekerlek merkezi]; havadayken sahne gizler.
+static func gear(parent: Node3D, legs: Array, wheel: float) -> void:
+	var node := Node3D.new()
+	node.name = "Gear"
+	parent.add_child(node)
+	var steel := metal()
+	var rubber := dark()
+	for leg in legs:
+		var down: Vector3 = leg[1] - leg[0]
+		var strut := Models.part(node, Models.cylinder(wheel * 0.2, wheel * 0.2, down.length(), 8), leg[0] + down / 2.0, steel)
+		strut.quaternion = Quaternion(Vector3.UP, -down.normalized())
+		Models.part(node, Models.cylinder(wheel, wheel, wheel * 0.65, 18), leg[1], rubber, Vector3(0, 0, PI / 2.0))
+		Models.part(node, Models.cylinder(wheel * 0.42, wheel * 0.42, wheel * 0.72, 12), leg[1], steel, Vector3(0, 0, PI / 2.0))
+
+
+## Kanat altı askı ve mühimmat (süs; uçağın gerçek yüküne bağlı değil).
+static func munition(parent: Node3D, at: Vector3, pylon: float, body: Material, size := 1.0) -> void:
+	var black := dark()
+	Models.part(parent, Models.box(Vector3(0.05, pylon, 0.42 * size)), at + Vector3(0, 0.05 * size + pylon / 2.0, 0.05), metal())
+	add(parent, tube([[at + Vector3(0, 0, -0.52) * size, 0.01], [at + Vector3(0, 0, -0.42) * size, 0.065 * size],
+		[at + Vector3(0, 0, 0.42) * size, 0.075 * size], [at + Vector3(0, 0, 0.50) * size, 0.04 * size]], 10), body)
+	Models.part(parent, Models.cylinder(0.078 * size, 0.078 * size, 0.05, 10), at + Vector3(0, 0, -0.30 * size), black,
+		Vector3(PI / 2.0, 0, 0))
+	for turn in [PI / 4.0, -PI / 4.0]:
+		Models.part(parent, Models.box(Vector3(0.32 * size, 0.012, 0.14 * size)), at + Vector3(0, 0, 0.38 * size), black,
+			Vector3(0, 0, turn))
+
+
+## Elektro-optik kamera küresi.
+static func turret(parent: Node3D, at: Vector3, radius: float, shell: Color) -> void:
+	var glass := Models.material(Color(0.02, 0.05, 0.09), 0.04, 0.9)
+	Models.part(parent, Models.cylinder(radius * 0.65, radius * 0.75, radius * 0.7), at + Vector3(0, radius * 0.8, 0), metal())
+	ball(parent, at, radius, Models.material(shell, 0.28, 0.45))
+	for lens in [[Vector3(-0.3, 0.0, -0.9), 0.37], [Vector3(0.4, 0.13, -0.86), 0.24], [Vector3(0.3, -0.38, -0.82), 0.15]]:
+		Models.part(parent, disc(lens[1] * radius), at + lens[0] * radius, glass, Vector3(PI / 2.0, 0, 0))
+
+
+## Kanat ucu seyir ışıkları (sol kırmızı, sağ yeşil).
+static func lamps(parent: Node3D, tip: Vector3) -> void:
+	for side in [-1.0, 1.0]:
+		var lamp := Models.material(Color(1.0, 0.1, 0.08) if side < 0 else Color(0.1, 1.0, 0.25), 0.2)
+		lamp.emission_enabled = true
+		lamp.emission = lamp.albedo_color
+		lamp.emission_energy_multiplier = 2.5
+		ball(parent, Vector3(side * tip.x, tip.y, tip.z), 0.04, lamp)
+
+
+## Jet çıkışının içindeki parıltı; sahne yalnızca havadayken gösterir.
+static func exhaust(parent: Node3D, at: Vector3, radius: float) -> void:
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color(1.0, 0.5, 0.18)
+	var plate := Models.part(parent, disc(radius), at, glow, Vector3(PI / 2.0, 0, 0))
+	plate.name = "Exhaust"
+
+
+static func ball(parent: Node3D, at: Vector3, radius: float, material: Material) -> void:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh.radial_segments = 24
+	mesh.rings = 12
+	Models.part(parent, mesh, at, material)
+
+
+static func disc(radius: float) -> CylinderMesh:
+	return Models.cylinder(radius, radius, 0.012, 24)
