@@ -84,6 +84,8 @@ func _process(delta: float) -> void:
 		_focus += Vector3(pan.x, 0, pan.y).rotated(Vector3.UP, _yaw) * _distance * 0.8 * delta
 	if _follow:
 		_focus = _focus.lerp(_view.position, minf(1.0, delta * 5.0))
+	else:   # kaydırma yalnızca yataydır: uçak yükselip alçalınca görüntüden çıkmaz
+		_focus.y = lerpf(_focus.y, _view.position.y, minf(1.0, delta * 5.0))
 	follow_heading(delta)
 	_apply(delta)
 

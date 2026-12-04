@@ -175,7 +175,7 @@
   "attack.no_line_of_sight": "Görüş hattı yok: arada arazi var.",
   "altitude.level": "Yükseklik kademesi: %s",
   "altitude.terrain": "ARAZİ — yükseliniyor",
-  "panel.altitude_level": "%d m · %s",
+  "panel.altitude_level": "%s m · %s",
   "help.button": "Kontroller (H)",
   "damage.intact": "Sağlam",
   "damage.light_damage": "Hafif hasarlı",

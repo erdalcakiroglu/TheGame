@@ -16,6 +16,7 @@ var ground_offset := 3.0      # yerdeyken gövde merkezinin zeminden yüksekliğ
 var _settings: Dictionary
 var _aircraft: Node2D
 var _terrain: RefCounted      # get_surface(Vector2) verir
+var _ground_level := 0.0      # kalkıştaki yükseklik: göstergede 0 m
 
 
 func _init(aircraft: Node2D, terrain: RefCounted, settings: Dictionary, offset := 3.0) -> void:
@@ -25,6 +26,32 @@ func _init(aircraft: Node2D, terrain: RefCounted, settings: Dictionary, offset :
 	ground_offset = offset
 	level = int(settings["start_altitude"])
 	altitude = _terrain.get_surface(aircraft.position) + ground_offset
+	_ground_level = altitude
+
+
+## Ortak kademe ayarlarına uçağın tavanını uygular (aircraft.json › altitude):
+## Orta tavanın yarısı, Yüksek tavanın kendisidir. `height` sahnedeki, `meters` göstergedeki yüksekliktir.
+static func for_aircraft(settings: Dictionary, limits: Dictionary) -> Dictionary:
+	var result := settings.duplicate(true)
+	var levels: Array = result["altitudes"]
+	levels[1]["height"] = float(limits["mid_height"])
+	levels[1]["meters"] = float(limits["ceiling_m"]) / 2.0
+	levels[2]["height"] = float(limits["high_height"])
+	levels[2]["meters"] = float(limits["ceiling_m"])
+	return result
+
+
+## Göstergede yazılacak gerçek ölçekli yükseklik. Sahne sıkıştırılmıştır: kademeler arasında ara değerlenir.
+func get_meters() -> float:
+	var previous := Vector2(_ground_level, 0.0)   # sahne yüksekliği, metre
+	var levels: Array = _settings["altitudes"]
+	var point := previous
+	for entry in levels:
+		point = Vector2(float(entry["height"]), float(entry["meters"]))
+		if altitude <= point.x or entry == levels[-1]:
+			break
+		previous = point
+	return clampf(remap(altitude, previous.x, point.x, previous.y, point.y), 0.0, float(levels[-1]["meters"]))
 
 
 func level_count() -> int:

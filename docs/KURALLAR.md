@@ -159,7 +159,7 @@ Değerler `data/aircraft.json` (`energy`, `energy_per_second`, `low_energy_thres
 - **Başarısızlık nedenleri:** araç düştü (can 0), enerji bitti, süre doldu (900 sn oyun zamanı = 15 dk), oyuncu "Görevi Bırak"ı onayladı (onay penceresi açıkken oyun durur, vazgeçilince önceki hıza döner). İlk gerçekleşen koşul görevi bitirir. Süre tam dolduğu anda araç hedefler bitmiş şekilde üsteyse görev başarılıdır.
 - **Puan (yalnızca başarıda):** devre dışı hedef × 100 + hayatta kalma bonusu 50 + son inişteki (ikmalden önceki) enerji × 1 (tam sayıya aşağı yuvarlanır). Başarısız görevde puan 0.
 - **Sonuç ekranı:** başarı/başarısızlık ve nedeni, süre, kalan can, kalan enerji, devre dışı hedef, kullanılan ekipman, puan ve seed. Seçenekler: Tekrar Dene (aynı yükleme ve hava, yeni görev), Hazırlığa Dön, Ana Menü.
-- **Uçuş süresi (kullanıcı kararı, 4 Aralık 2026):** test kolaylığı için enerji tüketimi 1'den 0,25'e indirildi. Bir sorti: TB2 400 sn, ANKA 600 sn, Akıncı 460 sn, ANKA-3 320 sn, Kızılelma 240 sn. Kalan enerji daha yüksek olduğundan puanlar da yükselir. **Denge notu (açık):** 1.0-A dengesinde yeniden ele alınacak.
+- **Uçuş süresi (uçağa göre güncel değerler §34 "Uçuş değerleri"nde):** test kolaylığı için enerji tüketimi 1'den 0,25'e indirildi. Bir sorti: TB2 400 sn, ANKA 600 sn, Akıncı 460 sn, ANKA-3 320 sn, Kızılelma 240 sn. Kalan enerji daha yüksek olduğundan puanlar da yükselir. **Denge notu (açık):** 1.0-A dengesinde yeniden ele alınacak.
 
 ## 18. Ses efektleri (0.1.0)
 
@@ -197,7 +197,7 @@ Değerler `data/missions.json` (`fog_zones`), `data/aircraft.json` (`sensors`) v
 
 ## 23. Gösterge paneli, hedef bilgisi ve yardım (0.2)
 - **Gösterge paneli (sol üst):** durum, hız, yükseklik, yön, üs mesafesi, kalan uçuş süresi, hava, rüzgar, enerji ve can.
-- Hız birimi ve yapay ufuk **kurgusal gösterge değerleridir; oyun sonuçlarını etkilemez.** Yükseklik 3D'deki gerçek yüksekliktir ve kuralları etkiler (§42). Rüzgar ise uçuş hızını etkiler (§24). Değerler: `aircraft.json` → `instrument_display` (`speed_scale` 3,25: 40 birim/sn → 130 km/sa; `cruise_altitude` 4000 m; `climb_rate` 800 m/sn), `weather.json` → `wind` (Açık 8 km/sa 270°, Bulutlu 24 km/sa 315°).
+- Hız birimi ve yapay ufuk **kurgusal gösterge değerleridir; oyun sonuçlarını etkilemez.** Yükseklik 3D'deki gerçek yüksekliktir ve kuralları etkiler (§42). Rüzgar ise uçuş hızını etkiler (§24). Değerler: `aircraft.json` → `instrument_display` (`speed_scale` uçağa göre: TB2'de 40 birim/sn → 185 km/sa; `cruise_altitude` 4000 m; `climb_rate` 800 m/sn), `weather.json` → `wind` (Açık 8 km/sa 270°, Bulutlu 24 km/sa 315°).
 - Yükseklik araç havadayken seyir değerine tırmanır. İniş rotasına girince (üs komutu veya otomatik dönüş) kalan yola orantılı olarak kademeli alçalır ve teker koyduğu anda 0 olur; devre dışı araçta 0'dır.
 - **Hedef bilgisi (sağ):** görünür bir nesneye sol tık can, durum, mesafe ve seçili mühimmatın menzilde olup olmadığını gösterir; savunmada menzil, isabet ve hasar da yazar. Nesneye sol tık araç seçimini kaldırmaz.
 - **Yardım:** H tuşu veya "Kontroller (H)" düğmesi.
@@ -297,15 +297,28 @@ Değer `data/missions.json` (`air_defense_spawns` içinde isteğe bağlı `patro
 - Şu an yalnızca "3. Korunan Komuta" görevinde ilk savunma devriyededir: (1000, 950) ↔ (800, 950), 8 birim/sn.
 
 ## 34. Uçak tipleri ve mühimmat (0.6, iş paketi 1 ve 1b)
-Değerler `data/aircraft.json` ve `data/munitions.json` içindedir. **Oyun değerleri soyuttur; gerçek teknik bilgilerden türetilmez** (GDD §2). Adlar gerçek platform adlarıdır (kullanıcı kararı); dağıtımdan önce kullanım hakları doğrulanmalıdır.
+Değerler `data/aircraft.json` ve `data/munitions.json` içindedir. Can, hasar, sensör ve fiyat gibi **oyun değerleri soyuttur** (GDD §2); hız, havada kalış ve tavan ise gerçek değerlerin sıralamasını izler (aşağıdaki "Uçuş değerleri"). Adlar gerçek platform adlarıdır (kullanıcı kararı); dağıtımdan önce kullanım hakları doğrulanmalıdır.
 
 | Tip (kimlik) | Can | Hız | Enerji | Yuva | Tarama / kamera (açı) | Fiyat | Mühimmat |
 |---|---|---|---|---|---|---|---|
 | Bayraktar TB2 (`uav_01`) | 100 | 40 | 100 | 12 | 150 / 350 (60°) | 600 | MAM-C, MAM-L |
-| TUSAŞ ANKA (`uav_scout`) | 80 | 45 | 150 | 8 | 220 / 450 (70°) | 700 | MAM-C, MAM-L |
-| Bayraktar Akıncı (`uav_heavy`) | 160 | 34 | 115 | 18 | 120 / 320 (50°) | 1100 | hepsi |
-| TUSAŞ ANKA-3 (`uav_anka3`) | 90 | 70 | 80 | 10 | 130 / 300 (55°) | 1500 | Teber-82, TOLUN |
-| Bayraktar Kızılelma (`uav_kizilelma`) | 110 | 85 | 60 | 12 | 130 / 300 (55°) | 1800 | hepsi |
+| TUSAŞ ANKA (`uav_scout`) | 80 | 42 | 150 | 8 | 220 / 450 (70°) | 700 | MAM-C, MAM-L |
+| Bayraktar Akıncı (`uav_heavy`) | 160 | 53 | 115 | 18 | 120 / 320 (50°) | 1100 | hepsi |
+| TUSAŞ ANKA-3 (`uav_anka3`) | 90 | 63 | 80 | 10 | 130 / 300 (55°) | 1500 | Teber-82, TOLUN |
+| Bayraktar Kızılelma (`uav_kizilelma`) | 110 | 79 | 60 | 12 | 130 / 300 (55°) | 1800 | hepsi |
+
+### Uçuş değerleri (kullanıcı kararı, 4 Aralık 2026)
+Gerçek değerler **karekökle sıkıştırılır**: oyun hızı = 40 × √(seyir hızı / 100 knot), uçuş süresi = 400 sn × √(havada kalış / 18 saat). Panel hızı gerçek km/sa yazar (`speed_scale`), "uçuş süresi" ise kalan gerçek saniyedir. Süre `energy_per_second` ile ayarlanır (enerji miktarları değişmedi). Bekleme, iniş ve dönüş hızları seyir hızıyla orantılandı; dönüş yarıçapları değişmedi.
+
+| Uçak | Hesapta seyir | Hesapta havada kalış | Oyun hızı | Uçuş süresi | Panelde seyir |
+|---|---|---|---|---|---|
+| TB2 | 100 knot | 18 sa | 40 | 400 sn | 185 km/sa |
+| ANKA | 110 knot (üçüncü taraf) | 30 sa | 42 | 516 sn | 204 km/sa |
+| Akıncı | 175 knot | 24 sa | 53 | 462 sn | 324 km/sa |
+| ANKA-3 | 250 knot | 10 sa | 63 | 298 sn | 463 km/sa |
+| Kızılelma | 390 knot (0,6 Mach) | 3 sa | 79 | 163 sn | 722 km/sa |
+
+Kaynaklar ve üretici sayfalarıyla farklar: `docs/TEKNIK_BILGILER.md` §4.
 
 | Mühimmat (kimlik) | Hasar | İsabet | Menzil | Yuva | Kredi |
 |---|---|---|---|---|---|
@@ -369,12 +382,26 @@ Her görevin `data/missions.json` içinde `objective` alanı vardır: `strike` (
 ## 42. Yükseklik ve 3D görünüm
 Ayarlar `data/view3d.json` içindedir. Kademeler ve tırmanma 1.1'de, savunma ve görüş kuralları 1.3 ve 1.4'te uygulanır.
 
-| Kademe | Yükseklik (oyun birimi) | Savunmanın fark etme menzili çarpanı | Kendi sensör ve kamera menzili çarpanı |
+| Kademe | Sahnedeki yükseklik (TB2) | Savunmanın fark etme menzili çarpanı | Kendi sensör ve kamera menzili çarpanı |
 |---|---|---|---|
 | Alçak | 60 | 0,70 | 0,65 |
 | Orta (başlangıç) | 140 | 0,85 | 0,85 |
 | Yüksek | 360 | 1,00 | 1,00 |
 
+
+**Uçağın tavanı (kullanıcı kararı, 4 Aralık 2026):** gösterge gerçek ölçekli metre yazar; sahne sıkıştırılmıştır (harita küçük, en yüksek dağ 223 birim). Alçak her uçakta aynıdır (1.000 m, sahnede 60). Orta tavanın yarısı, Yüksek servis tavanının kendisidir. Aradaki değerler ara değerlenir; bu yüzden dağ üstünden aşarken yazan metre yaklaşıktır. Değerler `data/aircraft.json` › `altitude`:
+
+| Uçak | Tavan (gösterge) | Orta / Yüksek (sahne) |
+|---|---|---|
+| TB2 | 6.100 m (20.000 ft) | 140 / 360 |
+| ANKA | 9.100 m (30.000 ft) | 160 / 420 |
+| Akıncı | 12.200 m (40.000 ft) | 180 / 480 |
+| ANKA-3 | 12.200 m (40.000 ft) | 180 / 480 |
+| Kızılelma | 13.700 m (45.000 ft) | 190 / 500 |
+
+Fark etme ve sensör çarpanları kademeye bağlıdır, uçağa göre değişmez. GDD'deki "gerçek performans modellenmez" ilkesinin tek istisnası bu tavan sıralamasıdır.
+
+- Kademe **Q / E** tuşları veya sağ paneldeki **Alçak / Orta / Yüksek** düğmeleriyle seçilir.
 - Tırmanma hızı 45 birim/sn, alçalma hızı 28 birim/sn. Dikey hız birden değişmez (ivme 22 birim/sn²; tırmanışı keserken 60).
 - **Arazi takibi** (`data/view3d.json` › `terrain_follow`): uçak 8 sn ilerisine (en çok 360 birim) bakar, tepelere en az 28 birim üstünden aşacak şekilde erken ve yumuşak tırmanır; ileride yine yüksek arazi varsa iki tepe arasında alçalmaz. Önüne aniden dağ çıkarsa (keskin dönüş) 90 birim/sn'ye kadar sert tırmanabilir. Arazi seçili kademeden yüksekse uyarı verir.
 - Savunma ancak araç fark etme menzilindeyse **ve** arada arazi yoksa görür. Görüş kesilince kilit sıfırlanır.

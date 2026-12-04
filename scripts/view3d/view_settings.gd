@@ -18,8 +18,10 @@ static func read(errors: PackedStringArray = PackedStringArray()) -> Dictionary:
 			errors.append("view3d.json: '%s' alanı eksik." % key)
 			return {}
 	var levels: Variant = data["altitudes"]
-	if not levels is Array or levels.is_empty() or int(data["start_altitude"]) < 0 or int(data["start_altitude"]) >= levels.size():
-		errors.append("view3d.json: 'altitudes' boş veya 'start_altitude' geçersiz.")
+	# Üç kademe: Alçak burada, Orta ve Yüksek uçağın tavanından gelir (aircraft.json › altitude).
+	if not levels is Array or levels.size() != 3 or not levels[0].has("height") or not levels[0].has("meters") \
+			or int(data["start_altitude"]) < 0 or int(data["start_altitude"]) >= levels.size():
+		errors.append("view3d.json: 'altitudes' üç kademe olmalı (ilkinde height ve meters) veya 'start_altitude' geçersiz.")
 		return {}
 	return data
 

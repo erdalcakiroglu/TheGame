@@ -123,20 +123,30 @@ func _process(_delta: float) -> void:
 		refresh()
 
 
+## 13700 -> "13.700"
+static func group_digits(value: int) -> String:
+	var text := str(value)
+	var at := text.length() - 3
+	while at > 0:
+		text = text.insert(at, ".")
+		at -= 3
+	return text
+
+
 ## Göstergeleri günceller (duraklatmada sabit kalır).
 func refresh() -> void:
 	var game_delta := maxf(0.0, _clock.elapsed - _last_elapsed)
 	_last_elapsed = _clock.elapsed
 	var flying: bool = not _aircraft.is_disabled and _aircraft.is_airborne()
 	var before := altitude
-	altitude = altitude_system.altitude if flying and altitude_system != null else 0.0
+	altitude = altitude_system.get_meters() if flying and altitude_system != null else 0.0
 	if game_delta > 0.0:
 		_pitch = signf(altitude - before) * 0.6 if flying and absf(altitude - before) > 0.05 else 0.0
 	var speed: float = _aircraft.get_current_speed() * float(_display["speed_scale"])
 	_values["state"].text = Texts.t("panel.state_" + _state_key())
 	_values["speed"].text = Texts.t("panel.speed_value", [int(round(speed))])
 	var level: String = altitude_system.level_name() if altitude_system != null else "-"
-	_values["altitude"].text = Texts.t("panel.altitude_level", [int(round(altitude)), level])
+	_values["altitude"].text = Texts.t("panel.altitude_level", [group_digits(int(round(altitude / 10.0)) * 10), level])
 	var heading := int(round(fposmod(rad_to_deg(_aircraft.rotation), 360.0))) % 360
 	_values["heading"].text = Texts.t("panel.heading_value", [heading, wind_name(heading)])
 	_values["base"].text = Texts.t("panel.base_value", [int(_aircraft.position.distance_to(_aircraft.get_base_position()))])

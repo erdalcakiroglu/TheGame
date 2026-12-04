@@ -11,6 +11,7 @@ const TerrainModel := preload("res://scripts/view3d/terrain_model.gd")
 const WorldView := preload("res://scripts/view3d/world_3d.gd")
 const AircraftView := preload("res://scripts/view3d/aircraft_view.gd")
 const CameraRig := preload("res://scripts/view3d/camera_rig.gd")
+const AltitudeControl := preload("res://scripts/ui/altitude_control.gd")
 const AltitudeSystem := preload("res://scripts/systems/altitude_system.gd")
 const Models := preload("res://scripts/view3d/models.gd")
 const GroundTargetView := preload("res://scripts/view3d/ground_target_view.gd")
@@ -41,6 +42,7 @@ var scan_ring: MeshInstance3D
 var camera_cone: MeshInstance3D
 var weather_3d: Node3D
 var quality_control: HBoxContainer
+var altitude_control: HBoxContainer
 
 var _target_marker: MeshInstance3D
 var _view_elapsed := 0.0
@@ -72,6 +74,7 @@ func _ready() -> void:
 	terrain.build(map_data, view_settings)
 	world = WorldView.new()
 	add_child(world)
+	view_settings = AltitudeSystem.for_aircraft(view_settings, catalog.get_aircraft(_aircraft.aircraft_id)["altitude"])
 	_view_settings = view_settings
 	world.build(terrain, map_data, _ground_objects.map(func(o): return o.position))
 	effects_3d = Effects3D.new()
@@ -151,6 +154,13 @@ func _setup_target_marker() -> void:
 
 
 func _connect_altitude() -> void:
+	altitude_control = AltitudeControl.new()
+	altitude_control.setup(_view_settings["altitudes"].map(func(entry): return entry["name"]), altitude.level)
+	altitude_control.selected.connect(func(level: int):
+		if _controller.status == _controller.Status.RUNNING:
+			altitude.set_level(level))
+	altitude.level_changed.connect(altitude_control.show_level)
+	_hud.add_altitude_control(altitude_control)
 	altitude.level_changed.connect(func(level: int):
 		_hud.show_message(Texts.t("altitude.level", [altitude.level_name()]))
 		_sfx.play("click")

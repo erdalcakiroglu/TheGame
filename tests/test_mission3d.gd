@@ -5,6 +5,7 @@ extends SceneTree
 ## gizli ve devriye savunma, görüş örtüsü, vurulup düşme.
 ## Terrain3D eklentisi (addons/terrain_3d) gerekir.
 
+const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
@@ -72,6 +73,10 @@ func _init() -> void:
 	for i in 3:
 		_press_action(scene, &"altitude_down")
 	_check("Q ile en alçak kademede durur", scene.altitude.level == 0, scene.altitude.level)
+	_check("düğmeler tuşla değişen kademeyi gösterir", scene.altitude_control.buttons.map(func(b): return b.button_pressed) == [true, false, false], [])
+	scene.altitude_control.buttons[2].pressed.emit()
+	_check("Yüksek düğmesi kademeyi değiştirir", scene.altitude.level == 2, scene.altitude.level)
+	scene.altitude_control.buttons[0].pressed.emit()
 
 	_press_action(scene, &"pause_toggle")
 	var held := aircraft.position
@@ -125,6 +130,51 @@ func _init() -> void:
 	var blows := scene.world.windsock.global_basis.x as Vector3
 	_check("rüzgar tulumu rüzgar yönünde", Vector2(blows.x, blows.z).distance_to(scene._wind_to.normalized()) < 0.01,
 		[blows, scene._wind_to])
+
+	# Kaydırılmış kuş bakışında uçak yükselince görüntüden çıkmaz
+	var rig: Node3D = scene.camera_rig
+	rig.set_process(false)
+	scene.altitude.set_level(0)
+	_run(scene, 8.0)
+	rig.set_chase(false)
+	rig._process(1.0)
+	Input.action_press(&"pan_up")
+	rig._process(0.1)
+	Input.action_release(&"pan_up")
+	scene.altitude.set_level(2)
+	for i in 100:
+		_run(scene, 0.1)
+		rig._process(0.1)
+	var on_screen: Vector2 = rig.camera.unproject_position(scene.aircraft_view.global_position)
+	_check("kaydırıp yükselince uçak ekranda kalır", not rig.camera.is_position_behind(scene.aircraft_view.global_position)
+		and root.get_visible_rect().has_point(on_screen), [scene.altitude.altitude, on_screen])
+	rig.reset()
+	rig.set_chase(true)
+	rig.set_process(true)
+
+	# Uçağın tavanı: Yüksek kademe her uçakta kendi servis tavanıdır
+	var ceilings := {"uav_01": 6100, "uav_scout": 9100, "uav_heavy": 12200, "uav_anka3": 12200, "uav_kizilelma": 13700}
+	var wrong: Array = []
+	var top := 0.0
+	for type in ceilings:
+		var limits: Dictionary = catalog.get_aircraft(type)["altitude"]
+		var probe: RefCounted = AltitudeSystem.new(aircraft, scene.terrain,
+			AltitudeSystem.for_aircraft(ViewSettings.read(), limits), 3.0)
+		var ground: float = probe.altitude
+		probe.altitude = float(limits["high_height"])
+		var at_high: float = probe.get_meters()
+		probe.altitude = float(limits["mid_height"])
+		var at_mid: float = probe.get_meters()
+		probe.altitude = ground
+		if int(at_high) != ceilings[type] or int(at_mid) != ceilings[type] / 2 or probe.get_meters() != 0.0 \
+				or float(limits["high_height"]) < top:
+			wrong.append([type, at_high, at_mid])
+		top = float(limits["high_height"])
+	_check("her uçağın göstergesi kendi tavanına çıkar, tavanı yüksek olan sahnede de yüksekte", wrong.is_empty(), wrong)
+	scene.altitude.altitude = 360.0
+	scene._hud.instrument_panel.refresh()
+	_check("panel gerçek ölçekli metre yazar", scene._hud.instrument_panel.get_value_text("altitude").begins_with("6.100 m")
+		or not aircraft.is_airborne(), scene._hud.instrument_panel.get_value_text("altitude"))
 
 	# Görüntü kalitesi
 	var sun: DirectionalLight3D = scene.world.sun

@@ -283,6 +283,8 @@ func _test_time_weather_data() -> void:
 func _test_mission_rule_data() -> void:
 	var errs := _run({"aircraft": func(d): d["aircraft"][0]["game_stats"].erase("energy_per_second")})
 	_expect_error("araç: eksik energy_per_second", errs, "energy_per_second")
+	errs = _run({"aircraft": func(d): d["aircraft"][0]["altitude"]["high_height"] = 100})
+	_expect_error("araç: Yüksek kademe Orta'dan yukarıda olmalı", errs, "high_height")
 	errs = _run({"aircraft": func(d): d["aircraft"][0]["game_stats"]["low_energy_threshold"] = 100})
 	_expect_error("araç: eşik enerjiden küçük olmalı", errs, "low_energy_threshold")
 	errs = _run({"maps": func(d): d["maps"][0].erase("base_radius")})

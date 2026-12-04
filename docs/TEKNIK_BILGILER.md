@@ -3,7 +3,7 @@
 Oyundaki bilgi kartlarında (`data/aircraft.json`, `data/munitions.json` › `info_card`) yazan teknik bilgilerin kaynak kaydı.
 
 - **Erişim tarihi:** 4 Aralık 2026.
-- **Kapsam:** Yalnızca gösterim amaçlıdır; **oyun değerleri bu bilgilerden türetilmez** (GDD §2).
+- **Kapsam:** Gösterim amaçlıdır. Oyun değerleri bunlardan türetilmez (GDD §2); **istisna (kullanıcı kararı):** tavan, seyir hızı ve havada kalış (§4).
 - **Uyarı:** Üretici değerleri sürüm ve yapılandırmaya göre değişir, haber verilmeden güncellenebilir. Dağıtımdan önce yeniden kontrol edilmelidir.
 
 Güven düzeyi:
@@ -154,6 +154,13 @@ Kaynak: ASELSAN veri sayfası (MGEO-TOLUN/E001/04-2023): https://wwwcdn.aselsan.
 - Toleranslar veri sayfasında ±%10 olarak belirtilir.
 - Önceki karttaki "250 lb sınıfı" ifadesi ikincil kaynaklıdır, karttan çıkarıldı.
 - Yeni TOLUN varyantları (P, F, I, IIR, L, S) için farklı ağırlık ve menzil değerleri haberlerde geçer (C).
+
+## 4. Oyun değerlerinde kullanılanlar (kullanıcı kararı, 4 Aralık 2026)
+- **ANKA-3 seyir hızı:** en verimli 250 knot (0,42 Mach), azami seyir 425 knot (0,7 Mach), 30.000 ft. TUSAŞ teknik föyü (arama özetinden okundu, föy doğrudan açılmadı; C): https://tusas.com/content/files/uploads/3863/TechnicSpec_EN_ANKAIII.pdf — Janes farklı olarak 280 knot verir.
+- **ANKA seyir hızı:** yaklaşık 110 knot (204 km/sa), azami 217 km/sa. Yalnızca üçüncü taraf kaynak (C), resmi föy bulunamadı: https://migflug.com/aircraft/tai-anka/
+- **Kızılelma tavanı:** oyunda ve kartta **45.000 ft** (kullanıcı kararı). Baykar'ın ürün sayfası 40.000 ft yazar (§1).
+- **Kızılelma seyir hızı:** 0,6 Mach, hesapta 390 knot (deniz seviyesi karşılığı).
+- **Akıncı:** hesapta 175 knot ve 24 saat (`yapilacaklar.txt`). Baykar sayfası 150–240 knot ve 20+ saat yazar (§1); kart üretici değerini gösterir.
 
 ## 3. Açık kalanlar
 - Platform mühimmat listeleri ve Teber-82 değerleri üreticiden doğrulanmalı.

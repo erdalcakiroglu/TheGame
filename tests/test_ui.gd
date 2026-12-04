@@ -33,9 +33,9 @@ func _init() -> void:
 		aircraft.tick(0.1)
 		scene.altitude.tick(0.1)
 	panel.refresh()
-	_check("kalkışta kuzeye, KB rüzgarı karşıdan: 119 km/sa", panel.get_value_text("speed") == "119 km/sa", panel.get_value_text("speed"))
+	_check("kalkışta kuzeye, KB rüzgarı karşıdan: 169 km/sa", panel.get_value_text("speed") == "169 km/sa", panel.get_value_text("speed"))
 	var climbing: String = panel.get_value_text("altitude")
-	_check("kalkışta tırmanır", panel.altitude > scene.aircraft_view.rest and panel.altitude < 140.0, climbing)
+	_check("kalkışta tırmanır", panel.altitude > 0.0 and panel.altitude < 3050.0, climbing)
 	_check("kalkış pist yönünde (kuzey)", panel.get_value_text("heading") == "000° K", panel.get_value_text("heading"))
 	_check("üs mesafesi ve uçuş süresi", panel.get_value_text("base") == "73 birim" and panel.get_value_text("endurance") == "398 sn", [panel.get_value_text("base"), panel.get_value_text("endurance")])
 	panel.refresh()
@@ -45,7 +45,7 @@ func _init() -> void:
 		aircraft.tick(0.1)
 		scene.altitude.tick(0.1)
 	panel.refresh()
-	_check("seçili kademede durur", absf(panel.altitude - 140.0) < 1.0, panel.get_value_text("altitude"))
+	_check("seçili kademede durur", absf(panel.altitude - 3050.0) < 30.0, panel.get_value_text("altitude"))
 
 	# İniş: son yaklaşmada yükseklik kademeli düşer, teker koyunca 0
 	aircraft.command_move(aircraft.get_base_position())
@@ -67,7 +67,7 @@ func _init() -> void:
 		if speeds[i] > speeds[i - 1] + 0.5:
 			slowing = false
 	_check("inişte hız 40'tan iniş hızına (20) orantılı düşer", slowing and speeds[0] == 40.0 and speeds[-1] < 22.0, [speeds.slice(0, 3), speeds.slice(-3)])
-	_check("inişte yükseklik kademeden yere iner", samples.size() > 50 and samples.max() > 100.0 and samples[-1] < 40.0,
+	_check("inişte yükseklik kademeden yere iner", samples.size() > 50 and samples.max() > 2000.0 and samples[-1] < 800.0,
 		[samples.size(), samples.slice(0, 3), samples.slice(-3)])
 	_check("indiği anda yükseklik 0", landed_altitude == 0.0, landed_altitude)
 	_check("yerde yatış hedefi 0", not aircraft.is_airborne(), [])

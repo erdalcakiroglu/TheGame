@@ -230,6 +230,14 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 		_err(ctx, "engine_sound geçersiz referans: '%s' (sounds.json içinde yok)" % a["engine_sound"])
 	_check_number(a, "price", ctx, 0.0, INF, true)
 	_validate_info_card(a, ctx)
+	var limits := _get_dict(a, "altitude", ctx)
+	if not limits.is_empty():
+		var actx := ctx + " › altitude"
+		_check_number(limits, "ceiling_m", actx, 0.0, INF, false, true)
+		if _check_number(limits, "mid_height", actx, 0.0, INF, false, true) \
+				and _check_number(limits, "high_height", actx, 0.0, INF, false, true) \
+				and float(limits["high_height"]) <= float(limits["mid_height"]):
+			_err(actx, "high_height mid_height değerinden büyük olmalı")
 	var stats := _get_dict(a, "game_stats", ctx)
 	if not stats.is_empty():
 		var sctx := ctx + " › game_stats"

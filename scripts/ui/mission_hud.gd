@@ -29,6 +29,7 @@ var instrument_panel: PanelContainer
 var target_info: PanelContainer
 var controls_help: PanelContainer
 var _time_column: VBoxContainer
+var _speed_row: HBoxContainer
 var _objectives_announced := false
 var abandon_dialog: ConfirmationDialog
 var abandon_button: Button
@@ -134,6 +135,7 @@ func _build_time_panel(weather_name: String) -> void:
 	_objectives_label = Label.new()
 	column.add_child(_objectives_label)
 	var row := HBoxContainer.new()
+	_speed_row = row
 	column.add_child(row)
 	for mode in _clock.get_modes():
 		var button := Button.new()
@@ -267,6 +269,12 @@ func show_mission_name(mission_name: String) -> void:
 func add_volume_control(control: Control) -> void:
 	volume_control = control
 	_time_column.add_child(control)
+
+
+## Yükseklik düğmeleri zaman düğmelerinin altında durur.
+func add_altitude_control(control: Control) -> void:
+	_time_column.add_child(control)
+	_time_column.move_child(control, _speed_row.get_index() + 1)
 
 
 ## Görüntü kalitesi seçimi ses ayarının altında durur.

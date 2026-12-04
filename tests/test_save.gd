@@ -332,7 +332,7 @@ func _test_types(catalog: RefCounted) -> void:
 	base._order_picker.item_selected.emit(2)
 	for i in 2:
 		await process_frame
-	_check("üs: seçilen tipin değerleri ve fiyatı", _all_text(base).contains("Can 160 · hız 34 · enerji 115 · yuva 18 · kamera 320") and base._order_button.text.contains("1100"), base._order_button.text)
+	_check("üs: seçilen tipin değerleri ve fiyatı", _all_text(base).contains("Can 160 · hız 53 · enerji 115 · yuva 18 · kamera 320") and base._order_button.text.contains("1100"), base._order_button.text)
 	base._order_button.pressed.emit()
 	await process_frame
 	var saved: RefCounted = SaveService.load_or_create(catalog)["state"]
@@ -382,7 +382,7 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	prep._aircraft_info_button.pressed.emit()
 	var text: String = prep._info_card.get_body_text()
 	_check("araç bilgi kartı: teknik bilgi, oyun değeri, kilit, not", prep._info_card.visible and prep._info_card.title == "TUSAŞ ANKA-3"
-		and text.contains("Azami kalkış ağırlığı: 7.250 kg") and text.contains("Can 90 · hız 70") and text.contains("kilitlenme süresi ×2.0") and text.contains("doğrulanmamıştır"), text)
+		and text.contains("Azami kalkış ağırlığı: 7.250 kg") and text.contains("Can 90 · hız 63") and text.contains("kilitlenme süresi ×2.0") and text.contains("doğrulanmamıştır"), text)
 	prep._info_card.hide()
 	prep._info_buttons["tolun"].pressed.emit()
 	text = prep._info_card.get_body_text()
