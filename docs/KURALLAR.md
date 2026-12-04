@@ -479,3 +479,16 @@ Yalnızca görünümdür; atış, savunma ve uçuş kuralları değişmez. Değe
 - Ağaçlar ve çalılar görüşü kesmez, hedef gizlemez.
 - Ek bitkilerin (kıyı ve çayır) sıklığı görüntü kalitesine bağlıdır: Düşük %25, Orta %60, Yüksek %100. Ormanlar her kademede aynıdır.
 
+## 46. Deniz durumu (1.6, kullanıcı isteği)
+Yalnızca görünümdür; isabet, rüzgar etkisi ve uçuş değişmez. Değerler `data/view3d.json` › `weather` › hava › `sea`. Dalgalar o havanın rüzgar yönünde ilerler.
+
+| Hava | En yüksek dalga (birim) | Tepe köpüğü | Görünüm |
+|---|---|---|---|
+| Açık | 0,7 | yok | sakin, koyu mavi |
+| Bulutlu | 3,2 | az | çalkantılı |
+| Yağmurlu | 6,0 | yoğun | kabarık, koyu gri, kıyıda geniş köpük |
+| Sisli | 0,25 | yok | durgun (rüzgar zayıf) |
+
+- Kıyıya yaklaşırken dalga küçülür; karayı basmaz.
+- Dalganın yüksekliği kameranın önündeki yaklaşık 900 birimde gerçektir; daha uzakta yalnızca ışık ve köpükle görünür.
+- Nehirler hava durumundan etkilenmez.

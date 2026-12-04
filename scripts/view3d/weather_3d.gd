@@ -1,5 +1,5 @@
 extends Node3D
-## Hava koşulunun 3D görünümü: gökyüzü ve güneş, bulut, pus ve yağmur (data/view3d.json › weather).
+## Hava koşulunun 3D görünümü: gökyüzü ve güneş, bulut, pus, yağmur ve deniz durumu (data/view3d.json › weather).
 ## Yalnızca görünümdür; isabet ve rüzgar etkisi data/weather.json'dan oyun kurallarında uygulanır.
 
 const RAIN_REACH := 220.0
@@ -29,6 +29,7 @@ func setup(world: Node3D, look: Dictionary, wind_to: Vector2, visual_seed: int, 
 	environment.fog_sky_affect = float(look["fog_sky_affect"])
 	world.sun.light_energy = float(look["sun_energy"])
 	world.sun.light_color = Color.html(look["sun_color"])
+	world.sea.set_state(look["sea"], wind_to)
 	if int(look["rain_drops"]) > 0:
 		_setup_rain(int(look["rain_drops"]), wind_to, visual_seed)
 

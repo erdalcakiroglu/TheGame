@@ -4,7 +4,7 @@ extends Node3D
 const TerrainBuilder := preload("res://scripts/view3d/terrain_builder.gd")
 const Models := preload("res://scripts/view3d/models.gd")
 const BaseModel := preload("res://scripts/view3d/base_model.gd")
-const WATER_SHADER := preload("res://scripts/view3d/water.gdshader")
+const SeaView := preload("res://scripts/view3d/sea_view.gd")
 const RiverView := preload("res://scripts/view3d/river_view.gd")
 const Vegetation := preload("res://scripts/view3d/vegetation.gd")
 
@@ -14,6 +14,7 @@ var environment: Environment
 var sun: DirectionalLight3D
 var base: Node3D          # hava üssü (base_model.gd)
 var windsock: Node3D      # rüzgar tulumu; set_wind döndürür
+var sea: MeshInstance3D
 var river_view: Node3D
 var vegetation: Node3D
 var _waves: NoiseTexture2D
@@ -84,12 +85,9 @@ func _setup_water() -> void:
 	waves.as_normal_map = true
 	waves.bump_strength = 6.0
 	waves.noise = noise
-	var material := ShaderMaterial.new()
-	material.shader = WATER_SHADER
-	material.set_shader_parameter("waves", waves)
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(24000, 24000)
-	Models.part(self, plane, Vector3(1024, 0, 1024), material).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sea = SeaView.new()
+	add_child(sea)
+	sea.build(model, waves)
 	var bed := PlaneMesh.new()   # harita dışında deniz tabanı
 	bed.size = Vector2(24000, 24000)
 	Models.part(self, bed, Vector3(1024, -36, 1024), Models.material(Color(0.02, 0.08, 0.12), 1.0))

@@ -610,11 +610,14 @@ func _content(catalog: RefCounted) -> void:
 		await process_frame
 
 	var energy := {}
+	var sea_states := {}
 	for weather in ["clear", "cloudy", "rain", "fog"]:
 		SceneFlow.start_mission(self, catalog, {"light": 3, "standard": 2}, weather, "archipelago_strike", "ac_1")
 		await process_frame
 		var scene: Node = await _wait_scene("MissionScene")
 		var environment: Environment = scene.world.environment
+		var water: ShaderMaterial = scene.world.sea.material
+		sea_states[weather] = [water.get_shader_parameter("wave_height"), water.get_shader_parameter("whitecaps")]
 		energy[weather] = [scene.world.sun.light_energy, environment.fog_density, scene.weather_3d.rain != null,
 			scene._combat.hit_modifier]
 		if weather == "rain":
@@ -639,6 +642,9 @@ func _content(catalog: RefCounted) -> void:
 				and point.distance_to(view.position) < 40.0, [point, view.position])
 		scene.queue_free()
 		await process_frame
+	_check("yağmurda deniz kabarır ve köpürür, açık ve sisli havada sakindir", sea_states["rain"][0] > sea_states["cloudy"][0]
+		and sea_states["cloudy"][0] > sea_states["clear"][0] and sea_states["rain"][1] > 0.5
+		and sea_states["clear"][1] == 0.0 and sea_states["fog"][0] < sea_states["clear"][0], sea_states)
 	_check("hava koşulları: güneş, pus, yağmur ve isabet farkı", energy["clear"][0] > energy["cloudy"][0]
 		and energy["cloudy"][0] > energy["rain"][0] and energy["fog"][1] > energy["rain"][1]
 		and energy["rain"][2] and not energy["clear"][2]
