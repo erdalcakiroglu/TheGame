@@ -23,7 +23,7 @@ func _init() -> void:
 	await process_frame
 	var catalog: RefCounted = CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
-	_check("1–3. görevler 3D açılır, takımada 2D", ["first_sortie", "three_targets", "guarded_command"].all(
+	_check("1–3 ve 5. görevler 3D açılır, 4. görev 2D", ["first_sortie", "three_targets", "guarded_command", "archipelago_recon"].all(
 			func(id): return SceneFlow.mission_scene_path(id).ends_with("_3d.tscn"))
 		and not SceneFlow.mission_scene_path("archipelago_strike").ends_with("_3d.tscn"), [])
 	# Oyuncunun yolu: hazırlık ekranı → seçili gelen görev → Başla düğmesi
@@ -34,7 +34,7 @@ func _init() -> void:
 	var picker: OptionButton = prep._mission_picker
 	_check("hazırlıkta 3D görev seçili ve işaretli gelir", prep._selected_mission_id() == "first_sortie"
 		and picker.get_item_text(picker.selected).ends_with("3D")
-		and not picker.get_item_text(picker.item_count - 1).ends_with("3D"), picker.get_item_text(picker.selected))
+		and not picker.get_item_text(3).ends_with("3D"), picker.get_item_text(picker.selected))
 	if prep._start_button.disabled:
 		prep._loadout = {"light": 2}
 	else:
@@ -133,6 +133,10 @@ func _init() -> void:
 	if current_scene != null:
 		current_scene.queue_free()
 	await process_frame
+	await _recon(catalog)
+	if current_scene != null:
+		current_scene.queue_free()
+	await process_frame
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -150,8 +154,8 @@ func _strike(catalog: RefCounted) -> void:
 	var depot: Node2D = scene._find_ground_object("depot_01")
 	var radar: Node2D = scene._find_ground_object("radar_01")
 	var depot_view: Node3D = scene.target_views["depot_01"]
-	_check("hedefler kurulur, keşfedilene dek gizli", scene.target_views.size() == 2 and not depot_view.visible
-		and not depot.visible and scene.search_rings.size() == 1, scene.target_views.keys())
+	_check("hedefler kurulur, keşfedilene dek sis altında gizli", scene.target_views.size() == 2 and not depot_view.visible
+		and not depot.visible and scene.fog_3d.veil_quads > 1000, [scene.target_views.keys(), scene.fog_3d.veil_quads])
 
 	aircraft.command_move(depot.position + Vector2(-150, 0))
 	_fly(scene, 90.0, func(): return depot.visible and aircraft.position.distance_to(depot.position) < 165.0)
@@ -338,6 +342,88 @@ func _defense(catalog: RefCounted) -> void:
 	_place(scene, center + Vector2(0, 150), 140)     # güneyi açık
 	_defense_ticks(scene, 1.0)
 	_check("görüşe girince açılır", not dormant.is_dormant, [])
+
+
+## "5. Takımada Keşfi": sensör araziye takılır, alçakta daralır; dört nokta bulunup üsse dönülür.
+func _recon(catalog: RefCounted) -> void:
+	SceneFlow.start_mission(self, catalog, {}, "clear", "archipelago_recon", "ac_2")
+	await process_frame
+	var scene: Node = await _wait_scene("MissionScene")
+	scene.set_process(false)
+	var aircraft: Node2D = scene._aircraft
+	var sight: RefCounted = scene.sight
+	var fog: RefCounted = scene._fog
+	_check("takımada 3D açılır, büyütülmez, mühimmatsız", scene.get("world") != null
+		and scene.terrain.size * scene.terrain.cell == 2048.0 and aircraft.position == Vector2(400, 1450)
+		and aircraft.get_ammo_ids().is_empty(), [aircraft.position, aircraft.get_ammo_ids()])
+	scene.altitude.altitude = 60.0
+	var low: float = sight.sensor_factor()
+	scene.altitude.altitude = 360.0
+	_check("sensör alçakta daralır", is_equal_approx(low, 0.65) and is_equal_approx(sight.sensor_factor(), 1.0), low)
+
+	# Aynı yerden, aynı yöne: sırtın arkası alçakta açılmaz, yüksekte açılır.
+	var shadow := _find_shadow(scene)
+	_check("sensör menzilinde arazinin gizlediği nokta var", shadow.has("from"), shadow)
+	if shadow.has("from"):
+		aircraft.position = shadow["from"]
+		scene.altitude.altitude = 60.0
+		fog.reveal(shadow["from"], shadow["forward"], aircraft.sensors)
+		var hidden: bool = not fog.is_revealed(shadow["point"])
+		scene.altitude.altitude = 360.0
+		fog.reveal(shadow["from"], shadow["forward"], aircraft.sensors)
+		_check("arazi arkası alçakta görülmez, yüksekte görülür", hidden and fog.is_revealed(shadow["point"]), [hidden, shadow])
+
+	aircraft.position = Vector2(400, 1450)
+	aircraft.hp = 100000          # keşif akışı savunma zarlarına bağlı kalmasın
+	scene.altitude.set_level(2)
+	var points: Array = scene._ground_objects.filter(func(o): return not scene._air_defenses.has(o))
+	_check("dört nokta başta gizli", points.size() == 4 and points.all(func(o): return not o.visible), [])
+	var fogged_before: int = fog.get_cells().count(1)
+	for point in points:
+		if point.visible:
+			continue
+		aircraft.command_move(point.position)
+		_fly(scene, 120.0, func(): return point.visible)
+		_check("keşif: %s bulunur" % point.instance_id, point.visible and scene.target_views[point.instance_id].visible,
+			[aircraft.position, point.position, aircraft.energy])
+	scene.refresh_view()
+	_check("örtü açıldıkça güncellenir", fog.get_cells().count(1) < fogged_before and scene.fog_3d.shown_fogged == fog.get_cells().count(1),
+		[fogged_before, fog.get_cells().count(1), scene.fog_3d.shown_fogged])
+	_check("uçarken sensör alanı çizilir", scene.scan_ring.visible and scene.camera_cone.visible
+		and is_equal_approx(scene.scan_ring.radius, float(aircraft.sensors["scan_radius"]) * sight.sensor_factor()),
+		scene.scan_ring.radius)
+	aircraft.command_move(aircraft.get_base_position())
+	scene.set_process(true)
+	for i in 4000:
+		if not is_instance_valid(scene) or scene._controller.status != scene._controller.Status.RUNNING:
+			break
+		scene._advance(0.1)
+	var results: Node = await _wait_scene("ResultsScreen")
+	_check("keşif görevi 3D'de tamamlanır", results != null and results.result["success"]
+		and results.result["reason"] == "recon_done", results.result if results != null else current_scene)
+
+
+## Alçaktan sensör menzilinde olup arazinin gizlediği, yüksekten görülen sisli bir nokta arar.
+func _find_shadow(scene: Node) -> Dictionary:
+	var sight: RefCounted = scene.sight
+	var fog: RefCounted = scene._fog
+	var reach := float(scene._aircraft.sensors["camera_range"]) * 0.6
+	for y in range(fog.rows):
+		for x in range(fog.columns):
+			if not fog.is_fogged_cell(x, y):
+				continue
+			var point: Vector2 = Vector2(x + 0.5, y + 0.5) * fog.cell_size
+			for turn in 8:
+				var forward := Vector2.from_angle(TAU * turn / 8.0)
+				var from: Vector2 = point - forward * reach
+				scene._aircraft.position = from
+				scene.altitude.altitude = 60.0
+				if scene.terrain.get_surface(from) > 20.0 or sight.sees_ground(point):
+					continue
+				scene.altitude.altitude = 360.0
+				if sight.sees_ground(point):
+					return {"from": from, "point": point, "forward": forward}
+	return {}
 
 
 func _sees_at(scene: Node, defense: Node2D, at: Vector2, height: float) -> bool:

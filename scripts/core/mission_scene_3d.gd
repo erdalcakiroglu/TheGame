@@ -1,8 +1,8 @@
 extends "res://scripts/core/mission_scene.gd"
 ## 3D görev sahnesi. Görev mantığı (uçuş, süre, enerji, panel, sonuç, kayıt) 2D sahneden aynen devralınır;
 ## burada 2D çizimler gizlenir, aynı durum 3D'de gösterilir, yükseklik eklenir ve komutlar 3D'den alınır.
-## Harita 3D'de büyütülür; savunma ve atış arazinin görüş hattını sorar (KURALLAR §42).
-## Henüz yok: sis görünümü (1.4), hava görünümü ve kanat altı yükleme (1.5).
+## Harita 3D'de büyütülür; savunma, sensör ve atış arazinin görüş hattını sorar (KURALLAR §42).
+## Henüz yok: hava görünümü ve kanat altı yükleme (1.5).
 
 const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
 const TerrainModel := preload("res://scripts/view3d/terrain_model.gd")
@@ -18,6 +18,7 @@ const MapVariant := preload("res://scripts/view3d/map_variant.gd")
 const DefenseView := preload("res://scripts/view3d/defense_view.gd")
 const CoverageView := preload("res://scripts/view3d/coverage_view.gd")
 const SightRules := preload("res://scripts/systems/sight_rules.gd")
+const FogView3D := preload("res://scripts/view3d/fog_view_3d.gd")
 
 const CLICK_SLOP := 6.0   # sol düğme bu kadar piksel oynadıysa tık değil kamera sürüklemesidir
 
@@ -31,7 +32,9 @@ var sight: RefCounted         # SightRules
 var coverage: Node3D
 var target_views := {}        # instance_id -> GroundTargetView
 var range_rings := {}         # mühimmat_id -> GroundRing
-var search_rings: Array = []
+var fog_3d: MeshInstance3D    # keşfedilmemiş alanın örtüsü
+var scan_ring: MeshInstance3D
+var camera_cone: MeshInstance3D
 
 var _target_marker: MeshInstance3D
 var _view_elapsed := 0.0
@@ -71,8 +74,10 @@ func _ready() -> void:
 	sight = SightRules.new(_aircraft, terrain, altitude, view_settings)
 	_defense_system.detector = sight
 	_combat.sight = sight
+	_fog.sight = sight
 	_setup_targets()
-	_setup_rings(mission_data)
+	_setup_rings()
+	_setup_fog_view()
 	coverage = CoverageView.new()
 	world.add_child(coverage)
 	coverage.setup(_air_defenses, sight, terrain, altitude, view_settings)
@@ -103,6 +108,7 @@ func _get_map_data(map_id: String) -> Dictionary:
 func _hide_2d() -> void:
 	for item in [_map_view, _ground_objects_root, _aircraft, _fog_view, _weather_view, _motion, _effects]:
 		item.visible = false
+	_fog.changed.disconnect(_fog_view._refresh)   # görünmeyen 2D sis resmi güncellenmez
 	_camera.enabled = false
 	for node in [_camera, _command_controller, _debug_damage_controller]:
 		node.process_mode = Node.PROCESS_MODE_DISABLED
@@ -152,6 +158,8 @@ func refresh_view() -> void:
 	for view in target_views.values():
 		view.update(game_delta)
 	_update_range_rings()
+	_update_sensor_rings()
+	fog_3d.update()
 	coverage.update()
 
 
@@ -233,20 +241,44 @@ func _pad_point(at: Vector2, size: float) -> Vector3:
 	return Vector3(at.x, top, at.y)
 
 
-## Menzil halkaları ve görevin arama bölgesi (sis görünümü 1.4'e kadar yerini bu halka tutar).
-func _setup_rings(mission_data: Dictionary) -> void:
-	for zone in mission_data["fog_zones"]:
-		var ring := GroundRing.new()
-		world.add_child(ring)
-		ring.setup(terrain, Color(1.0, 0.75, 0.2, 0.55), 5.0)
-		ring.show_ring(Vector2(zone["position"][0], zone["position"][1]), float(zone["radius"]))
-		search_rings.append(ring)
+## Menzil halkaları ile sensörün taradığı daire ve kamera konisi.
+func _setup_rings() -> void:
+	scan_ring = _make_ring(Color(0.45, 0.85, 1.0, 0.4), 2.0)
+	camera_cone = _make_ring(Color(0.45, 0.85, 1.0, 0.4), 2.0)
 	for munition_id in _aircraft.get_ammo_ids():
 		var ring := GroundRing.new()
 		world.add_child(ring)
 		ring.setup(terrain, Color(1, 1, 1, 0.18), 2.0)
 		ring.visible = false
 		range_rings[munition_id] = ring
+
+
+func _make_ring(color: Color, width: float) -> MeshInstance3D:
+	var ring := GroundRing.new()
+	world.add_child(ring)
+	ring.setup(terrain, color, width)
+	ring.visible = false
+	return ring
+
+
+## Keşfedilmemiş alan arazinin üstünde bir sis örtüsüdür (KURALLAR §21 ve §42).
+func _setup_fog_view() -> void:
+	fog_3d = FogView3D.new()
+	world.add_child(fog_3d)
+	fog_3d.setup(_fog, terrain, Color.html(catalog.settings["fog_settings"]["color"]))
+
+
+## Sensör ve kameranın şu anki yükseklikte eriştiği alanın sınırı (arazi gölgesi örtüden okunur).
+func _update_sensor_rings() -> void:
+	if not _aircraft.is_airborne() or _aircraft.is_disabled:
+		scan_ring.visible = false
+		camera_cone.visible = false
+		return
+	var sensors: Dictionary = _aircraft.sensors
+	var factor: float = sight.sensor_factor()
+	scan_ring.show_ring(_aircraft.position, float(sensors["scan_radius"]) * factor)
+	camera_cone.show_sector(_aircraft.position, float(sensors["camera_range"]) * factor,
+		_aircraft.get_forward().angle(), deg_to_rad(float(sensors["camera_angle_deg"])) / 2.0)
 
 
 ## Eldeki mühimmatların menzili uçağın çevresinde; seçili olanınki belirgin.

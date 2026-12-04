@@ -20,16 +20,30 @@ func _init(aircraft: Node2D, terrain: RefCounted, altitude_system: RefCounted, s
 	_aim_height = float(settings["target_aim_height"])
 
 
-## Yüksekliğe göre savunmanın fark etme menzili çarpanı; kademeler arasında ara değerlenir.
+## Yüksekliğe göre savunmanın fark etme menzili çarpanı.
 func detection_factor(height: float) -> float:
+	return _level_value("detection_range_factor", height)
+
+
+## Aracın şu anki yüksekliğinde kendi sensör ve kamera menzili çarpanı: alçakta daralır.
+func sensor_factor() -> float:
+	return _level_value("sensor_range_factor", _altitude.altitude)
+
+
+func sensor_height() -> float:
+	return _altitude.altitude
+
+
+## Kademe değerleri arasında ara değerlenir.
+func _level_value(key: String, height: float) -> float:
 	var previous: Dictionary = _levels[0]
 	for level in _levels:
 		if height <= float(level["height"]):
 			var span := float(level["height"]) - float(previous["height"])
 			var t := 0.0 if span <= 0.0 else clampf((height - float(previous["height"])) / span, 0.0, 1.0)
-			return lerpf(float(previous["detection_range_factor"]), float(level["detection_range_factor"]), t)
+			return lerpf(float(previous[key]), float(level[key]), t)
 		previous = level
-	return float(previous["detection_range_factor"])
+	return float(previous[key])
 
 
 func mast_point(at: Vector2) -> Vector3:
@@ -46,10 +60,15 @@ func defense_sees(at: Vector2, reach: float) -> bool:
 		and _terrain.has_line_of_sight(mast_point(at), aircraft_point())
 
 
+## Araç bu zemin noktasını (yerdeki bir nesnenin gövdesi hizasında) görebiliyor mu: sensör ve atış.
+func sees_ground(point: Vector2) -> bool:
+	var aim := Vector3(point.x, _terrain.get_surface(point) + _aim_height, point.y)
+	return _terrain.has_line_of_sight(aircraft_point(), aim)
+
+
 ## Aracın yer nesnesine atış için görüş hattı var mı.
 func can_attack(target: Node2D) -> bool:
-	var aim := Vector3(target.position.x, _terrain.get_surface(target.position) + _aim_height, target.position.y)
-	return _terrain.has_line_of_sight(aircraft_point(), aim)
+	return sees_ground(target.position)
 
 
 ## Verilen yükseklikte uçan bir aracın görüleceği zemin kareleri (görüş örtüsü için).

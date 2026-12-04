@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "missions": ["first_sortie", "three_targets", "guarded_command"],
+  "missions": ["first_sortie", "three_targets", "guarded_command", "archipelago_recon"],
   "model_scale": 2.5,
   "cell_size": 4,
   "altitudes": [
-    { "name": "Alçak", "height": 60, "detection_range_factor": 0.7 },
-    { "name": "Orta", "height": 140, "detection_range_factor": 0.85 },
-    { "name": "Yüksek", "height": 360, "detection_range_factor": 1.0 }
+    { "name": "Alçak", "height": 60, "detection_range_factor": 0.7, "sensor_range_factor": 0.65 },
+    { "name": "Orta", "height": 140, "detection_range_factor": 0.85, "sensor_range_factor": 0.85 },
+    { "name": "Yüksek", "height": 360, "detection_range_factor": 1.0, "sensor_range_factor": 1.0 }
   ],
   "start_altitude": 1,
   "climb_rate": 45,

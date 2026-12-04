@@ -366,13 +366,13 @@ Her görevin `data/missions.json` içinde `objective` alanı vardır: `strike` (
 - Araç inince motor sesi ve perdesi `audio_settings.engine_fade_out_seconds` (2,5 sn) içinde sönerek durur; görev inişle bitse de sönme sonuç ekranında sürer.
 
 ## 42. Yükseklik (3D)
-Yalnızca 3D görünümde geçerlidir (`data/view3d.json`; deneme savunması `data/proto3d.json`); 2D oyunu etkilemez. Kademeler ve tırmanma 1.1'de, savunma ve görüş kuralları 1.3 ve 1.4'te uygulanır.
+Yalnızca 3D görünümde geçerlidir (`data/view3d.json`); 2D oyunu etkilemez. Kademeler ve tırmanma 1.1'de, savunma ve görüş kuralları 1.3 ve 1.4'te uygulanır.
 
-| Kademe | Yükseklik (oyun birimi) | Savunmanın fark etme menzili çarpanı |
-|---|---|---|
-| Alçak | 60 | 0,70 |
-| Orta (başlangıç) | 140 | 0,85 |
-| Yüksek | 360 | 1,00 |
+| Kademe | Yükseklik (oyun birimi) | Savunmanın fark etme menzili çarpanı | Kendi sensör ve kamera menzili çarpanı |
+|---|---|---|---|
+| Alçak | 60 | 0,70 | 0,65 |
+| Orta (başlangıç) | 140 | 0,85 | 0,85 |
+| Yüksek | 360 | 1,00 | 1,00 |
 
 - Tırmanma ve alçalma hızı 45 birim/sn. Öndeki arazi seçili kademeden yüksekse uçak en az 28 birim üstünden aşacak kadar kendiliğinden yükselir ve uyarı verir.
 - Savunma ancak araç fark etme menzilindeyse **ve** arada arazi yoksa görür. Görüş kesilince kilit sıfırlanır.
@@ -383,8 +383,16 @@ Yalnızca 3D görünümde geçerlidir (`data/view3d.json`; deneme savunması `da
 - Görüş örtüsü (C): tespit edilmiş, açık savunmaların **seçili** kademede uçağı görebileceği yerler kırmızıdır. Görüş çizgisi: kırmızı görüyor, yeşil menzilde ama arazi gizliyor.
 - Savunma mühimmatı 3D'de 0,9 sn uçar (yalnızca gösterim; sonuç atış anında belirlenir).
 
-**3D haritası (kullanıcı kararı, 4 Aralık 2026; `data/view3d.json` › `maps`):** Island-01 her yönden 512 birim büyütülür (2048 → 3072). Görev ve harita dosyalarındaki konumlar 2D sisteminde kalır, 3D açılışında birlikte kaydırılır; üs–hedef mesafeleri ve dolayısıyla enerji ve süre dengesi değişmez. Eklenenler: savunmaların çevresinde dik kaya sırtları (`walls`; yükseklik 115–125, taban yarıçapı 68–72), kıyı boyunca yeni sıradağlar, ormanlar ve nehir uzantıları. Büyütülen haritada arazi örnek aralığı 6 birimdir. Takımada haritası henüz büyütülmedi (1.4–1.5).
-- Görevlerde savunma değerleri `data/air_defense.json` ve zorluktan gelir (§15, §30–33). Eski deneme sahnesinin savunması ayrıdır (`data/proto3d.json`).
+**Sensör ve keşif (1.4):**
+- Çevresel sensör ve kamera menzili (§21, uçağa göre) yükseklik çarpanıyla çarpılır; kamera açısı değişmez. Çarpan uçağın o anki yüksekliğinden ara değerlenir.
+- Bir sis karesi ancak menzildeyse **ve** uçaktan karenin ortasına (zeminin 8 birim üstüne) görüş hattı varsa açılır. Arazi arkası örtülü kalır; açılan kare görev boyunca açık kalır.
+- Görülmemiş hedef görünmez, seçilemez ve vurulamaz (2D ile aynı).
+- Görüş, uçak en az 6 birim yer, yaklaşık 3,4° yön veya 6 birim yükseklik değiştirince yeniden hesaplanır (akıcılık için).
+- Görünüm: keşfedilmemiş alan araziyi izleyen yarı saydam sis örtüsüdür; mavi çizgi sensör dairesinin ve kamera konisinin sınırıdır. 1.2–1.3'teki sarı arama halkası kaldırıldı.
+- 3D'de "5. Takımada Keşfi" de açılır; Takımada haritası büyütülmedi.
+
+**3D haritası (kullanıcı kararı, 4 Aralık 2026; `data/view3d.json` › `maps`):** Island-01 her yönden 512 birim büyütülür (2048 → 3072). Görev ve harita dosyalarındaki konumlar 2D sisteminde kalır, 3D açılışında birlikte kaydırılır; üs–hedef mesafeleri ve dolayısıyla enerji ve süre dengesi değişmez. Eklenenler: savunmaların çevresinde dik kaya sırtları (`walls`; yükseklik 115–125, taban yarıçapı 68–72), kıyı boyunca yeni sıradağlar, ormanlar ve nehir uzantıları. Büyütülen haritada arazi örnek aralığı 6 birimdir. Takımada haritası henüz büyütülmedi (1.5).
+- Görevlerde savunma değerleri `data/air_defense.json` ve zorluktan gelir (§15, §30–33).
 
 **Kararlar (kullanıcı onaylı, 4 Aralık 2026):**
 1. Alçakta savunmanın fark etme menzili kısalır (yukarıdaki çarpanlar). — 1.3
