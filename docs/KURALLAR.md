@@ -452,13 +452,15 @@ Fark etme ve sensör çarpanları kademeye bağlıdır, uçağa göre değişmez
 ## 43. Görüntü kalitesi (1.6)
 Ana menüden ve görev ekranından seçilir, kaydedilir (`options.json`). Yalnızca görünümü etkiler. Değerler `data/view3d.json` › `quality`:
 
-| Kademe | 3D çözünürlüğü | Gölge | 1080p ölçümü (takip / kuş bakışı) |
+| Kademe | 3D çözünürlüğü | Gölge | 1080p ölçümü (takip / içeriden / kuş bakışı) |
 |---|---|---|---|
-| Düşük | %67 | yok | 109 / 91 FPS |
-| Orta (varsayılan) | %80 | 2 dilim, 600 birim | 70 / 60 FPS |
-| Yüksek | %100 | 4 dilim, 900 birim | 49 / 42 FPS |
+| Düşük | %67 | yok | 106 / 113 / 90 FPS |
+| Orta (varsayılan) | %80 | 2 dilim, 600 birim | 69 / 76 / 59 FPS |
+| Yüksek | %100 | 4 dilim, 900 birim | 48 / 53 / 42 FPS |
 
-Ölçüm: Intel Iris Xe, açık hava, oyun duraklatılmış, kare sınırı kapalı, Godot editörü açık (4 Aralık 2026, §48 sonrası). Parlama (§48) Orta ve Yüksek'te açıktır; Orta'da takip kamerasında kapalıyken 78, açıkken 70 FPS. Çatışma, yağmur ve 5x hızda daha düşük olur. Arayüz her kademede tam çözünürlüktedir.
+Ölçüm: 6 Aralık 2026, §49–§51 sonrası. Intel Iris Xe, 1920×1080 tam ekran, "Üç Hedef", açık hava, uçak havada, oyun duraklatılmış, kare sınırı kapalı, Godot editörü açık, editör sürümüyle (paketlenmiş exe ile değil). Parlama (§48) Orta ve Yüksek'te açıktır. Arayüz her kademede tam çözünürlüktedir.
+
+Uçuşta (Orta, 5x hız), takip / içeriden / kuş bakışı: açık hava 62 / 73 / 56 FPS, yağmur 63 / 71 / 56 FPS. En yavaş %1 kare 17–20 ms; bazı ölçümlerde tek seferlik 40–56 ms takılma görüldü (nedeni incelenmedi).
 
 ## 44. Elle yönlendirme (1.6, kullanıcı kararı)
 - **Sol tuş basılı çekme:** sağa/sola çekmek uçağı o yöne döndürür; yukarı çekmek yükseltir, aşağı çekmek alçaltır. Yön uçağa göredir (ekrana göre değil).
