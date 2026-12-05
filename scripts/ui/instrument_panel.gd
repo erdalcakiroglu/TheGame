@@ -10,7 +10,8 @@ const WIND_NAMES := ["K", "KD", "D", "GD", "G", "GB", "B", "KB"]
 ## Araç etkin bir savunmanın menziline girdiğinde bir kez yayılır (ses için).
 signal threat_started
 
-const FONT_SIZE := 15
+const FONT_SIZE := 12      # panel görüşü kapatmasın diye küçük
+const PANEL_WIDTH := 180.0
 const BLINK_MS := 400
 const MAX_BANK := 30.0    # yapay ufukta en çok yatış (derece)
 const BANK_RATE := 90.0   # yatışın değişme hızı (derece/oyun sn)
@@ -44,14 +45,10 @@ func setup(aircraft: Node2D, clock: RefCounted, display: Dictionary, weather: Di
 	_clock = clock
 	_display = display
 	position = Vector2(8, 8)
-	custom_minimum_size = Vector2(250, 0)
+	custom_minimum_size = Vector2(PANEL_WIDTH, 0)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 2)
+	column.add_theme_constant_override("separation", 1)
 	add_child(column)
-	var title := Label.new()
-	title.text = Texts.t("panel.title")
-	title.add_theme_color_override("font_color", Color(0.5, 1.0, 0.7))
-	column.add_child(title)
 	var lamps := HBoxContainer.new()
 	lamps.add_theme_constant_override("separation", 8)
 	column.add_child(lamps)
@@ -62,8 +59,8 @@ func setup(aircraft: Node2D, clock: RefCounted, display: Dictionary, weather: Di
 	column.add_child(gauges)
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 14)
-	grid.add_theme_constant_override("v_separation", 0)
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", -2)
 	column.add_child(grid)
 	for key in ["state", "speed", "altitude", "heading", "base", "endurance", "weather", "wind"]:
 		var name_label := Label.new()
@@ -75,6 +72,9 @@ func setup(aircraft: Node2D, clock: RefCounted, display: Dictionary, weather: Di
 		value.add_theme_font_size_override("font_size", FONT_SIZE)
 		grid.add_child(value)
 		_values[key] = value
+		# Hava durumu sağ üst panelde yazar; burada yinelenmez.
+		name_label.visible = key != "weather"
+		value.visible = key != "weather"
 	_energy_bar = _add_bar(column, "panel.energy")
 	_hp_bar = _add_bar(column, "panel.hp")
 	_values["weather"].text = str(weather["display_name"])
@@ -99,12 +99,12 @@ func _add_bar(parent: Control, label_key: String) -> ProgressBar:
 	parent.add_child(row)
 	var label := Label.new()
 	label.text = Texts.t(label_key)
-	label.custom_minimum_size = Vector2(60, 0)
+	label.custom_minimum_size = Vector2(46, 0)
 	label.add_theme_font_size_override("font_size", FONT_SIZE)
 	row.add_child(label)
 	var bar := ProgressBar.new()
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_theme_font_size_override("font_size", 13)
+	bar.add_theme_font_size_override("font_size", 10)
 	row.add_child(bar)
 	return bar
 

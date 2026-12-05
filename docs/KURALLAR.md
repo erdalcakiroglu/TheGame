@@ -196,7 +196,7 @@ Değerler `data/missions.json` (`fog_zones`), `data/aircraft.json` (`sensors`) v
 - Yan etki: ağır mühimmat savunmayı (80 can) tek isabetle devre dışı bırakır.
 
 ## 23. Gösterge paneli, hedef bilgisi ve yardım (0.2)
-- **Gösterge paneli (sol üst):** durum, hız, yükseklik, yön, üs mesafesi, kalan uçuş süresi, hava, rüzgar, enerji ve can.
+- **Gösterge paneli (sol üst):** durum, hız, yükseklik, yön, üs mesafesi, kalan uçuş süresi, rüzgar, enerji ve can. Panel görüşü kapatmayacak kadar küçüktür (1.6, kullanıcı isteği); hava durumu yalnız sağ üst panelde yazar. Sağ üstteki görev paneli de aynı nedenle küçük yazı ve dar boşluk kullanır.
 - Hız birimi ve yapay ufuk **kurgusal gösterge değerleridir; oyun sonuçlarını etkilemez.** Yükseklik 3D'deki gerçek yüksekliktir ve kuralları etkiler (§42). Rüzgar ise uçuş hızını etkiler (§24). Değerler: `aircraft.json` → `instrument_display` (`speed_scale` uçağa göre: TB2'de 40 birim/sn → 185 km/sa; `cruise_altitude` 4000 m; `climb_rate` 800 m/sn), `weather.json` → `wind` (Açık 8 km/sa 270°, Bulutlu 24 km/sa 315°).
 - Yükseklik araç havadayken seyir değerine tırmanır. İniş rotasına girince (üs komutu veya otomatik dönüş) kalan yola orantılı olarak kademeli alçalır ve teker koyduğu anda 0 olur; devre dışı araçta 0'dır.
 - **Hedef bilgisi (sağ):** görünür bir nesneye sol tık can, durum, mesafe ve seçili mühimmatın menzilde olup olmadığını gösterir; savunmada menzil, isabet ve hasar da yazar. Nesneye sol tık araç seçimini kaldırmaz.

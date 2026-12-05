@@ -68,6 +68,22 @@ static func build() -> Theme:
 	return theme
 
 
+## Görüşü kapatmaması gereken görev içi paneller için küçük yazılı, dar boşluklu tema.
+static func compact() -> Theme:
+	var theme := Theme.new()
+	theme.default_font_size = 12
+	theme.set_stylebox("panel", "PanelContainer", _box(PANEL_BG, Color(ACCENT, 0.45), 6))
+	for type in ["Button", "OptionButton"]:
+		theme.set_stylebox("normal", type, _box(Color(0.07, 0.19, 0.2), Color(ACCENT, 0.55), 3))
+		theme.set_stylebox("hover", type, _box(Color(0.1, 0.29, 0.29), ACCENT, 3))
+		theme.set_stylebox("pressed", type, _box(Color(0.14, 0.43, 0.38), ACCENT, 3))
+		theme.set_stylebox("hover_pressed", type, _box(Color(0.17, 0.49, 0.43), ACCENT, 3))
+		theme.set_stylebox("disabled", type, _box(Color(0.07, 0.09, 0.1, 0.7), Color(0.4, 0.47, 0.48, 0.3), 3))
+		theme.set_stylebox("focus", type, _box(Color(0, 0, 0, 0), Color(1.0, 0.85, 0.4, 0.8), 3, false))
+	theme.set_constant("separation", "VBoxContainer", 2)
+	return theme
+
+
 static func _box(fill: Color, border: Color, margin: int, draw_center := true) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = fill

@@ -7,6 +7,7 @@ const InstrumentPanel := preload("res://scripts/ui/instrument_panel.gd")
 const TargetInfoPanel := preload("res://scripts/ui/target_info_panel.gd")
 const ControlsHelp := preload("res://scripts/ui/controls_help.gd")
 const Texts := preload("res://scripts/core/texts.gd")
+const UiTheme := preload("res://scripts/ui/ui_theme.gd")
 
 var _aircraft: Node2D
 var _catalog: RefCounted
@@ -121,6 +122,7 @@ func _build_time_panel(weather_name: String) -> void:
 	panel.offset_top = 8.0
 	panel.offset_right = -8.0
 	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	panel.theme = UiTheme.compact()
 	add_child(panel)
 	var column := VBoxContainer.new()
 	panel.add_child(column)

@@ -2,7 +2,8 @@ extends Control
 ## Pusula (yön iğnesi, üs işareti, rüzgar oku) ve küçük yapay ufuk. Yalnızca verilen değerleri çizer.
 ## Yapay ufuk süslemedir: tırmanış/alçalışta burun açısını, dönüşte yatışı gösterir.
 
-const RADIUS := 48.0
+const RADIUS := 48.0      # çizim ölçüsü
+const SCALE := 0.65       # ekranda küçültme
 
 var heading := 0.0        # derece, 0 = kuzey, saat yönünde
 var home_bearing := 0.0   # üssün pusula yönü
@@ -12,7 +13,7 @@ var roll := 0.0           # derece
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(RADIUS * 4.0 + 20.0, RADIUS * 2.0 + 6.0)
+	custom_minimum_size = Vector2(RADIUS * 4.0 + 20.0, RADIUS * 2.0 + 6.0) * SCALE
 
 
 static func direction(degrees: float) -> Vector2:
@@ -20,6 +21,7 @@ static func direction(degrees: float) -> Vector2:
 
 
 func _draw() -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(SCALE, SCALE))
 	_draw_compass(Vector2(RADIUS + 2.0, RADIUS + 2.0))
 	_draw_horizon(Vector2(RADIUS * 3.0 + 14.0, RADIUS + 2.0))
 

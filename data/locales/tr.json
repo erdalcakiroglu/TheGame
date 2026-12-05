@@ -142,7 +142,6 @@
   "attack.target_disabled": "Hedef zaten devre dışı.",
   "attack.target_destroyed": "%s devre dışı kaldı.",
   "move.rejected": "Hedef harita dışında.",
-  "panel.title": "GÖSTERGELER",
   "panel.warn_energy": "● ENERJİ",
   "panel.warn_threat": "● TEHDİT",
   "panel.warn_lock": "● KİLİTLENİYOR %d",
