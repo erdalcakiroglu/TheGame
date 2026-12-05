@@ -534,3 +534,38 @@ Uçuş yüksekliği ve hıza göre menziller kısa kalıyordu: daireler uçağı
 - **Kayıp ve yedek:** uçak düşerse ve hangarda hazır uçak varsa görev bitmez; oyun durur, yedek seçilir (veya görev bırakılır). Düşen uçak kalıcı olarak silinir. Yedek hangardan çıkar (süre aynı). Yedekle uçulup inilmeden görev başarılı sayılmaz. Hazır uçak yoksa görev eskisi gibi biter.
 - **Kredi:** yeni yüklemenin bedeli, görevde harcananlar düşüldükten sonra kalan krediyi aşamaz. Yalnız kullanılan mühimmat ödenir.
 - Uçak tipi değişince hız, enerji, sensör, tavan, kilitlenme çarpanı, ses ve model de değişir. Puan son uçulan uçağın değerleriyle hesaplanır.
+
+## 52. Mühimmat menzilleri (1.7, kullanıcı kararı)
+GDD §2'ye istisna: menziller üreticinin yayımladığı değerlerden türetilir (kaynaklar `docs/TEKNIK_BILGILER.md`). §3 ve §50'deki menzil sayılarının yerine geçer. Hasar ve isabet oyun değeridir.
+
+| Mühimmat | Yayımlanan | Azami (`range`) | Asgari (`min_range`) |
+|---|---|---|---|
+| MAM-C | 1–8 km | 360 | 45 |
+| MAM-L | 1–15 km | 500 | 35 |
+| MAM-T | İHA'dan 30+ km | 700 | 0 |
+| Teber-82 | 2–28 km | 680 | 50 |
+| TOLUN | 102 km | 1300 | 0 |
+
+- **Azami menzil** yayımlanan azami değerin kareköküyle orantılıdır (MAM-L = 500 esas alınarak, yuvarlanmış). **Asgari menzil** azami menzile düz oranlıdır; yayımlanmayanlarda 0'dır.
+- **Yükseklik:** azami menzil Yüksek'te %100, Orta'da %85, Alçak'ta (ve yerde) %60; aradaki yüksekliklerde ara değer (`view3d.json` › `altitudes` › `weapon_range_factor`). Asgari menzil değişmez.
+- Asgari menzilden yakına atış reddedilir ("Çok yakın"), mühimmat harcanmaz. Seçili mühimmatın asgari menzili turuncu halkayla ve radarda gösterilir.
+- Hazırlık ekranı ve mühimmat düğmesi azami (Yüksek kademe) menzili yazar; halkalar ve hedef bilgisi o anki yüksekliğe göredir.
+- Güdüm tipi ve uçuş süresi §53'tedir.
+
+## 53. Güdüm tipi ve uçuş süresi (1.7)
+Değerler `data/munitions.json` (`guidance`, `speed`).
+
+| Mühimmat | Güdüm | Uçuş hızı (birim/sn) |
+|---|---|---|
+| MAM-C, MAM-L, MAM-T | `laser` | 90 |
+| Teber-82 | `gps` | 80 |
+| TOLUN | `gps` | 110 |
+
+- **Lazer:** atış anında hedefe görüş hattı gerekir. **GPS:** hedef daha önce keşfedilmişse (haritada görünüyorsa) arazi arkasından da atılır. Teber'in lazer modu modellenmez.
+- **Uçuş süresi:** mesafe / hız, oyun zamanıdır (2x ve 5x'te kısalır, duraklatmada bekler). Mühimmat atışta harcanır, zar atışta atılır; hasar, mesaj, isabet sesi ve patlama **varışta** gelir.
+- Atıştan sonra uçak uzaklaşabilir veya düşebilir; yoldaki mühimmat yine varır. Hedef o sırada yıkılmışsa ek hasar olmaz.
+- Hızlar kataloglarda yayımlanmaz; oyun varsayımıdır. GPS güdümlü mühimmat görüntüde yay çizer (görüntüdeki yay arazi çarpışması hesaplamaz).
+
+## 54. Radar haritalama (1.7, kullanıcı kararı)
+- Radar keşif uçağı **ANKA**'dır: havadayken `scan_radius` **900** (önce 440, §34'ün yerine). Yükseklik çarpanı (§42) ve arazi gölgesi yine geçerlidir.
+- Açılan alan görev boyunca açık kalır: ANKA ile haritalayıp üste **Hangar**'dan (§51) taarruz uçağına geçilir; GPS güdümlü mühimmat keşfedilen hedefe uzaktan atılır.

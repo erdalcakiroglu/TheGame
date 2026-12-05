@@ -386,7 +386,7 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	prep._info_card.hide()
 	prep._info_buttons["tolun"].pressed.emit()
 	text = prep._info_card.get_body_text()
-	_check("mühimmat bilgi kartı", prep._info_card.title == "TOLUN" and text.contains("Menzil: 102 km") and text.contains("menzil 900"), text)
+	_check("mühimmat bilgi kartı", prep._info_card.title == "TOLUN" and text.contains("Menzil: 102 km") and text.contains("menzil 1300"), text)
 	prep._info_card.hide()
 	SceneFlow.start_mission(self, catalog, {"teber": 1}, "clear", "three_targets", "ac_4")
 	for i in 3:

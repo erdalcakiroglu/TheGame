@@ -72,6 +72,8 @@ func _draw() -> void:
 		for ring in _aircraft.get_range_rings():
 			_circle(center, Vector2.ZERO, float(ring["radius"]) * RADIUS / scale_range,
 				ACTIVE_COLOR if ring["active"] else IDLE_COLOR, 1.5 if ring["active"] else 1.0)
+			if ring["active"] and float(ring["min"]) > 0.0:
+				_circle(center, Vector2.ZERO, float(ring["min"]) * RADIUS / scale_range, Color(1.0, 0.55, 0.25, 0.9), 1.0)
 	var base := to_scope(_aircraft.get_base_position()).limit_length(RADIUS - 6.0)
 	draw_rect(Rect2(center + base - Vector2(4, 4), Vector2(8, 8)), ACTIVE_COLOR, false, 1.5)
 	for object in get_contacts():

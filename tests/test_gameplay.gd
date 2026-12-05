@@ -52,7 +52,7 @@ func _test_loadout_rules() -> void:
 
 ## KURALLAR §3 tablosuyla katalog değerleri aynı mı.
 func _test_munition_catalog_values() -> void:
-	var expected := {"light": [30, 85, 1, 360], "standard": [60, 80, 2, 500], "heavy": [100, 70, 3, 640]}
+	var expected := {"light": [30, 85, 1, 360], "standard": [60, 80, 2, 500], "heavy": [100, 70, 3, 700]}
 	for id in expected:
 		var s: Dictionary = _catalog.get_munition(id)["game_stats"]
 		var got := [int(s["damage"]), int(s["base_hit_chance"]), int(s["capacity_cost"]), int(s["range"])]

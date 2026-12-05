@@ -118,6 +118,8 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **Durum:** 1.1–1.4 tamamlandı (kullanıcı testi geçti). 1.5 tamamlandı: içerik kullanıcı testinden geçti, 2D görünüm kullanıcı onayıyla kaldırılıp `main`'e birleştirildi (kaldırma sonrası yalnızca otomatik testlerle doğrulandı). **1.6 (sürüyor):** iş paketi 3 (binalar ve üs), uçağa göre tavan/hız/uçuş süresi ve fareyle yönlendirme (KURALLAR §44) kullanıcı testinden geçti. Bitki örtüsü ve nehir suyu (KURALLAR §45) kullanıcı testinden geçti. Hava durumuna göre deniz dalgası (§46) kullanıcı testinden geçti. Gün saati seçimi (§47) kullanıcı testinden geçti. Efektler (§48) kullanıcı testinden geçti. İçeriden görünüm (§49, kullanıcı isteği) kullanıcı testinden geçti. Menzillerin iki katı (§50, kullanıcı kararı) kullanıcı testi başarılı. Görev panelleri küçültüldü (kullanıcı testinden geçti). Üste uçak ve mühimmat değiştirme (§51, kullanıcı isteği) kullanıcı testinden geçti. 1080p akıcılığı 6 Aralık 2026'da yeniden ölçüldü (§43): Orta'da uçuşta 56–73 FPS; kuş bakışı 60 FPS'in biraz altında. İş paketi 2 (görüntü kalitesi ayarı, KURALLAR §43) kullanıcı testinden geçti; en ağır ölçümde (yağmur, 5x) Orta 55 FPS. İş paketi 1 (exe paketi) kullanıcı testinden geçti: `build/windows/` içinde exe ve yanında arazi eklentisinin DLL dosyası (ikisi birlikte taşınır). Paketlenmiş oyunda göreve girildiği 4 Aralık 2026'da denendi; o karede 1080p'de 36 FPS (hedef 60). Temiz bir bilgisayarda denenmedi. 1.3 sırasında kullanıcı kararıyla (4 Aralık 2026) 3D haritası büyütüldü ve yeni yeryüzü şekilleri eklendi (KURALLAR §42). Hangi görevlerin 3D açılacağı `data/view3d.json` › `missions` listesindedir.
 
+**1.7 (kullanıcı kararı, 6 Aralık 2026):** Üç adım (menzil ve yükseklik etkisi, güdüm tipi ve uçuş süresi, ANKA radar haritalama) kullanıcı testinden geçti. 1.6'dan temiz bilgisayarda exe denemesi açık.
+
 | Aşama | İçerik | Kabul kriteri (kullanıcı testi) |
 |---|---|---|
 | 1.1 Görev iskeleti | Görev mantığı görünümden ayrılır; "1. İlk Sorti" 3D açılır: kalkış, hareket, yükseklik (Q/E), enerji, ikmal, zaman hızı, gösterge paneli, duraklatma, görevi bırakma, sonuç ekranı | Hazırlık ekranından 3D göreve girilir, uçulur, üsse dönülür, sonuç ekranı gelir; 2D testleri geçmeye devam eder |
@@ -126,6 +128,7 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 | 1.4 Sensör ve keşif | Sis yerine 3D keşif görünümü; sensör ve kamera araziye takılır; keşif görevi | Keşif görevi 3D'de tamamlanır; görülmeyen hedef vurulamaz |
 | 1.5 Tüm içerik | Beş görev, iki harita, hava koşulları (bulut, yağmur, sis, rüzgar), kanat altında seçilen yükleme, filo ve ekonomi akışı | Menüden başlayan her görev 3D'de oynanır; 2D görünüm kaldırılır ve `main`'e birleştirilir |
 | 1.6 Görsel ve performans | Binalar ve üs, bitki örtüsü, nehir suyu, gün ışığı, efektler, görüntü kalitesi ayarı, exe paketi | Temiz bir exe çalışır; 1080p akıcılığı ölçülüp raporlanır (hedef 60 FPS) |
+| 1.7 Mühimmat ve keşif | Mühimmata göre azami ve asgari menzil, yükseklik etkisi (§52); güdüm tipi ve uçuş süresi; ANKA radar haritalama | Her adım kullanıcı testinden geçer |
 
 - Her aşamada akıcılık ölçülür; ciddi düşüş varsa sonraki aşamadan önce ele alınır.
 - Görev dengesi (1.0-A) 3D kurallarıyla 1.5'ten sonra yapılır; lisans ve kaynak kaydı (1.0-D) en sonda kalır.

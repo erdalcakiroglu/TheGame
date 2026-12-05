@@ -54,8 +54,12 @@ func refresh() -> void:
 		lines.append(Texts.t("info.no_munition"))
 	else:
 		var munition: Dictionary = _catalog.get_munition(munition_id)
-		var in_range := distance <= float(munition["game_stats"]["range"])
-		lines.append(Texts.t("info.in_range" if in_range else "info.out_of_range", [munition["display_name"]]))
+		var key := "info.in_range"
+		if distance > float(munition["game_stats"]["range"]) * _aircraft.range_factor:
+			key = "info.out_of_range"
+		elif distance < float(munition["game_stats"]["min_range"]):
+			key = "info.too_close"
+		lines.append(Texts.t(key, [munition["display_name"]]))
 	if "fire_interval" in _target:   # hava savunması
 		lines.append(Texts.t("info.defense", [int(_target.weapon_range), int(_target.hit_chance), _target.damage_to_aircraft]))
 	_label.text = "\n".join(lines)

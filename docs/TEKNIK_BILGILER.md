@@ -3,7 +3,7 @@
 Oyundaki bilgi kartlarında (`data/aircraft.json`, `data/munitions.json` › `info_card`) yazan teknik bilgilerin kaynak kaydı.
 
 - **Erişim tarihi:** 4 Aralık 2026.
-- **Kapsam:** Gösterim amaçlıdır. Oyun değerleri bunlardan türetilmez (GDD §2); **istisna (kullanıcı kararı):** tavan, seyir hızı ve havada kalış (§4).
+- **Kapsam:** Gösterim amaçlıdır. Oyun değerleri bunlardan türetilmez (GDD §2); **istisna (kullanıcı kararı):** tavan, seyir hızı ve havada kalış (§4) ile mühimmat menzilleri (KURALLAR §52).
 - **Uyarı:** Üretici değerleri sürüm ve yapılandırmaya göre değişir, haber verilmeden güncellenebilir. Dağıtımdan önce yeniden kontrol edilmelidir.
 
 Güven düzeyi:
@@ -165,3 +165,14 @@ Kaynak: ASELSAN veri sayfası (MGEO-TOLUN/E001/04-2023): https://wwwcdn.aselsan.
 ## 3. Açık kalanlar
 - Platform mühimmat listeleri ve Teber-82 değerleri üreticiden doğrulanmalı.
 - Gerçek adların ve üretici adlarının kullanım izni dağıtımdan önce netleştirilmeli (şimdilik oyun yalnızca kişisel kullanımdadır).
+
+## 5. Mühimmat menzilleri, 6 Aralık 2026 kontrolü (KURALLAR §52)
+| Mühimmat | Menzil | Kaynak | Düzey |
+|---|---|---|---|
+| MAM-C | 1–8 km | https://www.roketsan.com.tr/cozumlerimiz/urunler/hava-sistemleri/mam-c/ | A |
+| MAM-L | 1–15 km | https://www.roketsan.com.tr/cozumlerimiz/urunler/hava-sistemleri/mam-l/ | A |
+| MAM-T | İHA'dan 30+ km | https://roketsan.com.tr/uploads/docs/kataloglar/ENG/2024/1726595946_mam-t.pdf (arama özeti) | B |
+| Teber-82 | 2–28 km | https://roketsan.com.tr/en/products/teber-guidance-kit (arama özeti, sayfa doğrudan açılmadı) | C |
+| TOLUN | 102 km | §1'deki ASELSAN veri sayfası | B |
+
+- Roketsan'ın "TEBER KGK" (kanatlı güdüm kiti, İHA'dan 50+ km) ayrı bir üründür; oyunda Teber-82 (kanatsız) esas alındı.

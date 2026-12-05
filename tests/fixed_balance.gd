@@ -16,6 +16,7 @@ static func pin_energy(catalog: RefCounted) -> void:
 static func pin_ranges(catalog: RefCounted) -> void:
 	for id in RANGES:
 		catalog.get_munition(id)["game_stats"]["range"] = RANGES[id]
+		catalog.get_munition(id)["game_stats"]["min_range"] = 0
 	catalog.get_air_defense("sam_01")["game_stats"]["range"] = 300.0
 
 

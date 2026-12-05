@@ -151,9 +151,11 @@ func _ready() -> void:
 	_aircraft.set_wind(float(wind["speed"]), float(wind["direction_deg"]),
 		float(settings["wind_settings"]["speed_effect_per_unit"]), float(settings["wind_settings"]["min_speed_factor"]))
 	var ranges := {}
+	var min_ranges := {}
 	for munition in catalog.get_all_munitions():
 		ranges[str(munition["id"])] = float(munition["game_stats"]["range"])
-	_aircraft.set_munition_ranges(ranges)
+		min_ranges[str(munition["id"])] = float(munition["game_stats"]["min_range"])
+	_aircraft.set_munition_ranges(ranges, min_ranges)
 	_setup_fog(mission_data, world_size, settings["fog_settings"])
 	_clock = GameClock.new(settings["time_modes"], settings["time_settings"])
 	_setup_speed_keys(settings["time_modes"])
@@ -163,6 +165,7 @@ func _ready() -> void:
 	var combat := CombatSystem.new(catalog, RandomService.new(mission_seed), _clock)
 	combat.hit_modifier = float(weather_data["game_stats"]["hit_modifier"])
 	_combat = combat
+	combat.timed_flight = true
 	_defense_system = AirDefenseSystem.new(_air_defenses, _aircraft, RandomService.new(mission_seed ^ DEFENSE_STREAM_SALT))
 	# Görev hedefleri: savunma hariç tüm yer nesneleri. Savunma hedef sayılmaz (KURALLAR §15).
 	var objectives: Array = _ground_objects.filter(func(o): return not _air_defenses.has(o))
@@ -189,6 +192,7 @@ func _ready() -> void:
 	add_child(_cues)
 	_cues.setup(_clock)
 	_setup_sfx(combat, hud)
+	combat.attack_launched.connect(_on_attack_launched)
 	combat.attack_resolved.connect(_on_attack_effect)
 	_defense_system.defense_fired.connect(_on_defense_effect)
 	_setup_engine_sound(aircraft_data)
@@ -312,6 +316,7 @@ func _process(delta: float) -> void:
 func _advance(game_step: float) -> void:
 	_aircraft.tick(game_step)
 	_defense_system.tick(game_step)
+	_combat.tick(game_step)
 	_update_fog(true)
 	_controller.check()
 
@@ -469,23 +474,22 @@ func _setup_sfx(combat: RefCounted, hud: Node) -> void:
 	_aircraft.disabled.connect(func():
 		_cues.after(_defense_flight_time() if _aircraft.disabled_reason == "hp" else 0.0, sfx.play.bind("aircraft_down")))
 	_aircraft.serviced.connect(func(): sfx.play("select"))
+	combat.attack_launched.connect(func(_result: Dictionary): sfx.play("launch"))
 	combat.attack_resolved.connect(func(result: Dictionary):
-		if not result["ok"]:
-			sfx.play("error")
-		else:
-			var target: Node2D = _find_ground_object(str(result["target_id"]))
-			sfx.play("launch")
-			_cues.after(_flight_time(_aircraft.position, target.position), sfx.play.bind("hit" if result["hit"] else "miss")))
+		sfx.play("error" if not result["ok"] else ("hit" if result["hit"] else "miss")))
 	_defense_system.defense_fired.connect(func(result: Dictionary):
 		sfx.play("defense_fire")
 		if result["hit"]:
 			_cues.after(_defense_flight_time(), sfx.play.bind("aircraft_hit")))
 	for obj in _ground_objects:
-		obj.disabled.connect(func():
-			_cues.after(_flight_time(_aircraft.position, obj.position), sfx.play.bind("explosion")))
+		obj.disabled.connect(func(): sfx.play("explosion"))
 
 
 ## Görüntü katmanı (3D) bunları doldurur: atış ve savunma ateşinin gösterimi, mühimmat uçuş süreleri.
+func _on_attack_launched(_result: Dictionary) -> void:
+	pass
+
+
 func _on_attack_effect(_result: Dictionary) -> void:
 	pass
 
@@ -504,11 +508,6 @@ func _get_map_data(map_id: String) -> Dictionary:
 
 
 func _defense_flight_time() -> float:
-	return 0.0
-
-
-## Mühimmatın gösterim süresi; isabet sesi ve patlama bu kadar bekler.
-func _flight_time(_from: Vector2, _to: Vector2) -> float:
 	return 0.0
 
 

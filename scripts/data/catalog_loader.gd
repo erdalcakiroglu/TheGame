@@ -323,6 +323,14 @@ func _validate_munition(m: Dictionary, ctx: String) -> void:
 		_check_number(stats, "damage", sctx, 0.0, INF, true, true)
 		_check_number(stats, "base_hit_chance", sctx, 0.0, 100.0)
 		_check_number(stats, "range", sctx, 0.0, INF, false, true)
+		var has_minimum := _check_number(stats, "min_range", sctx, 0.0, INF)
+		_check_number(stats, "speed", sctx, 0.0, INF, false, true)
+		if _check_string(stats, "guidance", sctx) and not ["laser", "gps"].has(stats["guidance"]):
+			_err(sctx, "'guidance' laser veya gps olmalı")
+		var reach: Variant = stats.get("range")
+		if has_minimum and (reach is float or reach is int):
+			if float(stats["min_range"]) >= float(reach):
+				_err(sctx, "min_range, range değerinden küçük olmalı")
 		_check_number(stats, "capacity_cost", sctx, 0.0, INF, true, true)
 		_check_number(stats, "credit_cost", sctx, 0.0, INF, true)
 

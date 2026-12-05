@@ -5,6 +5,12 @@ extends RefCounted
 ## Sonuç Dictionary olarak döner ve `attack_resolved` sinyaliyle duyurulur (UI ve olay kaydı buna bakar).
 
 signal attack_resolved(result: Dictionary)
+## Mühimmat ayrıldı; hasar ve `attack_resolved` varışta gelir (uçuş süresi yoksa hemen).
+signal attack_launched(result: Dictionary)
+
+## Görev sahnesinde açılır: mühimmat `speed` birim/sn ile uçar, süre `tick` ile oyun zamanında işler.
+var timed_flight := false
+var _in_flight: Array = []   # {left, result, target, damage}
 
 ## Hava durumu isabet değiştiricisi (yüzde puanı). Açık hava = 0. Hava seçenekleri 0.0.9'da gelecek.
 var hit_modifier := 0.0
@@ -46,10 +52,18 @@ func request_attack(aircraft: Node2D, target: Node2D) -> Dictionary:
 	if target.is_disabled:
 		return _reject(result, "target_disabled")
 	var stats: Dictionary = _catalog.get_munition(munition_id)["game_stats"]
-	result["range"] = int(stats["range"])
-	if aircraft.position.distance_to(target.position) > float(stats["range"]):
+	# Azami menzil yüksekliğe göre değişir; asgari menzil sabittir (KURALLAR §52).
+	var reach := float(stats["range"]) * (float(sight.weapon_factor()) if sight != null else 1.0)
+	var minimum := float(stats.get("min_range", 0.0))
+	result["range"] = int(reach)
+	result["min_range"] = int(minimum)
+	var distance: float = aircraft.position.distance_to(target.position)
+	if distance > reach:
 		return _reject(result, "out_of_range")
-	if sight != null and not sight.can_attack(target):
+	if distance < minimum:
+		return _reject(result, "too_close")
+	# Lazer güdümlü mühimmat görüş hattı ister; GPS güdümlü, haritalanmış hedefe arazi arkasından da atılır.
+	if sight != null and str(stats.get("guidance", "laser")) == "laser" and not sight.can_attack(target):
 		return _reject(result, "no_line_of_sight")
 	var chance := clampf(float(stats["base_hit_chance"]) + hit_modifier, 0.0, 100.0)
 	var roll: float = _random.roll_percent()
@@ -57,15 +71,45 @@ func request_attack(aircraft: Node2D, target: Node2D) -> Dictionary:
 	result["ok"] = true
 	result["hit_chance"] = chance
 	result["roll"] = snappedf(roll, 0.01)
-	if roll < chance:
-		var damage := int(stats["damage"])
-		target.apply_damage(damage)
-		result["hit"] = true
-		result["damage"] = damage
-		result["target_hp"] = target.hp
-		result["target_disabled"] = target.is_disabled
-	attack_resolved.emit(result)
+	result["hit"] = roll < chance   # zar atış anında atılır: aynı seed aynı sonucu verir
+	result["flight_seconds"] = distance / float(stats["speed"]) if timed_flight else 0.0
+	result["guidance"] = str(stats.get("guidance", "laser"))
+	var shot := {"left": float(result["flight_seconds"]), "result": result, "target": target, "damage": int(stats["damage"])}
+	attack_launched.emit(result)
+	if shot["left"] <= 0.0:
+		_arrive(shot)
+	else:
+		_in_flight.append(shot)
 	return result
+
+
+## Yoldaki mühimmatı oyun zamanıyla ilerletir.
+func tick(game_delta: float) -> void:
+	if _in_flight.is_empty():
+		return
+	for shot in _in_flight:
+		shot["left"] -= game_delta
+	var due := _in_flight.filter(func(s): return s["left"] <= 0.000001)
+	_in_flight = _in_flight.filter(func(s): return s["left"] > 0.000001)
+	for shot in due:
+		_arrive(shot)
+
+
+func in_flight() -> int:
+	return _in_flight.size()
+
+
+func _arrive(shot: Dictionary) -> void:
+	var result: Dictionary = shot["result"]
+	var target: Node2D = shot["target"]
+	var already: bool = target.is_disabled
+	if result["hit"]:
+		var damage: int = 0 if already else int(shot["damage"])
+		target.apply_damage(damage)
+		result["damage"] = damage
+	result["target_hp"] = target.hp
+	result["target_disabled"] = target.is_disabled and not already
+	attack_resolved.emit(result)
 
 
 func _reject(result: Dictionary, reason: String) -> Dictionary:

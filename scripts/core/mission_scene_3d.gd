@@ -48,6 +48,7 @@ var target_views := {}        # instance_id -> GroundTargetView
 var range_rings := {}         # mühimmat_id -> GroundRing
 var fog_3d: MeshInstance3D    # keşfedilmemiş alanın örtüsü
 var scan_ring: MeshInstance3D
+var min_range_ring: MeshInstance3D   # seçili mühimmatın asgari menzili
 var camera_cone: MeshInstance3D
 var weather_3d: Node3D
 var quality_control: HBoxContainer
@@ -61,6 +62,7 @@ var _view_elapsed := 0.0
 var _view_settings: Dictionary
 var _base_view_settings: Dictionary   # uçağın tavanı uygulanmamış ayarlar
 var _in_hangar_visit := false
+var _shot_points: Array = []   # yoldaki mühimmatların çizildiği varış noktaları
 var _press_at := Vector2.INF
 
 
@@ -345,6 +347,7 @@ func refresh_view() -> void:
 	aircraft_view.update(altitude.altitude, game_delta)
 	_update_hangar_visit()
 	_update_aircraft_effects(game_delta)
+	effects_3d.advance_game(game_delta)
 	_view_elapsed = _clock.elapsed
 	_target_marker.visible = _aircraft.state == _aircraft.State.MOVING and _aircraft.phase != _aircraft.Phase.MANUAL
 	for view in target_views.values():
@@ -452,6 +455,7 @@ func _pad_point(at: Vector2, size: float) -> Vector3:
 func _setup_rings() -> void:
 	scan_ring = _make_ring(Color(0.45, 0.85, 1.0, 0.4), 2.0)
 	camera_cone = _make_ring(Color(0.45, 0.85, 1.0, 0.4), 2.0)
+	min_range_ring = _make_ring(Color(1.0, 0.55, 0.25, 0.8), 1.5)
 	for munition_id in _aircraft.get_ammo_ids():
 		var ring := GroundRing.new()
 		world.add_child(ring)
@@ -491,7 +495,11 @@ func _update_sensor_rings() -> void:
 ## Eldeki mühimmatların menzili uçağın çevresinde; seçili olanınki belirgin.
 func _update_range_rings() -> void:
 	var shown := {}
+	var minimum := 0.0
+	_aircraft.range_factor = sight.weapon_factor()
 	for ring_data in _aircraft.get_range_rings():
+		if ring_data["active"]:
+			minimum = ring_data["min"]
 		var ring: MeshInstance3D = range_rings.get(ring_data["id"])
 		if ring == null:
 			continue
@@ -499,45 +507,60 @@ func _update_range_rings() -> void:
 		(ring.mesh as ImmediateMesh).surface_get_material(0).albedo_color = \
 			Color(0.4, 1.0, 0.55, 0.85) if ring_data["active"] else Color(1, 1, 1, 0.16)
 		shown[ring_data["id"]] = true
+	if minimum > 0.0:
+		min_range_ring.show_ring(_aircraft.position, minimum)
+	else:
+		min_range_ring.visible = false
 	for munition_id in range_rings:
 		if not shown.has(munition_id):
 			range_rings[munition_id].visible = false
 
 
-## Mühimmat uçağın altından hedefe uçar; hasar görüntüsü ve patlama vardığında gösterilir.
+## Mühimmat uçağın altından hedefe oyun zamanıyla uçar; GPS güdümlü olan arazinin üstünden aşar.
+func _on_attack_launched(result: Dictionary) -> void:
+	var view: Node3D = target_views.get(str(result["target_id"]))
+	var seconds := float(result["flight_seconds"])
+	if view == null or seconds <= 0.0:
+		return
+	var to := _impact_point(view, bool(result["hit"]))
+	_shot_points.append({"result": result, "to": to})
+	var from: Vector3 = aircraft_view.get_release_point()
+	var arc := 0.0
+	if result["guidance"] == "gps":
+		arc = clampf(from.distance_to(to) * 0.18, 40.0, 220.0)
+	effects_3d.launch(from, to, seconds, func(): pass, Callable(), true, arc)
+
+
+## Varış: hasar görüntüsü ve patlama (ıskada hedefin yanında toz).
 func _on_attack_effect(result: Dictionary) -> void:
 	if not result["ok"]:
 		return
 	var view: Node3D = target_views.get(str(result["target_id"]))
 	if view == null:
 		return
+	var to := Vector3.INF
+	for shot in _shot_points:
+		if is_same(shot["result"], result):
+			to = shot["to"]
+			_shot_points.erase(shot)
+			break
+	if to == Vector3.INF:
+		to = _impact_point(view, bool(result["hit"]))
+	if not result["hit"]:
+		effects_3d.miss(to)
+		return
+	view.show_damage(view.target.get_state_index(), view.target.hp)
+	if result["target_disabled"]:
+		effects_3d.explosion(view.global_position)
+	else:
+		effects_3d.impact(to)
+
+
+func _impact_point(view: Node3D, hit: bool) -> Vector3:
+	if hit:
+		return view.global_position + Vector3(0, 6, 0)
 	var object: Node2D = view.target
-	var hit: bool = result["hit"]
-	var destroyed: bool = hit and result["target_disabled"]
-	var state_index: int = object.get_state_index()
-	var hp: int = object.hp
-	var to: Vector3 = view.global_position + Vector3(0, 6, 0)
-	if not hit:
-		var beside: Vector2 = object.position + _miss_offset().normalized() * (object.get_visual_size() * 1.9)
-		to = world.ground(beside)
-	effects_3d.launch(aircraft_view.get_release_point(), to, _flight_time(_aircraft.position, object.position),
-		func():
-			if not hit:
-				effects_3d.miss(to)
-				return
-			view.show_damage(state_index, hp)
-			if destroyed:
-				effects_3d.explosion(view.global_position)
-			else:
-				effects_3d.impact(to))
-
-
-## 3D'de mühimmat daha yavaş gösterilir (data/view3d.json › munition): uçuşu görülebilsin.
-func _flight_time(from: Vector2, to: Vector2) -> float:
-	if _view_settings.is_empty():
-		return 0.0
-	var munition: Dictionary = _view_settings["munition"]
-	return clampf(from.distance_to(to) / float(munition["speed"]), float(munition["min_seconds"]), float(munition["max_seconds"]))
+	return world.ground(object.position + _miss_offset().normalized() * (object.get_visual_size() * 1.9))
 
 
 ## Uçak düşerse patlar ve enkazı tüter; vurulduysa patlama gelen mühimmatın varışını bekler.

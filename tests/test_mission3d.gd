@@ -398,11 +398,12 @@ func _strike(catalog: RefCounted) -> void:
 	aircraft.select_munition("light")
 	scene.refresh_view()
 	_check("seçili mühimmatın menzil halkası", scene.range_rings["light"].visible
-		and scene.range_rings["light"].radius == 360.0, scene.range_rings.keys())
+		and is_equal_approx(scene.range_rings["light"].radius, 360.0 * scene.sight.weapon_factor())
+		and scene.min_range_ring.visible and scene.min_range_ring.radius == 45.0, scene.range_rings.keys())
 	var ammo: int = aircraft.get_ammo("light")
 	_press_mouse(scene, MOUSE_BUTTON_RIGHT, screen)
-	_check("sağ tık atış yapar", aircraft.get_ammo("light") == ammo - 1 and depot.hp == 70
-		and scene.effects_3d.munitions_in_flight() == 1, [depot.hp, aircraft.get_ammo("light")])
+	_check("sağ tık atış yapar; hasar varışta", aircraft.get_ammo("light") == ammo - 1 and depot.hp == 100
+		and combat.in_flight() == 1 and scene.effects_3d.munitions_in_flight() == 1, [depot.hp, aircraft.get_ammo("light")])
 	_check("görüntü mühimmat varana dek değişmez", depot_view.shown_hp == 100 and depot_view.shown_state == 0, depot_view.shown_hp)
 	_advance_effects(scene, 2.0)
 	_check("varınca hasar görünür", scene.effects_3d.munitions_in_flight() == 0 and depot_view.shown_hp == 70
@@ -425,7 +426,7 @@ func _strike(catalog: RefCounted) -> void:
 	combat.request_attack(aircraft, radar)
 	_advance_effects(scene, 0.0)
 	_check("ıskada hedef sağlam kalır", radar.hp == 60 and scene.effects_3d.munitions_in_flight() == 1, radar.hp)
-	_advance_effects(scene, 1.7)
+	_advance_effects(scene, 2.0)
 	_check("ıska toz kaldırır", scene.effects_3d.count("dust") > 0, [])
 	combat.hit_modifier = 100.0
 	for i in 2:
@@ -808,6 +809,8 @@ func _fly(scene: Node, seconds: float, done: Callable) -> void:
 
 func _advance_effects(scene: Node, seconds: float) -> void:
 	for i in int(seconds * 20.0):
+		scene._combat.tick(0.05)
+		scene.effects_3d.advance_game(0.05)
 		scene.effects_3d.advance(0.05)
 
 

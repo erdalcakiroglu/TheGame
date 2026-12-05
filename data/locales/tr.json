@@ -136,7 +136,9 @@
   "daytime.morning": "Sabah",
   "daytime.noon": "Öğle",
   "daytime.evening": "Akşam",
-  "attack.out_of_range": "Menzil dışı (%d / %d)",
+  "attack.out_of_range": "Menzil dışı (%d / %d, bu yükseklikte)",
+  "attack.launched": "Fırlatıldı: %s (varış %d sn)",
+  "attack.too_close": "Çok yakın: en az %d birimden atılır (mesafe %d).",
   "attack.no_ammo": "Seçili mühimmat kalmadı.",
   "attack.no_munition_selected": "Önce alttan bir mühimmat seç.",
   "attack.target_disabled": "Hedef zaten devre dışı.",
@@ -172,6 +174,7 @@
   "info.no_munition": "Mühimmat seçilmedi",
   "info.in_range": "%s: menzilde",
   "info.out_of_range": "%s: menzil dışı",
+  "info.too_close": "%s: çok yakın",
   "info.defense": "Menzili %d, isabet %%%d, hasar %d",
   "prep.fill": "Doldur",
   "help.text": "KONTROLLER\n\nSol tık: hedef bilgisi\nSağ tık (boşluk): hareket\nSağ tık (hedef): atış\nQ / E: alçal / yüksel\nSol tuşu basılı çek: uçağı yönlendir

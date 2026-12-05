@@ -52,7 +52,9 @@ func setup(clock: RefCounted, visual_seed: int) -> void:
 
 ## Mühimmat `from`dan `to`ya `duration` saniyede uçar; varınca on_arrive çağrılır.
 ## `follow` verilirse hareketli hedefe doğru gider (her adımda hedef noktası sorulur).
-func launch(from: Vector3, to: Vector3, duration: float, on_arrive: Callable, follow := Callable()) -> void:
+## game_timed: süre oyun zamanıdır ve `advance_game` ile ilerler. arc: yolun ortasındaki yükselme (birim).
+func launch(from: Vector3, to: Vector3, duration: float, on_arrive: Callable, follow := Callable(),
+		game_timed := false, arc := 0.0) -> void:
 	var missile := Node3D.new()
 	var body := Models.material(Color(0.82, 0.84, 0.86), 0.5, 0.3)
 	Models.part(missile, Models.cylinder(0.55, 0.55, 7.0, 10), Vector3.ZERO, body, Vector3(PI / 2.0, 0, 0))
@@ -66,7 +68,8 @@ func launch(from: Vector3, to: Vector3, duration: float, on_arrive: Callable, fo
 	add_child(missile)
 	missile.position = from
 	_munitions.append({"node": missile, "from": from, "to": to, "age": 0.0, "duration": duration,
-		"on_arrive": on_arrive, "trail": from, "follow": follow})
+		"on_arrive": on_arrive, "trail": from, "follow": follow,
+		"game_timed": game_timed, "arc": arc})
 
 
 ## Hedef yıkılırken büyük patlama.
@@ -158,8 +161,14 @@ func _process(delta: float) -> void:
 	advance(delta)
 
 
+## Oyun zamanıyla uçan mühimmatlar (2x ve 5x hızda aynı oranda hızlanır).
+func advance_game(game_delta: float) -> void:
+	if game_delta > 0.0:
+		_advance_munitions(game_delta, true)
+
+
 func advance(delta: float) -> void:
-	_advance_munitions(delta)
+	_advance_munitions(delta, false)
 	for smoke in _smokes.values():
 		smoke["wait"] -= delta
 		if smoke["wait"] > 0.0:
@@ -202,9 +211,11 @@ func advance(delta: float) -> void:
 	_lights = _lights.filter(func(l): return l["age"] < l["life"])
 
 
-func _advance_munitions(delta: float) -> void:
+func _advance_munitions(delta: float, game_timed: bool) -> void:
 	var arrived: Array = []
 	for munition in _munitions:
+		if munition["game_timed"] != game_timed:
+			continue
 		munition["age"] += delta
 		var t: float = clampf(munition["age"] / munition["duration"], 0.0, 1.0)
 		var node: Node3D = munition["node"]
@@ -214,6 +225,7 @@ func _advance_munitions(delta: float) -> void:
 		var to: Vector3 = munition["to"]
 		var next := from.lerp(to, t)
 		next.y = lerpf(from.y, to.y, t * t * 0.45 + t * 0.55)   # hafif dalış eğrisi
+		next.y += sin(t * PI) * float(munition["arc"])
 		var ahead := next - node.position
 		if ahead.length() > 0.5 and absf(ahead.normalized().y) < 0.99:
 			node.look_at_from_position(next, next + ahead)

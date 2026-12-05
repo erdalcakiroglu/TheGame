@@ -39,6 +39,11 @@ func sensor_height() -> float:
 	return _altitude.altitude
 
 
+## Mühimmatın azami menzil çarpanı: alçaktan atışta kısalır (KURALLAR §52).
+func weapon_factor() -> float:
+	return _level_value("weapon_range_factor", _altitude.altitude)
+
+
 ## Kademe değerleri arasında ara değerlenir.
 func _level_value(key: String, height: float) -> float:
 	var previous: Dictionary = _levels[0]

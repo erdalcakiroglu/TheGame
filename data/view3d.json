@@ -26,9 +26,9 @@
   "model_scale": 2.5,
   "cell_size": 4,
   "altitudes": [
-    { "name": "Alçak", "height": 60, "meters": 1000, "detection_range_factor": 0.7, "sensor_range_factor": 0.65 },
-    { "name": "Orta", "detection_range_factor": 0.85, "sensor_range_factor": 0.85 },
-    { "name": "Yüksek", "detection_range_factor": 1.0, "sensor_range_factor": 1.0 }
+    { "name": "Alçak", "height": 60, "meters": 1000, "detection_range_factor": 0.7, "sensor_range_factor": 0.65, "weapon_range_factor": 0.6 },
+    { "name": "Orta", "detection_range_factor": 0.85, "sensor_range_factor": 0.85, "weapon_range_factor": 0.85 },
+    { "name": "Yüksek", "detection_range_factor": 1.0, "sensor_range_factor": 1.0, "weapon_range_factor": 1.0 }
   ],
   "start_altitude": 1,
   "climb_rate": 45,
@@ -39,7 +39,6 @@
   "base_flat_height": 9,
   "base_flat_core": 160,
   "base_flat_radius": 240,
-  "munition": { "speed": 280, "min_seconds": 0.6, "max_seconds": 1.6 },
   "defense_mast_height": 10,
   "target_aim_height": 8,
   "defense_flight_seconds": 0.9,

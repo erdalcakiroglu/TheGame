@@ -79,7 +79,7 @@ func _swap() -> void:
 	_run(scene, 3.0)
 	_check("ortada uçak değişir: ANKA", aircraft.aircraft_id == "uav_scout" and scene.aircraft_uid == other
 		and scene._controller._context["aircraft_uid"] == other, [aircraft.aircraft_id, scene.aircraft_uid])
-	_check("yeni uçağın sensörü, hızı ve yüklemesi", float(aircraft.sensors["scan_radius"]) == 440.0
+	_check("yeni uçağın sensörü, hızı ve yüklemesi", float(aircraft.sensors["scan_radius"]) == 900.0
 		and aircraft.get_ammo("light") == 3, [aircraft.sensors, aircraft.get_ammo("light")])
 	var anka: Dictionary = _catalog.get_aircraft("uav_scout")
 	_check("tavan yeni uçağın", scene.altitude._settings["altitudes"][2]["meters"] == float(anka["altitude"]["ceiling_m"]), [])

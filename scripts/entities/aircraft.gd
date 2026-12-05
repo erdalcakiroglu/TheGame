@@ -85,6 +85,8 @@ var _world_rect := Rect2()
 var _target := Vector2.ZERO
 var sensors: Dictionary = {}   # sis açma değerleri: scan_radius, camera_range, camera_angle_deg
 var _munition_ranges: Dictionary = {}   # mühimmat_id -> menzil (yalnızca çizim için)
+var _munition_min_ranges: Dictionary = {}
+var range_factor := 1.0   # yüksekliğin menzil çarpanı (yalnızca çizim ve bilgi; atış kuralı SightRules'tan okur)
 
 
 ## Araç üssün (başlangıç noktasının) üzerinde başlar; üs yarıçapı içindeyken "üste" sayılır.
@@ -277,8 +279,9 @@ func get_forward() -> Vector2:
 
 
 ## Menzil halkaları için mühimmat menzillerini alır. Atış kuralı menzili katalogdan okur.
-func set_munition_ranges(ranges: Dictionary) -> void:
+func set_munition_ranges(ranges: Dictionary, min_ranges := {}) -> void:
 	_munition_ranges = ranges
+	_munition_min_ranges = min_ranges
 
 
 ## Çizilecek halkalar: araç seçiliyken eldeki her mühimmat için bir menzil; seçili mühimmatınki vurgulu.
@@ -288,7 +291,8 @@ func get_range_rings() -> Array:
 		return rings
 	for munition_id in _ammo:
 		if get_ammo(munition_id) > 0 and _munition_ranges.has(munition_id):
-			rings.append({"id": munition_id, "radius": float(_munition_ranges[munition_id]),
+			rings.append({"id": munition_id, "radius": float(_munition_ranges[munition_id]) * range_factor,
+				"min": float(_munition_min_ranges.get(munition_id, 0.0)),
 				"active": munition_id == selected_munition_id})
 	return rings
 

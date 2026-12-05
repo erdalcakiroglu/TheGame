@@ -103,26 +103,18 @@ func _test_sound_timing(scene: Node) -> void:
 	scene._sfx.played.connect(listener)
 	scene._sfx.muted = false
 	var target: Node2D = scene._ground_objects[0]
-	var flight: float = scene._flight_time(scene._aircraft.position, target.position)
-	scene._combat.attack_resolved.emit({"ok": true, "hit": true, "reason": "", "munition_id": "mam_c", "target_id": target.instance_id,
+	var result := {"ok": true, "hit": true, "reason": "", "munition_id": "light", "target_id": target.instance_id,
 		"target_name": target.display_name, "damage": 1, "hit_chance": 85.0, "roll": 1.0, "target_hp": target.hp,
-		"target_max_hp": target.max_hp, "target_disabled": false, "distance": 100, "range": 180})
-	_check("atış anında yalnızca fırlatma sesi", heard == ["launch"] and flight > 0.1, [heard, flight])
+		"target_max_hp": target.max_hp, "target_disabled": false, "distance": 100, "range": 180, "flight_seconds": 1.0, "guidance": "laser"}
+	scene._combat.attack_launched.emit(result)
+	_check("atış anında yalnızca fırlatma sesi", heard == ["launch"], heard)
 	heard.clear()
-	scene._clock.set_speed(0.0)
-	cues._process(5.0)
-	_check("duraklatınca ses bekler", heard.is_empty(), heard)
-	scene._clock.set_speed(1.0)
-	cues.advance(flight - 0.05)
-	_check("mühimmat yoldayken ses yok", heard.is_empty(), heard)
-	cues.advance(0.1)
+	scene._combat.attack_resolved.emit(result)
 	_check("varışta isabet sesi", heard == ["hit"], heard)
 	heard.clear()
 	var other: Node2D = scene._ground_objects[2]
 	other.apply_damage(9999)
-	_check("patlama sesi hemen çalmaz", not heard.has("explosion"), heard)
-	cues.advance(2.0)
-	_check("patlama sesi varışta", heard == ["explosion"], heard)
+	_check("hedef yıkılınca patlama sesi", heard == ["explosion"], heard)
 	scene._sfx.played.disconnect(listener)
 
 

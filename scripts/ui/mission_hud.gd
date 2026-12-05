@@ -59,6 +59,9 @@ func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_setting
 	clock.speed_changed.connect(func(_m): _refresh_speed_buttons())
 	_refresh_speed_buttons()
 	combat.attack_resolved.connect(_on_attack_resolved)
+	combat.attack_launched.connect(func(result: Dictionary):
+		if float(result["flight_seconds"]) > 0.0:
+			_show_message(Texts.t("attack.launched", [result["target_name"], ceili(result["flight_seconds"])])))
 	defense_system.defense_fired.connect(_on_defense_fired)
 	aircraft.hp_changed.connect(func(_hp, _max): _refresh_card())
 	aircraft.energy_changed.connect(func(_e, _max): _refresh_card())
@@ -273,6 +276,8 @@ func _on_attack_resolved(result: Dictionary) -> void:
 		_show_message(text)
 	elif result["reason"] == "out_of_range":
 		_show_message(Texts.t("attack.out_of_range", [result["distance"], result["range"]]))
+	elif result["reason"] == "too_close":
+		_show_message(Texts.t("attack.too_close", [result["min_range"], result["distance"]]))
 	else:
 		_show_message(Texts.t("attack." + str(result["reason"])))
 

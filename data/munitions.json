@@ -5,13 +5,13 @@
       "id": "light",
       "display_name": "MAM-C",
       "class": "light",
-      "game_stats": { "damage": 30, "base_hit_chance": 85, "range": 360, "capacity_cost": 1, "credit_cost": 0 },
+      "game_stats": { "damage": 30, "base_hit_chance": 85, "range": 360, "min_range": 45, "guidance": "laser", "speed": 90, "capacity_cost": 1, "credit_cost": 0 },
       "effect_id": "",
       "info_card": {
         "summary": "Hafif akıllı mikro mühimmat.",
         "rows": [
           ["Ağırlık", "6,5 kg"],
-          ["Menzil", "8 km"],
+          ["Menzil", "1–8 km"],
           ["Güdüm", "Lazer arayıcı"],
           ["Harp başlığı", "Çok amaçlı veya yüksek patlayıcılı parça etkili"],
           ["Çap / uzunluk", "70 mm / 970 mm"]
@@ -22,13 +22,13 @@
       "id": "standard",
       "display_name": "MAM-L",
       "class": "standard",
-      "game_stats": { "damage": 60, "base_hit_chance": 80, "range": 500, "capacity_cost": 2, "credit_cost": 20 },
+      "game_stats": { "damage": 60, "base_hit_chance": 80, "range": 500, "min_range": 35, "guidance": "laser", "speed": 90, "capacity_cost": 2, "credit_cost": 20 },
       "effect_id": "",
       "info_card": {
         "summary": "TB2 ve ANKA'nın ana taarruz mühimmatı.",
         "rows": [
           ["Ağırlık", "22 kg"],
-          ["Menzil", "15 km"],
+          ["Menzil", "1–15 km"],
           ["Güdüm", "Lazer arayıcı"],
           ["Harp başlığı", "Zırh delici, yüksek patlayıcılı parça etkili veya termobarik"],
           ["Çap / uzunluk", "160 mm / 1 m"]
@@ -39,7 +39,7 @@
       "id": "heavy",
       "display_name": "MAM-T",
       "class": "heavy",
-      "game_stats": { "damage": 100, "base_hit_chance": 70, "range": 640, "capacity_cost": 3, "credit_cost": 40 },
+      "game_stats": { "damage": 100, "base_hit_chance": 70, "range": 700, "min_range": 0, "guidance": "laser", "speed": 90, "capacity_cost": 3, "credit_cost": 40 },
       "effect_id": "",
       "info_card": {
         "summary": "Uzun menzilli akıllı mühimmat.",
@@ -56,7 +56,7 @@
       "id": "teber",
       "display_name": "Teber-82",
       "class": "bomb",
-      "game_stats": { "damage": 180, "base_hit_chance": 75, "range": 400, "capacity_cost": 5, "credit_cost": 60 },
+      "game_stats": { "damage": 180, "base_hit_chance": 75, "range": 680, "min_range": 50, "guidance": "gps", "speed": 80, "capacity_cost": 5, "credit_cost": 60 },
       "effect_id": "",
       "info_card": {
         "summary": "MK-82 bombasına takılan güdüm kiti.",
@@ -73,7 +73,7 @@
       "id": "tolun",
       "display_name": "TOLUN",
       "class": "standoff",
-      "game_stats": { "damage": 90, "base_hit_chance": 80, "range": 900, "capacity_cost": 4, "credit_cost": 120 },
+      "game_stats": { "damage": 90, "base_hit_chance": 80, "range": 1300, "min_range": 0, "guidance": "gps", "speed": 110, "capacity_cost": 4, "credit_cost": 120 },
       "effect_id": "",
       "info_card": {
         "summary": "Uzak mesafeden atılan 250 lb sınıfı minyatür bomba.",
