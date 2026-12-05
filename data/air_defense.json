@@ -2,18 +2,112 @@
   "schema_version": 1,
   "air_defense": [
     {
-      "id": "sam_01",
-      "display_name": "Hava savunması",
+      "id": "korkut",
+      "display_name": "KORKUT",
+      "sprite_id": "",
+      "max_hp": 60,
+      "game_stats": {
+        "range": 260.0,
+        "ceiling_m": 3000,
+        "sensor": "radar",
+        "fire_interval": 4.0,
+        "hit_chance": 45,
+        "damage_to_aircraft": 12,
+        "lock_seconds": 2.0
+      },
+      "visual": { "shape": "air_defense", "size": 28, "color": "a87a5a", "outline_color": "1b1b1b" },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
+    },
+    {
+      "id": "sungur",
+      "display_name": "SUNGUR",
+      "sprite_id": "",
+      "max_hp": 40,
+      "game_stats": {
+        "range": 360.0,
+        "ceiling_m": 4000,
+        "sensor": "infrared",
+        "fire_interval": 8.0,
+        "hit_chance": 55,
+        "damage_to_aircraft": 25,
+        "lock_seconds": 2.0
+      },
+      "visual": { "shape": "air_defense", "size": 26, "color": "a86a6a", "outline_color": "1b1b1b" },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
+    },
+    {
+      "id": "hisar_a",
+      "display_name": "HİSAR A+",
       "sprite_id": "",
       "max_hp": 80,
       "game_stats": {
-        "range": 600.0,
+        "range": 500.0,
+        "ceiling_m": 10000,
+        "sensor": "radar",
         "fire_interval": 10.0,
         "hit_chance": 65,
         "damage_to_aircraft": 30,
         "lock_seconds": 3.0
       },
-      "visual": { "shape": "air_defense", "size": 34, "color": "a86a6a", "outline_color": "1b1b1b" },
+      "visual": { "shape": "air_defense", "size": 34, "color": "985a6a", "outline_color": "1b1b1b" },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
+    },
+    {
+      "id": "hisar_o",
+      "display_name": "HİSAR O+",
+      "sprite_id": "",
+      "max_hp": 100,
+      "game_stats": {
+        "range": 820.0,
+        "ceiling_m": 15000,
+        "sensor": "radar",
+        "fire_interval": 12.0,
+        "hit_chance": 70,
+        "damage_to_aircraft": 40,
+        "lock_seconds": 4.0
+      },
+      "visual": { "shape": "air_defense", "size": 38, "color": "885070", "outline_color": "1b1b1b" },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
+    },
+    {
+      "id": "siper",
+      "display_name": "SİPER",
+      "sprite_id": "",
+      "max_hp": 120,
+      "game_stats": {
+        "range": 1300.0,
+        "ceiling_m": 20000,
+        "sensor": "radar",
+        "fire_interval": 16.0,
+        "hit_chance": 75,
+        "damage_to_aircraft": 60,
+        "lock_seconds": 6.0
+      },
+      "visual": { "shape": "air_defense", "size": 44, "color": "784676", "outline_color": "1b1b1b" },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },

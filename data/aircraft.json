@@ -16,7 +16,7 @@
         "service_seconds": 10.0,
         "low_energy_threshold": 20,
         "equipment_slots": 12,
-        "lock_multiplier": 1.0
+        "radar_signature": 1.0
       },
       "sensors": { "scan_radius": 300, "camera_range": 700, "camera_angle_deg": 60 },
       "flight": { "turn_rate_deg": 35, "loiter_speed": 24, "takeoff_distance": 120, "approach_distance": 250, "landing_speed": 20, "slowdown_distance": 400, "return_reserve_energy": 8 },
@@ -64,7 +64,7 @@
         "service_seconds": 10.0,
         "low_energy_threshold": 20,
         "equipment_slots": 8,
-        "lock_multiplier": 1.0
+        "radar_signature": 1.0
       },
       "sensors": { "scan_radius": 900, "camera_range": 900, "camera_angle_deg": 70 },
       "flight": { "turn_rate_deg": 37, "loiter_speed": 26, "takeoff_distance": 120, "approach_distance": 250, "landing_speed": 21, "slowdown_distance": 400, "return_reserve_energy": 8 },
@@ -112,7 +112,7 @@
         "service_seconds": 10.0,
         "low_energy_threshold": 20,
         "equipment_slots": 18,
-        "lock_multiplier": 1.0
+        "radar_signature": 1.0
       },
       "sensors": { "scan_radius": 240, "camera_range": 640, "camera_angle_deg": 50 },
       "flight": { "turn_rate_deg": 44, "loiter_speed": 31, "takeoff_distance": 120, "approach_distance": 250, "landing_speed": 28, "slowdown_distance": 400, "return_reserve_energy": 8 },
@@ -161,7 +161,7 @@
         "service_seconds": 10.0,
         "low_energy_threshold": 20,
         "equipment_slots": 10,
-        "lock_multiplier": 2.0
+        "radar_signature": 0.5
       },
       "sensors": { "scan_radius": 260, "camera_range": 600, "camera_angle_deg": 55 },
       "flight": { "turn_rate_deg": 40.5, "loiter_speed": 34, "takeoff_distance": 160, "approach_distance": 300, "landing_speed": 25, "slowdown_distance": 450, "return_reserve_energy": 8 },
@@ -209,7 +209,7 @@
         "service_seconds": 10.0,
         "low_energy_threshold": 20,
         "equipment_slots": 12,
-        "lock_multiplier": 1.0
+        "radar_signature": 0.7
       },
       "sensors": { "scan_radius": 260, "camera_range": 600, "camera_angle_deg": 55 },
       "flight": { "turn_rate_deg": 46.5, "loiter_speed": 39, "takeoff_distance": 160, "approach_distance": 320, "landing_speed": 28, "slowdown_distance": 450, "return_reserve_energy": 8 },

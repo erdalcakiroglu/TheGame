@@ -59,7 +59,6 @@ var _shot_count := 0     # ıska noktasını sırayla farklı yöne koymak için
 var _speed_keys := {}             # eylem adı -> çarpan
 var _roster: RefCounted            # SortieRoster: görev içindeki hangar
 var _credits := -1                 # görev başındaki kredi; -1 sınırsız
-var _lock_bases := {}              # savunma -> zorluk uygulanmış, uçak çarpanı uygulanmamış kilit süresi
 var _pending_swap := {}            # hangara girerken seçilmiş yeni uçak: {uid, loadout}
 var _speed_before_replacement := 1.0
 var _event_log := EventLog.new()
@@ -133,7 +132,7 @@ func _ready() -> void:
 	var world_size := Vector2(map_data["world_size"][0], map_data["world_size"][1])
 	var spawn: Array = map_data["spawn_points"][0]["position"]
 	_spawn_ground_objects(mission_data)
-	_spawn_air_defenses(mission_data, float(aircraft_data["game_stats"]["lock_multiplier"]))
+	_spawn_air_defenses(mission_data)
 	_aircraft.setup(aircraft_data, Vector2(spawn[0], spawn[1]), world_size, float(map_data["base_radius"]))
 	if aircraft_name != "":
 		_aircraft.display_name = aircraft_name
@@ -262,7 +261,7 @@ func _on_hangar_change() -> void:
 	_pending_swap = {}
 
 
-## Araç düğümünü, sesi, göstergeleri ve savunmaların kilit süresini yeni uçağa göre kurar.
+## Araç düğümünü, sesi, göstergeleri ve savunmaların kilidini yeni uçağa göre kurar.
 func _change_aircraft(uid: String, new_loadout: Dictionary) -> void:
 	var entry: Dictionary = _roster.get_entry(uid)
 	var data: Dictionary = catalog.get_aircraft(str(entry["type_id"]))
@@ -270,8 +269,7 @@ func _change_aircraft(uid: String, new_loadout: Dictionary) -> void:
 	loadout = new_loadout.duplicate()
 	_aircraft.reconfigure(data, str(entry["name"]), int(entry["hp"]))
 	_aircraft.apply_loadout(new_loadout)
-	for defense in _lock_bases:
-		defense.lock_seconds = float(_lock_bases[defense]) * float(data["game_stats"]["lock_multiplier"])
+	for defense in _air_defenses:
 		defense.reset_lock()
 	_controller.set_aircraft_uid(uid)
 	_hud.set_aircraft_data(data)
@@ -345,8 +343,7 @@ func _exit_tree() -> void:
 		_event_log.save(EVENT_LOG_PATH)
 
 
-## lock_multiplier: düşük görünürlüklü araca savunmaların kilitlenme süresi uzar.
-func _spawn_air_defenses(mission_data: Dictionary, lock_multiplier: float) -> void:
+func _spawn_air_defenses(mission_data: Dictionary) -> void:
 	for spawn in mission_data["air_defense_spawns"]:
 		var defense: Node2D = AirDefenseScene.instantiate()
 		_ground_objects_root.add_child(defense)
@@ -354,9 +351,7 @@ func _spawn_air_defenses(mission_data: Dictionary, lock_multiplier: float) -> vo
 		var pos: Array = spawn["position"]
 		defense.setup(str(spawn["id"]), data, Vector2(pos[0], pos[1]))
 		var stats := DifficultyRules.defense_stats(data["game_stats"], catalog.get_difficulty(difficulty_id))
-		stats["lock_seconds"] = float(stats["lock_seconds"]) * lock_multiplier
 		defense.configure(stats)
-		_lock_bases[defense] = float(stats["lock_seconds"]) / lock_multiplier
 		if spawn.has("patrol"):
 			var to: Array = spawn["patrol"]["to"]
 			defense.set_patrol(Vector2(to[0], to[1]), float(spawn["patrol"]["speed"]))

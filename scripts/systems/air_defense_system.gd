@@ -51,7 +51,7 @@ func tick(game_delta: float) -> void:
 
 func _reaches(defense: Node2D, reach: float) -> bool:
 	if detector != null:
-		return detector.defense_sees(defense.position, reach)
+		return detector.engages(defense, reach)
 	return defense.position.distance_to(_aircraft.position) <= reach
 
 

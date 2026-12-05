@@ -3,6 +3,9 @@ extends Node3D
 ## Dağın gölgesi boş kalır. Yalnızca görünümdür; C tuşu açıp kapatır.
 
 const STEP := 18.0
+const CELLS_ACROSS := 34.0   # uzun menzilde kare büyür
+const QUICK_REACH := 360.0   # buna kadar örtü tek karede hesaplanır
+const COLUMNS_PER_FRAME := 2   # daha uzun menzilde hesap karelere yayılır (takılma olmaz)
 const REFRESH_DISTANCE := 20.0   # devriyedeki savunma bu kadar yer değiştirince yeniden hesaplanır
 const COLOR := Color(1.0, 0.12, 0.08, 0.16)
 
@@ -13,9 +16,11 @@ var _sight: RefCounted       # SightRules
 var _terrain: RefCounted
 var _altitude: RefCounted
 var _heights: Array = []     # kademe yükseklikleri
+var _meters: Array = []      # kademelerin gösterge yüksekliği (savunma tavanı için)
 var _clearance := 28.0
 var _shown := {}             # instance_id -> {node, level, at, cells}
 var _material := StandardMaterial3D.new()
+var _job := {}               # süren hesap: {id, level, at, reach, step, column, cells}
 
 
 func setup(defenses: Array, sight: RefCounted, terrain: RefCounted, altitude: RefCounted, settings: Dictionary) -> void:
@@ -23,8 +28,7 @@ func setup(defenses: Array, sight: RefCounted, terrain: RefCounted, altitude: Re
 	_sight = sight
 	_terrain = terrain
 	_altitude = altitude
-	for level in settings["altitudes"]:
-		_heights.append(float(level["height"]))
+	_read_levels(settings)
 	_clearance = float(settings["terrain_clearance"])
 	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -34,11 +38,18 @@ func setup(defenses: Array, sight: RefCounted, terrain: RefCounted, altitude: Re
 
 ## Uçak değişince kademe yükseklikleri değişir: örtü yeniden hesaplanır.
 func set_levels(settings: Dictionary) -> void:
-	_heights.clear()
-	for level in settings["altitudes"]:
-		_heights.append(float(level["height"]))
+	_read_levels(settings)
+	_job = {}
 	for entry in _shown.values():
 		entry["level"] = -1
+
+
+func _read_levels(settings: Dictionary) -> void:
+	_heights.clear()
+	_meters.clear()
+	for level in settings["altitudes"]:
+		_heights.append(float(level["height"]))
+		_meters.append(float(level["meters"]))
 
 
 ## Kare başına en çok bir savunma yeniden hesaplanır: takılma olmaz.
@@ -55,9 +66,14 @@ func update() -> void:
 			_shown[id] = {"node": node, "level": -1, "at": Vector2.INF, "cells": 0}
 		var entry: Dictionary = _shown[id]
 		entry["node"].visible = active
-		if active and budget > 0 and (entry["level"] != _altitude.level
-				or (entry["at"] as Vector2).distance_to(defense.position) > REFRESH_DISTANCE):
-			_build(entry, defense)
+		if not active:
+			if _job.get("id", "") == id:
+				_job = {}
+			continue
+		var stale: bool = entry["level"] != _altitude.level or (entry["at"] as Vector2).distance_to(defense.position) > REFRESH_DISTANCE
+		var running: bool = _job.get("id", "") == id
+		if budget > 0 and (running or (_job.is_empty() and stale)):
+			_advance_job(entry, defense)
 			budget -= 1
 
 
@@ -65,8 +81,22 @@ func cell_count(instance_id: String) -> int:
 	return int(_shown[instance_id]["cells"]) if _shown.has(instance_id) and _shown[instance_id]["node"].visible else 0
 
 
-func _build(entry: Dictionary, defense: Node2D) -> void:
-	var cells: Array = _sight.visible_cells(defense.position, defense.weapon_range, _heights[_altitude.level], _clearance, STEP)
+## Hesabın bir parçasını yapar; bitince ağı yeniler. Süren hesap sırasında eski örtü görünür kalır.
+func _advance_job(entry: Dictionary, defense: Node2D) -> void:
+	if _job.is_empty() or _job["level"] != _altitude.level:
+		var reach: float = _sight.effective_range(defense, defense.weapon_range, _meters[_altitude.level])
+		_job = {"id": defense.instance_id, "level": _altitude.level, "at": defense.position, "reach": reach,
+			"step": maxf(STEP, reach / CELLS_ACROSS), "column": 0, "cells": []}
+	var count := -1 if float(_job["reach"]) <= QUICK_REACH else COLUMNS_PER_FRAME
+	var done := true
+	if float(_job["reach"]) > 0.0:
+		(_job["cells"] as Array).append_array(_sight.visible_cells(_job["at"], _job["reach"], _heights[_job["level"]],
+			_clearance, _job["step"], _job["column"], count))
+		_job["column"] += count
+		done = count < 0 or float(_job["column"]) * float(_job["step"]) >= float(_job["reach"]) * 2.0
+	if not done:
+		return
+	var cells: Array = _job["cells"]
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for rect in cells:
@@ -75,6 +105,7 @@ func _build(entry: Dictionary, defense: Node2D) -> void:
 			var point: Vector2 = corners[i]
 			surface.add_vertex(Vector3(point.x, _terrain.get_surface(point) + 3.0, point.y))
 	entry["node"].mesh = surface.commit() if not cells.is_empty() else null
-	entry["level"] = _altitude.level
-	entry["at"] = defense.position
+	entry["level"] = _job["level"]
+	entry["at"] = _job["at"]
 	entry["cells"] = cells.size()
+	_job = {}

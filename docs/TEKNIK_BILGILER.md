@@ -176,3 +176,15 @@ Kaynak: ASELSAN veri sayfası (MGEO-TOLUN/E001/04-2023): https://wwwcdn.aselsan.
 | TOLUN | 102 km | §1'deki ASELSAN veri sayfası | B |
 
 - Roketsan'ın "TEBER KGK" (kanatlı güdüm kiti, İHA'dan 50+ km) ayrı bir üründür; oyunda Teber-82 (kanatsız) esas alındı.
+
+## 6. Hava savunma sistemleri, 6 Aralık 2026 kontrolü (KURALLAR §55)
+| Sistem | Menzil | İrtifa | Güdüm | Kaynak | Düzey |
+|---|---|---|---|---|---|
+| KORKUT 35 mm | ~4 km | yayımlanmamış | programlanabilir parçacıklı mühimmat | https://armyrecognition.com/military-products/army/air-defense-systems/self-propelled-anti-aircraft-guns/korkut-self-propelled-air-defense-35mm-gun-system-vehicle-technical-data-sheet-specifications-pictures-video-11903175 , https://quwa.org/pakistan/air-defence-pk/aselsan-korkut-35-mm-air-defence-and-pakistan/ | C |
+| SUNGUR | 8+ km | 4 km | kızılötesi görüntüleyici arayıcı | https://www.roketsan.com.tr/cozumlerimiz/urunler/hava-savunma-sistemleri/sungur/ | A |
+| HİSAR A+ | 15+ km | 10+ km | veri bağı + kızılötesi | https://www.roketsan.com.tr/cozumlerimiz/urunler/hava-savunma-sistemleri/hisar-a/ | A |
+| HİSAR O+ (RF) | 40+ km | 15+ km | veri bağı + radar | https://www.roketsan.com.tr/cozumlerimiz/urunler/hava-savunma-sistemleri/hisar-o/ | A |
+| SİPER Blok-1 | 100+ km | ~20 km (C) | aktif radar | https://www.roketsan.com.tr/cozumlerimiz/urunler/hava-savunma-sistemleri/siper/ , irtifa: https://en.wikipedia.org/wiki/S%C4%B0PER | A / C |
+
+- HİSAR A+ uç safhada kızılötesidir; oyunda arama radarla yapıldığı için "radar" sayılır (oyun kararı).
+- **Radar izi:** Baykar, Kızılelma'yı düşük radar izli olarak tanıtır (https://baykartech.com/en/press/new-turkish-fighter-drone-kizilelmas-low-detectability-is-an-advantage); ANKA-3 uçan kanat, düşük görünürlüklü olarak anlatılır (https://www.twz.com/turkeys-flying-wing-unmanned-combat-air-vehicle-breaks-cover). İkisi için de sayısal değer yayımlanmamıştır; oyundaki 0,7 ve 0,5 katsayıları varsayımdır.

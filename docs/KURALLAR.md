@@ -57,6 +57,8 @@ Hasar durumu, can yüzdesine göre:
 - Devre dışı: 0
 
 ## 6. Hava savunması (tek rakip nesne)
+> **1.8 ile değişti:** tek savunma yerine beş katman vardır; güncel değerler ve kurallar §55'tedir. Aşağıdaki sayılar 1.7 ve öncesinin kaydıdır.
+
 | Alan | Değer |
 |---|---|
 | Can | 80 |
@@ -127,6 +129,8 @@ Değerler `data/game_settings.json` (`mission_seed`) ve `data/munitions.json` (`
 - **Olay kaydı:** oyun zamanı, nesne kimliği, olay türü ve veri tutulur (mission_started, move_command, move_rejected, state_changed, attack, attack_rejected, target_disabled). Görev kapanınca `user://last_mission_log.json` dosyasına yazılır (Windows: `%APPDATA%\Godot\app_userdata\Air Force Commander\`). Oyun zamanı şimdilik gerçek süredir, `GameClock` 0.0.9'da gelecek.
 
 ## 15. Hava savunması ve araç canı (0.0.8)
+> Savunma değerleri ve yerleşimi 1.8'de değişti (§55); atış kuralı geçerlidir.
+
 Değerler `data/air_defense.json` ve `data/aircraft.json` içindedir; yerleşim `data/missions.json` (`air_defense_spawns`).
 - **Savunma değerleri (§6 ile aynı):** can 80, menzil 600, atış aralığı 10 sn, isabet şansı %65 (0.3'te 50'den yükseltildi), araca hasar 30. Island-01'de (1000, 1000) konumunda tek savunma vardır.
 - **Atış kuralı:** yeniden dolum 0 olunca ve araç menzildeyse (≤ 600) savunma ateş eder; zar şanstan küçükse isabet (aynı zar kuralı: §14). Görev başında ilk atış 10 sn sonradır. Menzil dışındayken savunma "hazır" bekler. Araç menzile girince önce kilitlenir (§31, 3 sn), sonra ateş eder ve süre yeniden başlar.
@@ -569,3 +573,40 @@ Değerler `data/munitions.json` (`guidance`, `speed`).
 ## 54. Radar haritalama (1.7, kullanıcı kararı)
 - Radar keşif uçağı **ANKA**'dır: havadayken `scan_radius` **900** (önce 440, §34'ün yerine). Yükseklik çarpanı (§42) ve arazi gölgesi yine geçerlidir.
 - Açılan alan görev boyunca açık kalır: ANKA ile haritalayıp üste **Hangar**'dan (§51) taarruz uçağına geçilir; GPS güdümlü mühimmat keşfedilen hedefe uzaktan atılır.
+
+## 55. Katmanlı hava savunması ve görünmezlik (1.8, kullanıcı kararı)
+Değerler `data/air_defense.json`, `data/aircraft.json` (`radar_signature`) ve `data/missions.json` içindedir. Tek savunmanın (`sam_01`) yerini beş katman alır; hepsi **düşman** savunmasıdır.
+
+| Katman | Gerçek menzil / irtifa | Oyun menzili | Tavan | Algılayıcı | Can | Atış aralığı | İsabet | Hasar | Kilit |
+|---|---|---|---|---|---|---|---|---|---|
+| KORKUT | ~4 km / yayımlanmamış | 260 | 3.000 m (varsayım) | radar | 60 | 4 sn | %45 | 12 | 2 sn |
+| SUNGUR | 8+ km / 4 km | 360 | 4.000 m | kızılötesi | 40 | 8 sn | %55 | 25 | 2 sn |
+| HİSAR A+ | 15+ km / 10+ km | 500 | 10.000 m | radar | 80 | 10 sn | %65 | 30 | 3 sn |
+| HİSAR O+ | 40+ km / 15+ km | 820 | 15.000 m | radar | 100 | 12 sn | %70 | 40 | 4 sn |
+| SİPER | 100+ km / ~20 km | 1300 | 20.000 m | radar | 120 | 16 sn | %75 | 60 | 6 sn |
+
+- **Menzil sıkıştırması:** mühimmatla aynı (§52): gerçek km'nin karekökü, 15 km = 500 birim. Kaynaklar `docs/TEKNIK_BILGILER.md` §6.
+- Can, atış aralığı, isabet, hasar ve kilit **oyun denge değeridir**; yayımlanmış verilerden türetilmez. Zorluk (§30) isabeti ve atış aralığını her katmana aynı biçimde uygular (§30 tablosundaki mutlak sayılar HİSAR A+ örneğidir).
+- Asgari menzil ve asgari irtifa uygulanmaz.
+- **Tavan:** uçağın göstergedeki yüksekliği savunmanın tavanından büyükse savunma onu göremez: kilit, ateş, etkinleşme, TEHDİT uyarısı, görüş çizgisi, görüş örtüsü ve radar ekranındaki menzil dairesi yoktur. Kademeler: Alçak 1.000 m, Orta tavanın yarısı, Yüksek uçağın tavanı.
+
+| Savunma | Ulaşabildiği uçuş seviyesi |
+|---|---|
+| KORKUT | yalnız Alçak |
+| SUNGUR | Alçak; TB2'nin Orta seviyesi |
+| HİSAR A+ | Alçak, Orta; TB2 ve ANKA'nın Yüksek seviyesi |
+| HİSAR O+, SİPER | hepsi |
+
+- **Görünmezlik:** radarlı savunmanın bu uçağa karşı menzili `radar_signature` ile çarpılır: ANKA-3 **0,5**, Kızılelma **0,7**, diğerleri 1. SUNGUR (kızılötesi) etkilenmez. Katsayılar oyun varsayımıdır; üreticiler sayısal radar izi yayımlamaz. §34'teki `lock_multiplier` (ANKA-3'e 2 kat kilit süresi) **kaldırıldı**.
+- Yükseklik çarpanı ve arazi gölgesi (§42) tavan ve radar iziyle birlikte uygulanır.
+
+| Görev | Savunmalar (2D koordinatı) |
+|---|---|
+| 1. İlk Sorti | yok |
+| 2. Üç Hedef | SUNGUR (1000, 1000), KORKUT (1250, 880) |
+| 3. Korunan Komuta | KORKUT devriye (1000, 950) ↔ (800, 950), HİSAR A+ gizli (1300, 650; 560), SUNGUR (1300, 940) |
+| 4. Takımada Baskını | HİSAR A+ (1180, 760), KORKUT (1320, 1430), SUNGUR (600, 620), HİSAR O+ (1330, 900) |
+| 5. Takımada Keşfi | HİSAR A+ (1150, 760), KORKUT gizli (1300, 1440; 320), SUNGUR (560, 640), HİSAR O+ (1330, 900), SİPER (1280, 700) |
+
+- Görüş örtüsü (C): uzun menzilde kare boyu büyür ve hesap birkaç kareye yayılır; örtü bir iki saniye gecikmeyle güncellenebilir.
+- Denge ayarı (1.0-A) bu değerlerle yapılmadı.

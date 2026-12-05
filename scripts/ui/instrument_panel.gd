@@ -220,5 +220,5 @@ func _state_key() -> String:
 
 func _threatens(defense: Node2D) -> bool:
 	if sight != null:
-		return sight.defense_sees(defense.position, defense.weapon_range)
+		return sight.engages(defense, defense.weapon_range)
 	return _aircraft.position.distance_to(defense.position) <= defense.weapon_range

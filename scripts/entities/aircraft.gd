@@ -90,11 +90,15 @@ var range_factor := 1.0   # yüksekliğin menzil çarpanı (yalnızca çizim ve 
 
 
 ## Araç üssün (başlangıç noktasının) üzerinde başlar; üs yarıçapı içindeyken "üste" sayılır.
+var radar_signature := 1.0   # radarlı savunmaların bu uçağı fark etme menzili çarpanı
+
+
 func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vector2, base_radius := 1.0) -> void:
 	aircraft_id = str(aircraft_data["id"])
 	display_name = str(aircraft_data["display_name"])
 	_move_speed = float(aircraft_data["game_stats"]["move_speed"])
 	max_hp = int(aircraft_data["game_stats"]["hp"])
+	radar_signature = float(aircraft_data["game_stats"]["radar_signature"])
 	hp = max_hp
 	max_energy = float(aircraft_data["game_stats"]["energy"])
 	energy = max_energy

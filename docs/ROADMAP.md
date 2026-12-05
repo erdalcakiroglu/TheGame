@@ -120,6 +120,8 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **1.7 (kullanıcı kararı, 6 Aralık 2026):** Üç adım (menzil ve yükseklik etkisi, güdüm tipi ve uçuş süresi, ANKA radar haritalama) kullanıcı testinden geçti. 1.6'dan temiz bilgisayarda exe denemesi açık.
 
+**1.8 (kullanıcı kararı, 6 Aralık 2026):** Katmanlı hava savunması ve görünmezlik kullanıcı testinden geçti.
+
 | Aşama | İçerik | Kabul kriteri (kullanıcı testi) |
 |---|---|---|
 | 1.1 Görev iskeleti | Görev mantığı görünümden ayrılır; "1. İlk Sorti" 3D açılır: kalkış, hareket, yükseklik (Q/E), enerji, ikmal, zaman hızı, gösterge paneli, duraklatma, görevi bırakma, sonuç ekranı | Hazırlık ekranından 3D göreve girilir, uçulur, üsse dönülür, sonuç ekranı gelir; 2D testleri geçmeye devam eder |
@@ -129,6 +131,7 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 | 1.5 Tüm içerik | Beş görev, iki harita, hava koşulları (bulut, yağmur, sis, rüzgar), kanat altında seçilen yükleme, filo ve ekonomi akışı | Menüden başlayan her görev 3D'de oynanır; 2D görünüm kaldırılır ve `main`'e birleştirilir |
 | 1.6 Görsel ve performans | Binalar ve üs, bitki örtüsü, nehir suyu, gün ışığı, efektler, görüntü kalitesi ayarı, exe paketi | Temiz bir exe çalışır; 1080p akıcılığı ölçülüp raporlanır (hedef 60 FPS) |
 | 1.7 Mühimmat ve keşif | Mühimmata göre azami ve asgari menzil, yükseklik etkisi (§52); güdüm tipi ve uçuş süresi; ANKA radar haritalama | Her adım kullanıcı testinden geçer |
+| 1.8 Katmanlı hava savunması | Beş savunma katmanı, tavan, radarlı/kızılötesi ayrımı, uçakların radar izi, görev yerleşimi (§55) | Yüksekte uçarak veya görünmez uçakla savunma aşılabilir; kullanıcı testi |
 
 - Her aşamada akıcılık ölçülür; ciddi düşüş varsa sonraki aşamadan önce ele alınır.
 - Görev dengesi (1.0-A) 3D kurallarıyla 1.5'ten sonra yapılır; lisans ve kaynak kaydı (1.0-D) en sonda kalır.

@@ -17,7 +17,19 @@ static func pin_ranges(catalog: RefCounted) -> void:
 	for id in RANGES:
 		catalog.get_munition(id)["game_stats"]["range"] = RANGES[id]
 		catalog.get_munition(id)["game_stats"]["min_range"] = 0
-	catalog.get_air_defense("sam_01")["game_stats"]["range"] = 300.0
+	pin_defenses(catalog, 300.0)
+
+
+const DEFENSE_IDS := ["korkut", "sungur", "hisar_a", "hisar_o", "siper"]
+
+
+## Savunma kuralı testleri katman ayarından bağımsız tek tip savunmayla çalışır (tavan sınırsız, radarlı).
+static func pin_defenses(catalog: RefCounted, reach: float) -> void:
+	for id in DEFENSE_IDS:
+		var data: Dictionary = catalog.get_air_defense(id)
+		data["max_hp"] = 80
+		data["game_stats"].merge({"range": reach, "ceiling_m": 100000, "sensor": "radar", "fire_interval": 10.0,
+			"hit_chance": 65, "damage_to_aircraft": 30, "lock_seconds": 3.0}, true)
 
 
 static func apply(catalog: RefCounted) -> void:

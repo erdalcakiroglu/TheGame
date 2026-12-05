@@ -46,9 +46,10 @@ func get_mast_point() -> Vector3:
 func _update_sight() -> void:
 	sight_state = "out"
 	var alive: bool = visible and not target.is_disabled and not target.is_dormant and _aircraft_view.visible
-	if alive and _sight.defense_sees(target.position, target.weapon_range):
+	var reach: float = _sight.effective_range(target, target.weapon_range) if alive else 0.0
+	if reach > 0.0 and _sight.defense_sees(target.position, reach):
 		sight_state = "seen"
-	elif alive and target.position.distance_to(_sight_aircraft()) <= target.weapon_range:
+	elif reach > 0.0 and target.position.distance_to(_sight_aircraft()) <= reach:
 		sight_state = "hidden"
 	_line.visible = sight_state != "out"
 	var strip := _line.mesh as ImmediateMesh

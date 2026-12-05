@@ -61,5 +61,7 @@ func refresh() -> void:
 			key = "info.too_close"
 		lines.append(Texts.t(key, [munition["display_name"]]))
 	if "fire_interval" in _target:   # hava savunması
-		lines.append(Texts.t("info.defense", [int(_target.weapon_range), int(_target.hit_chance), _target.damage_to_aircraft]))
+		lines.append(Texts.t("info.defense", [int(_target.weapon_range), int(_target.ceiling_m), int(_target.hit_chance),
+			_target.damage_to_aircraft]))
+		lines.append(Texts.t("info.sensor_" + _target.sensor))
 	_label.text = "\n".join(lines)

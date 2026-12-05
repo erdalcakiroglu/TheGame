@@ -253,9 +253,9 @@ func _show_difficulty_info() -> void:
 	if not DifficultyRules.mission_has_defense(mission):
 		_difficulty_info.text = Texts.t("prep.difficulty_none")
 		return
-	var data: Dictionary = _catalog.get_air_defense(str(mission["air_defense_spawns"][0]["defense_id"]))
-	var stats := DifficultyRules.defense_stats(data["game_stats"], _catalog.get_difficulty(_selected_difficulty_id()))
-	_difficulty_info.text = Texts.t("prep.difficulty_info", [roundi(stats["hit_chance"]), roundi(stats["fire_interval"]),
+	var difficulty: Dictionary = _catalog.get_difficulty(_selected_difficulty_id())
+	_difficulty_info.text = Texts.t("prep.difficulty_info", [int(difficulty["hit_chance_modifier"]),
+		String.num(float(difficulty["fire_interval_multiplier"]), 2),
 		String.num(DifficultyRules.reward_multiplier(_catalog, _selected_mission_id(), _selected_difficulty_id()), 2)])
 
 

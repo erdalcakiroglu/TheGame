@@ -102,7 +102,7 @@ func _init() -> void:
 	var threats := [0]
 	panel.threat_started.connect(func(): threats[0] += 1)
 	var sam: Node2D = scene._air_defenses[0]
-	scene.altitude.altitude = 360.0   # yüksekte: fark etme menzili tam, arada arazi yok
+	scene.altitude.altitude = 200.0   # SUNGUR tavanının hemen altında (TB2, yaklaşık 3.900 m)
 	aircraft.position = sam.position + Vector2(0, 900)
 	panel.refresh()
 	_check("menzil dışında tehdit yok", not panel.threat_warning, [])
@@ -156,7 +156,7 @@ func _init() -> void:
 	info.refresh()
 	_check("menzil dışı yazar", info.get_text().contains("MAM-C: menzil dışı"), info.get_text())
 	scene.inspect_at(_screen_of(scene, defense))
-	_check("savunma bilgisi", info.get_text().contains("Menzili 600, isabet %65, hasar 30"), info.get_text())
+	_check("savunma bilgisi", info.get_text().contains("Menzili 360, tavan 4000 m, isabet %55, hasar 25"), info.get_text())
 	scene.inspect_at(_screen_of(scene, defense) + Vector2(400, 200))
 	_check("boşluk tıklaması: panel kapanır, tek araç seçili kalır", not info.visible and aircraft.is_selected, [])
 

@@ -192,7 +192,7 @@ func _defense_shots(speed: float, real_seconds: float, fps: int) -> int:
 	var clock := _new_clock(speed)
 	var plane := _make_aircraft(Vector2(1000, 1100))
 	var defense: Node2D = AirDefenseScene.instantiate()
-	var data: Dictionary = _catalog.get_air_defense("sam_01")
+	var data: Dictionary = _catalog.get_air_defense("hisar_a")
 	defense.setup("defense_01", data, Vector2(1000, 1000))
 	defense.configure(data["game_stats"])
 	var stub := StubRandom.new()

@@ -64,7 +64,22 @@ func aircraft_point() -> Vector3:
 	return Vector3(_aircraft.position.x, _altitude.altitude, _aircraft.position.y)
 
 
-## `reach` menzilli bir savunma aracı şu an görüyor mu (kilit, ateş ve etkinleşme için).
+## Savunmanın bu uçağa karşı etkili menzili (KURALLAR §55): uçak tavanın üstündeyse 0; radarlı savunmada
+## uçağın radar iziyle kısalır. `meters` verilmezse uçağın şu anki yüksekliği kullanılır.
+func effective_range(defense: Node2D, reach: float, meters := -1.0) -> float:
+	var height: float = meters if meters >= 0.0 else _altitude.get_meters()
+	if height > defense.ceiling_m:
+		return 0.0
+	return reach * (_aircraft.radar_signature if defense.sensor == "radar" else 1.0)
+
+
+## Savunma uçağa şu an ulaşabiliyor mu (kilit, ateş, etkinleşme ve tehdit uyarısı için).
+func engages(defense: Node2D, reach: float) -> bool:
+	var effective := effective_range(defense, reach)
+	return effective > 0.0 and defense_sees(defense.position, effective)
+
+
+## `reach` menzilli bir direkten araç şu an görülüyor mu (yalnız uzaklık, yükseklik çarpanı ve arazi).
 func defense_sees(at: Vector2, reach: float) -> bool:
 	return at.distance_to(_aircraft.position) <= reach * detection_factor(_altitude.altitude) \
 		and _terrain.has_line_of_sight(mast_point(at), aircraft_point())
@@ -82,12 +97,14 @@ func can_attack(target: Node2D) -> bool:
 
 
 ## Verilen yükseklikte uçan bir aracın görüleceği zemin kareleri (görüş örtüsü için).
-func visible_cells(at: Vector2, reach: float, height: float, clearance: float, step: float) -> Array:
+func visible_cells(at: Vector2, reach: float, height: float, clearance: float, step: float,
+		first_column := 0, column_count := -1) -> Array:
 	var eye := mast_point(at)
 	var radius := reach * detection_factor(height)
 	var cells: Array = []
-	var x := at.x - radius
-	while x < at.x + radius:
+	var column := first_column   # parça parça hesap için: yalnız istenen sütunlar
+	var x := at.x - radius + first_column * step
+	while x < at.x + radius and (column_count < 0 or column < first_column + column_count):
 		var y := at.y - radius
 		while y < at.y + radius:
 			var point := Vector2(x + step / 2.0, y + step / 2.0)
@@ -97,4 +114,5 @@ func visible_cells(at: Vector2, reach: float, height: float, clearance: float, s
 					cells.append(Rect2(x, y, step, step))
 			y += step
 		x += step
+		column += 1
 	return cells

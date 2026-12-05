@@ -52,18 +52,23 @@ func _make_aircraft(at: Vector2) -> Node2D:
 
 func _make_defense(at: Vector2) -> Node2D:
 	var d: Node2D = AirDefenseScene.instantiate()
-	var data: Dictionary = _catalog.get_air_defense("sam_01")
+	var data: Dictionary = _catalog.get_air_defense("hisar_a")
 	d.setup("defense_01", data, at)
 	d.configure(data["game_stats"])
 	return d
 
 
-## KURALLAR §6: can 80, menzil 600, aralık 10 sn, isabet %65, araca hasar 30.
+## KURALLAR §55: beş katman. Orta katman (HİSAR A+): can 80, aralık 10 sn, isabet %65, araca hasar 30.
 func _test_catalog_values() -> void:
-	var data: Dictionary = _catalog.get_air_defense("sam_01")
+	var data: Dictionary = _catalog.get_air_defense("hisar_a")
 	var s: Dictionary = data["game_stats"]
 	_check("savunma canı 80", int(data["max_hp"]) == 80, data["max_hp"])
-	_check("savunma menzili 600", float(s["range"]) == 600.0, s["range"])
+	var layers := ["korkut", "sungur", "hisar_a", "hisar_o", "siper"].map(func(id):
+		var stats: Dictionary = _catalog.get_air_defense(id)["game_stats"]
+		return [int(stats["range"]), int(stats["ceiling_m"])])
+	_check("katman menzil ve tavanları", layers == [[260, 3000], [360, 4000], [500, 10000], [820, 15000], [1300, 20000]], layers)
+	_check("yalnız SUNGUR kızılötesi", _catalog.get_air_defense("sungur")["game_stats"]["sensor"] == "infrared"
+		and s["sensor"] == "radar", s["sensor"])
 	_check("atış aralığı 10 sn", float(s["fire_interval"]) == 10.0, s["fire_interval"])
 	_check("savunma isabeti %65", float(s["hit_chance"]) == 65.0, s["hit_chance"])
 	_check("araca hasar 30", int(s["damage_to_aircraft"]) == 30, s["damage_to_aircraft"])

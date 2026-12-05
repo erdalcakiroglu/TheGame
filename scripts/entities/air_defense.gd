@@ -4,6 +4,8 @@ extends "res://scripts/entities/ground_object.gd"
 ## Durum yazısı ve görüş çizgisi 3D görünümdedir (view3d/defense_view.gd).
 
 var weapon_range := 0.0
+var ceiling_m := INF      # bundan yüksekteki uçağa ulaşamaz (KURALLAR §55)
+var sensor := "radar"     # radar | infrared; görünmezlik yalnız radarı etkiler
 var fire_interval := 0.0
 var hit_chance := 0.0
 var damage_to_aircraft := 0
@@ -22,6 +24,8 @@ var _patrol_travelled := 0.0
 
 func configure(game_stats: Dictionary) -> void:
 	weapon_range = float(game_stats["range"])
+	ceiling_m = float(game_stats["ceiling_m"])
+	sensor = str(game_stats["sensor"])
 	fire_interval = float(game_stats["fire_interval"])
 	hit_chance = float(game_stats["hit_chance"])
 	damage_to_aircraft = int(game_stats["damage_to_aircraft"])

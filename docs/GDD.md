@@ -49,6 +49,8 @@ TB2 görselinden esinlenen tek 2D sprite. Kimlik, görsel, oyun canı, enerji, h
 ## 7. Yer nesneleri ve rakip
 Üç kurgusal askeri oyun nesnesi: depo, komuta tesisi, radar. Can ve görsel hasar durumları: sağlam, hafif, orta, ağır hasarlı, devre dışı. Tek kurgusal savunma nesnesi genel görev zorluğu ve oyun içi tehdit oluşturur. Hawk görsel referansı kullanılabilir; gerçek angajman zarfı, irtifa veya sistem performansı uygulanmaz. İlk sürümde rakip davranışı basit ve okunabilir oyun kurallarıyla sınırlıdır.
 
+**İstisna (kullanıcı kararı, 6 Aralık 2026, 1.8):** tek savunma nesnesi yerine beş katmanlı düşman hava savunması vardır (KORKUT, SUNGUR, HİSAR A+, HİSAR O+, SİPER). Menzil ve irtifaları yayımlanan değerlerin sıralamasını izler ve oyun için sıkıştırılır; uçakların düşük radar izi radarlı savunmalara karşı etkilidir. Atış, hasar ve kilit değerleri oyun dengesidir; gerçek sistem performansı simüle edilmez (KURALLAR §55).
+
 ## 8. Hava şartları
 Açık, bulutlu, yağmurlu, sisli ve rüzgârlı koşullar için görsel atmosfer seçenekleri. İlk sürümde açık hava ve bir alternatif koşul yeterlidir. Genel görünürlük ve zorluk etkileri soyut oyun parametreleridir; gerçek meteorolojik silah/ uçuş hesaplamaları yoktur. Dinamik hava sonraki sürümdedir.
 

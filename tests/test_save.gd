@@ -251,7 +251,7 @@ func _test_order_button(catalog: RefCounted) -> void:
 
 
 func _test_difficulty(catalog: RefCounted) -> void:
-	var base: Dictionary = catalog.get_air_defense("sam_01")["game_stats"]
+	var base: Dictionary = catalog.get_air_defense("hisar_a")["game_stats"]
 	var values := ["easy", "normal", "hard"].map(func(id):
 		var s := DifficultyRules.defense_stats(base, catalog.get_difficulty(id))
 		return [roundi(s["hit_chance"]), roundi(s["fire_interval"])])
@@ -272,13 +272,13 @@ func _test_difficulty(catalog: RefCounted) -> void:
 	SceneFlow.go_to_preparation(self, catalog, "guarded_command", "ac_1", "hard")
 	for i in 3:
 		await process_frame
-	_check("hazırlık zorluk etkisini yazar", _all_text(current_scene).contains("Savunma isabeti %75 · atış aralığı 8 sn · ödül ×1.5"), _all_text(current_scene))
+	_check("hazırlık zorluk etkisini yazar", _all_text(current_scene).contains("Savunma isabeti +10 puan · atış aralığı ×0.8 · ödül ×1.5"), _all_text(current_scene))
 	current_scene._change_count("light", 1)
 	current_scene._on_start_pressed()
 	for i in 3:
 		await process_frame
 	var defense: Node2D = current_scene._air_defenses[0]
-	_check("görevdeki savunma zorluğa göre kurulur", defense.hit_chance == 75.0 and is_equal_approx(defense.fire_interval, 8.0), [defense.hit_chance, defense.fire_interval])
+	_check("görevdeki savunma zorluğa göre kurulur", defense.hit_chance == 55.0 and is_equal_approx(defense.fire_interval, 3.2), [defense.hit_chance, defense.fire_interval])
 	current_scene._controller.abandon()
 	for i in 3:
 		await process_frame
@@ -382,7 +382,7 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	prep._aircraft_info_button.pressed.emit()
 	var text: String = prep._info_card.get_body_text()
 	_check("araç bilgi kartı: teknik bilgi, oyun değeri, kilit, not", prep._info_card.visible and prep._info_card.title == "TUSAŞ ANKA-3"
-		and text.contains("Azami kalkış ağırlığı: 7.250 kg") and text.contains("Can 90 · hız 63") and text.contains("kilitlenme süresi ×2.0") and text.contains("doğrulanmamıştır"), text)
+		and text.contains("Azami kalkış ağırlığı: 7.250 kg") and text.contains("Can 90 · hız 63") and text.contains("bu uçağa menzili %50") and text.contains("doğrulanmamıştır"), text)
 	prep._info_card.hide()
 	prep._info_buttons["tolun"].pressed.emit()
 	text = prep._info_card.get_body_text()
@@ -392,7 +392,11 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	for i in 3:
 		await process_frame
 	var defense: Node2D = current_scene._air_defenses[0]
-	_check("ANKA-3'e kilitlenme 6 sn", defense.lock_seconds == 6.0, defense.lock_seconds)
+	var radar: Node2D = current_scene._air_defenses[1]
+	var ranges := [current_scene.sight.effective_range(defense, defense.weapon_range, 1000.0),
+		current_scene.sight.effective_range(radar, radar.weapon_range, 1000.0),
+		current_scene.sight.effective_range(radar, radar.weapon_range, 3500.0)]
+	_check("ANKA-3: kızılötesi tam, radarlı yarı menzil, tavan üstü 0", ranges == [360.0, 130.0, 0.0], ranges)
 
 
 ## Uçtan uca: hangardaki uçakla görev → hasar → kayıt → sonuç ekranı.

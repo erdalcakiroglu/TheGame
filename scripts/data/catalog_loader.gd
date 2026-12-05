@@ -245,7 +245,7 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 		_check_number(stats, "energy", sctx, 0.0, INF, false, true)
 		_check_number(stats, "move_speed", sctx, 0.0, INF, false, true)
 		_check_number(stats, "equipment_slots", sctx, 0.0, INF, true)
-		_check_number(stats, "lock_multiplier", sctx, 0.0, INF, false, true)
+		_check_number(stats, "radar_signature", sctx, 0.0, 1.0, false, true)
 		var energy_ok := _check_number(stats, "energy", sctx, 0.0, INF, false, true)
 		_check_number(stats, "energy_per_second", sctx, 0.0, INF, false, true)
 		_check_number(stats, "service_seconds", sctx, 0.0, INF)
@@ -559,6 +559,9 @@ func _validate_air_defense(d: Dictionary, ctx: String) -> void:
 		_check_number(stats, "hit_chance", sctx, 0.0, 100.0)
 		_check_number(stats, "damage_to_aircraft", sctx, 0.0, INF, true, true)
 		_check_number(stats, "lock_seconds", sctx, 0.0, INF)
+		_check_number(stats, "ceiling_m", sctx, 0.0, INF, false, true)
+		if _check_string(stats, "sensor", sctx) and not ["radar", "infrared"].has(stats["sensor"]):
+			_err(sctx, "'sensor' 'radar' veya 'infrared' olmalı")
 
 
 func _validate_ground_target(t: Dictionary, ctx: String) -> void:
