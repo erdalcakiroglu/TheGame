@@ -1,12 +1,19 @@
 extends Node3D
-## 3D kamera: uçağın arkasından izleyen takip kamerası ve kuş bakışı.
+## 3D kamera: uçağın arkasından izleyen takip kamerası, içeriden (burun) görünümü ve kuş bakışı.
 ## Gerçek zamanla çalışır (duraklatmada da döndürülebilir). Oyun durumunu değiştirmez.
+
+signal view_changed(inside: bool)
 
 const OVERHEAD_FOV := 55.0
 const GROUND_MARGIN := 14.0   # kamera ile arazi arasında hedeflenen boşluk
 
 var camera: Camera3D
 var chase := true
+var inside := false      # burun kamerası (chase de true kalır)
+
+var _inside_settings: Dictionary
+var _inside_fov := 68.0
+var _look := Vector2.ZERO   # içeriden bakışta sürükleyerek çevrilen açı (x: yan, y: yukarı)
 
 var _settings: Dictionary
 var _aircraft: Node2D
@@ -50,9 +57,32 @@ func reset() -> void:
 	_chase_distance = float(_settings["distance"])
 	_chase_pitch = deg_to_rad(float(_settings["pitch_deg"]))
 	_chase_offset = 0.0
+	_look = Vector2.ZERO
+	_inside_fov = float(_inside_settings.get("fov", 68.0))
 
 
+func setup_inside(settings: Dictionary) -> void:
+	_inside_settings = settings
+	_inside_fov = float(settings["fov"])
+
+
+## İçeriden görünüm; düşmüş uçağın içine girilmez.
+func set_inside(on: bool) -> void:
+	if on:
+		if _aircraft.is_disabled or _inside_settings.is_empty():
+			return
+		set_chase(true)
+		_look = Vector2.ZERO
+	if inside != on:
+		inside = on
+		view_changed.emit(inside)
+
+
+## true: takip kamerası, false: kuş bakışı. İçeriden görünümden çıkar.
 func set_chase(on: bool) -> void:
+	if inside:
+		inside = false
+		view_changed.emit(false)
 	if chase == on:
 		return
 	chase = on
@@ -61,13 +91,21 @@ func set_chase(on: bool) -> void:
 		_focus = _view.position
 
 
-func toggle_chase() -> void:
-	set_chase(not chase)
+## V tuşu: takip → içeriden → kuş bakışı → takip.
+func cycle_view() -> void:
+	if not chase:
+		set_chase(true)
+	elif inside or _aircraft.is_disabled:
+		set_chase(false)
+	else:
+		set_inside(true)
 
 
 func zoom(direction: int) -> void:
 	var factor := 1.15 if direction > 0 else 1.0 / 1.15
-	if chase:
+	if inside:
+		_inside_fov = clampf(_inside_fov * factor, float(_inside_settings["min_fov"]), float(_inside_settings["max_fov"]))
+	elif chase:
 		_chase_distance = clampf(_chase_distance * factor, 20.0, 400.0)
 	else:
 		_distance = clampf(_distance * factor, 60.0, 2600.0)
@@ -99,6 +137,8 @@ func follow_heading(delta: float) -> void:
 func _process(delta: float) -> void:
 	if camera == null:
 		return
+	if inside and _aircraft.is_disabled:   # vurulunca düşüş dışarıdan görülür
+		set_chase(true)
 	var pan := Input.get_vector(&"pan_left", &"pan_right", &"pan_up", &"pan_down")
 	if pan != Vector2.ZERO:
 		set_chase(false)
@@ -115,6 +155,9 @@ func _process(delta: float) -> void:
 
 ## delta verilmezse arazi payı yumuşatılmadan uygulanır (ilk kare, anlık yerleştirme).
 func _apply(delta := -1.0) -> void:
+	if inside:
+		_apply_inside()
+		return
 	var focus := _focus
 	var yaw := _yaw
 	var pitch := _pitch
@@ -140,6 +183,17 @@ func _apply(delta := -1.0) -> void:
 	camera.look_at(focus)
 
 
+## Kamera uçağın burnunda durur; onunla birlikte döner, yatar ve yunuslar.
+func _apply_inside() -> void:
+	var heading := Basis(Vector3.UP, _view.rotation.y)
+	var eye := _view.position + heading * Vector3(0, float(_inside_settings["up"]), -float(_inside_settings["forward"]))
+	eye.y = maxf(eye.y, _terrain.get_surface(Vector2(eye.x, eye.z)) + 3.0)
+	camera.position = eye
+	camera.rotation = Vector3(_view.rotation.x - deg_to_rad(float(_inside_settings["pitch_deg"])) + _look.y,
+		_view.rotation.y + _look.x, _view.rotation.z)
+	camera.fov = _inside_fov
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if camera == null:
 		return
@@ -148,7 +202,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"zoom_out"):
 		zoom(1)
 	elif event.is_action_pressed(&"camera_toggle"):
-		toggle_chase()
+		cycle_view()
 	elif event.is_action_pressed(&"camera_reset"):
 		reset()
 	elif event is InputEventMouseButton and (event.button_index == MOUSE_BUTTON_MIDDLE
@@ -158,6 +212,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		# Düğme arayüz üstünde bırakıldıysa sürükleme takılı kalmasın.
 		if event.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_MIDDLE) == 0:
 			_dragging = false
+		elif inside:
+			_look.x = clampf(_look.x - event.relative.x * 0.004, -2.4, 2.4)
+			_look.y = clampf(_look.y - event.relative.y * 0.003, -1.1, 0.6)
 		elif chase:
 			_chase_offset = wrapf(_chase_offset - event.relative.x * 0.006, -PI, PI)
 			_chase_pitch = clampf(_chase_pitch + event.relative.y * 0.005, 0.05, 1.3)

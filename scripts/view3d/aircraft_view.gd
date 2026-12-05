@@ -100,6 +100,11 @@ func update(altitude: float, game_delta: float) -> void:
 		_exhaust.scale = Vector3.ONE * (1.0 + 0.16 * sin(_flicker * 43.0) + 0.08 * sin(_flicker * 97.0))
 
 
+## İçeriden görünümde gövde çizilmez.
+func set_body_visible(on: bool) -> void:
+	get_node("Body").visible = on
+
+
 func is_jet() -> bool:
 	return _exhaust != null
 

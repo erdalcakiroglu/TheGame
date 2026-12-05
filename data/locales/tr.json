@@ -176,7 +176,7 @@
   "info.defense": "Menzili %d, isabet %%%d, hasar %d",
   "prep.fill": "Doldur",
   "help.text": "KONTROLLER\n\nSol tık: hedef bilgisi\nSağ tık (boşluk): hareket\nSağ tık (hedef): atış\nQ / E: alçal / yüksel\nSol tuşu basılı çek: uçağı yönlendir
-(sağa/sola: dön · yukarı: yüksel · aşağı: alçal)\nOrta tuş veya Shift+sol sürükle: kamerayı döndür · tekerlek: yakınlaş\nV: takip / kuş bakışı · F: kamerayı sıfırla\nC: savunma görüş örtüsü\nMavi çizgi: sensör ve kamera alanı (alçakta daralır, arazi arkasını görmez)\nWASD / oklar: kuş bakışında kaydır\nBoşluk: duraklat · 1 2 3: hız\nM: ses · H: bu yardım\nF11: tam ekran",
+(sağa/sola: dön · yukarı: yüksel · aşağı: alçal)\nOrta tuş veya Shift+sol sürükle: kamerayı döndür · tekerlek: yakınlaş\nV: takip / içeriden / kuş bakışı · F: kamerayı sıfırla\nC: savunma görüş örtüsü\nMavi çizgi: sensör ve kamera alanı (alçakta daralır, arazi arkasını görmez)\nWASD / oklar: kuş bakışında kaydır\nBoşluk: duraklat · 1 2 3: hız\nM: ses · H: bu yardım\nF11: tam ekran",
   "attack.no_line_of_sight": "Görüş hattı yok: arada arazi var.",
   "steer.parked": "Yönlendirmek için önce kalk: sağ tıkla bir yer seç.",
   "steer.blocked": "Şu an yönlendirilemez (kalkış, dönüş veya ikmal).",
@@ -184,6 +184,7 @@
   "altitude.terrain": "ARAZİ — yükseliniyor",
   "panel.altitude_level": "%s m · %s",
   "help.button": "Kontroller (H)",
+  "radar.range": "%d birim",
   "damage.intact": "Sağlam",
   "damage.light_damage": "Hafif hasarlı",
   "damage.moderate_damage": "Orta hasarlı",

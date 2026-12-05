@@ -150,6 +150,36 @@ func _init() -> void:
 		and root.get_visible_rect().has_point(on_screen), [scene.altitude.altitude, on_screen])
 	rig.reset()
 	rig.set_chase(true)
+
+	# İçeriden görünüm: V takip → içeriden → kuş bakışı
+	rig._unhandled_input(_action(&"camera_toggle"))
+	rig._process(0.1)
+	var body: Node3D = scene.aircraft_view.get_node("Body")
+	var eye: Vector3 = rig.camera.global_position
+	_check("V ile içeriden görünüm: kamera burunda, gövde gizli, gösterge ve radar açık", rig.inside
+		and eye.distance_to(scene.aircraft_view.position) < 12.0 and not body.visible
+		and scene.flight_hud.visible and scene.radar_scope.visible, [rig.inside, eye.distance_to(scene.aircraft_view.position)])
+	var ahead: Vector3 = -rig.camera.global_basis.z
+	_check("içeriden kamera burun yönüne bakar", Vector2(ahead.x, ahead.z).normalized().dot(aircraft.get_forward()) > 0.99,
+		[ahead, aircraft.get_forward()])
+	var radar: Control = scene.radar_scope
+	radar.refresh_range()
+	var front: Vector2 = radar.to_scope(aircraft.position + aircraft.get_forward() * radar.scale_range * 0.5)
+	_check("radarda burun yönü yukarıdadır", front.distance_to(Vector2(0, -radar.RADIUS * 0.5)) < 0.5, front)
+	_check("radar yalnızca keşfedilenleri gösterir", radar.get_contacts().all(func(o): return o.visible)
+		and radar.get_contacts().size() == scene._ground_objects.filter(func(o): return o.visible).size(), radar.get_contacts().size())
+	_check("yön göstergesi uçağın yönü", absf(wrapf(scene.flight_hud.get_heading() - rad_to_deg(aircraft.rotation), -180.0, 180.0)) <= 0.6,
+		scene.flight_hud.get_heading())
+	var wide: float = rig.camera.fov
+	rig.zoom(-1)
+	rig._process(0.1)
+	_check("içeriden tekerlek görüşü daraltır", rig.camera.fov < wide, [wide, rig.camera.fov])
+	rig._unhandled_input(_action(&"camera_toggle"))
+	_check("ikinci V kuş bakışı, gövde geri gelir", not rig.inside and not rig.chase and body.visible
+		and not scene.flight_hud.visible and not scene.radar_scope.visible, [rig.inside, rig.chase])
+	rig._unhandled_input(_action(&"camera_toggle"))
+	_check("üçüncü V takip kamerası", rig.chase and not rig.inside, [rig.chase, rig.inside])
+	rig.reset()
 	rig.set_process(true)
 
 	# Uçağın tavanı: Yüksek kademe her uçakta kendi servis tavanıdır
@@ -802,6 +832,13 @@ func _run(scene: Node, seconds: float) -> void:
 		for step in scene._clock.steps(0.1 / maxf(1.0, scene._clock.multiplier)):
 			scene._advance(step)
 		scene.refresh_view()
+
+
+func _action(action: StringName) -> InputEventAction:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	return event
 
 
 func _press_action(scene: Node, action: StringName) -> void:

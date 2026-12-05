@@ -507,3 +507,13 @@ Yalnızca görünüm ve sestir; isabet, hasar ve uçuş değişmez. Değerler `d
 - **Şimşek:** yalnızca yağmurlu havada, 8–20 saniyede bir; gök aydınlanır, 0,4–2,2 saniye sonra gök gürler. Duraklatınca durur.
 - **Parlama:** patlama, şimşek ve jet alevi parlar. Düşük görüntü kalitesinde kapalıdır.
 - **Sarsıntı:** 360 birimden yakın patlama ve uçağa isabet kamerayı kısaca sarsar; uzaklaştıkça zayıflar.
+
+## 49. İçeriden görünüm (1.6, kullanıcı isteği)
+Yalnızca görünümdür; uçuş, atış, keşif ve savunma kuralları değişmez. Değerler `data/view3d.json` › `inside_camera`.
+- **V** tuşu sırayla takip → içeriden → kuş bakışı → takip geçer. Görev takip kamerasıyla başlar.
+- Kamera uçağın burnundadır, uçakla birlikte döner, yatar ve yunuslar; uçağın gövdesi çizilmez. Pilot kabini çizilmez.
+- **Uçuş göstergesi:** gerçek ufka oturan ufuk ve yunuslama çizgileri, burun işareti, yön şeridi, hız ve yükseklik kutuları.
+- **Radar ekranı** (sol alt): uçak ortada, burnu yukarıda; radar dairesi, kamera konisi, mühimmat menzilleri, üs, kuzey ve yalnızca keşfedilmiş hedef ve savunmalar (savunmanın ateş menziliyle). Ölçek en uzak menzile göre kendiliğinden ayarlanır; ekran dışındaki nesne kenarda küçük görünür.
+- Yerdeki sensör ve menzil çizgileri de görünmeye devam eder.
+- Orta tuş (veya Shift + sol) sürükleme etrafa baktırır, tekerlek görüşü daraltır veya genişletir, **F** ileriye döndürür.
+- Uçak düşerse görünüm kendiliğinden takip kamerasına döner.

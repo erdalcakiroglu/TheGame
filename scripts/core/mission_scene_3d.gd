@@ -25,6 +25,8 @@ const SightRules := preload("res://scripts/systems/sight_rules.gd")
 const FogView3D := preload("res://scripts/view3d/fog_view_3d.gd")
 const Daytime := preload("res://scripts/view3d/daytime.gd")
 const Weather3D := preload("res://scripts/view3d/weather_3d.gd")
+const FlightHud := preload("res://scripts/ui/flight_hud.gd")
+const RadarScope := preload("res://scripts/ui/radar_scope.gd")
 
 const WEATHER_VISUAL_SALT := 0x5A5A5A   # görsel rastgelelik akışı, oyun zarlarından ayrı
 const CLICK_SLOP := 6.0   # sol düğme bu kadar piksel oynadıysa tık değil kamera sürüklemesidir
@@ -34,6 +36,8 @@ var altitude: RefCounted     # AltitudeSystem
 var world: Node3D
 var aircraft_view: Node3D
 var camera_rig: Node3D
+var flight_hud: Control       # içeriden görünümün göstergeleri
+var radar_scope: Control
 var _dust_wait := 0.0
 var _exhaust_wait := 0.0
 var effects_3d: Node3D
@@ -120,6 +124,7 @@ func _ready() -> void:
 		Daytime.shade_cover(daytime, Daytime.current_id(daytime), fog_3d.material_override)
 	_hud.instrument_panel.altitude_system = altitude
 	_hud.instrument_panel.sight = sight
+	_setup_inside_view()
 	_aircraft.select()   # 3D'de tek araç hep seçilidir
 
 
@@ -146,6 +151,23 @@ func _setup_weather_3d(map_seed: int) -> void:
 	weather_3d.thunder.connect(func(): _sfx.play("thunder"))
 	var daytime: Dictionary = _view_settings["daytime"]
 	Daytime.apply(daytime, Daytime.current_id(daytime), world, float(look["cloud_cover"]))
+
+
+## V ile içeriden görünüm: gövde gizlenir, uçuş göstergesi ve radar ekranı açılır.
+func _setup_inside_view() -> void:
+	camera_rig.setup_inside(_view_settings["inside_camera"])
+	flight_hud = FlightHud.new()
+	_hud.add_child(flight_hud)
+	_hud.move_child(flight_hud, 0)   # paneller üstte kalır
+	flight_hud.setup(camera_rig.camera, _aircraft, aircraft_view, _hud.instrument_panel)
+	radar_scope = RadarScope.new()
+	_hud.add_child(radar_scope)
+	_hud.move_child(radar_scope, 1)
+	radar_scope.setup(_aircraft, _ground_objects, _air_defenses, sight)
+	camera_rig.view_changed.connect(func(inside: bool):
+		flight_hud.visible = inside
+		radar_scope.visible = inside
+		aircraft_view.set_body_visible(not inside))
 
 
 ## Yakındaki patlama kamerayı sarsar; uzaklaştıkça etkisi azalır.

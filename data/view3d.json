@@ -85,5 +85,6 @@
       ]
     }
   },
-  "chase_camera": { "distance": 72, "pitch_deg": 21, "look_ahead": 18, "turn_follow": 2.5, "fov": 62 }
+  "chase_camera": { "distance": 72, "pitch_deg": 21, "look_ahead": 18, "turn_follow": 2.5, "fov": 62 },
+  "inside_camera": { "forward": 6, "up": 3, "pitch_deg": 10, "fov": 68, "min_fov": 35, "max_fov": 85 }
 }

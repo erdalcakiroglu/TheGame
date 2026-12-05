@@ -62,6 +62,7 @@ Kalıcı üs, hangar, araç satın alma, bakım, görev ödülleri, kredi, deney
 - Oyun 3D olarak sunulur; görünüm **gerçekçi** hedeflenir (stilize değil).
 - Oyuncu öncelikle komutandır: sağ tıkla yer gösterir, yükseklik kademesi seçer. Ayrıca (kullanıcı kararı) sol tuşla sürükleyerek uçağı elle yönlendirebilir ve yüksekliği serbestçe ayarlayabilir. Bu bir uçuş simülasyonu değildir: yatış, tutunma kaybı ve çarpma yoktur; kalkış ve iniş otomatiktir.
 - Varsayılan kamera uçağın arkasından ve biraz yukarısından izler; kuş bakışına geçilebilir.
+- Üçüncü görünüm **içeriden** (burun kamerası) bakıştır: uçuş göstergesi ve radar ekranı vardır (kullanıcı kararı, KURALLAR §49).
 - **Yükseklik oyun kurallarını etkiler:** arazi görüşü keser, dağın arkasına saklanılabilir (KURALLAR §42).
 - Harita, görevler, ekonomi, filo, zorluk ve soyut savaş kuralları 2D sürümden aynen taşınır; yenisi ayrıca onaylanır.
 - Hava araçları gerçek adlarını taşır ve adları gövdede yazar. Modeller kodla üretilir; arazi dokuları `docs/KAYNAKLAR.md` içinde kayıtlıdır.
