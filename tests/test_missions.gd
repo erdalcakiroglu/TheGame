@@ -27,7 +27,6 @@ func _init() -> void:
 		var spawns: Array = m["object_spawns"] + m["air_defense_spawns"]
 		_check("%s: tüm nesneler başta sisli" % m["id"], spawns.all(func(s): return not fog.is_revealed(Vector2(s["position"][0], s["position"][1]))), spawns)
 		_check("%s: üs sis dışında" % m["id"], fog.is_revealed(base), [])
-		_check("%s: savunmalar üssü vurmaz" % m["id"], m["air_defense_spawns"].all(func(s): return base.distance_to(Vector2(s["position"][0], s["position"][1])) > 300.0), [])
 
 	# Sensör ve kamera
 	var f := FogSystem.new(Vector2(1000, 1000), [{"position": [500, 500], "radius": 600}], 20.0)
@@ -57,6 +56,11 @@ func _init() -> void:
 		var target: Node2D = scene._ground_objects[0]
 		_check("%s: gizli nesne tıklanamaz" % m["id"], scene.target_at(_screen_of(scene, target)) == null, [])
 		scene.set_process(false)
+		# Menzil üsse ulaşsa da arazi kalkıştaki uçağı gizler (ilk kare: uçak pistte).
+		_check("%s: savunmalar pistteki uçağı görmez" % m["id"], scene._air_defenses.all(func(d):
+			return not scene.sight.defense_sees(d.position, d.weapon_range)), [])
+		_check("%s: yerdeyken sensör hedef açmaz" % m["id"], _reveal_parked(scene, target), [])
+		scene._aircraft.phase = scene._aircraft.Phase.LOITER
 		scene.altitude.altitude = 360.0
 		scene._aircraft.position = target.position + Vector2(0, 120)
 		scene._update_fog(true)
@@ -85,6 +89,15 @@ func _init() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
+## Pistteki uçak hedefin dibine konsa da sis açılmaz.
+func _reveal_parked(scene: Node, target: Node2D) -> bool:
+	var home: Vector2 = scene._aircraft.position
+	scene._aircraft.position = target.position + Vector2(0, 120)
+	scene._update_fog(false)
+	scene._aircraft.position = home
+	return not target.visible
+
+
 ## Devriye savunması: görülünce sisin üstüne alınır, uzaklaşıp hareket etse de görünür kalır.
 func _test_mobile_visibility(catalog: RefCounted) -> void:
 	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "guarded_command")
@@ -94,6 +107,7 @@ func _test_mobile_visibility(catalog: RefCounted) -> void:
 	var patrol: Node2D = scene._air_defenses[0]
 	var start := patrol.position
 	scene.set_process(false)
+	scene._aircraft.phase = scene._aircraft.Phase.LOITER
 	scene.altitude.altitude = 360.0
 	scene._aircraft.position = patrol.position + Vector2(0, 120)
 	scene._update_fog(false)

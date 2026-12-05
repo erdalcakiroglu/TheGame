@@ -27,11 +27,11 @@ Bu doküman GDD'deki soyut kuralları somutlaştırır. Tüm sayılar kurgusal v
 ## 3. Mühimmat sınıfları
 | Sınıf | Hasar | Temel isabet şansı | Menzil | Kapasite maliyeti |
 |---|---|---|---|---|
-| Hafif | 30 | %85 | 180 | 1 |
-| Standart | 60 | %80 | 250 | 2 |
-| Ağır | 100 | %70 | 320 | 3 |
+| Hafif | 30 | %85 | 360 | 1 |
+| Standart | 60 | %80 | 500 | 2 |
+| Ağır | 100 | %70 | 640 | 3 |
 
-Ağır mühimmatın menzili hava savunma menzilinden (300) uzundur: 300–320 birim arasından savunmaya güvenle ateş edilebilir.
+Ağır mühimmatın menzili hava savunma menzilinden (600) uzundur: 600–640 birim arasından savunmaya güvenle ateş edilebilir.
 
 - Her atış bir hedef gerektirir ve atış sonrası mühimmat tükenir. Yeniden yükleme yalnızca üste yapılır (§17).
 - Görev içinde atış için araç hedefe **menzil içinde** olmalıdır. Menzil mühimmata göre değişir (`data/munitions.json` → `range`).
@@ -60,7 +60,7 @@ Hasar durumu, can yüzdesine göre:
 | Alan | Değer |
 |---|---|
 | Can | 80 |
-| Menzil | 300 birim |
+| Menzil | 600 birim |
 | Atış aralığı | 10 sn oyun zamanı |
 | İsabet şansı | %65 |
 | Hasar (araca) | 30 |
@@ -128,8 +128,8 @@ Değerler `data/game_settings.json` (`mission_seed`) ve `data/munitions.json` (`
 
 ## 15. Hava savunması ve araç canı (0.0.8)
 Değerler `data/air_defense.json` ve `data/aircraft.json` içindedir; yerleşim `data/missions.json` (`air_defense_spawns`).
-- **Savunma değerleri (§6 ile aynı):** can 80, menzil 300, atış aralığı 10 sn, isabet şansı %65 (0.3'te 50'den yükseltildi), araca hasar 30. Island-01'de (1000, 1000) konumunda tek savunma vardır.
-- **Atış kuralı:** yeniden dolum 0 olunca ve araç menzildeyse (≤ 300) savunma ateş eder; zar şanstan küçükse isabet (aynı zar kuralı: §14). Görev başında ilk atış 10 sn sonradır. Menzil dışındayken savunma "hazır" bekler. Araç menzile girince önce kilitlenir (§31, 3 sn), sonra ateş eder ve süre yeniden başlar.
+- **Savunma değerleri (§6 ile aynı):** can 80, menzil 600, atış aralığı 10 sn, isabet şansı %65 (0.3'te 50'den yükseltildi), araca hasar 30. Island-01'de (1000, 1000) konumunda tek savunma vardır.
+- **Atış kuralı:** yeniden dolum 0 olunca ve araç menzildeyse (≤ 600) savunma ateş eder; zar şanstan küçükse isabet (aynı zar kuralı: §14). Görev başında ilk atış 10 sn sonradır. Menzil dışındayken savunma "hazır" bekler. Araç menzile girince önce kilitlenir (§31, 3 sn), sonra ateş eder ve süre yeniden başlar.
 - Devre dışı savunma ateş etmez. Devre dışı araca ateş edilmez.
 - Savunmanın zarları ayrı bir rastgelelik akışındandır (`mission_seed` ^ sabit tuz), böylece oyuncunun atış sonuçları savunmanın atış zamanından etkilenmez.
 - Araç canı 100. Can 0 olunca araç DEVRE DIŞI olur: hareket edemez, atış yapamaz. (Görevin başarısız sayılması 0.1.0'da bağlanacak.)
@@ -185,7 +185,7 @@ Değerler `data/missions.json` içindedir; başlangıçta seçili görev `game_s
 ## 21. Sis ve keşif (0.2)
 Değerler `data/missions.json` (`fog_zones`), `data/aircraft.json` (`sensors`) ve `game_settings.json` (`fog_settings`) içindedir.
 - Görevin hedef bölgesi başta sisle kaplıdır. Sis altındaki hedef ve savunmalar **görünmez ve hedeflenemez** (sağ tık hareket komutu sayılır).
-- Sis iki yolla açılır: **çevresel sensör** (aracın her yanında 150 birim) ve **kamera** (burnun baktığı yönde 350 birim, 60°). Açılan yer görev boyunca açık kalır.
+- Sis iki yolla açılır: **çevresel sensör** (aracın her yanında 300 birim) ve **kamera** (burnun baktığı yönde 700 birim, 60°). İkisi yalnız uçak **havadayken** çalışır (TB2 değerleri; tipler §34). Açılan yer görev boyunca açık kalır.
 - Gizli hava savunması yine ateş eder; menzil halkası ancak tespit edilince görünür.
 - Sis yalnızca oyun zamanı ilerlerken açılır (duraklatmada açılmaz). Araç devre dışıysa açılmaz.
 - Hava durumu şimdilik sensör menzilini etkilemez.
@@ -288,7 +288,7 @@ Değer `data/missions.json` (`air_defense_spawns` içinde isteğe bağlı `activ
 - `activation_range` verilen savunma **kapalı** başlar: menzil halkası, tehdit uyarısı, kilit ve ateş yoktur. Sis açıldıysa "Kapalı" yazısıyla görünür ve vurulabilir.
 - Araç yarıçapa girince açılır (mesaj, uyarı sesi) ve bir daha kapanmaz. Silahı dolu açılır; ilk atışı yalnızca kilit süresi (§31) geciktirir.
 - Yarıçap savunma menzilinden küçük olamaz.
-- Şu an yalnızca "3. Korunan Komuta" görevinde ikinci savunma gizlidir (330).
+- Şu an yalnızca "3. Korunan Komuta" görevinde ikinci savunma gizlidir (660).
 
 ## 33. Devriye gezen savunma (0.5, iş paketi 4)
 Değer `data/missions.json` (`air_defense_spawns` içinde isteğe bağlı `patrol`: `to`, `speed`).
@@ -302,11 +302,11 @@ Değerler `data/aircraft.json` ve `data/munitions.json` içindedir. Can, hasar, 
 
 | Tip (kimlik) | Can | Hız | Enerji | Yuva | Tarama / kamera (açı) | Fiyat | Mühimmat |
 |---|---|---|---|---|---|---|---|
-| Bayraktar TB2 (`uav_01`) | 100 | 40 | 100 | 12 | 150 / 350 (60°) | 600 | MAM-C, MAM-L |
-| TUSAŞ ANKA (`uav_scout`) | 80 | 42 | 150 | 8 | 220 / 450 (70°) | 700 | MAM-C, MAM-L |
-| Bayraktar Akıncı (`uav_heavy`) | 160 | 53 | 115 | 18 | 120 / 320 (50°) | 1100 | hepsi |
-| TUSAŞ ANKA-3 (`uav_anka3`) | 90 | 63 | 80 | 10 | 130 / 300 (55°) | 1500 | Teber-82, TOLUN |
-| Bayraktar Kızılelma (`uav_kizilelma`) | 110 | 79 | 60 | 12 | 130 / 300 (55°) | 1800 | hepsi |
+| Bayraktar TB2 (`uav_01`) | 100 | 40 | 100 | 12 | 300 / 700 (60°) | 600 | MAM-C, MAM-L |
+| TUSAŞ ANKA (`uav_scout`) | 80 | 42 | 150 | 8 | 440 / 900 (70°) | 700 | MAM-C, MAM-L |
+| Bayraktar Akıncı (`uav_heavy`) | 160 | 53 | 115 | 18 | 240 / 640 (50°) | 1100 | hepsi |
+| TUSAŞ ANKA-3 (`uav_anka3`) | 90 | 63 | 80 | 10 | 260 / 600 (55°) | 1500 | Teber-82, TOLUN |
+| Bayraktar Kızılelma (`uav_kizilelma`) | 110 | 79 | 60 | 12 | 260 / 600 (55°) | 1800 | hepsi |
 
 ### Uçuş değerleri (kullanıcı kararı, 4 Aralık 2026)
 Gerçek değerler **karekökle sıkıştırılır**: oyun hızı = 40 × √(seyir hızı / 100 knot), uçuş süresi = 400 sn × √(havada kalış / 18 saat). Panel hızı gerçek km/sa yazar (`speed_scale`), "uçuş süresi" ise kalan gerçek saniyedir. Süre `energy_per_second` ile ayarlanır (enerji miktarları değişmedi). Bekleme, iniş ve dönüş hızları seyir hızıyla orantılandı; dönüş yarıçapları değişmedi.
@@ -323,11 +323,11 @@ Kaynaklar ve üretici sayfalarıyla farklar: `docs/TEKNIK_BILGILER.md` §4.
 
 | Mühimmat (kimlik) | Hasar | İsabet | Menzil | Yuva | Kredi |
 |---|---|---|---|---|---|
-| MAM-C (`light`) | 30 | %85 | 180 | 1 | 0 |
-| MAM-L (`standard`) | 60 | %80 | 250 | 2 | 20 |
-| MAM-T (`heavy`) | 100 | %70 | 320 | 3 | 40 |
-| Teber-82 (`teber`) | 180 | %75 | 200 | 5 | 60 |
-| TOLUN (`tolun`) | 90 | %80 | 450 | 4 | 120 |
+| MAM-C (`light`) | 30 | %85 | 360 | 1 | 0 |
+| MAM-L (`standard`) | 60 | %80 | 500 | 2 | 20 |
+| MAM-T (`heavy`) | 100 | %70 | 640 | 3 | 40 |
+| Teber-82 (`teber`) | 180 | %75 | 400 | 5 | 60 |
+| TOLUN (`tolun`) | 90 | %80 | 900 | 4 | 120 |
 
 - Önceki bölümlerdeki "hafif / standart / ağır" sırasıyla MAM-C / MAM-L / MAM-T'dir. Araç yalnızca kendi `equipment_ids` listesindekileri taşır.
 - `lock_multiplier`: savunmanın kilitlenme süresi (§31) bununla çarpılır. ANKA-3'te 2 (6 sn), diğerlerinde 1.
@@ -517,3 +517,9 @@ Yalnızca görünümdür; uçuş, atış, keşif ve savunma kuralları değişme
 - Yerdeki sensör ve menzil çizgileri de görünmeye devam eder.
 - Orta tuş (veya Shift + sol) sürükleme etrafa baktırır, tekerlek görüşü daraltır veya genişletir, **F** ileriye döndürür.
 - Uçak düşerse görünüm kendiliğinden takip kamerasına döner.
+
+## 50. Menzillerin iki katına çıkarılması (1.6, kullanıcı kararı)
+Uçuş yüksekliği ve hıza göre menziller kısa kalıyordu: daireler uçağın altında ve gerisinde görünüyordu. Radar, kamera, mühimmat ve hava savunması menzilleri ile gizli savunmanın `activation_range` değeri **2 ile çarpıldı** (§3, §6, §21, §34 güncel). Hız, hasar, isabet, kilit ve ateş aralığı değişmedi.
+- Sensör ve kamera yalnız uçak havadayken çalışır: görev başında pistten hedef görülmez.
+- Orta (başlangıç) kademede savunmalar pistteki uçağı arazi yüzünden görmez. Yüksek kademede "Üç Hedef" ve "Korunan Komuta" savunmaları üs çevresini görebilir.
+- Görev dengesi bu değerlerle henüz ayarlanmadı (1.0-A).

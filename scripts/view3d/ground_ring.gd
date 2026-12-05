@@ -1,7 +1,8 @@
 extends MeshInstance3D
 ## Araziye serilen daire çizgisi: menzil halkası ve arama bölgesi. Yalnızca görünümdür.
 
-const SEGMENTS := 180
+const SEGMENTS := 180          # en az parça sayısı
+const SEGMENT_LENGTH := 10.0   # büyük dairede parça bundan uzun olmaz: çizgi araziye gömülmez
 
 var center := Vector2.INF
 var radius := 0.0
@@ -32,8 +33,9 @@ func show_ring(at: Vector2, new_radius: float) -> void:
 	var strip := mesh as ImmediateMesh
 	strip.clear_surfaces()
 	strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _material)
-	for i in SEGMENTS + 1:
-		var direction := Vector2.from_angle(TAU * i / SEGMENTS)
+	var segments := maxi(SEGMENTS, ceili(TAU * radius / SEGMENT_LENGTH))
+	for i in segments + 1:
+		var direction := Vector2.from_angle(TAU * i / segments)
 		for r in [radius - _width / 2.0, radius + _width / 2.0]:
 			_add_vertex(strip, center + direction * r)
 	strip.surface_end()
@@ -45,12 +47,14 @@ func show_sector(at: Vector2, new_radius: float, heading: float, half_angle: flo
 	center = at
 	radius = new_radius
 	var path: Array[Vector2] = []
-	for i in 24:
-		path.append(at.lerp(at + Vector2.from_angle(heading - half_angle) * new_radius, i / 24.0))
-	for i in 32:
-		path.append(at + Vector2.from_angle(heading - half_angle + half_angle * 2.0 * i / 32.0) * new_radius)
-	for i in 25:
-		path.append((at + Vector2.from_angle(heading + half_angle) * new_radius).lerp(at, i / 24.0))
+	var sides := maxi(24, ceili(new_radius / SEGMENT_LENGTH / 1.5))
+	var arc := maxi(32, ceili(new_radius * half_angle * 2.0 / SEGMENT_LENGTH / 1.5))
+	for i in sides:
+		path.append(at.lerp(at + Vector2.from_angle(heading - half_angle) * new_radius, i / float(sides)))
+	for i in arc:
+		path.append(at + Vector2.from_angle(heading - half_angle + half_angle * 2.0 * i / arc) * new_radius)
+	for i in sides + 1:
+		path.append((at + Vector2.from_angle(heading + half_angle) * new_radius).lerp(at, i / float(sides)))
 	var strip := mesh as ImmediateMesh
 	strip.clear_surfaces()
 	strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _material)

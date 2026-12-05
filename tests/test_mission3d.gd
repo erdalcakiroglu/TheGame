@@ -398,7 +398,7 @@ func _strike(catalog: RefCounted) -> void:
 	aircraft.select_munition("light")
 	scene.refresh_view()
 	_check("seçili mühimmatın menzil halkası", scene.range_rings["light"].visible
-		and scene.range_rings["light"].radius == 180.0, scene.range_rings.keys())
+		and scene.range_rings["light"].radius == 360.0, scene.range_rings.keys())
 	var ammo: int = aircraft.get_ammo("light")
 	_press_mouse(scene, MOUSE_BUTTON_RIGHT, screen)
 	_check("sağ tık atış yapar", aircraft.get_ammo("light") == ammo - 1 and depot.hp == 70

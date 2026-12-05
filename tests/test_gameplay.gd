@@ -23,6 +23,7 @@ func _init() -> void:
 	_test_loadout_rules()
 	_test_munition_catalog_values()
 	FixedBalance.apply(_catalog)   # sonraki kural testleri denge değerlerinden bağımsız
+	FixedBalance.pin_ranges(_catalog)
 	_test_attack_rules()
 	_test_each_munition_class()
 	_test_texts()
@@ -51,7 +52,7 @@ func _test_loadout_rules() -> void:
 
 ## KURALLAR §3 tablosuyla katalog değerleri aynı mı.
 func _test_munition_catalog_values() -> void:
-	var expected := {"light": [30, 85, 1, 180], "standard": [60, 80, 2, 250], "heavy": [100, 70, 3, 320]}
+	var expected := {"light": [30, 85, 1, 360], "standard": [60, 80, 2, 500], "heavy": [100, 70, 3, 640]}
 	for id in expected:
 		var s: Dictionary = _catalog.get_munition(id)["game_stats"]
 		var got := [int(s["damage"]), int(s["base_hit_chance"]), int(s["capacity_cost"]), int(s["range"])]

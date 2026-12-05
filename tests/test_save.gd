@@ -332,7 +332,7 @@ func _test_types(catalog: RefCounted) -> void:
 	base._order_picker.item_selected.emit(2)
 	for i in 2:
 		await process_frame
-	_check("üs: seçilen tipin değerleri ve fiyatı", _all_text(base).contains("Can 160 · hız 53 · enerji 115 · yuva 18 · kamera 320") and base._order_button.text.contains("1100"), base._order_button.text)
+	_check("üs: seçilen tipin değerleri ve fiyatı", _all_text(base).contains("Can 160 · hız 53 · enerji 115 · yuva 18 · kamera 640") and base._order_button.text.contains("1100"), base._order_button.text)
 	base._order_button.pressed.emit()
 	await process_frame
 	var saved: RefCounted = SaveService.load_or_create(catalog)["state"]
@@ -341,7 +341,7 @@ func _test_types(catalog: RefCounted) -> void:
 	for i in 3:
 		await process_frame
 	var aircraft: Node2D = current_scene._aircraft
-	_check("görevde ANKA'nın değerleri", aircraft.max_hp == 80 and float(aircraft.max_energy) == 150.0 and float(aircraft.sensors["camera_range"]) == 450.0, [aircraft.max_hp, aircraft.max_energy])
+	_check("görevde ANKA'nın değerleri", aircraft.max_hp == 80 and float(aircraft.max_energy) == 150.0 and float(aircraft.sensors["camera_range"]) == 900.0, [aircraft.max_hp, aircraft.max_energy])
 
 
 ## Araca göre mühimmat, ANKA-3 kilit çarpanı, tıkanma önlemi ve bilgi kartı.
@@ -386,7 +386,7 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	prep._info_card.hide()
 	prep._info_buttons["tolun"].pressed.emit()
 	text = prep._info_card.get_body_text()
-	_check("mühimmat bilgi kartı", prep._info_card.title == "TOLUN" and text.contains("Menzil: 102 km") and text.contains("menzil 450"), text)
+	_check("mühimmat bilgi kartı", prep._info_card.title == "TOLUN" and text.contains("Menzil: 102 km") and text.contains("menzil 900"), text)
 	prep._info_card.hide()
 	SceneFlow.start_mission(self, catalog, {"teber": 1}, "clear", "three_targets", "ac_4")
 	for i in 3:

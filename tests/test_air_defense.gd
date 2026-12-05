@@ -29,6 +29,7 @@ func _init() -> void:
 	FixedBalance.apply(_catalog)
 	Texts.load_locale("tr")
 	_test_catalog_values()
+	FixedBalance.pin_ranges(_catalog)   # menzil kuralı testleri denge değerinden bağımsız
 	_test_aircraft_hp()
 	_test_defense_fire_rules()
 	_test_lock()
@@ -57,12 +58,12 @@ func _make_defense(at: Vector2) -> Node2D:
 	return d
 
 
-## KURALLAR §6: can 80, menzil 300, aralık 10 sn, isabet %65, araca hasar 30.
+## KURALLAR §6: can 80, menzil 600, aralık 10 sn, isabet %65, araca hasar 30.
 func _test_catalog_values() -> void:
 	var data: Dictionary = _catalog.get_air_defense("sam_01")
 	var s: Dictionary = data["game_stats"]
 	_check("savunma canı 80", int(data["max_hp"]) == 80, data["max_hp"])
-	_check("savunma menzili 300", float(s["range"]) == 300.0, s["range"])
+	_check("savunma menzili 600", float(s["range"]) == 600.0, s["range"])
 	_check("atış aralığı 10 sn", float(s["fire_interval"]) == 10.0, s["fire_interval"])
 	_check("savunma isabeti %65", float(s["hit_chance"]) == 65.0, s["hit_chance"])
 	_check("araca hasar 30", int(s["damage_to_aircraft"]) == 30, s["damage_to_aircraft"])
