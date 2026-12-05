@@ -609,6 +609,55 @@ func _content(catalog: RefCounted) -> void:
 		scene.queue_free()
 		await process_frame
 
+	# Efektler: yanık izi, enkaz, sarsıntı, toz, egzoz, şimşek
+	SceneFlow.start_mission(self, catalog, {"light": 3}, "rain", "three_targets")
+	await process_frame
+	var fx_scene: Node = await _wait_scene("MissionScene")
+	fx_scene.set_process(false)
+	var fx: Node3D = fx_scene.effects_3d
+	fx.set_process(false)
+	var spot: Vector3 = fx_scene.world.ground(fx_scene._aircraft.position + Vector2(40, 0))
+	fx_scene.camera_rig.shake = 0.0
+	fx.explosion(spot)
+	_check("yerdeki patlama: şok halkası, enkaz, yanık izi", fx.count("shock") == 1 and fx.count("debris") >= 10 and fx.scorch_count() == 1,
+		[fx.count("shock"), fx.count("debris"), fx.scorch_count()])
+	fx_scene.aircraft_view.position = spot + Vector3(0, 40, 0)
+	fx.explosion(spot)
+	_check("yakın patlama kamerayı sarsar", fx_scene.camera_rig.shake > 0.5, fx_scene.camera_rig.shake)
+	fx_scene.camera_rig.advance_shake(2.0)
+	_check("sarsıntı söner", fx_scene.camera_rig.shake == 0.0 and fx_scene.camera_rig.camera.h_offset == 0.0, fx_scene.camera_rig.shake)
+	fx.explosion(spot + Vector3(2000, 0, 0))
+	_check("uzak patlama sarsmaz", fx_scene.camera_rig.shake == 0.0, fx_scene.camera_rig.shake)
+	var marks: int = fx.scorch_count()
+	fx.explosion(spot + Vector3(0, 200, 0))
+	_check("havadaki patlama iz bırakmaz", fx.scorch_count() == marks, fx.scorch_count())
+	for i in 20:
+		fx.explosion(spot)
+	_check("yanık izi sayısı sınırlı", fx.scorch_count() == 12, fx.scorch_count())
+	for i in 100:
+		fx.advance(0.05)
+	_check("enkaz ve halka bir süre sonra kalkar, iz kalır", fx.count("debris") == 0 and fx.count("shock") == 0 and fx.scorch_count() == 12, fx.count("debris"))
+	fx_scene._aircraft.command_move(fx_scene._aircraft.get_base_position() + Vector2(0, -900))
+	var dusted := 0
+	for i in 40:
+		fx_scene._process(1.0 / 20.0)
+		dusted = maxi(dusted, fx.count("dust"))
+	_check("kalkışta pist tozu", dusted > 3, dusted)
+	var storm: Node3D = fx_scene.weather_3d
+	storm.set_process(false)
+	var ambient: float = fx_scene.world.environment.ambient_light_energy
+	var heard: Array = []
+	fx_scene._sfx.played.connect(func(id: String): heard.append(id))
+	fx_scene._sfx.muted = false
+	storm.strike()
+	_check("yağmurda şimşek çakar", storm.bolt != null and storm.bolt.visible and fx_scene.world.environment.ambient_light_energy > ambient * 1.5,
+		fx_scene.world.environment.ambient_light_energy)
+	for i in 60:
+		storm.advance_storm(0.05)
+	_check("çakma söner, ışık eski haline döner, gök gürler", not storm.bolt.visible
+		and is_equal_approx(fx_scene.world.environment.ambient_light_energy, ambient) and heard.has("thunder"),
+		[fx_scene.world.environment.ambient_light_energy, ambient, heard])
+
 	# Gün saati: hazırlık ekranından seçilir, yalnızca ışığı değiştirir
 	SceneFlow.go_to_preparation(self, catalog, "archipelago_strike")
 	var prep: Node = await _wait_scene("PreparationScreen")

@@ -454,11 +454,11 @@ Ana menüden ve görev ekranından seçilir, kaydedilir (`options.json`). Yalnı
 
 | Kademe | 3D çözünürlüğü | Gölge | 1080p ölçümü (takip / kuş bakışı) |
 |---|---|---|---|
-| Düşük | %67 | yok | 102 / 86 FPS |
-| Orta (varsayılan) | %80 | 2 dilim, 600 birim | 74 / 63 FPS |
-| Yüksek | %100 | 4 dilim, 900 birim | 52 / 43 FPS |
+| Düşük | %67 | yok | 109 / 91 FPS |
+| Orta (varsayılan) | %80 | 2 dilim, 600 birim | 70 / 60 FPS |
+| Yüksek | %100 | 4 dilim, 900 birim | 49 / 42 FPS |
 
-Ölçüm: Intel Iris Xe, açık hava, oyun duraklatılmış, kare sınırı kapalı, Godot editörü açık (4 Aralık 2026, §45 sonrası). Çatışma, yağmur ve 5x hızda daha düşük olur. Arayüz her kademede tam çözünürlüktedir.
+Ölçüm: Intel Iris Xe, açık hava, oyun duraklatılmış, kare sınırı kapalı, Godot editörü açık (4 Aralık 2026, §48 sonrası). Parlama (§48) Orta ve Yüksek'te açıktır; Orta'da takip kamerasında kapalıyken 78, açıkken 70 FPS. Çatışma, yağmur ve 5x hızda daha düşük olur. Arayüz her kademede tam çözünürlüktedir.
 
 ## 44. Elle yönlendirme (1.6, kullanıcı kararı)
 - **Sol tuş basılı çekme:** sağa/sola çekmek uçağı o yöne döndürür; yukarı çekmek yükseltir, aşağı çekmek alçaltır. Yön uçağa göredir (ekrana göre değil).
@@ -499,3 +499,11 @@ Hazırlık ekranında seçilir: **Sabah**, **Öğle** (varsayılan), **Akşam**.
 - Sabah güneş doğuda alçak ve pembe-sarı; akşam batıda alçak ve turuncu, gölgeler uzun. Öğle önceki görünümdür.
 - Kapalı havada saatin renk tonu soluklaşır. Keşif örtüsü sabah ve akşam koyulaşır.
 - Seçim ses ve görüntü kalitesi gibi kaydedilir (`options.json`); "tekrar dene" aynı saati kullanır.
+
+## 48. Efektler (1.6, kullanıcı kararı)
+Yalnızca görünüm ve sestir; isabet, hasar ve uçuş değişmez. Değerler `data/view3d.json` › `effects`, `weather` › `rain` › `lightning`.
+- **Patlama:** savrulan parçalar; yerdeki büyük patlamada ayrıca yayılan şok halkası ve görev boyunca kalan yanık izi (en çok 12). Havada ve denizde iz kalmaz.
+- **Uçak:** kalkış ve inişte pist tozu (yağmurda su serpintisi); jetlerde titreyen alev ve kısa egzoz izi. Pervaneler uçarken döner.
+- **Şimşek:** yalnızca yağmurlu havada, 8–20 saniyede bir; gök aydınlanır, 0,4–2,2 saniye sonra gök gürler. Duraklatınca durur.
+- **Parlama:** patlama, şimşek ve jet alevi parlar. Düşük görüntü kalitesinde kapalıdır.
+- **Sarsıntı:** 360 birimden yakın patlama ve uçağa isabet kamerayı kısaca sarsar; uzaklaştıkça zayıflar.

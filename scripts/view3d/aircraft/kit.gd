@@ -295,7 +295,7 @@ static func lamps(parent: Node3D, tip: Vector3) -> void:
 static func exhaust(parent: Node3D, at: Vector3, radius: float) -> void:
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(1.0, 0.5, 0.18)
+	glow.albedo_color = Color(2.4, 1.15, 0.4)   # 1'in üstü: parlama (glow) yakalar
 	var plate := Models.part(parent, disc(radius), at, glow, Vector3(PI / 2.0, 0, 0))
 	plate.name = "Exhaust"
 

@@ -56,6 +56,9 @@ func _setup_sky() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	environment.ambient_light_energy = 0.75
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.glow_intensity = 0.7   # yalnızca 1'in üstündeki ışıklar parlar (patlama, şimşek, jet alevi)
+	environment.glow_bloom = 0.0
+	environment.glow_hdr_threshold = 1.15
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.62, 0.72, 0.84)
 	environment.fog_density = 0.00016

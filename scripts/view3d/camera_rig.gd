@@ -22,6 +22,10 @@ var _chase_pitch := 0.37
 var _chase_offset := 0.0   # sürükleyerek verilen yan açı
 var _chase_yaw := 0.0
 var _dragging := false
+var shake := 0.0           # 0 … 1; zamanla söner
+var _shake_offset := 1.6
+var _shake_decay := 2.2
+var _shake_time := 0.0
 var _ground_lift := 0.0   # dağ üstünde kameraya eklenen, yumuşak değişen yükseklik
 
 
@@ -69,6 +73,24 @@ func zoom(direction: int) -> void:
 		_distance = clampf(_distance * factor, 60.0, 2600.0)
 
 
+func setup_shake(settings: Dictionary) -> void:
+	_shake_offset = float(settings["shake_offset"])
+	_shake_decay = float(settings["shake_decay"])
+
+
+func add_shake(amount: float) -> void:
+	shake = clampf(maxf(shake, amount), 0.0, 1.0)
+
+
+## Görüntüyü kaydırır; kameranın yerini ve baktığı noktayı değiştirmez.
+func advance_shake(delta: float) -> void:
+	_shake_time += delta
+	shake = move_toward(shake, 0.0, _shake_decay * delta)
+	var strength := shake * shake * _shake_offset
+	camera.h_offset = sin(_shake_time * 53.0) * strength
+	camera.v_offset = sin(_shake_time * 71.0 + 1.3) * strength
+
+
 ## Takip kamerası uçağın dönüşünü biraz geriden izler: dönüş hissedilir, görüntü sarsılmaz.
 func follow_heading(delta: float) -> void:
 	_chase_yaw = lerp_angle(_chase_yaw, -_aircraft.rotation, minf(1.0, delta * float(_settings["turn_follow"])))
@@ -88,6 +110,7 @@ func _process(delta: float) -> void:
 		_focus.y = lerpf(_focus.y, _view.position.y, minf(1.0, delta * 5.0))
 	follow_heading(delta)
 	_apply(delta)
+	advance_shake(delta)
 
 
 ## delta verilmezse arazi payı yumuşatılmadan uygulanır (ilk kare, anlık yerleştirme).

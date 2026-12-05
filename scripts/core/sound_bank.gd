@@ -26,6 +26,9 @@ static func synthesize(sound: Dictionary, mix_rate: int) -> AudioStreamWAV:
 		var start_offset := data.size()
 		data.resize(start_offset + count * 2)
 		var phase := 0.0
+		var smoothing := float(seg.get("smoothing", 0.0))   # gürültüyü boğuklaştırır
+		var gain := sqrt((1.0 + smoothing) / (1.0 - smoothing))
+		var held := 0.0
 		for i in count:
 			var t := float(i) / float(count)
 			phase += lerpf(float(seg["start_freq"]), float(seg["end_freq"]), t) / float(mix_rate)
@@ -33,7 +36,11 @@ static func synthesize(sound: Dictionary, mix_rate: int) -> AudioStreamWAV:
 			if seg["fade"] == "linear":
 				amplitude *= 1.0 - t
 			amplitude *= minf(1.0, minf(float(i) / edge, float(count - i) / edge))
-			var value := int(clampf(_wave(seg["waveform"], phase, rng) * amplitude, -1.0, 1.0) * 32767.0)
+			var sample := _wave(seg["waveform"], phase, rng)
+			if smoothing > 0.0:
+				held = lerpf(sample, held, smoothing)
+				sample = held * gain
+			var value := int(clampf(sample * amplitude, -1.0, 1.0) * 32767.0)
 			data.encode_s16(start_offset + i * 2, value)
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS

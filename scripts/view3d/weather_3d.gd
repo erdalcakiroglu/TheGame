@@ -1,19 +1,46 @@
 extends Node3D
-## Hava koşulunun 3D görünümü: gökyüzü ve güneş, bulut, pus, yağmur ve deniz durumu (data/view3d.json › weather).
+## Hava koşulunun 3D görünümü: gökyüzü ve güneş, bulut, pus, yağmur, şimşek ve deniz durumu (data/view3d.json › weather).
 ## Yalnızca görünümdür; isabet ve rüzgar etkisi data/weather.json'dan oyun kurallarında uygulanır.
 
 const RAIN_REACH := 220.0
+const FLASH_SECONDS := 0.45
+
+signal lightning_struck      # çakma anı
+signal thunder               # sesi gecikmeli gelir
 
 var rain: GPUParticles3D     # yağmur yoksa null
+var bolt: MeshInstance3D      # şimşek yoksa null
 
 var _camera: Camera3D
 var _clock: RefCounted
+var _world: Node3D
+var _rng := RandomNumberGenerator.new()   # görsel akış: oyun zarlarından ayrı
+var _storm: Dictionary = {}
+var _next_strike := 0.0
+var _flash_left := 0.0
+var _thunder_left := -1.0
+var _calm: Dictionary = {}   # çakmadan önceki ışık değerleri
 
 
 ## wind_to: rüzgarın estiği yön ve hızı (harita düzlemi).
 func setup(world: Node3D, look: Dictionary, wind_to: Vector2, visual_seed: int, camera: Camera3D, clock: RefCounted) -> void:
 	_camera = camera
 	_clock = clock
+	_world = world
+	_storm = look.get("lightning", {})
+	if not _storm.is_empty():
+		_rng.seed = visual_seed + 11
+		_next_strike = _rng.randf_range(float(_storm["min_interval"]), float(_storm["max_interval"])) * 0.5
+		bolt = MeshInstance3D.new()
+		var glow := StandardMaterial3D.new()
+		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow.cull_mode = BaseMaterial3D.CULL_DISABLED
+		glow.albedo_color = Color(4.0, 4.3, 5.0)
+		glow.disable_fog = true
+		bolt.material_override = glow
+		bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bolt.visible = false
+		add_child(bolt)
 	var sky: ProceduralSkyMaterial = world.sky_material
 	sky.sky_top_color = Color.html(look["sky_top"])
 	sky.sky_horizon_color = Color.html(look["sky_horizon"])
@@ -34,13 +61,79 @@ func setup(world: Node3D, look: Dictionary, wind_to: Vector2, visual_seed: int, 
 		_setup_rain(int(look["rain_drops"]), wind_to, visual_seed)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if bolt != null and _clock.multiplier != 0.0:
+		advance_storm(delta)
 	if rain == null:
 		return
 	rain.speed_scale = 0.0 if _clock.multiplier == 0.0 else 1.0
 	var ahead := -_camera.global_basis.z
 	rain.global_position = _camera.global_position + Vector3(ahead.x, 0, ahead.z).normalized() * RAIN_REACH * 0.6 \
 		+ Vector3(0, 60, 0)
+
+
+## Gerçek süreyle ilerler (zaman hızından bağımsız); duraklatmada çağrılmaz.
+func advance_storm(delta: float) -> void:
+	if _thunder_left >= 0.0:
+		_thunder_left -= delta
+		if _thunder_left < 0.0:
+			thunder.emit()
+	if _flash_left > 0.0:
+		_flash_left -= delta
+		# İki kısa parlama: çak, sön, çak.
+		var t := 1.0 - _flash_left / FLASH_SECONDS
+		_light(1.0 if t < 0.25 else (0.15 if t < 0.5 else maxf(0.0, 0.7 * (1.0 - (t - 0.5) * 2.0))))
+		bolt.visible = t < 0.25 or (t >= 0.5 and t < 0.75)
+		if _flash_left <= 0.0:
+			_light(0.0)
+			bolt.visible = false
+			_calm.clear()
+		return
+	_next_strike -= delta
+	if _next_strike <= 0.0:
+		strike()
+
+
+func strike() -> void:
+	_next_strike = _rng.randf_range(float(_storm["min_interval"]), float(_storm["max_interval"]))
+	if _calm.is_empty():
+		_calm = {"sun": _world.sun.light_energy, "ambient": _world.environment.ambient_light_energy,
+			"top": _world.sky_material.sky_top_color, "horizon": _world.sky_material.sky_horizon_color}
+	_flash_left = FLASH_SECONDS
+	_thunder_left = _rng.randf_range(0.4, 2.2)
+	# Şimşek kameranın baktığı yönde, uzakta düşer.
+	var ahead := -_camera.global_basis.z
+	var forward := Vector3(ahead.x, 0, ahead.z).normalized()
+	var side := forward.cross(Vector3.UP)
+	var ground := _camera.global_position + forward * _rng.randf_range(900.0, 1900.0) + side * _rng.randf_range(-600.0, 600.0)
+	ground.y = 0.0
+	bolt.mesh = _bolt_mesh(ground, side)
+	bolt.visible = true
+	_light(1.0)
+	lightning_struck.emit()
+
+
+func _light(amount: float) -> void:
+	if _calm.is_empty():
+		return
+	_world.sun.light_energy = _calm["sun"] + amount * 0.8
+	_world.environment.ambient_light_energy = _calm["ambient"] * (1.0 + amount * 1.8)
+	_world.sky_material.sky_top_color = (_calm["top"] as Color).lerp(Color(0.72, 0.76, 0.9), amount * 0.6)
+	_world.sky_material.sky_horizon_color = (_calm["horizon"] as Color).lerp(Color(0.85, 0.88, 0.98), amount * 0.6)
+
+
+## Buluttan yere inen kırık çizgi.
+func _bolt_mesh(ground: Vector3, side: Vector3) -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var from := ground + Vector3(0, 650, 0) + side * _rng.randf_range(-90.0, 90.0)
+	for i in range(1, 11):
+		var to := from.lerp(ground, 1.0 / (11 - i)) + side * (_rng.randf_range(-38.0, 38.0) if i < 10 else 0.0)
+		var width := side * lerpf(4.5, 1.5, i / 10.0)
+		for point in [from - width, from + width, to - width, from + width, to + width, to - width]:
+			surface.add_vertex(point)
+		from = to
+	return surface.commit()
 
 
 func _cloud_texture(visual_seed: int, cover: float) -> NoiseTexture2D:

@@ -3,7 +3,7 @@ extends RefCounted
 
 const PATH := "res://data/view3d.json"
 const REQUIRED := ["munition", "model_scale", "cell_size", "altitudes", "start_altitude", "climb_rate",
-	"terrain_clearance", "terrain_follow", "quality", "daytime", "steering", "river", "vegetation", "mountain_height_per_width", "mountain_radius_per_width", "base_flat_height",
+	"terrain_clearance", "terrain_follow", "quality", "daytime", "effects", "steering", "river", "vegetation", "mountain_height_per_width", "mountain_radius_per_width", "base_flat_height",
 	"base_flat_radius", "base_flat_core", "chase_camera"]
 
 

@@ -1,11 +1,17 @@
 extends Node3D
-## 3D görsel efektler: uçan mühimmat, patlama, isabet, ıska, kıvılcım ve süren duman.
+## 3D görsel efektler: uçan mühimmat, patlama, şok halkası, enkaz, yanık izi, isabet, ıska, kıvılcım, toz ve süren duman.
 ## Yalnızca gösterimdir; oyun durumunu değiştirmez. Gerçek süreyle oynar, oyun duraklatılınca donar.
 ## Rastgelelik görsel akıştır (oyun zarlarından ayrı).
 
 const Models := preload("res://scripts/view3d/models.gd")
 
 const SMOKE_INTERVAL := 0.28
+const MAX_SCORCHES := 12
+
+## Kamera sarsıntısı için: patlamanın yeri ve gücü (0 … 1).
+signal blasted(at: Vector3, power: float)
+
+var ground_height := Callable()   # Vector2 -> zemin yüksekliği; yanık izi ve enkaz için
 
 var run_while_paused := false
 var drift := Vector3(4.5, 0, 0)   # dumanın rüzgarla sürüklenme hızı
@@ -16,6 +22,8 @@ var _puffs: Array = []       # {node, age, life, velocity, gravity, from, to, co
 var _munitions: Array = []   # {node, from, to, age, duration, on_arrive, trail}
 var _smokes := {}            # anahtar -> {position, level, wait}
 var _lights: Array = []      # {node, age, life, energy}
+var _scorches: Array[Decal] = []
+var _scorch_texture: GradientTexture2D
 var _soft: GradientTexture2D
 var _quad := QuadMesh.new()
 
@@ -32,6 +40,14 @@ func setup(clock: RefCounted, visual_seed: int) -> void:
 	_soft.fill_from = Vector2(0.5, 0.5)
 	_soft.fill_to = Vector2(1.0, 0.5)
 	_quad.size = Vector2.ONE
+	var burn := Gradient.new()
+	burn.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	burn.colors = PackedColorArray([Color(0.015, 0.012, 0.01, 0.92), Color(0.05, 0.04, 0.03, 0.7), Color(0.08, 0.06, 0.04, 0.0)])
+	_scorch_texture = GradientTexture2D.new()
+	_scorch_texture.gradient = burn
+	_scorch_texture.fill = GradientTexture2D.FILL_RADIAL
+	_scorch_texture.fill_from = Vector2(0.5, 0.5)
+	_scorch_texture.fill_to = Vector2(1.0, 0.5)
 
 
 ## Mühimmat `from`dan `to`ya `duration` saniyede uçar; varınca on_arrive çağrılır.
@@ -63,6 +79,12 @@ func explosion(at: Vector3) -> void:
 		_puff("smoke", at + _jitter(18.0) + Vector3(0, 8, 0), _jitter(10.0) + Vector3(0, _rng.randf_range(8, 22), 0),
 			_rng.randf_range(2.0, 4.0), 12.0, 42.0, Color(0.1, 0.09, 0.085, 0.75))
 	_sparks(at + Vector3(0, 6, 0), 26, 60.0)
+	var floor_y := _floor(at)
+	if at.y - floor_y < 16.0 and floor_y > 0.5:   # yerdeki patlama (havada veya denizde iz kalmaz)
+		_shockwave(Vector3(at.x, floor_y + 2.0, at.z), 75.0)
+		_scorch(Vector3(at.x, floor_y, at.z), 42.0)
+	_debris(at + Vector3(0, 5, 0), 18)
+	blasted.emit(at, 1.0)
 
 
 ## İsabet: kısa alev ve kıvılcım.
@@ -75,6 +97,8 @@ func impact(at: Vector3) -> void:
 		_puff("smoke", at + _jitter(8.0) + Vector3(0, 5, 0), _jitter(7.0) + Vector3(0, 10, 0),
 			_rng.randf_range(1.2, 2.2), 7.0, 22.0, Color(0.2, 0.18, 0.16, 0.65))
 	_sparks(at + Vector3(0, 4, 0), 12, 42.0)
+	_debris(at + Vector3(0, 3, 0), 6)
+	blasted.emit(at, 0.55)
 
 
 ## Iska: toprak sütunu, alev yok.
@@ -90,6 +114,24 @@ func airburst(at: Vector3) -> void:
 	for i in 8:
 		_puff("smoke", at + _jitter(5.0), _jitter(9.0), _rng.randf_range(0.9, 1.8), 5.0, 17.0, Color(0.28, 0.27, 0.26, 0.7))
 	_sparks(at, 10, 34.0)
+	blasted.emit(at, 0.35)
+
+
+## Tekerleklerin altından kalkan pist tozu; ıslak pistte su serpintisi.
+func dust(at: Vector3, wet := false) -> void:
+	var color := Color(0.82, 0.86, 0.9, 0.55) if wet else Color(0.72, 0.63, 0.47, 0.65)
+	for side in [-5.0, 5.0]:
+		_puff("dust", at + _jitter(3.0) + Vector3(side, 0, 0), drift * 0.5 + Vector3(side * 0.8, _rng.randf_range(2.0, 6.0), 0),
+			_rng.randf_range(1.2, 2.2), 5.0, 22.0, color)
+
+
+## Jetin ardında kısa süren sıcak egzoz izi.
+func exhaust(at: Vector3) -> void:
+	_puff("exhaust", at + _jitter(0.4), _jitter(1.5), 0.35, 2.4, 0.8, Color(1.0, 0.55, 0.2, 0.55))
+
+
+func scorch_count() -> int:
+	return _scorches.size()
 
 
 ## Süren duman: level 1 ince, 2 kalın ve alevli, 3 yoğun kara. Aynı anahtar yeniden verilirse güncellenir.
@@ -136,9 +178,17 @@ func advance(delta: float) -> void:
 		var node: MeshInstance3D = puff["node"]
 		puff["velocity"].y -= puff["gravity"] * delta
 		node.position += puff["velocity"] * delta
+		if puff["kind"] == "debris":
+			node.rotate(puff["spin"], 9.0 * delta)
+			if node.position.y < puff["floor"]:   # yere düşen parça durur
+				node.position.y = puff["floor"]
+				puff["velocity"] = Vector3.ZERO
+				puff["gravity"] = 0.0
+				puff["spin"] = Vector3.ZERO
 		var t: float = clampf(puff["age"] / puff["life"], 0.0, 1.0)
 		var size: float = lerpf(puff["from"], puff["to"], t)
-		node.scale = Vector3(size, size, size)
+		if puff["kind"] != "debris":   # parçanın boyu değişmez (dönüşü ölçekle bozulmasın)
+			node.scale = Vector3(size, size, size)
 		var color: Color = puff["color"]
 		node.material_override.albedo_color = Color(color.r, color.g, color.b, color.a * (1.0 - t * t))
 		if puff["age"] >= puff["life"]:
@@ -190,6 +240,64 @@ func _sparks(at: Vector3, amount: int, speed: float) -> void:
 			Color(1.0, 0.82, 0.35, 1.0), 55.0)
 
 
+func _floor(at: Vector3) -> float:
+	return float(ground_height.call(Vector2(at.x, at.z))) if ground_height.is_valid() else at.y
+
+
+func _shockwave(at: Vector3, radius: float) -> void:
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.9
+	ring.outer_radius = 1.0
+	ring.rings = 48
+	ring.ring_segments = 3
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_add_piece("shock", ring, material, at, Vector3.ZERO, 0.55, 6.0, radius, Color(1.0, 0.82, 0.55, 0.8))
+
+
+## Savrulan koyu parçalar; yerçekimiyle düşer.
+func _debris(at: Vector3, amount: int) -> void:
+	for i in amount:
+		var size := _rng.randf_range(0.7, 2.2)
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.12, 0.1, 0.08)
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var direction := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(0.5, 1.6), _rng.randf_range(-1, 1)).normalized()
+		_add_piece("debris", Models.box(Vector3(size, size * 0.4, size * 0.7)), material, at,
+			direction * _rng.randf_range(22.0, 55.0), _rng.randf_range(1.6, 3.0), 1.0, 1.0, material.albedo_color, 48.0)
+
+
+## Kalıcı yanık izi; arazinin üstüne yansıtılır (Decal). En eskisi silinir.
+func _scorch(at: Vector3, width: float) -> void:
+	var mark := Decal.new()
+	mark.texture_albedo = _scorch_texture
+	mark.size = Vector3(width, 30.0, width)
+	mark.position = at
+	mark.rotation.y = _rng.randf() * TAU
+	add_child(mark)
+	_scorches.append(mark)
+	if _scorches.size() > MAX_SCORCHES:
+		_scorches.pop_front().queue_free()
+
+
+func _add_piece(kind: String, mesh: Mesh, material: StandardMaterial3D, at: Vector3, velocity: Vector3, life: float,
+		from_size: float, to_size: float, color: Color, gravity := 0.0) -> void:
+	material.albedo_color = color
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.position = at
+	node.scale = Vector3.ONE * from_size
+	add_child(node)
+	_puffs.append({"node": node, "age": 0.0, "life": life, "velocity": velocity, "gravity": gravity,
+		"from": from_size, "to": to_size, "color": color, "kind": kind,
+		"spin": Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(0.1, 1)).normalized(),
+		"floor": _floor(at) + 0.4})
+
+
 func _jitter(reach: float) -> Vector3:
 	return Vector3(_rng.randf_range(-reach, reach), _rng.randf_range(-reach, reach) * 0.4, _rng.randf_range(-reach, reach))
 
@@ -203,7 +311,7 @@ func _puff(kind: String, at: Vector3, velocity: Vector3, life: float, from_size:
 	material.billboard_keep_scale = true
 	material.albedo_texture = _soft
 	material.albedo_color = color
-	if kind == "fire" or kind == "spark":
+	if kind == "fire" or kind == "spark" or kind == "exhaust":
 		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	var node := MeshInstance3D.new()
 	node.mesh = _quad

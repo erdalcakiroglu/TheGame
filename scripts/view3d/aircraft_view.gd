@@ -16,6 +16,7 @@ var _exhaust: Node3D   # yalnızca jetlerde
 var _last_rotation := 0.0
 var _last_altitude := 0.0
 var _bank := 0.0
+var _flicker := 0.0
 var _pitch := 0.0
 
 
@@ -95,3 +96,14 @@ func update(altitude: float, game_delta: float) -> void:
 		propeller.get_node("Blur").visible = _aircraft.is_airborne()
 	if _exhaust != null:
 		_exhaust.visible = _aircraft.is_airborne()
+		_flicker += game_delta
+		_exhaust.scale = Vector3.ONE * (1.0 + 0.16 * sin(_flicker * 43.0) + 0.08 * sin(_flicker * 97.0))
+
+
+func is_jet() -> bool:
+	return _exhaust != null
+
+
+## Jet alevinin dünyadaki yeri.
+func get_exhaust_point() -> Vector3:
+	return _exhaust.global_position if _exhaust != null else global_position

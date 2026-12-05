@@ -34,6 +34,8 @@ var altitude: RefCounted     # AltitudeSystem
 var world: Node3D
 var aircraft_view: Node3D
 var camera_rig: Node3D
+var _dust_wait := 0.0
+var _exhaust_wait := 0.0
 var effects_3d: Node3D
 var sight: RefCounted         # SightRules
 var coverage: Node3D
@@ -85,6 +87,7 @@ func _ready() -> void:
 	effects_3d = Effects3D.new()
 	add_child(effects_3d)
 	effects_3d.setup(_clock, int(map_data["seed"]) + 7)
+	effects_3d.ground_height = terrain.get_surface
 	aircraft_view = AircraftView.new()
 	add_child(aircraft_view)
 	var type_id: String = _aircraft.aircraft_id
@@ -105,6 +108,7 @@ func _ready() -> void:
 	camera_rig = CameraRig.new()
 	add_child(camera_rig)
 	camera_rig.setup(_aircraft, aircraft_view, terrain, view_settings["chase_camera"])
+	_connect_shake(view_settings["effects"])
 	_setup_weather_3d(int(map_data["seed"]))
 	_setup_target_marker()
 	_setup_quality()
@@ -139,8 +143,32 @@ func _setup_weather_3d(map_seed: int) -> void:
 	add_child(weather_3d)
 	weather_3d.setup(world, look, _wind_to * float(catalog.get_weather(weather_id)["wind"]["speed"]),
 		map_seed ^ WEATHER_VISUAL_SALT, camera_rig.camera, _clock)
+	weather_3d.thunder.connect(func(): _sfx.play("thunder"))
 	var daytime: Dictionary = _view_settings["daytime"]
 	Daytime.apply(daytime, Daytime.current_id(daytime), world, float(look["cloud_cover"]))
+
+
+## Yakındaki patlama kamerayı sarsar; uzaklaştıkça etkisi azalır.
+func _connect_shake(settings: Dictionary) -> void:
+	camera_rig.setup_shake(settings)
+	var reach := float(settings["shake_range"])
+	effects_3d.blasted.connect(func(at: Vector3, power: float):
+		camera_rig.add_shake(power * clampf(1.0 - at.distance_to(aircraft_view.position) / reach, 0.0, 1.0)))
+
+
+## Alçakta kalkış ve iniş sırasında pist tozu, jette egzoz izi. game_delta: geçen oyun süresi.
+func _update_aircraft_effects(game_delta: float) -> void:
+	if game_delta <= 0.0 or not _aircraft.is_airborne() or _aircraft.is_disabled:
+		return
+	var ground: Vector3 = world.ground(_aircraft.position)
+	_dust_wait -= game_delta
+	if _dust_wait <= 0.0 and altitude.altitude - ground.y - aircraft_view.rest < float(_view_settings["effects"]["dust_height"]):
+		_dust_wait = 0.045
+		effects_3d.dust(ground + Vector3(0, 2.0, 0), weather_3d != null and weather_3d.rain != null)
+	_exhaust_wait -= game_delta
+	if _exhaust_wait <= 0.0 and aircraft_view.is_jet():
+		_exhaust_wait = 0.05
+		effects_3d.exhaust(aircraft_view.get_exhaust_point())
 
 
 func _setup_quality() -> void:
@@ -254,6 +282,7 @@ func _process(delta: float) -> void:
 func refresh_view() -> void:
 	var game_delta: float = _clock.elapsed - _view_elapsed
 	aircraft_view.update(altitude.altitude, game_delta)
+	_update_aircraft_effects(game_delta)
 	_view_elapsed = _clock.elapsed
 	_target_marker.visible = _aircraft.state == _aircraft.State.MOVING and _aircraft.phase != _aircraft.Phase.MANUAL
 	for view in target_views.values():
