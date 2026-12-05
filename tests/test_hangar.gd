@@ -1,0 +1,178 @@
+extends SceneTree
+## Görev içi hangar testleri (KURALLAR §51). Çalıştırma:
+##   godot --headless --path . --script tests/test_hangar.gd
+
+const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
+const SaveService := preload("res://scripts/core/save_service.gd")
+const OptionsService := preload("res://scripts/core/options_service.gd")
+const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const Texts := preload("res://scripts/core/texts.gd")
+const BaseModel := preload("res://scripts/view3d/base_model.gd")
+
+var _total := 0
+var _failed := 0
+var _catalog: RefCounted
+
+
+func _init() -> void:
+	SaveService.path = "user://test_save.json"
+	OptionsService.path = "user://test_options.json"
+	DirAccess.remove_absolute("user://test_options.json")
+	DirAccess.remove_absolute(SaveService.path)
+	await process_frame
+	_catalog = CatalogLoader.new()
+	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
+	Texts.load_locale("tr")
+	_check("hangar yolu pistten hangarın içine gider", BaseModel.hangar_pose(0.0)["point"] == Vector3.ZERO
+		and BaseModel.hangar_pose(1.0)["point"].is_equal_approx(Vector3(90, 0, -18)), BaseModel.hangar_pose(1.0))
+	await _swap()
+	await _replacement()
+	await _no_spare()
+	print("\n%d test, %d başarısız" % [_total, _failed])
+	quit(1 if _failed > 0 else 0)
+
+
+## Yeni kayıt: 3 TB2 ve 1 ANKA; İHA-01 ile "2. Üç Hedef".
+func _start() -> Node:
+	DirAccess.remove_absolute(SaveService.path)
+	var state: RefCounted = SaveService.load_or_create(_catalog)["state"]
+	state.add_aircraft(_catalog, "uav_scout")
+	state.credits = 1000
+	SaveService.save(state)
+	SceneFlow.start_mission(self, _catalog, {"light": 4}, "clear", "three_targets", "ac_1")
+	for i in 5:
+		await process_frame
+	current_scene.set_process(false)
+	return current_scene
+
+
+func _run(scene: Node, seconds: float) -> void:
+	for i in int(round(seconds / 0.1)):
+		scene._clock.elapsed += 0.1
+		scene._advance(0.1)
+		scene.refresh_view()
+
+
+func _swap() -> void:
+	var scene: Node = await _start()
+	var aircraft: Node2D = scene._aircraft
+	var panel: PanelContainer = scene._hud.hangar_panel
+	scene._hud._process(0.0)
+	_check("yerde Hangar düğmesi görünür", scene._hud.hangar_button.visible, [])
+	scene._hud.hangar_button.pressed.emit()
+	_check("pencere açılır, dört uçak listelenir", panel.visible and not panel.forced and panel.aircraft_buttons.size() == 4,
+		panel.aircraft_buttons.keys())
+	_check("varsayılan: şu anki uçak ve yüklemesi", panel.selected_uid == "ac_1" and panel.get_loadout() == {"light": 4},
+		[panel.selected_uid, panel.get_loadout()])
+	var other: String = scene._roster.entries[3]["uid"]
+	panel.select_aircraft(other)
+	panel.change_count("light", -1)
+	panel.apply_button.pressed.emit()
+	_check("uygulayınca hangar ziyareti başlar", not panel.visible and aircraft.state == aircraft.State.SERVICING
+		and aircraft.get_hangar_progress() == 0.0, [aircraft.state, aircraft.get_hangar_progress()])
+	_check("ziyarette hareket, atış ve yeni değişim yok", not aircraft.command_move(aircraft.position + Vector2(500, 0))
+		and not scene.request_hangar("ac_2", {}), [])
+	var base: Vector3 = scene.aircraft_view.position
+	_run(scene, 3.0)
+	_check("eski uçak hangara doğru gider", aircraft.aircraft_id == "uav_01" and scene.aircraft_view.position.distance_to(base) > 40.0,
+		[aircraft.aircraft_id, scene.aircraft_view.position.distance_to(base)])
+	_run(scene, 3.0)
+	_check("ortada uçak değişir: ANKA", aircraft.aircraft_id == "uav_scout" and scene.aircraft_uid == other
+		and scene._controller._context["aircraft_uid"] == other, [aircraft.aircraft_id, scene.aircraft_uid])
+	_check("yeni uçağın sensörü, hızı ve yüklemesi", float(aircraft.sensors["scan_radius"]) == 440.0
+		and aircraft.get_ammo("light") == 3, [aircraft.sensors, aircraft.get_ammo("light")])
+	var anka: Dictionary = _catalog.get_aircraft("uav_scout")
+	_check("tavan yeni uçağın", scene.altitude._settings["altitudes"][2]["meters"] == float(anka["altitude"]["ceiling_m"]), [])
+	_run(scene, 4.5)
+	_check("10 sn sonunda hazır, pistte", aircraft.state == aircraft.State.READY and aircraft.get_hangar_progress() < 0.0
+		and scene.aircraft_view.visible and scene.aircraft_view.position.distance_to(base) < 5.0,
+		[aircraft.state, scene.aircraft_view.position.distance_to(base)])
+	_check("yeni uçak kalkar", aircraft.command_move(aircraft.position + Vector2(400, 0)), [])
+	_run(scene, 8.0)
+	_check("havada Hangar düğmesi yok, değişim reddedilir", not scene.request_hangar("ac_1", {}), [])
+	# Aynı uçakta yalnız mühimmat
+	aircraft.position = aircraft.get_base_position()
+	aircraft.phase = aircraft.Phase.PARKED
+	aircraft.state = aircraft.State.READY
+	_check("aynı uçakta mühimmat değişir", scene.request_hangar(other, {"light": 2}) and aircraft.get_ammo("light") == 2
+		and aircraft.get_hangar_progress() < 0.0 and aircraft.state == aircraft.State.SERVICING, [aircraft.get_ammo("light")])
+	_check("sığmayan yükleme reddedilir", not scene.request_hangar(other, {"light": 99}), [])
+	_run(scene, 11.0)
+	# Hasarlı bırakılan uçak tamire girer
+	aircraft.apply_damage(40)
+	var hp: int = aircraft.hp
+	_check("hasarlıyken değişim", scene.request_hangar("ac_2", {"light": 1}), [])
+	_run(scene, 11.0)
+	_check("hasarlı bırakılan seçilemez", scene._roster.block_reason(other) == "repair"
+		and not scene.request_hangar(other, {}), scene._roster.block_reason(other))
+	_check("hasarsız bırakılan yeniden seçilir", scene._roster.block_reason("ac_1") == "", [])
+	scene._controller.abandon()
+	for i in 5:
+		await process_frame
+	var state: RefCounted = SaveService.load_or_create(_catalog)["state"]
+	var stored: Dictionary = state.get_aircraft(other)
+	_check("görev sonunda hasarlı uçak tamire girer", int(stored["hp"]) == hp and int(stored["repair_days"]) > 0, stored)
+	_check("sonuç ekranı diğer uçağı yazar", current_scene.result["fleet"]["others"].size() == 1
+		and current_scene.result["aircraft_uid"] == "ac_2", current_scene.result["fleet"])
+
+
+func _replacement() -> void:
+	var scene: Node = await _start()
+	var aircraft: Node2D = scene._aircraft
+	aircraft.command_move(aircraft.position + Vector2(600, 0))
+	_run(scene, 6.0)
+	aircraft.apply_damage(10000)
+	_run(scene, 1.0)
+	_check("yedek varken düşmek görevi bitirmez", scene._controller.status == scene._controller.Status.RUNNING, scene._controller.status)
+	scene.offer_replacement()
+	var panel: PanelContainer = scene._hud.hangar_panel
+	_check("yedek penceresi açılır, oyun durur", panel.visible and panel.forced and scene._clock.multiplier == 0.0
+		and panel.aircraft_buttons["ac_1"].disabled, [panel.visible, scene._clock.multiplier])
+	panel.apply_button.pressed.emit()
+	_check("yedek hangardan çıkar", not aircraft.is_disabled and aircraft.hp == aircraft.max_hp and aircraft.is_docked()
+		and is_equal_approx(aircraft.get_hangar_progress(), 0.5) and scene._clock.multiplier > 0.0,
+		[aircraft.is_disabled, aircraft.get_hangar_progress()])
+	scene.refresh_view()
+	_check("yedek hangarın içinden başlar", not scene.aircraft_view.visible, [])
+	_run(scene, 11.0)
+	_check("yedek pistte hazır ve görünür", aircraft.state == aircraft.State.READY and scene.aircraft_view.visible, aircraft.state)
+	# Hedefler bitmiş olsa da yedek uçup inmeden görev kazanılmaz
+	for object in scene._ground_objects:
+		if not scene._air_defenses.has(object):
+			object.apply_damage(10000)
+	_run(scene, 1.0)
+	_check("yedek uçmadan görev başarılı sayılmaz", scene._controller.status == scene._controller.Status.RUNNING, scene._controller.status)
+	aircraft.command_move(aircraft.position + Vector2(400, 0))
+	_run(scene, 8.0)
+	aircraft.command_move(aircraft.get_base_position())
+	for i in 900:
+		_run(scene, 0.1)
+		if scene._controller.status != scene._controller.Status.RUNNING:
+			break
+	_check("inince görev başarılı", scene._controller.status == scene._controller.Status.COMPLETED, scene._controller.status)
+	for i in 5:
+		await process_frame
+	var state: RefCounted = SaveService.load_or_create(_catalog)["state"]
+	_check("düşen uçak hangardan silinir", state.get_aircraft("ac_1").is_empty() and state.aircraft.size() == 3, state.aircraft)
+
+
+func _no_spare() -> void:
+	DirAccess.remove_absolute(SaveService.path)
+	SceneFlow.start_mission(self, _catalog, {"light": 2}, "clear", "three_targets")
+	for i in 5:
+		await process_frame
+	var scene := current_scene
+	scene.set_process(false)
+	_check("hangarsız görevde yalnız eldeki uçak", scene._roster.entries.size() == 1 and scene._roster.spares().is_empty(), [])
+	scene._aircraft.apply_damage(10000)
+	_run(scene, 0.5)
+	_check("yedek yoksa görev biter", scene._controller.status == scene._controller.Status.FAILED, scene._controller.status)
+
+
+func _check(test_name: String, condition: bool, details: Variant) -> void:
+	_total += 1
+	if condition:
+		print("PASS  ", test_name)
+	else:
+		_failed += 1
+		print("FAIL  ", test_name, "  ", details)

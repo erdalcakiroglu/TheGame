@@ -11,6 +11,8 @@ enum Status { RUNNING, COMPLETED, FAILED }
 signal finished(result: Dictionary)
 
 var status: Status = Status.RUNNING
+## true dönerse uçak düşse de görev sürer: hangarda yedek var (KURALLAR §51).
+var has_spare := Callable()
 
 var _aircraft: Node2D
 var _objectives: Array
@@ -32,6 +34,14 @@ func _init(aircraft: Node2D, objectives: Array, clock: RefCounted, mission_rules
 	_scoring = scoring
 	_loadout = loadout
 	_context = context
+
+
+func set_aircraft_uid(uid: String) -> void:
+	_context["aircraft_uid"] = uid
+
+
+func _loss_reason() -> String:
+	return "energy_depleted" if _aircraft.disabled_reason == "energy" else "aircraft_lost"
 
 
 func get_time_limit() -> float:
@@ -60,18 +70,19 @@ func all_objectives_done() -> bool:
 func check() -> void:
 	if status != Status.RUNNING:
 		return
-	if _aircraft.is_disabled:
-		_finish(false, "energy_depleted" if _aircraft.disabled_reason == "energy" else "aircraft_lost")
-	elif all_objectives_done() and _aircraft.is_docked() \
+	if _aircraft.is_disabled and not (has_spare.is_valid() and has_spare.call()):
+		_finish(false, _loss_reason())
+	elif not _aircraft.is_disabled and not _aircraft.needs_sortie and all_objectives_done() and _aircraft.is_docked() \
 			and (_aircraft.state == _aircraft.State.READY or _aircraft.state == _aircraft.State.SERVICING):
 		_finish(true, "recon_done" if _recon else "objectives_done")
 	elif _clock.elapsed >= _time_limit:
-		_finish(false, "time_up")
+		_finish(false, _loss_reason() if _aircraft.is_disabled else "time_up")
 
 
 func abandon() -> void:
 	if status == Status.RUNNING:
-		_finish(false, "abandoned")
+		# Düşmüş uçakla bırakılan görevde uçak yine kayıptır.
+		_finish(false, _loss_reason() if _aircraft.is_disabled else "abandoned")
 
 
 func _finish(success: bool, reason: String) -> void:

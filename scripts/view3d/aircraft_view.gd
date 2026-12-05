@@ -22,6 +22,25 @@ var _pitch := 0.0
 
 func setup(aircraft: Node2D, type_id: String, title: String, scale_factor: float, store_scale := {}) -> void:
 	_aircraft = aircraft
+	_store_scale = store_scale
+	_load_body(type_id, title, scale_factor)
+	aircraft.ammo_changed.connect(show_stores)
+	show_stores()
+
+
+## Başka bir uçağa geçildi: model yenilenir, düğüm aynı kalır.
+func rebuild(type_id: String, title: String, scale_factor: float) -> void:
+	var old := get_node("Body")
+	remove_child(old)
+	old.queue_free()
+	_released_from = Vector3.INF
+	_bank = 0.0
+	_pitch = 0.0
+	_load_body(type_id, title, scale_factor)
+	show_stores()
+
+
+func _load_body(type_id: String, title: String, scale_factor: float) -> void:
 	var body: Node3D = AircraftModels.build(type_id, title)
 	body.name = "Body"
 	body.scale = Vector3.ONE * scale_factor
@@ -30,13 +49,10 @@ func setup(aircraft: Node2D, type_id: String, title: String, scale_factor: float
 	_gear = body.get_node("Gear")
 	_exhaust = body.get_node_or_null("Exhaust")
 	rest = float(body.get_meta("ground_height")) * scale_factor + 0.5
-	_last_rotation = aircraft.rotation
-	_store_scale = store_scale
+	_last_rotation = _aircraft.rotation
 	_stations = body.find_children("Station*", "Node3D", false, false)
 	_stations.sort_custom(func(a, b): return absf(a.position.x) < absf(b.position.x) - 0.01 \
 		or (is_equal_approx(absf(a.position.x), absf(b.position.x)) and a.position.x < b.position.x))
-	aircraft.ammo_changed.connect(show_stores)
-	show_stores()
 
 
 ## Kalan mühimmatı istasyonlara dizer: büyükler içte, istasyondan fazlası görünmez (gövdede iç yuvalı
@@ -98,6 +114,13 @@ func update(altitude: float, game_delta: float) -> void:
 		_exhaust.visible = _aircraft.is_airborne()
 		_flicker += game_delta
 		_exhaust.scale = Vector3.ONE * (1.0 + 0.16 * sin(_flicker * 43.0) + 0.08 * sin(_flicker * 97.0))
+
+
+## Yerde, mantık konumundan bağımsız yerleştirir (hangara giriş çıkış). update() sonrasında çağrılır.
+func set_ground_pose(at: Vector3, yaw: float) -> void:
+	position = at
+	rotation = Vector3(0, yaw, 0)
+	_gear.visible = true
 
 
 ## İçeriden görünümde gövde çizilmez.

@@ -27,6 +27,7 @@ const Daytime := preload("res://scripts/view3d/daytime.gd")
 const Weather3D := preload("res://scripts/view3d/weather_3d.gd")
 const FlightHud := preload("res://scripts/ui/flight_hud.gd")
 const RadarScope := preload("res://scripts/ui/radar_scope.gd")
+const BaseModel := preload("res://scripts/view3d/base_model.gd")
 
 const WEATHER_VISUAL_SALT := 0x5A5A5A   # görsel rastgelelik akışı, oyun zarlarından ayrı
 const CLICK_SLOP := 6.0   # sol düğme bu kadar piksel oynadıysa tık değil kamera sürüklemesidir
@@ -58,6 +59,8 @@ var stick := Vector2.ZERO    # x: sağa dönüş, y: yükselme; -1 … 1
 var _target_marker: MeshInstance3D
 var _view_elapsed := 0.0
 var _view_settings: Dictionary
+var _base_view_settings: Dictionary   # uçağın tavanı uygulanmamış ayarlar
+var _in_hangar_visit := false
 var _press_at := Vector2.INF
 
 
@@ -85,6 +88,7 @@ func _ready() -> void:
 	terrain.build(map_data, view_settings)
 	world = WorldView.new()
 	add_child(world)
+	_base_view_settings = view_settings
 	view_settings = AltitudeSystem.for_aircraft(view_settings, catalog.get_aircraft(_aircraft.aircraft_id)["altitude"])
 	_view_settings = view_settings
 	world.build(terrain, map_data, _view_settings, _ground_objects.map(func(o): return o.position))
@@ -126,6 +130,41 @@ func _ready() -> void:
 	_hud.instrument_panel.sight = sight
 	_setup_inside_view()
 	_aircraft.select()   # 3D'de tek araç hep seçilidir
+
+
+## Yeni uçak: model, yükseklik değerleri, görüş kuralları ve menzil halkaları yenilenir.
+func _on_aircraft_changed(aircraft_data: Dictionary) -> void:
+	_end_steering()
+	_view_settings = AltitudeSystem.for_aircraft(_base_view_settings, aircraft_data["altitude"])
+	aircraft_view.rebuild(str(aircraft_data["id"]), str(aircraft_data["display_name"]), float(_view_settings["model_scale"]))
+	aircraft_view.visible = true
+	aircraft_view.set_body_visible(not camera_rig.inside)
+	altitude.reconfigure(_view_settings, aircraft_view.rest)
+	sight.set_settings(_view_settings)
+	coverage.set_levels(_view_settings)
+	for munition_id in _aircraft.get_ammo_ids():
+		if not range_rings.has(munition_id):
+			range_rings[munition_id] = _make_ring(Color(1, 1, 1, 0.18), 2.0)
+	aircraft_view.update(altitude.altitude, 0.0)
+
+
+## Hangar ziyareti: ilk yarıda uçak pistten hangara girer, ikinci yarıda (yeni uçak) çıkar.
+func _update_hangar_visit() -> void:
+	var progress: float = _aircraft.get_hangar_progress()
+	if progress < 0.0:
+		if _in_hangar_visit:
+			_in_hangar_visit = false
+			aircraft_view.visible = true
+		return
+	_in_hangar_visit = true
+	var entering := progress < 0.5
+	var ratio := progress * 2.0 if entering else (1.0 - progress) * 2.0
+	var pose := BaseModel.hangar_pose(ratio)
+	var at: Vector3 = world.base.to_global(pose["point"])
+	at.y = world.base.global_position.y + aircraft_view.rest + 0.6
+	var direction: Vector3 = world.base.global_basis * (pose["direction"] as Vector3) * (1.0 if entering else -1.0)
+	aircraft_view.set_ground_pose(at, atan2(-direction.x, -direction.z))
+	aircraft_view.visible = ratio < 0.97   # hangarın içinde
 
 
 ## Harita büyütülür ve yazılı konumlar birlikte kaydırılır (data/view3d.json › maps).
@@ -304,6 +343,7 @@ func _process(delta: float) -> void:
 func refresh_view() -> void:
 	var game_delta: float = _clock.elapsed - _view_elapsed
 	aircraft_view.update(altitude.altitude, game_delta)
+	_update_hangar_visit()
 	_update_aircraft_effects(game_delta)
 	_view_elapsed = _clock.elapsed
 	_target_marker.visible = _aircraft.state == _aircraft.State.MOVING and _aircraft.phase != _aircraft.Phase.MANUAL

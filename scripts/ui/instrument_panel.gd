@@ -114,6 +114,13 @@ static func wind_name(degrees: float) -> String:
 	return WIND_NAMES[int(round(fposmod(degrees, 360.0) / 45.0)) % 8]
 
 
+## Başka bir uçağa geçildi: ölçek ve uyarı eşiği değişir.
+func set_display(display: Dictionary) -> void:
+	_display = display
+	altitude = 0.0
+	refresh()
+
+
 func get_value_text(key: String) -> String:
 	return _values[key].text
 
@@ -205,7 +212,7 @@ func _state_key() -> String:
 		_aircraft.State.RETURNING:
 			return "returning"
 		_aircraft.State.SERVICING:
-			return "servicing"
+			return "hangar" if _aircraft.get_hangar_progress() >= 0.0 else "servicing"
 		_aircraft.State.DISABLED:
 			return "disabled"
 	return "ready" if _aircraft.is_docked() else "loiter"

@@ -7,6 +7,7 @@ extends Node
 const InputSetup := preload("res://scripts/core/input_setup.gd")
 const DifficultyRules := preload("res://scripts/systems/difficulty_rules.gd")
 const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
+const SortieRoster := preload("res://scripts/systems/sortie_roster.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
@@ -56,6 +57,11 @@ var _cues: Node          # DelayQueue
 var _wind_to := Vector2.ZERO
 var _shot_count := 0     # ıska noktasını sırayla farklı yöne koymak için
 var _speed_keys := {}             # eylem adı -> çarpan
+var _roster: RefCounted            # SortieRoster: görev içindeki hangar
+var _credits := -1                 # görev başındaki kredi; -1 sınırsız
+var _lock_bases := {}              # savunma -> zorluk uygulanmış, uçak çarpanı uygulanmamış kilit süresi
+var _pending_swap := {}            # hangara girerken seçilmiş yeni uçak: {uid, loadout}
+var _speed_before_replacement := 1.0
 var _event_log := EventLog.new()
 
 
@@ -93,10 +99,12 @@ func _ready() -> void:
 	var aircraft_name := ""
 	var aircraft_hp := 0
 	var credits := -1   # hangar dışı görevde kredi sınırı yoktur
+	var hangar: Array = []
 	if aircraft_uid != "":
 		var state: RefCounted = SaveService.load_or_create(catalog)["state"]
 		var entry: Dictionary = state.get_aircraft(aircraft_uid)
 		credits = state.credits
+		hangar = state.aircraft
 		if entry.is_empty():
 			_show_errors(PackedStringArray(["Hangarda uçak bulunamadı: '%s'" % aircraft_uid]))
 			return
@@ -135,6 +143,7 @@ func _ready() -> void:
 	for munition in catalog.get_all_munitions():
 		prices[str(munition["id"])] = int(munition["game_stats"]["credit_cost"])
 	_aircraft.set_ammo_budget(prices, credits)
+	_credits = credits
 	if aircraft_hp > 0:
 		_aircraft.hp = mini(aircraft_hp, _aircraft.max_hp)
 	var wind: Dictionary = weather_data["wind"]
@@ -161,6 +170,13 @@ func _ready() -> void:
 		loadout, {"seed": mission_seed, "weather_id": weather_id, "mission_id": mission_id, "aircraft_uid": aircraft_uid,
 			"difficulty_id": difficulty_id})
 	_controller.finished.connect(_on_mission_finished)
+	# Doğrudan açılışta (hangarsız) yalnızca eldeki uçağın mühimmatı değiştirilebilir.
+	if hangar.is_empty():
+		hangar = [{"uid": "", "type_id": type_id, "name": _aircraft.display_name, "hp": _aircraft.hp, "repair_days": 0}]
+	_roster = SortieRoster.new(hangar, aircraft_uid)
+	_controller.has_spare = func(): return not _roster.spares().is_empty()
+	_aircraft.hangar_change.connect(_on_hangar_change)
+	_aircraft.disabled.connect(_on_aircraft_disabled)
 	var hud := MissionHud.new()
 	add_child(hud)
 	hud.setup(_aircraft, combat, catalog, settings["ui_settings"], _defense_system, _clock, str(weather_data["display_name"]), _controller)
@@ -175,15 +191,111 @@ func _ready() -> void:
 	_setup_sfx(combat, hud)
 	combat.attack_resolved.connect(_on_attack_effect)
 	_defense_system.defense_fired.connect(_on_defense_effect)
-	_engine_sound = EngineSound.new()
-	add_child(_engine_sound)
-	_engine_sound.setup(_aircraft, _clock, catalog.get_engine(str(aircraft_data["engine_sound"])), settings["audio_settings"],
-		float(aircraft_data["game_stats"]["move_speed"]))
+	_setup_engine_sound(aircraft_data)
+	hud.setup_hangar(_roster, get_remaining_credits)
+	hud.hangar_requested.connect(request_hangar)
 	hud.add_volume_control(VolumeControl.new())
 	_defense_system.activated.connect(func(defense_id: String):
 		_hud.show_message(Texts.t("defense.activated"))
 		_event_log.record(_clock.elapsed, defense_id, "defense_activated", {}))
 	_connect_event_log(combat, aircraft_data, mission_seed, weather_id)
+
+
+func _setup_engine_sound(aircraft_data: Dictionary) -> void:
+	if _engine_sound != null:
+		_engine_sound.queue_free()
+	_engine_sound = EngineSound.new()
+	add_child(_engine_sound)
+	_engine_sound.setup(_aircraft, _clock, catalog.get_engine(str(aircraft_data["engine_sound"])), catalog.settings["audio_settings"],
+		float(aircraft_data["game_stats"]["move_speed"]))
+
+
+## Mühimmata harcanabilecek kredi (kullanılanlar düşülmüş); -1 sınırsız.
+func get_remaining_credits() -> int:
+	if _credits < 0:
+		return -1
+	return maxi(0, _credits - LoadoutRules.credit_cost(_aircraft.get_used_ammo(), catalog))
+
+
+## Üste uçak ve mühimmat değiştirme komutu (KURALLAR §51). Uçak düşmüşse yedek hangardan çıkar.
+func request_hangar(uid: String, new_loadout: Dictionary) -> bool:
+	if _controller.status != _controller.Status.RUNNING or _roster.block_reason(uid) != "":
+		return false
+	var data: Dictionary = catalog.get_aircraft(str(_roster.get_entry(uid)["type_id"]))
+	for munition_id in new_loadout:
+		if int(new_loadout[munition_id]) > 0 and not (data["equipment_ids"] as Array).has(str(munition_id)):
+			return false
+	var remaining := get_remaining_credits()
+	if LoadoutRules.total_cost(new_loadout, catalog) > int(data["game_stats"]["equipment_slots"]) \
+			or (remaining >= 0 and LoadoutRules.credit_cost(new_loadout, catalog) > remaining):
+		return false
+	if _aircraft.is_disabled:
+		if uid == _roster.current_uid:
+			return false
+		_roster.switch_to(uid, 0, _aircraft.max_hp, true)
+		_change_aircraft(uid, new_loadout)
+		_aircraft.needs_sortie = true
+		_aircraft.begin_hangar_visit(_aircraft.get_service_seconds(), 0.5)
+		_clock.set_speed(_speed_before_replacement)
+		return true
+	if not _aircraft.can_visit_hangar():
+		return false
+	if uid == _roster.current_uid:
+		loadout = new_loadout.duplicate()
+		_aircraft.apply_loadout(new_loadout)
+		_aircraft.restart_service()
+		return true
+	_pending_swap = {"uid": uid, "loadout": new_loadout.duplicate()}
+	_aircraft.begin_hangar_visit(_aircraft.get_service_seconds())
+	return true
+
+
+func _on_hangar_change() -> void:
+	if _pending_swap.is_empty():
+		return
+	_roster.switch_to(str(_pending_swap["uid"]), _aircraft.hp, _aircraft.max_hp, false)
+	_change_aircraft(str(_pending_swap["uid"]), _pending_swap["loadout"])
+	_pending_swap = {}
+
+
+## Araç düğümünü, sesi, göstergeleri ve savunmaların kilit süresini yeni uçağa göre kurar.
+func _change_aircraft(uid: String, new_loadout: Dictionary) -> void:
+	var entry: Dictionary = _roster.get_entry(uid)
+	var data: Dictionary = catalog.get_aircraft(str(entry["type_id"]))
+	aircraft_uid = uid
+	loadout = new_loadout.duplicate()
+	_aircraft.reconfigure(data, str(entry["name"]), int(entry["hp"]))
+	_aircraft.apply_loadout(new_loadout)
+	for defense in _lock_bases:
+		defense.lock_seconds = float(_lock_bases[defense]) * float(data["game_stats"]["lock_multiplier"])
+		defense.reset_lock()
+	_controller.set_aircraft_uid(uid)
+	_hud.set_aircraft_data(data)
+	_setup_engine_sound(data)
+	_event_log.record(_clock.elapsed, str(data["id"]), "aircraft_changed", {"uid": uid, "loadout": loadout.duplicate()})
+	_on_aircraft_changed(data)
+
+
+## Görüntü katmanı yeni uçağın modelini ve yükseklik değerlerini kurar.
+func _on_aircraft_changed(_aircraft_data: Dictionary) -> void:
+	pass
+
+
+## Yedek varsa görev bitmez: enkaz görüldükten sonra oyun durur ve yedek seçtirilir.
+func _on_aircraft_disabled() -> void:
+	if _roster.spares().is_empty():
+		return
+	_pending_swap = {}
+	await get_tree().create_timer(float(catalog.settings["ui_settings"]["wreck_delay_seconds"])).timeout
+	offer_replacement()
+
+
+func offer_replacement() -> void:
+	if _controller.status != _controller.Status.RUNNING or not _aircraft.is_disabled or _hud.is_replacement_open():
+		return
+	_speed_before_replacement = _clock.multiplier if _clock.multiplier > 0.0 else 1.0
+	_clock.set_speed(0.0)
+	_hud.open_hangar(true)
 
 
 ## Gerçek kare süresi GameClock ile oyun adımlarına bölünür; çarpan yalnızca orada uygulanır.
@@ -239,6 +351,7 @@ func _spawn_air_defenses(mission_data: Dictionary, lock_multiplier: float) -> vo
 		var stats := DifficultyRules.defense_stats(data["game_stats"], catalog.get_difficulty(difficulty_id))
 		stats["lock_seconds"] = float(stats["lock_seconds"]) * lock_multiplier
 		defense.configure(stats)
+		_lock_bases[defense] = float(stats["lock_seconds"]) / lock_multiplier
 		if spawn.has("patrol"):
 			var to: Array = spawn["patrol"]["to"]
 			defense.set_patrol(Vector2(to[0], to[1]), float(spawn["patrol"]["speed"]))
@@ -325,6 +438,8 @@ func _on_mission_finished(result: Dictionary) -> void:
 		_engine_sound.update()   # iniş anında bitti: sönme, son uçuş sesinden başlar
 		_engine_sound.release()
 	_clock.set_speed(0.0)
+	_hud.close_hangar()
+	result["previous_aircraft"] = _roster.get_previous_results()
 	_event_log.record(_clock.elapsed, "mission", "mission_finished", result.duplicate(true))
 	_apply_to_fleet(result)
 	# Uçak düştüyse enkaz patlaması görülsün diye sonuç ekranı kısa süre bekler (kayıt hemen yazılır).

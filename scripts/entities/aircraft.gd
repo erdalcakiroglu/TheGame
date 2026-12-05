@@ -33,6 +33,9 @@ signal move_blocked(reason: String)
 signal service_started(seconds: float)
 signal serviced
 signal ammo_shortage   # ikmalde kredi yetmediği için mühimmat eksik yüklendi
+signal hangar_started(seconds: float)
+signal hangar_change   # hangar ziyaretinin ortası: eski uçak içeride, yenisi çıkacak (KURALLAR §51)
+signal loadout_changed   # mühimmat türleri değişti: arayüz düğmeleri yeniden kurulur
 
 var aircraft_id := ""
 var display_name := ""
@@ -60,6 +63,10 @@ var _ammo_budget := -1              # görevde mühimmata harcanabilecek kredi; 
 var _low_energy_threshold := 0.0
 var _service_seconds := 0.0
 var _service_left := 0.0
+var needs_sortie := false      # düşen uçağın yerine gelen yedek: uçup inmeden görev başarılı sayılmaz
+var _hangar_total := 0.0       # hangar ziyaretinin süresi; 0: ziyaret yok
+var _hangar_from := 0.0        # ziyaretin başladığı ilerleme (yedek yalnızca hangardan çıkar: 0,5)
+var _change_pending := false
 var phase: Phase = Phase.PARKED
 var manual_turn := 0.0         # elle yönlendirme: -1 tam sola … 1 tam sağa
 var _turn_rate := 0.0          # radyan/sn
@@ -110,6 +117,73 @@ func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vecto
 	position = start_position
 
 
+## Uçak yalnızca yerde, sağlamken ve hangar ziyaretinde değilken değiştirilebilir.
+func can_visit_hangar() -> bool:
+	return not is_disabled and phase == Phase.PARKED and _hangar_total <= 0.0
+
+
+## Hangar ziyareti (ikmalin yerine geçer). from 0: eski uçak girer (ortada `hangar_change`) ve yenisi çıkar;
+## from 0,5: yalnızca çıkış.
+func begin_hangar_visit(seconds: float, from := 0.0) -> void:
+	_hangar_total = maxf(seconds, 0.001)
+	_hangar_from = from
+	_change_pending = from < 0.5
+	_service_left = _hangar_total
+	_set_state(State.SERVICING)
+	hangar_started.emit(seconds)
+
+
+## Hangar ziyaretinin ilerlemesi (0..1; 0,5'te uçak değişir); ziyaret yoksa -1.
+func get_hangar_progress() -> float:
+	if _hangar_total <= 0.0:
+		return -1.0
+	return lerpf(_hangar_from, 1.0, clampf(1.0 - _service_left / _hangar_total, 0.0, 1.0))
+
+
+## Yalnızca mühimmat değişimi: ikmal baştan başlar.
+func restart_service() -> void:
+	_service_left = _service_seconds
+	_set_state(State.SERVICING)
+	service_started.emit(_service_seconds)
+	if _service_seconds <= 0.0:
+		_finish_service()
+
+
+func get_service_seconds() -> float:
+	return _service_seconds
+
+
+## Aynı düğüm başka bir uçağa dönüşür: üste, yerde. Harcanan mühimmat toplamı görev boyunca korunur.
+func reconfigure(aircraft_data: Dictionary, new_name: String, new_hp: int) -> void:
+	is_disabled = false
+	disabled_reason = ""
+	_flight_time = 0.0
+	manual_turn = 0.0
+	_landing = false
+	if state == State.DISABLED:
+		_set_state(State.READY)
+	setup(aircraft_data, _base_position, _world_rect.size, _base_radius)
+	display_name = new_name
+	hp = clampi(new_hp, 1, max_hp)
+	hp_changed.emit(hp, max_hp)
+	energy_changed.emit(energy, max_energy)
+
+
+## Görev sırasında yüklemeyi değiştirir; kredi yetmeyen mühimmat eksik yüklenir.
+func apply_loadout(loadout: Dictionary) -> void:
+	_loadout = {}
+	for munition_id in loadout:
+		if int(loadout[munition_id]) > 0:
+			_loadout[str(munition_id)] = int(loadout[munition_id])
+	selected_munition_id = ""
+	var short := _reload_ammo()
+	loadout_changed.emit()
+	ammo_changed.emit()
+	munition_selected.emit("")
+	if short:
+		ammo_shortage.emit()
+
+
 ## Görev başında hazırlıkta seçilen yüklemeyi alır: {mühimmat_id: adet}.
 func set_loadout(loadout: Dictionary) -> void:
 	_ammo = {}
@@ -129,6 +203,11 @@ func get_ammo(munition_id: String) -> int:
 
 func get_ammo_ids() -> Array:
 	return _ammo.keys()
+
+
+## Seçilen yükleme (ikmalin tamamladığı adetler).
+func get_planned_loadout() -> Dictionary:
+	return _loadout.duplicate()
 
 
 ## Mühimmat seçer (hedefe atış için). Mühimmat yoksa false döner; aynı mühimmatı tekrar seçmek seçimi kaldırmaz.
@@ -322,7 +401,11 @@ func command_steer(turn: float) -> bool:
 func tick(game_delta: float) -> void:
 	if state == State.SERVICING:
 		_service_left -= game_delta
+		if _change_pending and get_hangar_progress() >= 0.5 - 0.000001:
+			_change_pending = false
+			hangar_change.emit()
 		if _service_left <= 0.000001:
+			_hangar_total = 0.0
 			_finish_service()
 		return
 	if is_disabled or not is_airborne():
@@ -443,6 +526,7 @@ func _try_land() -> void:
 	rotation = _runway_angle
 	phase = Phase.PARKED
 	_landing = false
+	needs_sortie = false
 	_set_state(State.READY)
 	_start_service()
 

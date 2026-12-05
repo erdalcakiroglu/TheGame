@@ -32,6 +32,15 @@ func setup(defenses: Array, sight: RefCounted, terrain: RefCounted, altitude: Re
 	_material.albedo_color = COLOR
 
 
+## Uçak değişince kademe yükseklikleri değişir: örtü yeniden hesaplanır.
+func set_levels(settings: Dictionary) -> void:
+	_heights.clear()
+	for level in settings["altitudes"]:
+		_heights.append(float(level["height"]))
+	for entry in _shown.values():
+		entry["level"] = -1
+
+
 ## Kare başına en çok bir savunma yeniden hesaplanır: takılma olmaz.
 func update() -> void:
 	var budget := 1

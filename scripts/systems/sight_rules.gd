@@ -20,6 +20,11 @@ func _init(aircraft: Node2D, terrain: RefCounted, altitude_system: RefCounted, s
 	_aim_height = float(settings["target_aim_height"])
 
 
+## Uçak değişince kademe yükseklikleri de değişir.
+func set_settings(settings: Dictionary) -> void:
+	_levels = settings["altitudes"]
+
+
 ## Yüksekliğe göre savunmanın fark etme menzili çarpanı.
 func detection_factor(height: float) -> float:
 	return _level_value("detection_range_factor", height)

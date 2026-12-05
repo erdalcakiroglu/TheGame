@@ -8,6 +8,7 @@ const TargetInfoPanel := preload("res://scripts/ui/target_info_panel.gd")
 const ControlsHelp := preload("res://scripts/ui/controls_help.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const UiTheme := preload("res://scripts/ui/ui_theme.gd")
+const HangarPanel := preload("res://scripts/ui/hangar_panel.gd")
 
 var _aircraft: Node2D
 var _catalog: RefCounted
@@ -35,9 +36,13 @@ var _objectives_announced := false
 var abandon_dialog: ConfirmationDialog
 var abandon_button: Button
 var _speed_before_dialog := 1.0
+var hangar_button: Button
+var hangar_panel: PanelContainer
 
 ## Oyuncu "Görevi Bırak"ı onayladı. Kararı görev sahnesi verir; HUD oyun durumunu değiştirmez.
 signal abandon_requested
+## Hangar penceresinde seçilen uçak ve yükleme.
+signal hangar_requested(uid: String, loadout: Dictionary)
 
 
 func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_settings: Dictionary,
@@ -60,6 +65,8 @@ func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_setting
 	aircraft.returning_started.connect(func(): _show_message(Texts.t("aircraft.returning")))
 	aircraft.move_blocked.connect(func(reason: String): _show_message(Texts.t("move.blocked_" + reason)))
 	aircraft.move_rejected.connect(func(_t): _show_message(Texts.t("move.rejected")))
+	aircraft.hangar_started.connect(func(seconds: float): _show_message(Texts.t("hangar.started", [ceili(seconds)])))
+	aircraft.loadout_changed.connect(_build_munition_buttons)
 	aircraft.service_started.connect(func(seconds: float): _show_message(Texts.t("aircraft.service_started", [ceili(seconds)])))
 	aircraft.serviced.connect(func(): _show_message(Texts.t("aircraft.serviced")))
 	aircraft.ammo_shortage.connect(func(): _show_message(Texts.t("aircraft.ammo_shortage")))
@@ -102,6 +109,20 @@ func _build_bottom_panel() -> void:
 	_button_row = HBoxContainer.new()
 	_button_row.add_theme_constant_override("separation", 8)
 	row.add_child(_button_row)
+	hangar_button = Button.new()
+	hangar_button.text = Texts.t("hangar.button")
+	hangar_button.focus_mode = Control.FOCUS_NONE
+	hangar_button.visible = false
+	row.add_child(hangar_button)
+	_build_munition_buttons()
+
+
+## Yükleme değişince mühimmat düğmeleri yeniden kurulur.
+func _build_munition_buttons() -> void:
+	for button in _buttons.values():
+		_button_row.remove_child(button)
+		button.queue_free()
+	_buttons.clear()
 	for munition_id in _aircraft.get_ammo_ids():
 		var button := Button.new()
 		button.toggle_mode = true
@@ -110,6 +131,7 @@ func _build_bottom_panel() -> void:
 		button.pressed.connect(_on_button_pressed.bind(munition_id))
 		_button_row.add_child(button)
 		_buttons[munition_id] = button
+	_refresh_buttons()
 
 
 ## Sağ üst: oyun süresi, hava durumu ve zaman düğmeleri (duraklat, 1x, 2x, 5x). Duraklatmada da kullanılabilir.
@@ -175,6 +197,11 @@ func _refresh_speed_buttons() -> void:
 func _process(_delta: float) -> void:
 	if _clock == null:
 		return
+	if hangar_panel != null:
+		var can_visit: bool = _aircraft.can_visit_hangar() and _controller.status == _controller.Status.RUNNING
+		hangar_button.visible = can_visit
+		if hangar_panel.visible and not hangar_panel.forced and not can_visit:
+			hangar_panel.close()
 	if _aircraft.state == _aircraft.State.SERVICING:
 		_refresh_card()
 	var total := int(_clock.elapsed)
@@ -210,7 +237,8 @@ func _refresh_card() -> void:
 		state_key = "state.disabled"
 	var state_text := Texts.t(state_key)
 	if _aircraft.state == _aircraft.State.SERVICING:
-		state_text = Texts.t("state.servicing", [ceili(_aircraft.get_service_remaining())])
+		state_text = Texts.t("state.hangar" if _aircraft.get_hangar_progress() >= 0.0 else "state.servicing",
+			[ceili(_aircraft.get_service_remaining())])
 	_card_label.text = Texts.t("hud.card", [_aircraft.display_name, state_text, _aircraft.hp, _aircraft.max_hp, int(_aircraft.energy)])
 
 
@@ -282,6 +310,40 @@ func add_altitude_control(control: Control) -> void:
 ## Görüntü kalitesi seçimi ses ayarının altında durur.
 func add_quality_control(control: Control) -> void:
 	_time_column.add_child(control)
+
+
+## Alt şeritteki "Hangar" düğmesi uçak yerdeyken görünür.
+func setup_hangar(roster: RefCounted, credits_left: Callable) -> void:
+	hangar_panel = HangarPanel.new()
+	add_child(hangar_panel)
+	hangar_panel.setup(roster, _catalog, _aircraft, credits_left)
+	hangar_button.pressed.connect(func():
+		if hangar_panel.visible:
+			hangar_panel.close()
+		else:
+			open_hangar(false))
+	hangar_panel.confirmed.connect(func(uid: String, new_loadout: Dictionary):
+		hangar_panel.close()
+		hangar_requested.emit(uid, new_loadout))
+	hangar_panel.abandon_pressed.connect(func(): abandon_requested.emit())
+
+
+func open_hangar(replacement: bool) -> void:
+	hangar_panel.open(replacement)
+
+
+func close_hangar() -> void:
+	if hangar_panel != null:
+		hangar_panel.close()
+
+
+func is_replacement_open() -> bool:
+	return hangar_panel.visible and hangar_panel.forced
+
+
+## Uçak değişince gösterge paneli yeni uçağın ölçeklerini kullanır.
+func set_aircraft_data(aircraft_data: Dictionary) -> void:
+	instrument_panel.set_display(aircraft_data["instrument_display"])
 
 
 func add_panels(clock: RefCounted, aircraft_data: Dictionary, weather: Dictionary, defenses: Array) -> void:

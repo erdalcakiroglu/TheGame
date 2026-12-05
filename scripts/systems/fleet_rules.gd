@@ -32,6 +32,7 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 	outcome["credits"] = state.credits
 	# Görev bir üs günü sayılır: önce gün ilerler (diğer tamirler), sonra bu görevin hasarı yazılır.
 	advance_day(state, catalog)
+	_apply_previous(state, result, catalog, outcome)
 	if LOSS_REASONS.has(str(result["reason"])):
 		state.aircraft.erase(entry)
 		outcome["status"] = "lost"
@@ -44,10 +45,31 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 		entry["repair_days"] = repair_days(damage, int(rules["repair_hp_per_day"]))
 		outcome["status"] = "damaged"
 		outcome["repair_days"] = entry["repair_days"]
-		outcome["repair_cost"] = _pay(state, damage * int(catalog.settings["economy_settings"]["repair_cost_per_hp"]))
+		outcome["repair_cost"] += _pay(state, damage * int(catalog.settings["economy_settings"]["repair_cost_per_hp"]))
 		outcome["credits"] = state.credits
 	outcome["delivery_days"] = _order_emergency(state, catalog)
 	return outcome
+
+
+## Görev sırasında değiştirilen veya düşen önceki uçaklar (KURALLAR §51): kayıp silinir, hasarlı tamire girer.
+static func _apply_previous(state: RefCounted, result: Dictionary, catalog: RefCounted, outcome: Dictionary) -> void:
+	outcome["others"] = []
+	for previous in result.get("previous_aircraft", []):
+		var entry: Dictionary = state.get_aircraft(str(previous["uid"]))
+		if entry.is_empty():
+			continue
+		if previous["lost"]:
+			state.aircraft.erase(entry)
+			outcome["others"].append({"name": str(entry["name"]), "status": "lost", "repair_days": 0})
+			continue
+		var damage := int(catalog.get_aircraft(entry["type_id"])["game_stats"]["hp"]) - int(previous["hp"])
+		if damage <= 0:
+			continue
+		entry["hp"] = int(previous["hp"])
+		entry["repair_days"] = repair_days(damage, int(catalog.settings["fleet_settings"]["repair_hp_per_day"]))
+		outcome["repair_cost"] += _pay(state, damage * int(catalog.settings["economy_settings"]["repair_cost_per_hp"]))
+		outcome["credits"] = state.credits
+		outcome["others"].append({"name": str(entry["name"]), "status": "damaged", "repair_days": entry["repair_days"]})
 
 
 ## Krediden öder; yetmiyorsa eldeki kadar alınır (borç yok). Ödenen tutarı döndürür.

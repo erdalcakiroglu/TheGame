@@ -417,6 +417,8 @@ func _test_mission_updates_fleet(catalog: RefCounted) -> void:
 		await process_frame
 	current_scene._aircraft.apply_damage(1000)
 	current_scene._controller.check()
+	current_scene.offer_replacement()
+	current_scene._hud.hangar_panel.abandon_pressed.emit()   # yedek almadan görevi bırakma
 	for i in 3:
 		await process_frame
 	saved = SaveService.load_or_create(catalog)["state"]

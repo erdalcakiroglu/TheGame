@@ -188,5 +188,18 @@
   "damage.light_damage": "Hafif hasarlı",
   "damage.moderate_damage": "Orta hasarlı",
   "damage.heavy_damage": "Ağır hasarlı",
-  "damage.disabled": "Devre dışı"
+  "damage.disabled": "Devre dışı",
+  "hangar.button": "Hangar",
+  "hangar.title": "Hangar: uçak ve mühimmat",
+  "hangar.replacement_title": "Uçak düştü: yedek uçak seç",
+  "hangar.row": "%s — %s — can %d/%d",
+  "hangar.current": "şu anki",
+  "hangar.blocked_repair": "tamirde",
+  "hangar.blocked_lost": "düştü",
+  "hangar.munition": "%s (yuva %d · %d kredi)",
+  "hangar.apply": "Uygula (%d sn)",
+  "hangar.cancel": "Vazgeç",
+  "hangar.started": "Hangar: uçak hazırlanıyor (%d sn).",
+  "state.hangar": "Hangar (%d sn)",
+  "panel.state_hangar": "Hangarda"
 }

@@ -32,6 +32,17 @@ func _init(aircraft: Node2D, terrain: RefCounted, settings: Dictionary, offset :
 	_ground_level = altitude
 
 
+## Başka bir uçağa geçildi (üste, yerde): yeni tavan ve gövde yüksekliği; seçili kademe korunur.
+func reconfigure(settings: Dictionary, offset: float) -> void:
+	_settings = settings
+	ground_offset = offset
+	manual_height = -1.0
+	vertical_speed = 0.0
+	terrain_warning = false
+	altitude = _terrain.get_surface(_aircraft.position) + ground_offset
+	_ground_level = altitude
+
+
 ## Ortak kademe ayarlarına uçağın tavanını uygular (aircraft.json › altitude):
 ## Orta tavanın yarısı, Yüksek tavanın kendisidir. `height` sahnedeki, `meters` göstergedeki yüksekliktir.
 static func for_aircraft(settings: Dictionary, limits: Dictionary) -> Dictionary:

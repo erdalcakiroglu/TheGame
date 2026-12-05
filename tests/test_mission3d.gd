@@ -533,6 +533,9 @@ func _defense(catalog: RefCounted) -> void:
 	scene.set_process(true)
 	scene.effects_3d.set_process(true)
 	scene._controller.check()
+	_check("hangarda yedek varken görev sürer", scene._controller.status == scene._controller.Status.RUNNING, scene._controller.status)
+	scene.offer_replacement()
+	scene._hud.hangar_panel.abandon_pressed.emit()   # yedek penceresinden görevi bırakma
 	var results: Node = await _wait_scene("ResultsScreen")
 	_check("sonuç ekranı: uçak kaybedildi", results != null and not results.result["success"]
 		and results.result["reason"] == "aircraft_lost", current_scene)

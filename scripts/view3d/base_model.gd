@@ -6,6 +6,8 @@ extends Node3D
 const Models := preload("res://scripts/view3d/models.gd")
 
 const RUNWAY_WIDTH := 30.0
+## Uçağın pistten orta hangarın içine izlediği yol (üs eksenlerinde).
+const HANGAR_PATH: Array[Vector3] = [Vector3(0, 0, 0), Vector3(0, 0, 30), Vector3(55, 0, 30), Vector3(55, 0, -18), Vector3(90, 0, -18)]
 
 const ASPHALT := Color(0.09, 0.095, 0.1)
 const CONCRETE := Color(0.27, 0.27, 0.25)
@@ -20,6 +22,21 @@ const OLIVE := Color(0.22, 0.26, 0.14)
 const RED := Color(0.55, 0.1, 0.07)
 
 var _batches := {}   # malzeme anahtarı -> [SurfaceTool, Material]
+
+
+## Hangar yolunda 0..1 oranındaki nokta ve gidiş yönü (üs eksenlerinde): {point, direction}.
+static func hangar_pose(ratio: float) -> Dictionary:
+	var total := 0.0
+	for i in HANGAR_PATH.size() - 1:
+		total += HANGAR_PATH[i].distance_to(HANGAR_PATH[i + 1])
+	var left := clampf(ratio, 0.0, 1.0) * total
+	for i in HANGAR_PATH.size() - 1:
+		var length := HANGAR_PATH[i].distance_to(HANGAR_PATH[i + 1])
+		if left <= length or i == HANGAR_PATH.size() - 2:
+			return {"point": HANGAR_PATH[i].move_toward(HANGAR_PATH[i + 1], left),
+				"direction": HANGAR_PATH[i].direction_to(HANGAR_PATH[i + 1])}
+		left -= length
+	return {}
 
 
 func build(runway_length: float) -> void:
