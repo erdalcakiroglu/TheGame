@@ -58,7 +58,7 @@ Açık, bulutlu, yağmurlu, sisli ve rüzgârlı koşullar için görsel atmosfe
 Kalıcı üs, hangar, araç satın alma, bakım, görev ödülleri, kredi, deneyim ve görev geçmişi. Görev sonucu kalıcı filoya yansır. Ana menüden onayla yeni oyun başlatılabilir. Zorluk seçimi savunma gücünü ve ödülü değiştirir. Eğitim, keşif, taarruz, savunma, eskort ve karma görevler sonraki içerik seçenekleridir. Ekonomi gerçek para yerine kurgusal kredi kullanır. Yeni araçlar veri kataloglarıyla eklenir.
 
 ## 10. Başarı ölçütleri ve açık kararlar
-İlk prototipte oyuncu yardım almadan görev başlatabilmeli, aracı seçip hareket ettirebilmeli, oyun etkileşimlerini anlayabilmeli ve sonuç ekranına ulaşabilmelidir. Önerilen hedef oturum 5–15 dakikadır; test edilmemiştir. Nihai isim, görsel stil, puan dengesi, lisanslar, mobil arayüz ve kesin görev koşulları açık kararlardır. Çok oyunculu, gerçek coğrafya, diplomasi ve ileri simülasyon kapsam dışıdır. (3D başlangıçta kapsam dışıydı; §11 ile kapsama alındı.)
+İlk prototipte oyuncu yardım almadan görev başlatabilmeli, aracı seçip hareket ettirebilmeli, oyun etkileşimlerini anlayabilmeli ve sonuç ekranına ulaşabilmelidir. Önerilen hedef oturum 5–15 dakikadır; test edilmemiştir. Nihai isim, görsel stil, puan dengesi, lisanslar, mobil arayüz ve kesin görev koşulları açık kararlardır. Çok oyunculu, gerçek coğrafya, diplomasi ve ileri simülasyon kapsam dışıdır. (3D başlangıçta kapsam dışıydı; §11 ile kapsama alındı. Gerçek coğrafyadan esinlenen kurgusal harita: §11.)
 
 ## 11. 3D sürümü (kullanıcı kararı, 4 Aralık 2026)
 - Oyun 3D olarak sunulur; görünüm **gerçekçi** hedeflenir (stilize değil).
@@ -70,5 +70,6 @@ Kalıcı üs, hangar, araç satın alma, bakım, görev ödülleri, kredi, deney
 - Hava araçları gerçek adlarını taşır ve adları gövdede yazar. Modeller kodla üretilir; arazi dokuları `docs/KAYNAKLAR.md` içinde kayıtlıdır.
 - Gerçek silah veya sensör performansı yine modellenmez (§6, §7). İstisna (kullanıcı kararı): her uçağın tavanı, seyir hızı ve havada kalışı gerçek değerlerin sıralamasını izler; farklar oyun için sıkıştırılır (KURALLAR §34, §42).
 - Hazırlık ekranında gün saati (sabah, öğle, akşam) seçilebilir; yalnızca görünümü değiştirir (KURALLAR §47).
+- **İstisna (kullanıcı kararı, 6 Aralık 2026):** gerçeğe yakın his için gerçek coğrafyadan esinlenen kurgusal haritalar yapılabilir. İlki Girit'ten esinlenen "Kurgusal Girit"tir (KURALLAR §56). Kıyı ve yeryüzü şekilleri gerçeğe benzer; askeri tesisler, hedefler ve savunma yerleşimi tamamen kurgusaldır.
 - 2D görünüm 1.5 aşamasında kaldırıldı (kullanıcı kararı); eski 2D sürüm Git geçmişindedir.
 - Mobil hedefi (§1) 3D kararından sonra yeniden değerlendirilecektir.

@@ -1,10 +1,12 @@
 extends RefCounted
 ## Haritanın yeryüzü düzeni: ada kıyıları, nehirler, dağ sırtları ve ağaç yerleri (data/maps.json › visual).
 ## Ayrıntılar harita seed'inden üretilir; aynı harita her zaman aynıdır. Arazi modeli (terrain_model.gd) okur.
-## `visual.islands` yoksa ortada tek ada vardır; varsa her öğe {position, radius} bir adadır (ilki üs adası).
+## `visual.islands` her öğe {position, radius} bir adadır (ilki üs adası); `visual.coastlines` her öğe
+## {points, noise} elle çizilmiş bir kıyı çokgenidir (sıklaştırılıp kıvrım eklenir). İkisi de yoksa ortada tek ada vardır.
 
 const BEACH_WIDTH := 30.0
 const RIVER_STEPS := 10              # nehir kontrol noktaları arasına eklenen ara nokta
+const COAST_STEP := 24.0             # çizilmiş kıyıda noktalar arası en çok bu kadar
 
 var _world_size := Vector2.ZERO
 var _visual: Dictionary = {}
@@ -29,11 +31,16 @@ func setup(map_data: Dictionary) -> void:
 	if _visual.has("islands"):
 		for island in _visual["islands"]:
 			_centers.append([Vector2(island["position"][0], island["position"][1]), float(island["radius"])])
-	else:
+	elif not _visual.has("coastlines"):
 		_centers.append([_world_size / 2.0, _base_radius()])
 	_islands.clear()
 	for entry in _centers:
 		_islands.append(_island_polygon(rng, entry[0], entry[1]))
+	for coast in _visual.get("coastlines", []):
+		var polygon := _coast_polygon(rng, coast["points"], float(coast["noise"]))
+		_islands.append(polygon)
+		var area := absf(_area(polygon))
+		_centers.append([_centroid(polygon), sqrt(area / PI)])
 	var spawn: Array = map_data["spawn_points"][0]["position"]
 	_road = PackedVector2Array([Vector2(spawn[0], spawn[1]), _centers[0][0]])
 	_pad_position = Vector2(spawn[0], spawn[1])
@@ -68,6 +75,45 @@ func _island_polygon(rng: RandomNumberGenerator, center: Vector2, radius: float)
 		var r := radius * (1.0 + noise * wobble)
 		points.append(center + Vector2.from_angle(angle) * r)
 	return points
+
+
+## Elle çizilmiş kıyı: kenarlar sıklaştırılır, kıyı boyunca dalgalı girinti ve çıkıntı eklenir.
+func _coast_polygon(rng: RandomNumberGenerator, source: Array, noise: float) -> PackedVector2Array:
+	var corners: Array = source.map(func(p): return Vector2(p[0], p[1]))
+	var dense := PackedVector2Array()
+	for i in corners.size():
+		var a: Vector2 = corners[i]
+		var b: Vector2 = corners[(i + 1) % corners.size()]
+		var count := maxi(1, ceili(a.distance_to(b) / COAST_STEP))
+		for k in count:
+			dense.append(a.lerp(b, float(k) / count))
+	var p1 := rng.randf() * TAU
+	var p2 := rng.randf() * TAU
+	var p3 := rng.randf() * TAU
+	var result := PackedVector2Array()
+	var along := 0.0
+	for i in dense.size():
+		var before := dense[(i - 1 + dense.size()) % dense.size()]
+		var after := dense[(i + 1) % dense.size()]
+		if i > 0:
+			along += dense[i].distance_to(before)
+		var wobble := 0.55 * sin(along / 90.0 + p1) + 0.3 * sin(along / 37.0 + p2) + 0.15 * sin(along / 17.0 + p3)
+		result.append(dense[i] + (after - before).orthogonal().normalized() * wobble * noise)
+	return result
+
+
+func _area(polygon: PackedVector2Array) -> float:
+	var total := 0.0
+	for i in polygon.size():
+		total += polygon[i].cross(polygon[(i + 1) % polygon.size()])
+	return total / 2.0
+
+
+func _centroid(polygon: PackedVector2Array) -> Vector2:
+	var sum := Vector2.ZERO
+	for point in polygon:
+		sum += point
+	return sum / polygon.size()
 
 
 func _generate_patches(rng: RandomNumberGenerator) -> void:

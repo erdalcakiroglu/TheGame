@@ -188,7 +188,8 @@ func advance(delta: float) -> void:
 		puff["velocity"].y -= puff["gravity"] * delta
 		node.position += puff["velocity"] * delta
 		if puff["kind"] == "debris":
-			node.rotate(puff["spin"], 9.0 * delta)
+			if puff["spin"] != Vector3.ZERO:   # yere düşmüş parça dönmez
+				node.rotate(puff["spin"], 9.0 * delta)
 			if node.position.y < puff["floor"]:   # yere düşen parça durur
 				node.position.y = puff["floor"]
 				puff["velocity"] = Vector3.ZERO

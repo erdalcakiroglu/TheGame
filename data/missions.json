@@ -101,6 +101,79 @@
         { "position": [1120, 820], "radius": 340 },
         { "position": [1390, 1390], "radius": 290 }
       ]
+    },
+    {
+      "id": "crete_recon",
+      "display_name": "6. Girit Keşfi (deneme)",
+      "description": "Kurgusal Girit haritasının deneme görevi: üs adasından denizi geç, adanın batı dağlarından doğu ovasına dört noktayı tespit et ve üsse dön. Hava savunması yok. Görev derecesi: kolay.",
+      "map_id": "crete_01",
+      "objective": "recon",
+      "time_limit_seconds": 1200,
+      "object_spawns": [
+        {
+          "id": "command_01",
+          "target_id": "command_center",
+          "position": [
+            1240,
+            2300
+          ]
+        },
+        {
+          "id": "depot_01",
+          "target_id": "depot",
+          "position": [
+            2120,
+            2668
+          ]
+        },
+        {
+          "id": "radar_01",
+          "target_id": "radar",
+          "position": [
+            2792,
+            2468
+          ]
+        },
+        {
+          "id": "depot_02",
+          "target_id": "depot",
+          "position": [
+            3480,
+            2652
+          ]
+        }
+      ],
+      "air_defense_spawns": [],
+      "fog_zones": [
+        {
+          "position": [
+            1240,
+            2300
+          ],
+          "radius": 300
+        },
+        {
+          "position": [
+            2120,
+            2668
+          ],
+          "radius": 300
+        },
+        {
+          "position": [
+            2792,
+            2468
+          ],
+          "radius": 300
+        },
+        {
+          "position": [
+            3480,
+            2652
+          ],
+          "radius": 300
+        }
+      ]
     }
   ]
 }

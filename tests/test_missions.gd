@@ -19,11 +19,12 @@ func _init() -> void:
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
 	Texts.load_locale("tr")
 	var missions: Array = catalog.get_all_missions()
-	_check("beş görev", missions.size() == 5, missions.size())
+	_check("altı görev", missions.size() == 6, missions.size())
 	for m in missions:
 		var spawn_point: Array = catalog.get_map(str(m["map_id"]))["spawn_points"][0]["position"]
 		var base := Vector2(spawn_point[0], spawn_point[1])
-		var fog := FogSystem.new(Vector2(2048, 2048), m["fog_zones"], 24.0)
+		var size: Array = catalog.get_map(str(m["map_id"]))["world_size"]
+		var fog := FogSystem.new(Vector2(size[0], size[1]), m["fog_zones"], 24.0)
 		var spawns: Array = m["object_spawns"] + m["air_defense_spawns"]
 		_check("%s: tüm nesneler başta sisli" % m["id"], spawns.all(func(s): return not fog.is_revealed(Vector2(s["position"][0], s["position"][1]))), spawns)
 		_check("%s: üs sis dışında" % m["id"], fog.is_revealed(base), [])

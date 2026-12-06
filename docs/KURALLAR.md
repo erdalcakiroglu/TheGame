@@ -611,3 +611,14 @@ Değerler `data/air_defense.json`, `data/aircraft.json` (`radar_signature`) ve `
 - **Görünüm** (`visual.model`, yalnız görünümdür): KORKUT paletli araçta iki namlulu kule ve arama radarı; SUNGUR hafif 4x4 araçta dört atımlı kule; HİSAR A+ paletli araçta dört kanisterli kule; HİSAR O+ 6x6 kamyonda dikey kanisterler ve radar; SİPER 8x8 kamyonda dört büyük kanister ve yanında römorkta büyük radar paneli. Kule uçağa döner, radar döner; hasarda parçalar devrilir.
 - Görüş örtüsü (C): uzun menzilde kare boyu büyür ve hesap birkaç kareye yayılır; örtü bir iki saniye gecikmeyle güncellenebilir.
 - **Denge (1.0-A, kullanıcı kararı, 6 Aralık 2026):** hedef zorluk eğrisi TB2 için 1. görev risksiz, 2. hafif, 3. orta, 4. ve 5. zor. "2. Üç Hedef"te KORKUT yerine HİSAR A+ kondu (yüksekten uçmak artık riskten muaf değil); "3. Korunan Komuta"nın derecesi "orta" yazıldı; "5. Takımada Keşfi" açıklaması ANKA veya ANKA-3 önerir. Ölçüm: üsten hedefe düz uçuşta hedef başına beklenen can kaybı (kaba hesap, uçuş oynatılmadı). Her görevde arazi arkası veya uzaktan atışla risksiz yol bulunur; bu bilinçli bırakıldı. ANKA-3'ün gücü fiyatıyla dengelenir. Ekonomi ve mühimmat hasarı bu adımda değişmedi.
+
+## 56. Kurgusal Girit haritası (1.9, kullanıcı kararı, iş paketi 1)
+Değerler `data/maps.json` (`crete_01`), `data/view3d.json` › `maps` › `crete_01` ve `data/missions.json` (`crete_recon`) içindedir. Kaynak: `Girit/` klasöründeki coğrafya belgesi ve harita resmi.
+- **Dünya:** 4096 × 4096 birim, arazi örnek aralığı 8 (örnek sayısı büyütülmüş Island-01 ile aynı: 512). Büyütme (margin) yoktur.
+- **Ana ada:** Girit silüetinden elle çizilmiş kıyı çokgeni (`visual.coastlines`; noktalar resimden 4 birim/piksel ölçekle alındı, kıyıya 14 birimlik kıvrım eklenir). Doğu–batı uzunluğu yaklaşık 3.450 birim.
+- **Yeryüzü:** batıda Lefka Ori benzeri yüksek kütle, ortada adanın en yüksek zirvesi (Psiloritis benzeri, sahnede ~140 birim, karlı), doğuda Dikti benzeri dağ halkası ve içinde Lasithi benzeri plato, güneyde Messara benzeri ova ve Asterousia benzeri kıyı sırtı, doğu ucunda Sitia dağları. Batıda Samaria benzeri kanyonu nehir yatağı oyar. Dört nehir, yedi orman.
+- **Üs adası:** ana adanın kuzeyinde, açık denizde (merkez 2300, 950; yarıçap 330). Pist doğuya bakar. Kuzey kıyısına uzaklık yaklaşık 1.200 birim (TB2 ile ~30 sn). Kuzeyde ve güneyde birer küçük ada vardır.
+- Gerçek askeri tesisler, üsler ve savunma konumları kullanılmaz; yerleşim kurgusaldır.
+- **Deneme görevi** "6. Girit Keşfi (deneme)": dört keşif noktası (batı etekleri, ova, plato, doğu ovası), savunma yok, süre 1200 sn. Kalkan (düşman katmanlı savunma) ve asıl görevler iş paketi 2'de gelir.
+- Çizilmiş kıyıda kıyı uzaklığı yalnız 360 birim içinde hesaplanır (açılış 17,5 sn → 3,2 sn); arazi ve deniz bu uzaklıkta zaten doyar.
+- Akıcılık (6 Aralık 2026, 1080p, Orta, 5x uçuş): ortalama 60 FPS, en kötü kare 20 ms.

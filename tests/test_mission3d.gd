@@ -25,7 +25,7 @@ func _init() -> void:
 	await process_frame
 	var catalog: RefCounted = CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
-	_check("beş görev var", catalog.get_all_missions().size() == 5, [])
+	_check("altı görev var", catalog.get_all_missions().size() == 6, [])
 	# Oyuncunun yolu: hazırlık ekranı → seçili gelen görev → Başla düğmesi
 	Texts.load_locale(str(catalog.settings["locale"]))
 	SaveService.load_or_create(catalog)
@@ -33,7 +33,7 @@ func _init() -> void:
 	var prep: Node = await _wait_scene("PreparationScreen")
 	var picker: OptionButton = prep._mission_picker
 	_check("hazırlıkta ilk görev seçili, dört hava seçeneği var", prep._selected_mission_id() == "first_sortie"
-		and picker.item_count == 5 and prep._weather_picker.item_count == 4, picker.get_item_text(picker.selected))
+		and picker.item_count == 6 and prep._weather_picker.item_count == 4, picker.get_item_text(picker.selected))
 	if prep._start_button.disabled:
 		prep._loadout = {"light": 2}
 	else:

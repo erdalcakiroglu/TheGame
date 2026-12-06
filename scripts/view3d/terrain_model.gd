@@ -6,6 +6,7 @@ extends RefCounted
 const MapLayout := preload("res://scripts/view3d/map_layout.gd")
 
 const BUCKET := 128.0     # yakındaki sırt ve nehir parçaları bu karelerde toplanır
+const COAST_REACH := 360.0   # kıyı uzaklığı bundan ötesi için hesaplanmaz (arazi ve deniz bu uzaklıkta doyar)
 
 var size := 0                 # kenardaki örnek sayısı
 var cell := 4.0
@@ -200,21 +201,27 @@ func _bucketed(parts: Array) -> Dictionary:
 
 
 func _coast_grid(world: float, step: float) -> PackedFloat32Array:
+	# Kıyı parçaları kovalara dağıtılır: her nokta yalnız COAST_REACH içindeki parçalara bakar.
+	var parts: Array = []
+	for island in layout._islands:
+		for i in island.size():
+			var a: Vector2 = island[i]
+			var b: Vector2 = island[(i + 1) % island.size()]
+			parts.append({"a": a, "b": b, "bounds": Rect2(a, Vector2.ZERO).expand(b).grow(COAST_REACH)})
+	var near := _bucketed(parts)
 	var count := int(world / step) + 1
 	var grid := PackedFloat32Array()
 	grid.resize(count * count)
 	for row in count:
 		for column in count:
 			var point := Vector2(column, row) * step
-			var best := -1e9
-			for island in layout._islands:
-				var nearest := 1e9
-				for i in island.size():
-					var q := Geometry2D.get_closest_point_to_segment(point, island[i], island[(i + 1) % island.size()])
+			var nearest := COAST_REACH * COAST_REACH
+			for part in near.get(Vector2i((point / BUCKET).floor()), []):
+				if (part["bounds"] as Rect2).has_point(point):
+					var q := Geometry2D.get_closest_point_to_segment(point, part["a"], part["b"])
 					nearest = minf(nearest, q.distance_squared_to(point))
-				var distance := sqrt(nearest)
-				best = maxf(best, distance if Geometry2D.is_point_in_polygon(point, island) else -distance)
-			grid[row * count + column] = best
+			var distance := sqrt(nearest)
+			grid[row * count + column] = distance if layout.is_on_land(point) else -distance
 	return grid
 
 

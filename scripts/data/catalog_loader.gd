@@ -629,6 +629,29 @@ func _validate_map_visual(v: Dictionary, ctx: String) -> void:
 	_validate_terrain(v, ctx)
 	if v.has("islands"):
 		_validate_islands(v["islands"], ctx)
+	if v.has("coastlines"):
+		_validate_coastlines(v["coastlines"], ctx)
+
+
+## İsteğe bağlı çizilmiş kıyılar: her biri {points: en az 3 nokta, noise}.
+func _validate_coastlines(list: Variant, ctx: String) -> void:
+	if typeof(list) != TYPE_ARRAY:
+		_err(ctx, "'coastlines' bir liste olmalı")
+		return
+	for i in (list as Array).size():
+		var cctx := "%s › coastlines[%d]" % [ctx, i]
+		var coast: Variant = list[i]
+		if typeof(coast) != TYPE_DICTIONARY:
+			_err(cctx, "bir nesne olmalı")
+			continue
+		_check_number(coast, "noise", cctx, 0.0, INF)
+		if typeof(coast.get("points")) != TYPE_ARRAY or (coast["points"] as Array).size() < 3:
+			_err(cctx, "'points' en az 3 noktalı liste olmalı")
+			continue
+		for point in coast["points"]:
+			if typeof(point) != TYPE_ARRAY or (point as Array).size() != 2:
+				_err(cctx, "her nokta [x, y] olmalı")
+				break
 
 
 ## İsteğe bağlı ada listesi: her biri {position: [x, y], radius}.
