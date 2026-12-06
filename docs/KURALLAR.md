@@ -603,10 +603,10 @@ Değerler `data/air_defense.json`, `data/aircraft.json` (`radar_signature`) ve `
 | Görev | Savunmalar (2D koordinatı) |
 |---|---|
 | 1. İlk Sorti | yok |
-| 2. Üç Hedef | SUNGUR (1000, 1000), KORKUT (1250, 880) |
+| 2. Üç Hedef | SUNGUR (1000, 1000), HİSAR A+ (1250, 720) |
 | 3. Korunan Komuta | KORKUT devriye (1000, 950) ↔ (800, 950), HİSAR A+ gizli (1300, 650; 560), SUNGUR (1300, 940) |
 | 4. Takımada Baskını | HİSAR A+ (1180, 760), KORKUT (1320, 1430), SUNGUR (600, 620), HİSAR O+ (1330, 900) |
 | 5. Takımada Keşfi | HİSAR A+ (1150, 760), KORKUT gizli (1300, 1440; 320), SUNGUR (560, 640), HİSAR O+ (1330, 900), SİPER (1280, 700) |
 
 - Görüş örtüsü (C): uzun menzilde kare boyu büyür ve hesap birkaç kareye yayılır; örtü bir iki saniye gecikmeyle güncellenebilir.
-- Denge ayarı (1.0-A) bu değerlerle yapılmadı.
+- **Denge (1.0-A, kullanıcı kararı, 6 Aralık 2026):** hedef zorluk eğrisi TB2 için 1. görev risksiz, 2. hafif, 3. orta, 4. ve 5. zor. "2. Üç Hedef"te KORKUT yerine HİSAR A+ kondu (yüksekten uçmak artık riskten muaf değil); "3. Korunan Komuta"nın derecesi "orta" yazıldı; "5. Takımada Keşfi" açıklaması ANKA veya ANKA-3 önerir. Ölçüm: üsten hedefe düz uçuşta hedef başına beklenen can kaybı (kaba hesap, uçuş oynatılmadı). Her görevde arazi arkası veya uzaktan atışla risksiz yol bulunur; bu bilinçli bırakıldı. ANKA-3'ün gücü fiyatıyla dengelenir. Ekonomi ve mühimmat hasarı bu adımda değişmedi.

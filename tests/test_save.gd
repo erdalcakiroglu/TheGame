@@ -395,8 +395,8 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	var radar: Node2D = current_scene._air_defenses[1]
 	var ranges := [current_scene.sight.effective_range(defense, defense.weapon_range, 1000.0),
 		current_scene.sight.effective_range(radar, radar.weapon_range, 1000.0),
-		current_scene.sight.effective_range(radar, radar.weapon_range, 3500.0)]
-	_check("ANKA-3: kızılötesi tam, radarlı yarı menzil, tavan üstü 0", ranges == [360.0, 130.0, 0.0], ranges)
+		current_scene.sight.effective_range(radar, radar.weapon_range, 11000.0)]
+	_check("ANKA-3: kızılötesi tam, radarlı yarı menzil, tavan üstü 0", ranges == [360.0, 250.0, 0.0], ranges)
 
 
 ## Uçtan uca: hangardaki uçakla görev → hasar → kayıt → sonuç ekranı.

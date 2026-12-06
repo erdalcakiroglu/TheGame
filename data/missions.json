@@ -18,7 +18,7 @@
     {
       "id": "three_targets",
       "display_name": "2. Üç Hedef",
-      "description": "SUNGUR ve KORKUT'un koruduğu bölgede üç hedefi bul, devre dışı bırak ve üsse dön. Görev derecesi: orta.",
+      "description": "SUNGUR ve HİSAR A+'nın koruduğu bölgede üç hedefi bul, devre dışı bırak ve üsse dön. Görev derecesi: orta.",
       "map_id": "island_01",
       "objective": "strike",
       "time_limit_seconds": 900,
@@ -29,14 +29,14 @@
       ],
       "air_defense_spawns": [
         { "id": "defense_01", "defense_id": "sungur", "position": [1000, 1000] },
-        { "id": "defense_02", "defense_id": "korkut", "position": [1250, 880] }
+        { "id": "defense_02", "defense_id": "hisar_a", "position": [1250, 720] }
       ],
       "fog_zones": [ { "position": [1070, 1050], "radius": 380 } ]
     },
     {
       "id": "guarded_command",
       "display_name": "3. Korunan Komuta",
-      "description": "Üç katmanlı hava savunmasının koruduğu bölgede komuta tesisi, radar ve depoyu devre dışı bırak. KORKUT devriye geziyor, SUNGUR nöbette, HİSAR A+ kapalı bekliyor. Görev derecesi: zor.",
+      "description": "Üç katmanlı hava savunmasının koruduğu bölgede komuta tesisi, radar ve depoyu devre dışı bırak. KORKUT devriye geziyor, SUNGUR nöbette, HİSAR A+ kapalı bekliyor. Görev derecesi: orta.",
       "map_id": "island_01",
       "objective": "strike",
       "time_limit_seconds": 900,
@@ -79,7 +79,7 @@
     {
       "id": "archipelago_recon",
       "display_name": "5. Takımada Keşfi",
-      "description": "Adalardaki dört noktayı sensör veya kamerayla tespit et ve üsse dön. Atış gerekmez; mühimmatsız kalkabilirsin. Beş katmanlı savunma var (SİPER dahil); KORKUT kapalı bekliyor. ANKA ile uzaktan radar taraması işe yarar. Görev derecesi: zor.",
+      "description": "Adalardaki dört noktayı sensör veya kamerayla tespit et ve üsse dön. Atış gerekmez; mühimmatsız kalkabilirsin. Beş katmanlı savunma var (SİPER dahil); KORKUT kapalı bekliyor. ANKA ile uzaktan radar taraması veya düşük radar izli ANKA-3 önerilir. Görev derecesi: zor.",
       "map_id": "island_02",
       "objective": "recon",
       "time_limit_seconds": 900,
