@@ -8,7 +8,8 @@ const CHAR := Color(0.09, 0.07, 0.055)
 
 
 ## size: katalogdaki görsel boyut (yarı genişlik). Yıkılacak parçalar "fall" etiketi taşır (hasar sırası 1–4).
-static func build(shape: String, size: float) -> Node3D:
+## model: hava savunmasının araç tipi (KURALLAR §55); boşsa genel savunma aracı.
+static func build(shape: String, size: float, model := "") -> Node3D:
 	var root := Node3D.new()
 	var s := size / 36.0
 	var concrete := Models.material(Color(0.27, 0.26, 0.22), 0.95)
@@ -17,7 +18,19 @@ static func build(shape: String, size: float) -> Node3D:
 		Models.part(root, Models.box(Vector3(size * 2.0, 16, size * 1.7)), Vector3(0, -7.2, 0), concrete)
 	match shape:
 		"air_defense":
-			_air_defense(root, s)
+			match model:
+				"gun":
+					_korkut(root, s)
+				"manpads":
+					_sungur(root, s)
+				"tracked":
+					_hisar_a(root, s)
+				"vls":
+					_hisar_o(root, s)
+				"long_range":
+					_siper(root, s)
+				_:
+					_air_defense(root, s)
 		"command":
 			_command(root, s)
 		"radar":
@@ -163,6 +176,166 @@ static func _air_defense(root: Node3D, s: float) -> void:
 	root.add_child(dish)
 	_piece(dish, Models.box(Vector3(10, 5, 0.9) * s), Vector3.ZERO, Models.material(Color(0.6, 0.62, 0.56), 0.4, 0.45))
 
+
+# --- Hava savunma araçları (KURALLAR §55). Araç burnu -z yönündedir; "Turret" -z ekseniyle uçağa döner,
+# "Dish" kendi ekseninde döner. Ölçüler 36 boyutlu araca göredir, s ile ölçeklenir.
+
+const OLIVE := Color(0.23, 0.27, 0.15)
+const SAND := Color(0.42, 0.4, 0.3)
+const TYRE := Color(0.05, 0.05, 0.05)
+const GLASS := Color(0.1, 0.14, 0.17)
+const STEEL := Color(0.3, 0.32, 0.3)
+
+
+## Yerden `elevation` radyan yükselen, -z yönüne bakan boru: `base` dip ucudur.
+static func _tube(parent: Node3D, base: Vector3, length: float, radius: float, elevation: float, color: Color,
+		s: float, fall := 0) -> MeshInstance3D:
+	var direction := Vector3(0, sin(elevation), -cos(elevation))
+	return _piece(parent, Models.cylinder(radius * s, radius * s, length * s, 12), (base + direction * length / 2.0) * s,
+		Models.material(color, 0.5, 0.3), fall, Vector3(-PI / 2.0 + elevation, 0, 0))
+
+
+static func _wheels(root: Node3D, s: float, half_width: float, zs: Array, radius: float) -> void:
+	for x in [-half_width, half_width]:
+		for z in zs:
+			_piece(root, Models.cylinder(radius * s, radius * s, 2.2 * s, 14), Vector3(x, radius, z) * s,
+				Models.material(TYRE, 0.95), 0, Vector3(0, 0, PI / 2.0))
+
+
+## Paletli şasi (ACV-30 benzeri): gövde, iki palet ve yol tekerlekleri.
+static func _tracked_hull(root: Node3D, s: float, color: Color) -> void:
+	var hull := _piece(root, Models.box(Vector3(12, 4.5, 28) * s), Vector3(0, 5.2, 0) * s, Models.material(color, 0.75, 0.15), 4)
+	_trim(hull, Vector3(12.4, 1.0, 6) * s, Vector3(0, 1.4, -12) * s, color.darkened(0.25))   # eğik burun plakası
+	_trim(hull, Vector3(3, 1.4, 2.4) * s, Vector3(-3.5, 2.6, -10) * s, GLASS, 0.2, 0.6)   # sürücü kapağı
+	for side in [-1.0, 1.0]:
+		_piece(root, Models.box(Vector3(3.2, 4.2, 30) * s), Vector3(side * 7.4, 2.4, 0) * s, Models.material(Color(0.12, 0.12, 0.1), 0.95))
+		for z in [-10.5, -5.0, 0.5, 6.0, 11.5]:
+			_piece(root, Models.cylinder(1.9 * s, 1.9 * s, 3.6 * s, 12), Vector3(side * 7.4, 2.0, z) * s,
+				Models.material(TYRE, 0.9), 0, Vector3(0, 0, PI / 2.0))
+
+
+## Kamyon şasisi: uzun şasi, kabin ve `axles` aks dizisi.
+static func _truck(root: Node3D, s: float, width: float, length: float, axles: Array, color: Color) -> void:
+	_piece(root, Models.box(Vector3(width, 2.6, length) * s), Vector3(0, 4.3, 0) * s, Models.material(STEEL, 0.8, 0.3), 4)
+	var cab_z := -length / 2.0 + 4.6
+	var cab := _piece(root, Models.box(Vector3(width, 7, 8.6) * s), Vector3(0, 9.0, cab_z) * s, Models.material(color, 0.7, 0.2), 3)
+	_trim(cab, Vector3(width - 1.6, 2.4, 0.4) * s, Vector3(0, 1.4, -4.4) * s, GLASS, 0.2, 0.6)
+	for side in [-1.0, 1.0]:
+		_trim(cab, Vector3(0.4, 2.2, 3.6) * s, Vector3(side * width / 2.0, 1.4, -1.6) * s, GLASS, 0.2, 0.6)
+	_wheels(root, s, width / 2.0 + 0.3, axles, 2.8)
+
+
+## KORKUT: paletli araç, iki 35 mm namlulu kule ve kule arkasında dönen arama radarı.
+static func _korkut(root: Node3D, s: float) -> void:
+	_tracked_hull(root, s, SAND)
+	var turret := Node3D.new()
+	turret.name = "Turret"
+	turret.position = Vector3(0, 7.5, 1) * s
+	turret.set_meta("fall", 3)
+	root.add_child(turret)
+	var body := _piece(turret, Models.box(Vector3(10, 5, 11) * s), Vector3(0, 2.5, 0) * s, Models.material(SAND.lightened(0.06), 0.7, 0.2))
+	_trim(body, Vector3(10.4, 0.6, 11.4) * s, Vector3(0, 2.6, 0) * s, SAND.darkened(0.3))
+	_trim(body, Vector3(2, 2, 1) * s, Vector3(0, 1.2, -5.8) * s, GLASS, 0.2, 0.7)   # nişangah
+	for x in [-3.4, 3.4]:
+		_piece(turret, Models.box(Vector3(2.2, 2.6, 4) * s), Vector3(x, 2.2, -6.5) * s, Models.material(SAND.darkened(0.15), 0.7, 0.2))
+		_tube(turret, Vector3(x, 2.4, -8), 17, 0.5, 0.35, Color(0.18, 0.18, 0.17), s, 2)
+	_piece(root, Models.cylinder(0.5 * s, 0.6 * s, 4.0 * s, 8), Vector3(0, 14.5, 6) * s, Models.material(SAND, 0.6, 0.3), 2)
+	var dish := Node3D.new()
+	dish.name = "Dish"
+	dish.position = Vector3(0, 17.2, 6) * s
+	dish.set_meta("fall", 2)
+	root.add_child(dish)
+	_piece(dish, Models.box(Vector3(6.5, 2.4, 0.6) * s), Vector3.ZERO, Models.material(Color(0.58, 0.6, 0.55), 0.4, 0.45))
+
+
+## SUNGUR: hafif 4x4 araç, arkada dört atımlı kızılötesi füze kulesi ve ortasında nişangah.
+static func _sungur(root: Node3D, s: float) -> void:
+	var color := OLIVE.lightened(0.05)
+	var body := _piece(root, Models.box(Vector3(11, 5, 24) * s), Vector3(0, 5.5, 1) * s, Models.material(color, 0.75, 0.15), 4)
+	_trim(body, Vector3(11.4, 0.8, 24.4) * s, Vector3(0, -1.6, 0) * s, color.darkened(0.3))
+	var cab := _piece(root, Models.box(Vector3(10, 4.5, 9) * s), Vector3(0, 10.2, -6) * s, Models.material(color.lightened(0.05), 0.7, 0.2), 3)
+	_trim(cab, Vector3(8.6, 2.2, 0.4) * s, Vector3(0, 0.6, -4.6) * s, GLASS, 0.2, 0.6)
+	for side in [-1.0, 1.0]:
+		_trim(cab, Vector3(0.4, 2.0, 5) * s, Vector3(side * 5.0, 0.6, 0) * s, GLASS, 0.2, 0.6)
+	_wheels(root, s, 6.0, [-8.0, 8.5], 2.9)
+	var turret := Node3D.new()
+	turret.name = "Turret"
+	turret.position = Vector3(0, 8, 7) * s
+	turret.set_meta("fall", 2)
+	root.add_child(turret)
+	_piece(turret, Models.cylinder(1.4 * s, 2.2 * s, 3.4 * s, 12), Vector3(0, 1.7, 0) * s, Models.material(STEEL, 0.6, 0.4))
+	_piece(turret, Models.box(Vector3(2.8, 3.2, 3.2) * s), Vector3(0, 4.6, 0) * s, Models.material(color.darkened(0.1), 0.6, 0.3))
+	_trim(turret.get_child(1), Vector3(1.6, 1.6, 0.4) * s, Vector3(0, 0.4, -1.7) * s, GLASS, 0.2, 0.8)
+	for x in [-3.0, 3.0]:
+		for y in [3.8, 5.6]:
+			_tube(turret, Vector3(x, y, 3.5), 9, 0.7, 0.3, Color(0.62, 0.64, 0.58), s, 1 if y > 5.0 else 0)
+
+
+## HİSAR A+: paletli araç, dört kanisterli fırlatıcı kulesi ve direkte dönen radar.
+static func _hisar_a(root: Node3D, s: float) -> void:
+	_tracked_hull(root, s, OLIVE)
+	var turret := Node3D.new()
+	turret.name = "Turret"
+	turret.position = Vector3(0, 7.5, 4) * s
+	turret.set_meta("fall", 3)
+	root.add_child(turret)
+	_piece(turret, Models.cylinder(4.4 * s, 5.0 * s, 2.4 * s, 16), Vector3(0, 1.2, 0) * s, Models.material(OLIVE, 0.7, 0.2))
+	_piece(turret, Models.box(Vector3(2.6, 3.4, 3.4) * s), Vector3(0, 4.2, 0) * s, Models.material(OLIVE.darkened(0.1), 0.6, 0.3))
+	for x in [-3.3, 3.3]:
+		for y in [3.0, 5.8]:
+			_tube(turret, Vector3(x, y, 6), 15, 1.3, 0.5, Color(0.55, 0.58, 0.48), s, 2 if x < 0.0 else 4)
+	_piece(root, Models.cylinder(0.6 * s, 0.8 * s, 7.0 * s, 8), Vector3(0, 11, -8) * s, Models.material(OLIVE, 0.6, 0.3), 2)
+	var dish := Node3D.new()
+	dish.name = "Dish"
+	dish.position = Vector3(0, 15.2, -8) * s
+	dish.set_meta("fall", 2)
+	root.add_child(dish)
+	_piece(dish, Models.box(Vector3(7, 3.4, 0.7) * s), Vector3.ZERO, Models.material(Color(0.6, 0.62, 0.56), 0.4, 0.45))
+
+
+## HİSAR O+: 6x6 kamyon, dikey atış kanisterleri (2x3) ve kabin arkasında dönen radar.
+static func _hisar_o(root: Node3D, s: float) -> void:
+	_truck(root, s, 11.0, 36.0, [-12.0, 6.0, 12.0], OLIVE)
+	_piece(root, Models.box(Vector3(10, 1.6, 20) * s), Vector3(0, 6.4, 6) * s, Models.material(OLIVE.darkened(0.15), 0.7, 0.2), 4)
+	var index := 0
+	for x in [-2.4, 2.4]:
+		for z in [0.0, 5.2, 10.4]:
+			_piece(root, Models.cylinder(2.0 * s, 2.0 * s, 15.0 * s, 12), Vector3(x, 14.6, z) * s,
+				Models.material(Color(0.5, 0.53, 0.44), 0.55, 0.25), 1 + index % 3)
+			index += 1
+	for z in [-2.6, 13.0]:   # kanister çerçevesi
+		_piece(root, Models.box(Vector3(10, 0.8, 0.8) * s), Vector3(0, 21.5, z) * s, Models.material(STEEL, 0.6, 0.4), 2)
+	_piece(root, Models.cylinder(0.6 * s, 0.8 * s, 7.0 * s, 8), Vector3(0, 12.5, -7.2) * s, Models.material(OLIVE, 0.6, 0.3), 2)
+	var dish := Node3D.new()
+	dish.name = "Dish"
+	dish.position = Vector3(0, 17.2, -7.2) * s
+	dish.set_meta("fall", 2)
+	root.add_child(dish)
+	_piece(dish, Models.box(Vector3(7.5, 4.2, 0.7) * s), Vector3.ZERO, Models.material(Color(0.6, 0.62, 0.56), 0.4, 0.45))
+
+
+## SİPER: 8x8 kamyon, dikilmiş dört büyük kanister ve yanında römorkta dönen büyük radar paneli.
+static func _siper(root: Node3D, s: float) -> void:
+	var color := SAND.darkened(0.1)
+	_truck(root, s, 12.0, 44.0, [-16.0, -9.5, 9.0, 15.5], color)
+	_piece(root, Models.box(Vector3(11, 2, 6) * s), Vector3(0, 6.6, 17) * s, Models.material(STEEL, 0.6, 0.4), 4)   # mafsal
+	for x in [-2.6, 2.6]:
+		for z in [16.0, 21.0]:
+			_tube(root, Vector3(x, 7.5, z), 24, 2.3, 1.42, Color(0.66, 0.66, 0.6), s, 1 if z > 18.0 else 3)
+	# Römork radar: aracın sağında
+	_piece(root, Models.box(Vector3(9, 3, 12) * s), Vector3(17, 4.5, -2) * s, Models.material(color, 0.75, 0.2), 4)
+	for z in [-6.0, 2.0]:
+		for x in [12.2, 21.8]:
+			_piece(root, Models.cylinder(2.4 * s, 2.4 * s, 2.0 * s, 14), Vector3(x, 2.4, z) * s,
+				Models.material(TYRE, 0.95), 0, Vector3(0, 0, PI / 2.0))
+	_piece(root, Models.cylinder(0.9 * s, 1.2 * s, 6.0 * s, 10), Vector3(17, 9, -2) * s, Models.material(STEEL, 0.6, 0.4), 2)
+	var dish := Node3D.new()
+	dish.name = "Dish"
+	dish.position = Vector3(17, 15, -2) * s
+	dish.set_meta("fall", 2)
+	root.add_child(dish)
+	var panel := _piece(dish, Models.box(Vector3(12, 7.5, 1.0) * s), Vector3.ZERO, Models.material(Color(0.52, 0.55, 0.5), 0.4, 0.45))
+	_trim(panel, Vector3(11, 6.5, 0.3) * s, Vector3(0, 0, -0.6) * s, Color(0.24, 0.26, 0.24), 0.5, 0.4)
 
 ## Radar: kabin, kafes kule ve dönen büyük anten ("Dish").
 static func _radar(root: Node3D, s: float) -> void:

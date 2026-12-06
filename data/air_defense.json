@@ -15,7 +15,7 @@
         "damage_to_aircraft": 12,
         "lock_seconds": 2.0
       },
-      "visual": { "shape": "air_defense", "size": 28, "color": "a87a5a", "outline_color": "1b1b1b" },
+      "visual": { "shape": "air_defense", "model": "gun", "size": 28, "color": "a87a5a", "outline_color": "1b1b1b" },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },
@@ -38,7 +38,7 @@
         "damage_to_aircraft": 25,
         "lock_seconds": 2.0
       },
-      "visual": { "shape": "air_defense", "size": 26, "color": "a86a6a", "outline_color": "1b1b1b" },
+      "visual": { "shape": "air_defense", "model": "manpads", "size": 26, "color": "a86a6a", "outline_color": "1b1b1b" },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },
@@ -61,7 +61,7 @@
         "damage_to_aircraft": 30,
         "lock_seconds": 3.0
       },
-      "visual": { "shape": "air_defense", "size": 34, "color": "985a6a", "outline_color": "1b1b1b" },
+      "visual": { "shape": "air_defense", "model": "tracked", "size": 34, "color": "985a6a", "outline_color": "1b1b1b" },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },
@@ -84,7 +84,7 @@
         "damage_to_aircraft": 40,
         "lock_seconds": 4.0
       },
-      "visual": { "shape": "air_defense", "size": 38, "color": "885070", "outline_color": "1b1b1b" },
+      "visual": { "shape": "air_defense", "model": "vls", "size": 38, "color": "885070", "outline_color": "1b1b1b" },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },
@@ -107,7 +107,7 @@
         "damage_to_aircraft": 60,
         "lock_seconds": 6.0
       },
-      "visual": { "shape": "air_defense", "size": 44, "color": "784676", "outline_color": "1b1b1b" },
+      "visual": { "shape": "air_defense", "model": "long_range", "size": 44, "color": "784676", "outline_color": "1b1b1b" },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },

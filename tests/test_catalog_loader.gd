@@ -255,6 +255,8 @@ func _test_air_defense_data() -> void:
 	_expect_error("savunma: bilinmeyen algılayıcı", errs, "sensor")
 	errs = _run({"air_defense": func(d): d["air_defense"][0]["game_stats"].erase("ceiling_m")})
 	_expect_error("savunma: tavan zorunlu", errs, "ceiling_m")
+	errs = _run({"air_defense": func(d): d["air_defense"][0]["visual"]["model"] = "tank"})
+	_expect_error("savunma: bilinmeyen model", errs, "model")
 	errs = _run({"air_defense": func(d): d["air_defense"][0].erase("max_hp")})
 	_expect_error("savunma: eksik max_hp", errs, "max_hp")
 	errs = _run({"missions": func(d): d["missions"][1]["air_defense_spawns"][0]["defense_id"] = "yok"})

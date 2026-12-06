@@ -18,6 +18,7 @@ var is_disabled := false
 var _states: Array = []
 var _state_index := 0
 var _shape := ""
+var _model := ""     # hava savunmasında araç modeli (gun, manpads, tracked, vls, long_range)
 var _size := 0.0
 
 
@@ -30,6 +31,7 @@ func setup(spawn_id: String, target_data: Dictionary, world_position: Vector2) -
 	_states = target_data["visual_states"]
 	var visual: Dictionary = target_data["visual"]
 	_shape = str(visual["shape"])
+	_model = str(visual.get("model", ""))
 	_size = float(visual["size"])
 	position = world_position
 	_state_index = _compute_state_index()
@@ -43,6 +45,10 @@ func get_state_index() -> int:
 
 func get_shape() -> String:
 	return _shape
+
+
+func get_model() -> String:
+	return _model
 
 
 func get_visual_size() -> float:

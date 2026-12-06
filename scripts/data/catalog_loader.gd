@@ -21,6 +21,7 @@ const SOUND_WAVEFORMS := ["sine", "square", "triangle", "noise"]
 const SOUND_FADES := ["linear", "none"]
 const LOCALE_PATH_FORMAT := "res://data/locales/%s.json"
 const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "air_defense"]
+const DEFENSE_MODELS := ["gun", "manpads", "tracked", "vls", "long_range"]
 const MUNITION_CLASSES := ["light", "standard", "heavy", "bomb", "standoff"]
 
 var errors: PackedStringArray = PackedStringArray()
@@ -562,6 +563,9 @@ func _validate_air_defense(d: Dictionary, ctx: String) -> void:
 		_check_number(stats, "ceiling_m", sctx, 0.0, INF, false, true)
 		if _check_string(stats, "sensor", sctx) and not ["radar", "infrared"].has(stats["sensor"]):
 			_err(sctx, "'sensor' 'radar' veya 'infrared' olmalı")
+	var visual := _get_dict(d, "visual", ctx)
+	if not visual.is_empty() and _check_string(visual, "model", ctx + " › visual") and not DEFENSE_MODELS.has(visual["model"]):
+		_err(ctx + " › visual", "'model' geçersiz: '%s' (izinli: %s)" % [visual["model"], ", ".join(DEFENSE_MODELS)])
 
 
 func _validate_ground_target(t: Dictionary, ctx: String) -> void:

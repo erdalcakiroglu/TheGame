@@ -21,7 +21,7 @@ func setup(ground_object: Node2D, ground_point: Vector3, size: float, effects: N
 	target = ground_object
 	_effects = effects
 	position = ground_point
-	_model = TargetModels.build(target.get_shape(), size)
+	_model = TargetModels.build(target.get_shape(), size, target.get_model())
 	add_child(_model)
 	_dish = _model.get_node_or_null("Dish")
 	label = Label3D.new()
