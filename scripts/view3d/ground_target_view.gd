@@ -4,6 +4,7 @@ extends Node3D
 
 const TargetModels := preload("res://scripts/view3d/target_models.gd")
 const Texts := preload("res://scripts/core/texts.gd")
+const SoldierGroup := preload("res://scripts/view3d/soldier_group.gd")
 
 const DISH_SPEED := 0.9   # rad / oyun saniyesi
 
@@ -15,6 +16,7 @@ var label: Label3D
 var _model: Node3D
 var _dish: Node3D
 var _effects: Node3D      # Effects3D
+var soldiers: Node3D       # SoldierGroup; askersiz hedefte null
 
 
 func setup(ground_object: Node2D, ground_point: Vector3, size: float, effects: Node3D) -> void:
@@ -42,11 +44,24 @@ func update(game_delta: float) -> void:
 	visible = target.visible
 	if _dish != null and shown_state < 4 and game_delta > 0.0:
 		_dish.rotate_y(minf(game_delta, 0.1) * DISH_SPEED)
+	if soldiers != null and visible:
+		soldiers.update(game_delta)
+
+
+## Hedefin çevresine askerleri yerleştirir (yalnız görüntü).
+func setup_soldiers(terrain: RefCounted, count: int, settings: Dictionary, scale_factor: float) -> void:
+	if count <= 0:
+		return
+	soldiers = SoldierGroup.new()
+	add_child(soldiers)
+	soldiers.setup(terrain, target.get_visual_size(), count, settings, scale_factor)
 
 
 func show_damage(state_index: int, hp: int) -> void:
 	shown_state = state_index
 	shown_hp = hp
+	if soldiers != null and state_index >= 1:
+		soldiers.alarm()
 	TargetModels.apply_state(_model, state_index)
 	if hp <= 0:
 		label.text = "✕ %s · %s" % [target.display_name, Texts.t("damage." + target.state_id)]

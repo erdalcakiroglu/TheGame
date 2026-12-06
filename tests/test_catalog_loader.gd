@@ -259,6 +259,8 @@ func _test_air_defense_data() -> void:
 	_expect_error("harita: kıyı en az 3 nokta", errs, "points")
 	errs = _run({"air_defense": func(d): d["air_defense"][0]["visual"]["model"] = "tank"})
 	_expect_error("savunma: bilinmeyen model", errs, "model")
+	errs = _run({"ground_targets": func(d): d["ground_targets"][0]["visual"]["soldiers"] = -1})
+	_expect_error("hedef: asker sayısı negatif olamaz", errs, "soldiers")
 	errs = _run({"air_defense": func(d): d["air_defense"][0].erase("max_hp")})
 	_expect_error("savunma: eksik max_hp", errs, "max_hp")
 	errs = _run({"missions": func(d): d["missions"][1]["air_defense_spawns"][0]["defense_id"] = "yok"})

@@ -6,7 +6,7 @@
       "display_name": "Depo",
       "sprite_id": "",
       "max_hp": 100,
-      "visual": { "shape": "depot", "size": 36, "color": "b08d57", "outline_color": "1b1b1b" },
+      "visual": { "shape": "depot", "size": 36, "color": "b08d57", "outline_color": "1b1b1b", "soldiers": 6 },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },
@@ -20,7 +20,7 @@
       "display_name": "Komuta tesisi",
       "sprite_id": "",
       "max_hp": 150,
-      "visual": { "shape": "command", "size": 40, "color": "8d99a6", "outline_color": "1b1b1b" },
+      "visual": { "shape": "command", "size": 40, "color": "8d99a6", "outline_color": "1b1b1b", "soldiers": 8 },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },
@@ -34,7 +34,7 @@
       "display_name": "Radar",
       "sprite_id": "",
       "max_hp": 60,
-      "visual": { "shape": "radar", "size": 30, "color": "a9c4a0", "outline_color": "1b1b1b" },
+      "visual": { "shape": "radar", "size": 30, "color": "a9c4a0", "outline_color": "1b1b1b", "soldiers": 4 },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },
@@ -48,7 +48,7 @@
       "display_name": "Deniz üssü",
       "sprite_id": "",
       "max_hp": 180,
-      "visual": { "shape": "naval", "size": 44, "color": "7f8c96", "outline_color": "1b1b1b" },
+      "visual": { "shape": "naval", "size": 44, "color": "7f8c96", "outline_color": "1b1b1b", "soldiers": 8 },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },

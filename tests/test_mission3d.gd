@@ -377,6 +377,9 @@ func _strike(catalog: RefCounted) -> void:
 	_fly(scene, 90.0, func(): return depot.visible and aircraft.position.distance_to(depot.position) < 165.0)
 	scene.refresh_view()
 	_check("yaklaşınca depo görünür", depot.visible and depot_view.visible, [aircraft.position, depot.position])
+	var guards: Node3D = depot_view.soldiers
+	_check("deponun çevresinde askerler devriye gezer", guards != null and guards.count() >= 3 and guards.count() <= 6 and guards.prone_count() == 0,
+		guards.count() if guards != null else -1)
 
 	# Kamera hedefe baksın, ekran noktasından seç ve vur
 	scene.camera_rig.set_chase(false)
@@ -406,6 +409,9 @@ func _strike(catalog: RefCounted) -> void:
 		and combat.in_flight() == 1 and scene.effects_3d.munitions_in_flight() == 1, [depot.hp, aircraft.get_ammo("light")])
 	_check("görüntü mühimmat varana dek değişmez", depot_view.shown_hp == 100 and depot_view.shown_state == 0, depot_view.shown_hp)
 	_advance_effects(scene, 2.0)
+	for i in 100:
+		guards.update(0.1)
+	_check("hedef vurulunca askerler kaçıp yere yatar", guards.prone_count() == guards.count(), guards.prone_count())
 	_check("varınca hasar görünür", scene.effects_3d.munitions_in_flight() == 0 and depot_view.shown_hp == 70
 		and depot_view.shown_state == 1 and depot_view.label.text.contains("70/100"), depot_view.label.text)
 	for i in 3:

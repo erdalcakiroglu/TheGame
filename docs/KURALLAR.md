@@ -649,3 +649,10 @@ Değerler `data/view3d.json` › `attack` içindedir. Kaynak: TB2'nin kamera, te
   - Uçak daireye teğet girer, dairede bekleme hızına iner ve atıştan sonra da dairede kalır. Hedef yıkılınca daire sürer, kamera normal takibe döner. Başka bir hareket ya da elle yönlendirme komutu atak dairesini bitirir.
   - **Kamera topu hedefe kilitlenir:** atak sürerken kamera konisi ve sis açma burnun değil hedefin yönüne bakar.
   - **Takip kamerası** atakta hedef–uçak doğrultusunda uçağın arkasına ve biraz yukarısına geçer; uçak ekranın altında kalır, hedef kadrajdadır. Hedef görünmüyorsa (sis) normal takip sürer.
+
+## 58. Yer hedeflerinin çevresindeki askerler (1.9, kullanıcı isteği, 6 Aralık 2026)
+Yalnızca görüntüdür: oyun durumunu, puanı, savunmayı ve sisi etkilemez. Sayılar `data/ground_targets.json` › `visual.soldiers` (depo 6, komuta 8, radar 4, deniz üssü 8; hava savunmalarında yok), davranış `data/view3d.json` › `soldiers` içindedir.
+- **Görünüm:** miğferli, yelekli, sırt çantalı ve tüfekli basit asker modeli; boy 1,8 m (`model_scale` ile 4,5 birim). Hedef görünmüyorsa (sis) askerler de görünmez.
+- **Yerleşim:** hedefin çevresinde görsel boyutun 1,5–2,2 katı uzaklıkta (`patrol_ring`), sabit açı dizisiyle dağılır (rastgelelik yok). Deniz ve dik yamaç (6 birimde 3 birimden fazla yükseklik farkı, `max_slope`) atlanır; yer bulunamazsa asker eksik kalır.
+- **Sakin:** her asker hedefin çevresinde kısa bir yay boyunca 3,5 birim/sn (`walk_speed`) yürür, uçlarda yaklaşık 3 sn (`pause_seconds`) bekler.
+- **Alarm:** hedef hasar alınca ya da 160 birim (`alarm_distance`) içine patlama (ıska dahil) düşünce askerler hedeften 70 birim (`flee_distance`) uzağa 12 birim/sn (`run_speed`) koşar ve yüzüstü yatar. Denize ve dik yamaca koşulmaz; uygun yön yoksa olduğu yerde yatar.

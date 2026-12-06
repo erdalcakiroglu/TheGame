@@ -122,7 +122,7 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **1.8 (kullanıcı kararı, 6 Aralık 2026):** Katmanlı hava savunması ve görünmezlik kullanıcı testinden geçti.
 
-**1.9 (kullanıcı kararı, 6 Aralık 2026):** İş paketi 1 (harita) tamamlandı. İş paketi 2 (kalkan, deniz üssü ve dört yeni görev) uygulandı; kullanıcı testi bekliyor. Ek kullanıcı istekleri: uçuş süreleri gerçek havada kalışa göre (§34), jet art yakıcı görünümü, burun sensöründen ışınlar ve atak dairesi (§57).
+**1.9 (kullanıcı kararı, 6 Aralık 2026):** İş paketi 1 (harita) tamamlandı. İş paketi 2 (kalkan, deniz üssü ve dört yeni görev) uygulandı; kullanıcı testi bekliyor. Ek kullanıcı istekleri: uçuş süreleri gerçek havada kalışa göre (§34), jet art yakıcı görünümü, burun sensöründen ışınlar ve atak dairesi (§57). Sonra: yer hedeflerinin çevresinde askerler (§58).
 
 | Aşama | İçerik | Kabul kriteri (kullanıcı testi) |
 |---|---|---|

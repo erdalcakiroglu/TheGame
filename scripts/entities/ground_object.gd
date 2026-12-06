@@ -20,6 +20,7 @@ var _state_index := 0
 var _shape := ""
 var _model := ""     # hava savunmasında araç modeli (gun, manpads, tracked, vls, long_range)
 var _size := 0.0
+var _soldiers := 0   # çevresindeki asker sayısı (yalnız görüntü, KURALLAR §58)
 
 
 func setup(spawn_id: String, target_data: Dictionary, world_position: Vector2) -> void:
@@ -33,6 +34,7 @@ func setup(spawn_id: String, target_data: Dictionary, world_position: Vector2) -
 	_shape = str(visual["shape"])
 	_model = str(visual.get("model", ""))
 	_size = float(visual["size"])
+	_soldiers = int(visual.get("soldiers", 0))
 	position = world_position
 	_state_index = _compute_state_index()
 	state_id = str(_states[_state_index]["id"])
@@ -53,6 +55,10 @@ func get_model() -> String:
 
 func get_visual_size() -> float:
 	return _size
+
+
+func get_soldier_count() -> int:
+	return _soldiers
 
 
 func get_hp_percent() -> float:

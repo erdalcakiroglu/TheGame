@@ -223,6 +223,12 @@ func _connect_shake(settings: Dictionary) -> void:
 	var reach := float(settings["shake_range"])
 	effects_3d.blasted.connect(func(at: Vector3, power: float):
 		camera_rig.add_shake(power * clampf(1.0 - at.distance_to(aircraft_view.position) / reach, 0.0, 1.0)))
+	# Yakına düşen patlama (ıska dahil) hedefin çevresindeki askerleri kaçırır.
+	var alarm_reach := float(_view_settings["soldiers"]["alarm_distance"])
+	effects_3d.blasted.connect(func(at: Vector3, _power: float):
+		for view in target_views.values():
+			if view.get("soldiers") != null and view.soldiers != null and view.position.distance_to(at) <= alarm_reach:
+				view.soldiers.alarm())
 
 
 ## Alçakta kalkış ve iniş sırasında pist tozu (jet alevi uçağın modelindedir). game_delta: geçen oyun süresi.
@@ -511,6 +517,8 @@ func _setup_targets() -> void:
 			view.setup_defense(terrain, sight, aircraft_view)
 		else:
 			view.face_sea(terrain, object.get_visual_size())
+			view.setup_soldiers(terrain, object.get_soldier_count(), _view_settings["soldiers"],
+				float(_view_settings["model_scale"]))
 		view.visible = object.visible
 		target_views[object.instance_id] = view
 

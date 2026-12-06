@@ -578,6 +578,8 @@ func _validate_ground_target(t: Dictionary, ctx: String) -> void:
 		if _check_string(visual, "shape", vctx) and not GROUND_TARGET_SHAPES.has(visual["shape"]):
 			_err(vctx, "'shape' geçersiz: '%s' (izinli: %s)" % [visual["shape"], ", ".join(GROUND_TARGET_SHAPES)])
 		_check_number(visual, "size", vctx, 0.0, INF, false, true)
+		if visual.has("soldiers"):   # isteğe bağlı: çevresindeki asker sayısı (KURALLAR §58)
+			_check_number(visual, "soldiers", vctx, 0, 20, true)
 		_check_color(visual, "color", vctx)
 		_check_color(visual, "outline_color", vctx)
 	_validate_visual_states(t, ctx)
