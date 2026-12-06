@@ -379,10 +379,15 @@ func _setup_fog(mission_data: Dictionary, world_size: Vector2, fog_settings: Dic
 
 
 ## Sensör ve kamera ile sisi açar; yeni ortaya çıkan nesneyi duyurur.
+## Kameranın baktığı yön: normalde burnun yönü; 3D'de atakta hedefe döner (KURALLAR §57).
+func camera_direction() -> Vector2:
+	return _aircraft.get_forward()
+
+
 func _update_fog(announce: bool) -> void:
 	# Sensör ve kamera yalnız havada çalışır: görev başında pistten hedef görülmez.
 	if not _aircraft.is_disabled and _aircraft.is_airborne():
-		_fog.reveal(_aircraft.position, _aircraft.get_forward(), _aircraft.sensors)
+		_fog.reveal(_aircraft.position, camera_direction(), _aircraft.sensors)
 	# Her adımda bakılır: devriyedeki savunma daha önce açılmış bölgeye de girebilir.
 	for obj in _ground_objects:
 		if not obj.visible and _fog.is_revealed(obj.position):

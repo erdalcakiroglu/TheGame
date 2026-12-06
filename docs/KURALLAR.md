@@ -15,9 +15,9 @@ Bu doküman GDD'deki soyut kuralları somutlaştırır. Tüm sayılar kurgusal v
 | Alan | Değer |
 |---|---|
 | Can (HP) | 100 |
-| Enerji | 100 |
+| Enerji | 100 (her uçakta; dolu depo) |
 | Hareket | 40 birim/sn, 1x hızda (0.0.3: görünür test için 1 birim/sn değerinden yükseltildi, `data/aircraft.json`) |
-| Enerji tüketimi | Havadayken saniyede 0,25 enerji (`energy_per_second`) |
+| Enerji tüketimi | Havadayken `energy_per_second`; uçağın uçuş süresine göre (§34 "Uçuş değerleri") |
 | Ekipman kapasitesi | 12 yuva, `data/aircraft.json` → `equipment_slots` (hafif=1, standart=2, ağır=3 maliyet) |
 
 - Enerji 20'nin altına düşerse araç otomatik olarak **RETURNING** durumuna geçer ve üsse döner.
@@ -153,9 +153,9 @@ Değerler `data/weather.json` ve `data/game_settings.json` (`start_weather_id`, 
 
 ## 17. Enerji ve görev sonucu (0.1.0, iş paketi 2)
 Değerler `data/aircraft.json` (`energy`, `energy_per_second`, `low_energy_threshold`), `data/maps.json` (`base_radius`) ve `data/game_settings.json` (`scoring`) içindedir.
-- **Enerji (yakıt):** 100. Araç **havadayken** saniyede 0,25 enerji azalır (`energy_per_second`, oyun zamanı). Havada = hareket ediyor veya üs dairesi dışında bekliyor. Üste beklerken ve duraklatmada azalmaz.
+- **Enerji (yakıt):** 100. Araç **havadayken** uçuş süresine göre enerji harcar (TB2 saniyede ~0,083) (`energy_per_second`, oyun zamanı). Havada = hareket ediyor veya üs dairesi dışında bekliyor. Üste beklerken ve duraklatmada azalmaz.
 - **Üste ikmal:** uçuş üs dairesi içinde bitince enerji tamamen dolar ve mühimmat hazırlıkta seçilen yüklemeye tamamlanır. İkmal **10 sn** oyun zamanı sürer (`service_seconds`); bu sırada araç hareket edemez ve atış yapamaz, süre bitince enerji ve mühimmat birlikte dolar. Duraklatmada ikmal ilerlemez. Hedefler bitmişse üse iniş anında görev başarılıdır, ikmal beklenmez. Can onarılmaz. Üssün üzerinden durmadan geçmek ikmal sayılmaz.
-- **Otomatik dönüş:** enerji 20'nin altına inince araç RETURNING durumuna geçer ve üsse gider; bu sırada komut kabul etmez. Üsse varınca hazır olur. 20 enerji ~3200 birimlik yola yeter; araç bundan uzaktayken eşiği geçerse düşer.
+- **Otomatik dönüş:** enerji 20'nin altına inince araç RETURNING durumuna geçer ve üsse gider; bu sırada komut kabul etmez. Üsse varınca hazır olur. 20 enerji TB2 ile ~9.600 birimlik yola yeter; araç bundan uzaktayken eşiği geçerse düşer.
 - **Hareket halinde atış:** araç hareket ederken veya üsse dönerken de menzildeki hedefe ateş edebilir; atış hareketi durdurmaz.
 - **Enerji 0:** araç, enerjisinin yettiği son noktada DEVRE DIŞI kalır; görev başarısızdır.
 - **Üs:** Island-01'de (1024, 1450), yarıçap 60. Araç bu daire içindeyken "üste" sayılır; harita üzerinde işaretlidir.
@@ -163,7 +163,7 @@ Değerler `data/aircraft.json` (`energy`, `energy_per_second`, `low_energy_thres
 - **Başarısızlık nedenleri:** araç düştü (can 0), enerji bitti, süre doldu (900 sn oyun zamanı = 15 dk), oyuncu "Görevi Bırak"ı onayladı (onay penceresi açıkken oyun durur, vazgeçilince önceki hıza döner). İlk gerçekleşen koşul görevi bitirir. Süre tam dolduğu anda araç hedefler bitmiş şekilde üsteyse görev başarılıdır.
 - **Puan (yalnızca başarıda):** devre dışı hedef × 100 + hayatta kalma bonusu 50 + son inişteki (ikmalden önceki) enerji × 1 (tam sayıya aşağı yuvarlanır). Başarısız görevde puan 0.
 - **Sonuç ekranı:** başarı/başarısızlık ve nedeni, süre, kalan can, kalan enerji, devre dışı hedef, kullanılan ekipman, puan ve seed. Seçenekler: Tekrar Dene (aynı yükleme ve hava, yeni görev), Hazırlığa Dön, Ana Menü.
-- **Uçuş süresi (uçağa göre güncel değerler §34 "Uçuş değerleri"nde):** test kolaylığı için enerji tüketimi 1'den 0,25'e indirildi. Bir sorti: TB2 400 sn, ANKA 600 sn, Akıncı 460 sn, ANKA-3 320 sn, Kızılelma 240 sn. Kalan enerji daha yüksek olduğundan puanlar da yükselir. **Denge notu (açık):** 1.0-A dengesinde yeniden ele alınacak.
+- **Uçuş süresi (uçağa göre güncel değerler §34 "Uçuş değerleri"nde):** 1.9'da gerçek havada kalışa göre yeniden oranlandı (kullanıcı kararı). Bir sorti: TB2 1200 sn, ANKA 1549 sn, Akıncı 1386 sn, ANKA-3 894 sn, Kızılelma 490 sn.
 
 ## 18. Ses efektleri (0.1.0)
 
@@ -307,21 +307,21 @@ Değerler `data/aircraft.json` ve `data/munitions.json` içindedir. Can, hasar, 
 | Tip (kimlik) | Can | Hız | Enerji | Yuva | Tarama / kamera (açı) | Fiyat | Mühimmat |
 |---|---|---|---|---|---|---|---|
 | Bayraktar TB2 (`uav_01`) | 100 | 40 | 100 | 12 | 300 / 700 (60°) | 600 | MAM-C, MAM-L |
-| TUSAŞ ANKA (`uav_scout`) | 80 | 42 | 150 | 8 | 440 / 900 (70°) | 700 | MAM-C, MAM-L |
-| Bayraktar Akıncı (`uav_heavy`) | 160 | 53 | 115 | 18 | 240 / 640 (50°) | 1100 | hepsi |
-| TUSAŞ ANKA-3 (`uav_anka3`) | 90 | 63 | 80 | 10 | 260 / 600 (55°) | 1500 | Teber-82, TOLUN |
-| Bayraktar Kızılelma (`uav_kizilelma`) | 110 | 79 | 60 | 12 | 260 / 600 (55°) | 1800 | hepsi |
+| TUSAŞ ANKA (`uav_scout`) | 80 | 42 | 100 | 8 | 440 / 900 (70°) | 700 | MAM-C, MAM-L |
+| Bayraktar Akıncı (`uav_heavy`) | 160 | 53 | 100 | 18 | 240 / 640 (50°) | 1100 | hepsi |
+| TUSAŞ ANKA-3 (`uav_anka3`) | 90 | 63 | 100 | 10 | 260 / 600 (55°) | 1500 | Teber-82, TOLUN |
+| Bayraktar Kızılelma (`uav_kizilelma`) | 110 | 79 | 100 | 12 | 260 / 600 (55°) | 1800 | hepsi |
 
 ### Uçuş değerleri (kullanıcı kararı, 4 Aralık 2026)
-Gerçek değerler **karekökle sıkıştırılır**: oyun hızı = 40 × √(seyir hızı / 100 knot), uçuş süresi = 400 sn × √(havada kalış / 18 saat). Panel hızı gerçek km/sa yazar (`speed_scale`), "uçuş süresi" ise kalan gerçek saniyedir. Süre `energy_per_second` ile ayarlanır (enerji miktarları değişmedi). Bekleme, iniş ve dönüş hızları seyir hızıyla orantılandı; dönüş yarıçapları değişmedi.
+Gerçek değerler **karekökle sıkıştırılır**: oyun hızı = 40 × √(seyir hızı / 100 knot), uçuş süresi = 1200 sn × √(havada kalış / 18 saat) (1.9, kullanıcı kararı, 6 Aralık 2026: önce 400 sn idi; TB2 artık 20 dakikalık görevi tek depoyla uçar). Panel hızı gerçek km/sa yazar (`speed_scale`), "uçuş süresi" ise kalan gerçek saniyedir. Enerji her uçakta 100'dür (dolu depo); süre `energy_per_second` = 100 / uçuş süresi ile ayarlanır. Üs ekranı ve bilgi kartı enerji yerine uçuş süresini dakika olarak yazar. Bekleme, iniş ve dönüş hızları seyir hızıyla orantılandı; dönüş yarıçapları değişmedi.
 
 | Uçak | Hesapta seyir | Hesapta havada kalış | Oyun hızı | Uçuş süresi | Panelde seyir |
 |---|---|---|---|---|---|
-| TB2 | 100 knot | 18 sa | 40 | 400 sn | 185 km/sa |
-| ANKA | 110 knot (üçüncü taraf) | 30 sa | 42 | 516 sn | 204 km/sa |
-| Akıncı | 175 knot | 24 sa | 53 | 462 sn | 324 km/sa |
-| ANKA-3 | 250 knot | 10 sa | 63 | 298 sn | 463 km/sa |
-| Kızılelma | 390 knot (0,6 Mach) | 3 sa | 79 | 163 sn | 722 km/sa |
+| TB2 | 100 knot | 18 sa | 40 | 1200 sn | 185 km/sa |
+| ANKA | 110 knot (üçüncü taraf) | 30 sa | 42 | 1549 sn | 204 km/sa |
+| Akıncı | 175 knot | 24 sa | 53 | 1386 sn | 324 km/sa |
+| ANKA-3 | 250 knot | 10 sa | 63 | 894 sn | 463 km/sa |
+| Kızılelma | 390 knot (0,6 Mach) | 3 sa | 79 | 490 sn | 722 km/sa |
 
 Kaynaklar ve üretici sayfalarıyla farklar: `docs/TEKNIK_BILGILER.md` §4.
 
@@ -509,7 +509,7 @@ Hazırlık ekranında seçilir: **Sabah**, **Öğle** (varsayılan), **Akşam**.
 ## 48. Efektler (1.6, kullanıcı kararı)
 Yalnızca görünüm ve sestir; isabet, hasar ve uçuş değişmez. Değerler `data/view3d.json` › `effects`, `weather` › `rain` › `lightning`.
 - **Patlama:** savrulan parçalar; yerdeki büyük patlamada ayrıca yayılan şok halkası ve görev boyunca kalan yanık izi (en çok 12). Havada ve denizde iz kalmaz.
-- **Uçak:** kalkış ve inişte pist tozu (yağmurda su serpintisi); jetlerde titreyen alev ve kısa egzoz izi. Pervaneler uçarken döner.
+- **Uçak:** kalkış ve inişte pist tozu (yağmurda su serpintisi); jetlerde art yakıcı görünümü (1.9, kullanıcı isteği): beyaz-sarı akkor lüle çekirdeği, turuncu halka ve arkaya uzanan, turuncudan mor-pembeye dönüp sönen üç katmanlı alev; alev boyu titrer. Kısa egzoz izi sürer. Pervaneler uçarken döner.
 - **Şimşek:** yalnızca yağmurlu havada, 8–20 saniyede bir; gök aydınlanır, 0,4–2,2 saniye sonra gök gürler. Duraklatınca durur.
 - **Parlama:** patlama, şimşek ve jet alevi parlar. Düşük görüntü kalitesinde kapalıdır.
 - **Sarsıntı:** 360 birimden yakın patlama ve uçağa isabet kamerayı kısaca sarsar; uzaklaştıkça zayıflar.
@@ -612,13 +612,40 @@ Değerler `data/air_defense.json`, `data/aircraft.json` (`radar_signature`) ve `
 - Görüş örtüsü (C): uzun menzilde kare boyu büyür ve hesap birkaç kareye yayılır; örtü bir iki saniye gecikmeyle güncellenebilir.
 - **Denge (1.0-A, kullanıcı kararı, 6 Aralık 2026):** hedef zorluk eğrisi TB2 için 1. görev risksiz, 2. hafif, 3. orta, 4. ve 5. zor. "2. Üç Hedef"te KORKUT yerine HİSAR A+ kondu (yüksekten uçmak artık riskten muaf değil); "3. Korunan Komuta"nın derecesi "orta" yazıldı; "5. Takımada Keşfi" açıklaması ANKA veya ANKA-3 önerir. Ölçüm: üsten hedefe düz uçuşta hedef başına beklenen can kaybı (kaba hesap, uçuş oynatılmadı). Her görevde arazi arkası veya uzaktan atışla risksiz yol bulunur; bu bilinçli bırakıldı. ANKA-3'ün gücü fiyatıyla dengelenir. Ekonomi ve mühimmat hasarı bu adımda değişmedi.
 
-## 56. Kurgusal Girit haritası (1.9, kullanıcı kararı, iş paketi 1)
-Değerler `data/maps.json` (`crete_01`), `data/view3d.json` › `maps` › `crete_01` ve `data/missions.json` (`crete_recon`) içindedir. Kaynak: `Girit/` klasöründeki coğrafya belgesi ve harita resmi.
+## 56. Kurgusal Girit haritası (1.9, kullanıcı kararı)
+Değerler `data/maps.json` (`crete_01`), `data/view3d.json` › `maps` › `crete_01`, `data/missions.json` (`crete_*`) ve `data/ground_targets.json` (`naval_base`) içindedir. Kaynak: `Girit/` klasöründeki coğrafya belgesi ve harita resmi.
 - **Dünya:** 4096 × 4096 birim, arazi örnek aralığı 8 (örnek sayısı büyütülmüş Island-01 ile aynı: 512). Büyütme (margin) yoktur.
 - **Ana ada:** Girit silüetinden elle çizilmiş kıyı çokgeni (`visual.coastlines`; noktalar resimden 4 birim/piksel ölçekle alındı, kıyıya 14 birimlik kıvrım eklenir). Doğu–batı uzunluğu yaklaşık 3.450 birim.
 - **Yeryüzü:** batıda Lefka Ori benzeri yüksek kütle, ortada adanın en yüksek zirvesi (Psiloritis benzeri, sahnede ~140 birim, karlı), doğuda Dikti benzeri dağ halkası ve içinde Lasithi benzeri plato, güneyde Messara benzeri ova ve Asterousia benzeri kıyı sırtı, doğu ucunda Sitia dağları. Batıda Samaria benzeri kanyonu nehir yatağı oyar. Dört nehir, yedi orman.
 - **Üs adası:** ana adanın kuzeyinde, açık denizde (merkez 2300, 950; yarıçap 330). Pist doğuya bakar. Kuzey kıyısına uzaklık yaklaşık 1.200 birim (TB2 ile ~30 sn). Kuzeyde ve güneyde birer küçük ada vardır.
 - Gerçek askeri tesisler, üsler ve savunma konumları kullanılmaz; yerleşim kurgusaldır.
-- **Deneme görevi** "6. Girit Keşfi (deneme)": dört keşif noktası (batı etekleri, ova, plato, doğu ovası), savunma yok, süre 1200 sn. Kalkan (düşman katmanlı savunma) ve asıl görevler iş paketi 2'de gelir.
+- **Adanın kalkanı (iş paketi 2):** düşman adası §55'teki beş katmanla korunur. Mevziler kurgusaldır ve her görev yalnız kendi bölgesindeki mevzileri etkinleştirir:
+  - Kuzey kıyısı (liman): HİSAR A+ (2620, 2400), KORKUT (2690, 2330).
+  - Batı dağları: HİSAR A+ (720, 2320), KORKUT (900, 2360), SUNGUR (580, 2300).
+  - Güney ovası: HİSAR O+ (2280, 2620), HİSAR A+ (2460, 2560), KORKUT (2140, 2700), SUNGUR (1980, 2600).
+  - Doğu platosu (kalkanın kalbi): SİPER (2830, 2500) dağ halkasının içinde; HİSAR A+ (2700, 2480), iki KORKUT (2780, 2530; 2860, 2460), SUNGUR (2760, 2440); doğuda HİSAR O+ (3360, 2600).
+  - Dış halka (keşif): KORKUT (2760, 2510), SUNGUR (3440, 2630).
+- **Deniz üssü** (`naval_base`, kullanıcı isteği): kuzey kıyısında (2575, 2300); can 180, görsel boyut 44. Karada ambar, vinç ve konteynerler; denize uzanan iskelenin iki yanında bağlı iki savaş gemisi. İskele kendiliğinden en derin yöne döner, iskele ve gemiler deniz yüzeyinde durur. Rıhtım bloğu hedef noktasına oturur ve deniz dibine kadar iner. Hasarda gemiler yan yatar.
+- **Görevler** (süre 1200 sn):
+
+  | Görev | Tür | Hedefler | Derece |
+  |---|---|---|---|
+  | 6. Girit Keşfi | keşif | 4 nokta | kolay |
+  | 7. Liman Baskını | vuruş | deniz üssü, depo | orta |
+  | 8. Batı Dağları Baskını | vuruş | komuta, depo | orta |
+  | 9. Ova Baskını | vuruş | komuta, depo, radar | zor |
+  | 10. Kalkanı Del | vuruş | radar, komuta | zor |
+
+- **Denge ölçümü:** rota üsten hedeflere ve geri düz çizgi, her hedefte 12 sn bekleme, savunmalar sağlam (kötümser ölçü). Aynı ölçüyle TB2 beklenen hasarı alçak / orta / yüksek: Liman %99 / %78 / %97 (karşılaştırma: "2. Üç Hedef" %99 / %113 / %97); Batı %146 / %166 / %117 ("3. Korunan Komuta" %129 / %146 / %117); Ova %350 / %362 / %360 ("4. Takımada Baskını" %285 / %281 / %246); Kalkan %289 / %307 / %389 ("5. Takımada Keşfi" %491 / %632 / %608). Keşifte TB2 yüksekte %0.
 - Çizilmiş kıyıda kıyı uzaklığı yalnız 360 birim içinde hesaplanır (açılış 17,5 sn → 3,2 sn); arazi ve deniz bu uzaklıkta zaten doyar.
 - Akıcılık (6 Aralık 2026, 1080p, Orta, 5x uçuş): ortalama 60 FPS, en kötü kare 20 ms.
+
+## 57. Sensör ışınları ve atak dairesi (1.9, kullanıcı kararı, 6 Aralık 2026)
+Değerler `data/view3d.json` › `attack` içindedir. Kaynak: TB2'nin kamera, termal, lazer mesafe ölçer ve işaretleyicisi burundaki tek döner kürededir; Akıncı ve Kızılelma'da MURAD AESA radarı burundadır; sabit kanatlı İHA hedefin üstünden geçmez, kamerası hedefte uzaktan daire çizer.
+- **Sensör ışınları:** sensör noktası gövdenin en önündeki onda birlik dilimin altıdır (burun altı). Tarama dairesi ve kamera konisi bu noktanın yere izdüşümünden çizilir; sensörden konisinin iki ucuna ve yerdeki tepesine çizgiler, aralarına sensörde belirgin, yerde sönen yarı saydam bir yelpaze iner. İçeriden görünümde ışınlar gizlenir. Sis açma kuralı uçağın konumundan çalışır (fark burun boyu kadardır, en çok ~18 birim).
+- **Atak (sağ tık hedefe):**
+  - Hedef menzildeyse atış hemen yapılır; değilse uçak hedefin çevresindeki **atak dairesine** gider ve atış, menzil, asgari menzil ve görüş hattı uygun olunca kendiliğinden yapılır ("… atış menziline gidiliyor" mesajı). Mühimmat yoksa, duraklatılmışsa veya uçak dönüşteyse eskisi gibi neden bildirilir. Her sağ tık tek atıştır.
+  - Atak dairesinin yarıçapı: seçili mühimmatın şu anki yükseklikteki menzilinin %70'i (`orbit_share`); asgari menzilin 1,3 katından (`min_range_margin`) ve uçağın bekleme hızındaki dönüş dairesinin 1,6 katından (`turn_margin`) küçük olmaz. Mühimmat seçili değilse 300 birim (`fallback_radius`). Yükseklik değişince yarıçap da değişir; hedef hareket ederse daire onu izler.
+  - Uçak daireye teğet girer, dairede bekleme hızına iner ve atıştan sonra da dairede kalır. Hedef yıkılınca daire sürer, kamera normal takibe döner. Başka bir hareket ya da elle yönlendirme komutu atak dairesini bitirir.
+  - **Kamera topu hedefe kilitlenir:** atak sürerken kamera konisi ve sis açma burnun değil hedefin yönüne bakar.
+  - **Takip kamerası** atakta hedef–uçak doğrultusunda uçağın arkasına ve biraz yukarısına geçer; uçak ekranın altında kalır, hedef kadrajdadır. Hedef görünmüyorsa (sis) normal takip sürer.

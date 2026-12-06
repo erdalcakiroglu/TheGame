@@ -59,6 +59,25 @@ func show_damage(state_index: int, hp: int) -> void:
 		_effects.set_smoke(target.instance_id, global_position + Vector3(0, 8, 0), state_index - 1)
 
 
+
+## Deniz üssü: iskele en derin yöne döner, iskele ve gemiler deniz yüzeyine iner (deniz yüzeyi 0).
+func face_sea(terrain: RefCounted, size: float) -> void:
+	var afloat := _model.get_node_or_null("Afloat")
+	if afloat == null:
+		return
+	var at := Vector2(position.x, position.z)
+	var best := Vector2.RIGHT
+	var lowest := INF
+	for i in 24:
+		var direction := Vector2.from_angle(TAU * i / 24.0)
+		var depth: float = terrain.get_height(at + direction * size * 1.8) + terrain.get_height(at + direction * size * 2.6)
+		if depth < lowest:
+			lowest = depth
+			best = direction
+	_model.rotation.y = -best.angle()
+	afloat.position.y = -position.y
+
+
 ## Kameranın hedefi seçerken baktığı nokta.
 func get_aim_point() -> Vector3:
 	return global_position + Vector3(0, 8, 0)

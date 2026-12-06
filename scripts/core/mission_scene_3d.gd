@@ -18,6 +18,7 @@ const Models := preload("res://scripts/view3d/models.gd")
 const GroundTargetView := preload("res://scripts/view3d/ground_target_view.gd")
 const Effects3D := preload("res://scripts/view3d/effects_3d.gd")
 const GroundRing := preload("res://scripts/view3d/ground_ring.gd")
+const SensorRays := preload("res://scripts/view3d/sensor_rays.gd")
 const MapVariant := preload("res://scripts/view3d/map_variant.gd")
 const DefenseView := preload("res://scripts/view3d/defense_view.gd")
 const CoverageView := preload("res://scripts/view3d/coverage_view.gd")
@@ -40,7 +41,6 @@ var camera_rig: Node3D
 var flight_hud: Control       # içeriden görünümün göstergeleri
 var radar_scope: Control
 var _dust_wait := 0.0
-var _exhaust_wait := 0.0
 var effects_3d: Node3D
 var sight: RefCounted         # SightRules
 var coverage: Node3D
@@ -50,6 +50,12 @@ var fog_3d: MeshInstance3D    # keşfedilmemiş alanın örtüsü
 var scan_ring: MeshInstance3D
 var min_range_ring: MeshInstance3D   # seçili mühimmatın asgari menzili
 var camera_cone: MeshInstance3D
+var sensor_rays: MeshInstance3D   # burundaki sensörden yerdeki koniye ışınlar
+var attack_target: Node2D = null   # atak dairesindeki hedef (KURALLAR §57)
+var attack_pending := false        # atış, menzil ve görüş uygun olunca kendiliğinden yapılacak
+var _attack_wait := 0.0
+const ATTACK_CHECK_SECONDS := 0.25
+const ATTACK_WAIT_REASONS := ["out_of_range", "too_close", "no_line_of_sight"]
 var weather_3d: Node3D
 var quality_control: HBoxContainer
 var altitude_control: HBoxContainer
@@ -219,7 +225,7 @@ func _connect_shake(settings: Dictionary) -> void:
 		camera_rig.add_shake(power * clampf(1.0 - at.distance_to(aircraft_view.position) / reach, 0.0, 1.0)))
 
 
-## Alçakta kalkış ve iniş sırasında pist tozu, jette egzoz izi. game_delta: geçen oyun süresi.
+## Alçakta kalkış ve iniş sırasında pist tozu (jet alevi uçağın modelindedir). game_delta: geçen oyun süresi.
 func _update_aircraft_effects(game_delta: float) -> void:
 	if game_delta <= 0.0 or not _aircraft.is_airborne() or _aircraft.is_disabled:
 		return
@@ -228,10 +234,6 @@ func _update_aircraft_effects(game_delta: float) -> void:
 	if _dust_wait <= 0.0 and altitude.altitude - ground.y - aircraft_view.rest < float(_view_settings["effects"]["dust_height"]):
 		_dust_wait = 0.045
 		effects_3d.dust(ground + Vector3(0, 2.0, 0), weather_3d != null and weather_3d.rain != null)
-	_exhaust_wait -= game_delta
-	if _exhaust_wait <= 0.0 and aircraft_view.is_jet():
-		_exhaust_wait = 0.05
-		effects_3d.exhaust(aircraft_view.get_exhaust_point())
 
 
 func _setup_quality() -> void:
@@ -279,6 +281,7 @@ func _advance(game_step: float) -> void:
 	super(game_step)
 	if altitude != null:
 		altitude.tick(game_step)
+	_update_attack(game_step)
 
 
 func _setup_steering() -> void:
@@ -354,6 +357,10 @@ func refresh_view() -> void:
 		view.update(game_delta)
 	_update_range_rings()
 	_update_sensor_rings()
+	var focus: Variant = null
+	if attack_target != null and target_views.has(attack_target.instance_id) and target_views[attack_target.instance_id].visible:
+		focus = target_views[attack_target.instance_id].get_aim_point()
+	camera_rig.set_target_focus(focus)
 	fog_3d.update()
 	coverage.update()
 
@@ -394,15 +401,77 @@ func _unhandled_input(event: InputEvent) -> void:
 			_steer_to(event.position)
 
 
-## Sağ tık: hedefin üstündeyse seçili mühimmatla atış, değilse o yere uçma komutu.
+## Sağ tık: hedefin üstündeyse atak (KURALLAR §57), değilse o yere uçma komutu.
 func command_at(screen: Vector2) -> void:
 	var object := target_at(screen)
 	if object != null:
-		_combat.request_attack(_aircraft, object)
+		begin_attack(object)
 		return
 	var point: Vector2 = camera_rig.pick_ground(screen)
 	if point != Vector2.INF:
 		_aircraft.command_move(point)
+
+
+## Atak: menzildeyse hemen atış yapılır; değilse uçak hedefin çevresindeki atak dairesine gider ve atış,
+## menzil ve görüş uygun olunca kendiliğinden yapılır. Her iki durumda uçak dairede kalır, kamera hedefi izler.
+func begin_attack(object: Node2D) -> void:
+	var reason: String = _combat.block_reason(_aircraft, object)
+	if reason != "" and not ATTACK_WAIT_REASONS.has(reason):
+		_combat.request_attack(_aircraft, object)   # nedeni bildirir (mühimmat yok, duraklatıldı...)
+		return
+	if not _aircraft.command_orbit(object.position, attack_radius()):
+		_combat.request_attack(_aircraft, object)
+		return
+	attack_target = object
+	attack_pending = reason != ""
+	_attack_wait = 0.0
+	if attack_pending:
+		_hud.show_message(Texts.t("attack.approach", [object.display_name]))
+	else:
+		_combat.request_attack(_aircraft, object)
+
+
+## Atakta kamera topu hedefe kilitlenir: koni ve sis açma hedefe bakar.
+func camera_direction() -> Vector2:
+	if attack_target != null and is_instance_valid(attack_target) and not attack_target.is_disabled:
+		var toward: Vector2 = attack_target.position - _aircraft.position
+		if toward.length() > 1.0:
+			return toward.normalized()
+	return _aircraft.get_forward()
+
+
+## Atak dairesinin yarıçapı: seçili mühimmatın şu anki menzilinin `attack_orbit_share` payı; asgari menzilden
+## ve uçağın bekleme hızındaki dönüş dairesinden küçük olmaz.
+func attack_radius() -> float:
+	var settings: Dictionary = _view_settings["attack"]
+	var radius := float(settings["fallback_radius"])
+	var munition_id: String = _aircraft.selected_munition_id
+	if munition_id != "":
+		var stats: Dictionary = catalog.get_munition(munition_id)["game_stats"]
+		radius = maxf(_combat.get_reach(munition_id) * float(settings["orbit_share"]),
+			float(stats.get("min_range", 0.0)) * float(settings["min_range_margin"]))
+	return maxf(radius, _aircraft.get_orbit_turn_radius() * float(settings["turn_margin"]))
+
+
+func _update_attack(game_step: float) -> void:
+	if attack_target == null:
+		return
+	var orbiting: bool = _aircraft.is_orbiting() or _aircraft.phase == _aircraft.Phase.TAKEOFF
+	if not is_instance_valid(attack_target) or attack_target.is_disabled or not orbiting or _aircraft.is_disabled:
+		attack_target = null
+		attack_pending = false
+		return
+	_aircraft.set_orbit(attack_target.position, attack_radius())   # yükseklik değişince menzil de değişir
+	if not attack_pending:
+		return
+	_attack_wait -= game_step
+	if _attack_wait > 0.0:
+		return
+	_attack_wait = ATTACK_CHECK_SECONDS
+	var reason: String = _combat.block_reason(_aircraft, attack_target)
+	if reason == "" or not ATTACK_WAIT_REASONS.has(reason):
+		attack_pending = false
+		_combat.request_attack(_aircraft, attack_target)
 
 
 ## Sol tık: hedefin bilgisini gösterir; boş yere tıklayınca panel kapanır.
@@ -434,10 +503,14 @@ func _setup_targets() -> void:
 		var defense := _air_defenses.has(object)
 		var view: Node3D = DefenseView.new() if defense else GroundTargetView.new()
 		world.add_child(view)
-		view.setup(object, world.ground(object.position) if defense else _pad_point(object.position, object.get_visual_size()),
+		# Deniz üssünün rıhtımı kıyıdaki noktaya oturur; diğer zeminler ayak izindeki en yüksek noktaya.
+		var flat: bool = defense or object.get_shape() == "naval"
+		view.setup(object, world.ground(object.position) if flat else _pad_point(object.position, object.get_visual_size()),
 			object.get_visual_size(), effects_3d)
 		if defense:
 			view.setup_defense(terrain, sight, aircraft_view)
+		else:
+			view.face_sea(terrain, object.get_visual_size())
 		view.visible = object.visible
 		target_views[object.instance_id] = view
 
@@ -455,6 +528,9 @@ func _pad_point(at: Vector2, size: float) -> Vector3:
 func _setup_rings() -> void:
 	scan_ring = _make_ring(Color(0.45, 0.85, 1.0, 0.4), 2.0)
 	camera_cone = _make_ring(Color(0.45, 0.85, 1.0, 0.4), 2.0)
+	sensor_rays = SensorRays.new()
+	world.add_child(sensor_rays)
+	sensor_rays.setup(terrain, Color(0.45, 0.85, 1.0))
 	min_range_ring = _make_ring(Color(1.0, 0.55, 0.25, 0.8), 1.5)
 	for munition_id in _aircraft.get_ammo_ids():
 		var ring := GroundRing.new()
@@ -484,12 +560,20 @@ func _update_sensor_rings() -> void:
 	if not _aircraft.is_airborne() or _aircraft.is_disabled:
 		scan_ring.visible = false
 		camera_cone.visible = false
+		sensor_rays.visible = false
 		return
 	var sensors: Dictionary = _aircraft.sensors
 	var factor: float = sight.sensor_factor()
-	scan_ring.show_ring(_aircraft.position, float(sensors["scan_radius"]) * factor)
-	camera_cone.show_sector(_aircraft.position, float(sensors["camera_range"]) * factor,
-		_aircraft.get_forward().angle(), deg_to_rad(float(sensors["camera_angle_deg"])) / 2.0)
+	# Halka ve koni burun altındaki sensörün yere izdüşümünden çizilir; ışınlar sensörden iner.
+	var sensor: Vector3 = aircraft_view.get_sensor_point()
+	var below := Vector2(sensor.x, sensor.z)
+	var reach := float(sensors["camera_range"]) * factor
+	var heading: float = camera_direction().angle()
+	var half := deg_to_rad(float(sensors["camera_angle_deg"])) / 2.0
+	scan_ring.show_ring(below, float(sensors["scan_radius"]) * factor)
+	camera_cone.show_sector(below, reach, heading, half)
+	sensor_rays.show_rays(sensor, below, reach, heading, half)
+	sensor_rays.visible = not camera_rig.inside
 
 
 ## Eldeki mühimmatların menzili uçağın çevresinde; seçili olanınki belirgin.

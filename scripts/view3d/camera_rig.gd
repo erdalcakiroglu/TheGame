@@ -34,6 +34,12 @@ var _shake_offset := 1.6
 var _shake_decay := 2.2
 var _shake_time := 0.0
 var _ground_lift := 0.0   # dağ üstünde kameraya eklenen, yumuşak değişen yükseklik
+var _target_focus: Variant = null   # atakta izlenen hedef noktası (Vector3) ya da null
+var _last_target := Vector3.ZERO
+var target_blend := 0.0              # 0 normal takip … 1 hedef kadrajda
+const TARGET_BLEND_RATE := 1.5
+const TARGET_LIFT := 0.45            # hedef izlenirken kamera, hedef–uçak doğrultusunun bu oranda üstünde
+const TARGET_DISTANCE := 1.3         # takip uzaklığının katı
 
 
 func setup(aircraft: Node2D, view: Node3D, terrain: RefCounted, chase_settings: Dictionary) -> void:
@@ -129,6 +135,13 @@ func advance_shake(delta: float) -> void:
 	camera.v_offset = sin(_shake_time * 71.0 + 1.3) * strength
 
 
+## Atakta hedefi kadrajda tutar (KURALLAR §57); null verilince normal takibe yumuşakça döner.
+func set_target_focus(point: Variant) -> void:
+	_target_focus = point
+	if point != null:
+		_last_target = point
+
+
 ## Takip kamerası uçağın dönüşünü biraz geriden izler: dönüş hissedilir, görüntü sarsılmaz.
 func follow_heading(delta: float) -> void:
 	_chase_yaw = lerp_angle(_chase_yaw, -_aircraft.rotation, minf(1.0, delta * float(_settings["turn_follow"])))
@@ -149,6 +162,7 @@ func _process(delta: float) -> void:
 	else:   # kaydırma yalnızca yataydır: uçak yükselip alçalınca görüntüden çıkmaz
 		_focus.y = lerpf(_focus.y, _view.position.y, minf(1.0, delta * 5.0))
 	follow_heading(delta)
+	target_blend = move_toward(target_blend, 1.0 if _target_focus != null else 0.0, delta * TARGET_BLEND_RATE)
 	_apply(delta)
 	advance_shake(delta)
 
@@ -170,6 +184,15 @@ func _apply(delta := -1.0) -> void:
 		distance = _chase_distance
 	camera.fov = float(_settings["fov"]) if chase else OVERHEAD_FOV
 	var at := focus + Vector3(0, sin(pitch), cos(pitch)).rotated(Vector3.UP, yaw) * distance
+	if chase and target_blend > 0.0:
+		# Kamera hedeften uçağa uzanan doğrultuda uçağın arkasında ve biraz yukarıda: uçak hedefi kapatmaz,
+		# ekranın altında kalır; bakış hedef ile uçağın arasına döner.
+		var away := _view.position - _last_target
+		away = away.normalized() if away.length() > 1.0 else Vector3.BACK
+		var spot := _view.position + (away + Vector3.UP * TARGET_LIFT).normalized() * distance * TARGET_DISTANCE
+		var smooth := target_blend * target_blend * (3.0 - 2.0 * target_blend)
+		at = at.lerp(spot, smooth)
+		focus = focus.lerp(_last_target.lerp(_view.position, 0.3), smooth)
 	# Arazi yaklaşırken kamera yavaşça yükselir ve iner; sırtların üstünde zıplamaz.
 	var needed := 0.0
 	for along in [0.0, 0.2, 0.4]:   # kameradan bakılan noktaya doğru

@@ -39,32 +39,14 @@ func request_attack(aircraft: Node2D, target: Node2D) -> Dictionary:
 		"target_hp": target.hp, "target_max_hp": target.max_hp, "target_disabled": target.is_disabled,
 		"distance": int(aircraft.position.distance_to(target.position)), "range": 0,
 	}
-	if aircraft.is_disabled:
-		return _reject(result, "aircraft_disabled")
-	if aircraft.state == aircraft.State.SERVICING:
-		return _reject(result, "servicing")
-	if _clock != null and _clock.is_paused():
-		return _reject(result, "paused")
-	if munition_id == "":
-		return _reject(result, "no_munition_selected")
-	if aircraft.get_ammo(munition_id) <= 0:
-		return _reject(result, "no_ammo")
-	if target.is_disabled:
-		return _reject(result, "target_disabled")
+	if munition_id != "":
+		result["range"] = int(get_reach(munition_id))
+		result["min_range"] = int(_catalog.get_munition(munition_id)["game_stats"].get("min_range", 0.0))
+	var reason := block_reason(aircraft, target)
+	if reason != "":
+		return _reject(result, reason)
 	var stats: Dictionary = _catalog.get_munition(munition_id)["game_stats"]
-	# Azami menzil yüksekliğe göre değişir; asgari menzil sabittir (KURALLAR §52).
-	var reach := float(stats["range"]) * (float(sight.weapon_factor()) if sight != null else 1.0)
-	var minimum := float(stats.get("min_range", 0.0))
-	result["range"] = int(reach)
-	result["min_range"] = int(minimum)
 	var distance: float = aircraft.position.distance_to(target.position)
-	if distance > reach:
-		return _reject(result, "out_of_range")
-	if distance < minimum:
-		return _reject(result, "too_close")
-	# Lazer güdümlü mühimmat görüş hattı ister; GPS güdümlü, haritalanmış hedefe arazi arkasından da atılır.
-	if sight != null and str(stats.get("guidance", "laser")) == "laser" and not sight.can_attack(target):
-		return _reject(result, "no_line_of_sight")
 	var chance := clampf(float(stats["base_hit_chance"]) + hit_modifier, 0.0, 100.0)
 	var roll: float = _random.roll_percent()
 	aircraft.consume_ammo(munition_id)
@@ -81,6 +63,41 @@ func request_attack(aircraft: Node2D, target: Node2D) -> Dictionary:
 	else:
 		_in_flight.append(shot)
 	return result
+
+
+## Seçili mühimmatın şu anki yükseklikteki azami menzili (KURALLAR §52).
+func get_reach(munition_id: String) -> float:
+	var stats: Dictionary = _catalog.get_munition(munition_id)["game_stats"]
+	return float(stats["range"]) * (float(sight.weapon_factor()) if sight != null else 1.0)
+
+
+## Atış şu an yapılamıyorsa nedeni, yapılabiliyorsa "". Sinyal yaymaz ve mühimmat harcamaz
+## (atak dairesinde atışın ne zaman yapılacağını sınamak için).
+func block_reason(aircraft: Node2D, target: Node2D) -> String:
+	var munition_id: String = aircraft.selected_munition_id
+	if aircraft.is_disabled:
+		return "aircraft_disabled"
+	if aircraft.state == aircraft.State.SERVICING:
+		return "servicing"
+	if _clock != null and _clock.is_paused():
+		return "paused"
+	if munition_id == "":
+		return "no_munition_selected"
+	if aircraft.get_ammo(munition_id) <= 0:
+		return "no_ammo"
+	if target.is_disabled:
+		return "target_disabled"
+	var stats: Dictionary = _catalog.get_munition(munition_id)["game_stats"]
+	# Azami menzil yüksekliğe göre değişir; asgari menzil sabittir (KURALLAR §52).
+	var distance: float = aircraft.position.distance_to(target.position)
+	if distance > get_reach(munition_id):
+		return "out_of_range"
+	if distance < float(stats.get("min_range", 0.0)):
+		return "too_close"
+	# Lazer güdümlü mühimmat görüş hattı ister; GPS güdümlü, haritalanmış hedefe arazi arkasından da atılır.
+	if sight != null and str(stats.get("guidance", "laser")) == "laser" and not sight.can_attack(target):
+		return "no_line_of_sight"
+	return ""
 
 
 ## Yoldaki mühimmatı oyun zamanıyla ilerletir.

@@ -25,7 +25,7 @@ func _init() -> void:
 	await process_frame
 	var catalog: RefCounted = CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
-	_check("altı görev var", catalog.get_all_missions().size() == 6, [])
+	_check("on görev var", catalog.get_all_missions().size() == 10, [])
 	# Oyuncunun yolu: hazırlık ekranı → seçili gelen görev → Başla düğmesi
 	Texts.load_locale(str(catalog.settings["locale"]))
 	SaveService.load_or_create(catalog)
@@ -33,7 +33,7 @@ func _init() -> void:
 	var prep: Node = await _wait_scene("PreparationScreen")
 	var picker: OptionButton = prep._mission_picker
 	_check("hazırlıkta ilk görev seçili, dört hava seçeneği var", prep._selected_mission_id() == "first_sortie"
-		and picker.item_count == 6 and prep._weather_picker.item_count == 4, picker.get_item_text(picker.selected))
+		and picker.item_count == 10 and prep._weather_picker.item_count == 4, picker.get_item_text(picker.selected))
 	if prep._start_button.disabled:
 		prep._loadout = {"light": 2}
 	else:
@@ -63,7 +63,7 @@ func _init() -> void:
 	_run(scene, 25.0)
 	_check("kalkar ve seçili kademeye tırmanır", aircraft.is_airborne() and absf(scene.altitude.altitude - 140.0) < 15.0
 		and aircraft.position.distance_to(start) > 50.0, [scene.altitude.altitude, aircraft.position])
-	_check("enerji harcanır", aircraft.energy < aircraft.max_energy - 4.0, aircraft.energy)
+	_check("enerji harcanır", aircraft.energy < aircraft.max_energy - 1.5, aircraft.energy)
 	_press_action(scene, &"altitude_up")
 	_run(scene, 8.0)
 	_check("E ile yükselir", scene.altitude.level == 2 and scene.altitude.altitude > 280.0, scene.altitude.altitude)
@@ -420,13 +420,33 @@ func _strike(catalog: RefCounted) -> void:
 	_check("duraklatmada efektler donar", scene.effects_3d.count("smoke") == held, [held, scene.effects_3d.count("smoke")])
 	_press_action(scene, &"pause_toggle")
 
+	# Atak dairesi (KURALLAR §57): menzil dışındaki hedefe sağ tık uçağı daireye götürür, atış kendiliğinden olur.
 	combat.hit_modifier = -100.0
-	aircraft.command_move(radar.position + Vector2(-140, 0))
-	_fly(scene, 90.0, func(): return radar.visible and aircraft.position.distance_to(radar.position) < 165.0)
+	var far := radar.position + Vector2(-760, 0)
+	aircraft.command_move(far)
+	_fly(scene, 90.0, func(): return aircraft.position.distance_to(far) < 40.0)
+	var sensor: Vector3 = scene.aircraft_view.get_sensor_point()
+	_check("sensör ışınları burundan çıkar", scene.sensor_rays.visible
+		and (Vector2(sensor.x, sensor.z) - aircraft.position).dot(aircraft.get_forward()) > 5.0
+		and is_equal_approx(scene.camera_cone.center.x, sensor.x), [sensor, aircraft.position])
+	var before: int = aircraft.get_ammo("light")
+	scene.begin_attack(radar)
+	_check("menzil dışında atak: daireye gider, atış bekler", scene.attack_pending and aircraft.is_orbiting()
+		and aircraft.get_ammo("light") == before, [scene.attack_pending, aircraft.phase])
+	_fly(scene, 90.0, func(): return not scene.attack_pending)
+	var reach: float = combat.get_reach("light")
+	_check("menzile girince atış kendiliğinden yapılır", aircraft.get_ammo("light") == before - 1
+		and aircraft.position.distance_to(radar.position) <= reach + 1.0, [aircraft.position.distance_to(radar.position), reach])
+	_fly(scene, 40.0, func(): return false)
+	var radius: float = scene.attack_radius()
+	_check("uçak hedefin çevresinde daire çizer, kamera hedefi izler", aircraft.is_orbiting() and scene.attack_target == radar
+		and absf(aircraft.position.distance_to(radar.position) - radius) < radius * 0.3
+		and scene.camera_rig._target_focus != null, [aircraft.position.distance_to(radar.position), radius])
+	_advance_effects(scene, 5.0)   # otomatik atışın mühimmatı varsın
 	combat.request_attack(aircraft, radar)
 	_advance_effects(scene, 0.0)
 	_check("ıskada hedef sağlam kalır", radar.hp == 60 and scene.effects_3d.munitions_in_flight() == 1, radar.hp)
-	_advance_effects(scene, 2.0)
+	_advance_effects(scene, 3.0)   # dairede hedefe uzaklık ~180: uçuş ~2 sn
 	_check("ıska toz kaldırır", scene.effects_3d.count("dust") > 0, [])
 	combat.hit_modifier = 100.0
 	for i in 2:
@@ -640,6 +660,13 @@ func _content(catalog: RefCounted) -> void:
 			if scene.terrain.get_height(object.position) < 1.0 or not _attackable(scene, object):
 				bad.append([object.instance_id, object.position, scene.terrain.get_height(object.position)])
 		_check("%s: nesneler karada, bir yerden görülüp vurulabilir" % id, scene.get("world") != null and bad.is_empty(), bad)
+		for object in scene._ground_objects:
+			if object.get_shape() == "naval":
+				var view: Node3D = scene.target_views[object.instance_id]
+				var afloat: Node3D = view._model.get_node("Afloat")
+				var tip: Vector3 = afloat.to_global(Vector3(90, 0, 0) * object.get_visual_size() / 36.0)
+				_check("%s: deniz üssünün iskelesi ve gemileri denizde" % id, absf(afloat.global_position.y) < 0.01
+					and scene.terrain.get_height(Vector2(tip.x, tip.z)) < -2.0, [afloat.global_position, tip])
 		scene.queue_free()
 		await process_frame
 

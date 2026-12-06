@@ -20,7 +20,7 @@ const WEATHER_EFFECTS := ["none", "clouds", "rain", "fog"]
 const SOUND_WAVEFORMS := ["sine", "square", "triangle", "noise"]
 const SOUND_FADES := ["linear", "none"]
 const LOCALE_PATH_FORMAT := "res://data/locales/%s.json"
-const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "air_defense"]
+const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "naval", "air_defense"]
 const DEFENSE_MODELS := ["gun", "manpads", "tracked", "vls", "long_range"]
 const MUNITION_CLASSES := ["light", "standard", "heavy", "bomb", "standoff"]
 

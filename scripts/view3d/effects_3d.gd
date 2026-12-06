@@ -128,11 +128,6 @@ func dust(at: Vector3, wet := false) -> void:
 			_rng.randf_range(1.2, 2.2), 5.0, 22.0, color)
 
 
-## Jetin ardında kısa süren sıcak egzoz izi.
-func exhaust(at: Vector3) -> void:
-	_puff("exhaust", at + _jitter(0.4), _jitter(1.5), 0.35, 2.4, 0.8, Color(1.0, 0.55, 0.2, 0.55))
-
-
 func scorch_count() -> int:
 	return _scorches.size()
 

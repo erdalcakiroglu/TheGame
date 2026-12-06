@@ -191,7 +191,8 @@ func _add_order_button() -> void:
 	picker_row.add_child(_order_info_button)
 	var data: Dictionary = catalog.get_aircraft(_order_type)
 	var stats: Dictionary = data["game_stats"]
-	_add_label(_hangar, Texts.t("base.order_stats", [int(stats["hp"]), int(stats["move_speed"]), int(stats["energy"]),
+	_add_label(_hangar, Texts.t("base.order_stats", [int(stats["hp"]), int(stats["move_speed"]),
+		roundi(float(stats["energy"]) / float(stats["energy_per_second"]) / 60.0),
 		int(stats["equipment_slots"]), int(data["sensors"]["camera_range"])]))
 	var reason: String = FleetRules.order_block_reason(state, catalog, _order_type)
 	_order_button = Button.new()

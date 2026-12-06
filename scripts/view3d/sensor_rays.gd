@@ -1,0 +1,53 @@
+extends MeshInstance3D
+## Burun altındaki sensörden (kamera topu, radar) yerdeki kamera konisine inen ışınlar: yarı saydam bir
+## yelpaze ve kenar çizgileri. Görüntüdür; sis açma kuralı uçağın konumundan çalışır (KURALLAR §21).
+
+const ARC_STEPS := 32
+
+var _fan := StandardMaterial3D.new()
+var _edge := StandardMaterial3D.new()
+var _terrain: RefCounted
+var _color := Color.WHITE
+
+
+func setup(terrain: RefCounted, color: Color) -> void:
+	_terrain = terrain
+	_color = color
+	mesh = ImmediateMesh.new()
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for mat in [_fan, _edge]:
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.vertex_color_use_as_albedo = true
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_fan.no_depth_test = false
+	visible = false
+
+
+## sensor: ışınların çıktığı nokta; apex: koninin yerdeki tepesi; heading: koni yönü (radyan, 2D açı).
+func show_rays(sensor: Vector3, apex: Vector2, radius: float, heading: float, half_angle: float) -> void:
+	visible = true
+	var arc: Array[Vector3] = []
+	for i in ARC_STEPS + 1:
+		arc.append(_ground(apex + Vector2.from_angle(heading - half_angle + half_angle * 2.0 * i / ARC_STEPS) * radius))
+	var strip := mesh as ImmediateMesh
+	strip.clear_surfaces()
+	# Yelpaze: sensörde belirgin, yere doğru silikleşir.
+	strip.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _fan)
+	for i in ARC_STEPS:
+		for point in [sensor, arc[i], arc[i + 1]]:
+			strip.surface_set_color(Color(_color, 0.1 if point == sensor else 0.0))
+			strip.surface_add_vertex(point)
+	strip.surface_end()
+	# Kenarlar: sensörden koninin iki ucuna ve yerdeki tepesine.
+	strip.surface_begin(Mesh.PRIMITIVE_LINES, _edge)
+	for end in [arc[0], arc[ARC_STEPS], _ground(apex)]:
+		strip.surface_set_color(Color(_color, 0.7))
+		strip.surface_add_vertex(sensor)
+		strip.surface_set_color(Color(_color, 0.25))
+		strip.surface_add_vertex(end)
+	strip.surface_end()
+
+
+func _ground(point: Vector2) -> Vector3:
+	return Vector3(point.x, _terrain.get_surface(point) + 4.0, point.y)

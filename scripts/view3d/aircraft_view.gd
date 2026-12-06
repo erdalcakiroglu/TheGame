@@ -18,6 +18,7 @@ var _last_altitude := 0.0
 var _bank := 0.0
 var _flicker := 0.0
 var _pitch := 0.0
+var _sensor_local := Vector3.ZERO   # burnun altındaki sensör (kamera topu, radar) gövde ölçeğinde
 
 
 func setup(aircraft: Node2D, type_id: String, title: String, scale_factor: float, store_scale := {}) -> void:
@@ -50,6 +51,7 @@ func _load_body(type_id: String, title: String, scale_factor: float) -> void:
 	_exhaust = body.get_node_or_null("Exhaust")
 	rest = float(body.get_meta("ground_height")) * scale_factor + 0.5
 	_last_rotation = _aircraft.rotation
+	_sensor_local = _nose_sensor(body)
 	_stations = body.find_children("Station*", "Node3D", false, false)
 	_stations.sort_custom(func(a, b): return absf(a.position.x) < absf(b.position.x) - 0.01 \
 		or (is_equal_approx(absf(a.position.x), absf(b.position.x)) and a.position.x < b.position.x))
@@ -113,7 +115,8 @@ func update(altitude: float, game_delta: float) -> void:
 	if _exhaust != null:
 		_exhaust.visible = _aircraft.is_airborne()
 		_flicker += game_delta
-		_exhaust.scale = Vector3.ONE * (1.0 + 0.16 * sin(_flicker * 43.0) + 0.08 * sin(_flicker * 97.0))
+		var pulse := 0.16 * sin(_flicker * 43.0) + 0.08 * sin(_flicker * 97.0)
+		_exhaust.scale = Vector3(1.0 + pulse * 0.25, 1.0 + pulse * 0.25, 1.0 + pulse)   # alev boyu titrer, lüle sabit
 
 
 ## Yerde, mantık konumundan bağımsız yerleştirir (hangara giriş çıkış). update() sonrasında çağrılır.
@@ -130,6 +133,31 @@ func set_body_visible(on: bool) -> void:
 
 func is_jet() -> bool:
 	return _exhaust != null
+
+
+## Sensörün yeri: gövdenin en önündeki onda birlik dilimin altı (burun altı; burun -Z yönündedir).
+func _nose_sensor(body: Node3D) -> Vector3:
+	var bounds := AABB()
+	var first := true
+	for mesh in body.find_children("*", "MeshInstance3D", true, false):
+		if mesh.get_parent().name.begins_with("Station") or mesh.name.begins_with("Propeller"):
+			continue
+		var local := Transform3D()   # ağaçta olmasa da çalışır: gövdeye kadar yerel dönüşümler çarpılır
+		var node: Node3D = mesh
+		while node != body:
+			local = node.transform * local
+			node = node.get_parent()
+		var box: AABB = local * mesh.get_aabb()
+		bounds = box if first else bounds.merge(box)
+		first = false
+	var nose := bounds.position.z + bounds.size.z * 0.1
+	return Vector3(0, bounds.position.y + bounds.size.y * 0.3, nose)
+
+
+## Sensörün dünyadaki yeri (ışınların çıktığı nokta).
+func get_sensor_point() -> Vector3:
+	var body: Node3D = get_node("Body")
+	return body.global_transform * _sensor_local
 
 
 ## Jet alevinin dünyadaki yeri.

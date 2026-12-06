@@ -122,7 +122,7 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **1.8 (kullanıcı kararı, 6 Aralık 2026):** Katmanlı hava savunması ve görünmezlik kullanıcı testinden geçti.
 
-**1.9 (kullanıcı kararı, 6 Aralık 2026):** İş paketi 1 (harita) uygulandı; kullanıcı testi bekliyor. İş paketi 2 (kalkan ve görevler) sonra.
+**1.9 (kullanıcı kararı, 6 Aralık 2026):** İş paketi 1 (harita) tamamlandı. İş paketi 2 (kalkan, deniz üssü ve dört yeni görev) uygulandı; kullanıcı testi bekliyor. Ek kullanıcı istekleri: uçuş süreleri gerçek havada kalışa göre (§34), jet art yakıcı görünümü, burun sensöründen ışınlar ve atak dairesi (§57).
 
 | Aşama | İçerik | Kabul kriteri (kullanıcı testi) |
 |---|---|---|
@@ -134,7 +134,7 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 | 1.6 Görsel ve performans | Binalar ve üs, bitki örtüsü, nehir suyu, gün ışığı, efektler, görüntü kalitesi ayarı, exe paketi | Temiz bir exe çalışır; 1080p akıcılığı ölçülüp raporlanır (hedef 60 FPS) |
 | 1.7 Mühimmat ve keşif | Mühimmata göre azami ve asgari menzil, yükseklik etkisi (§52); güdüm tipi ve uçuş süresi; ANKA radar haritalama | Her adım kullanıcı testinden geçer |
 | 1.8 Katmanlı hava savunması | Beş savunma katmanı, tavan, radarlı/kızılötesi ayrımı, uçakların radar izi, görev yerleşimi (§55) | Yüksekte uçarak veya görünmez uçakla savunma aşılabilir; kullanıcı testi |
-| 1.9 Kurgusal Girit | 1: Girit'ten esinlenen harita, uzak üs adası, deneme keşif görevi (§56). 2: adanın katmanlı düşman hava savunma kalkanı ve üç veya daha fazla görev | Her iş paketi kullanıcı testinden geçer |
+| 1.9 Kurgusal Girit | 1: Girit'ten esinlenen harita, uzak üs adası, deneme keşif görevi (§56). 2: adanın katmanlı düşman hava savunma kalkanı, kurgusal deniz üssü ve üç veya daha fazla görev | Her iş paketi kullanıcı testinden geçer |
 
 - Her aşamada akıcılık ölçülür; ciddi düşüş varsa sonraki aşamadan önce ele alınır.
 - Görev dengesi (1.0-A) 3D kurallarıyla 1.5'ten sonra yapılır; lisans ve kaynak kaydı (1.0-D) en sonda kalır.

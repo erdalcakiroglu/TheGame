@@ -291,13 +291,60 @@ static func lamps(parent: Node3D, tip: Vector3) -> void:
 		ball(parent, Vector3(side * tip.x, tip.y, tip.z), 0.04, lamp)
 
 
-## Jet çıkışının içindeki parıltı; sahne yalnızca havadayken gösterir.
+## Jet çıkışı: akkor lüle (beyaz çekirdek, turuncu halka) ve arkaya uzanan art yakıcı alevi. Alev, lülede
+## beyaz-sarıdan turuncuya, sonra mor-pembeye döner ve uca doğru söner. Sahne yalnızca havadayken gösterir.
 static func exhaust(parent: Node3D, at: Vector3, radius: float) -> void:
+	var root := Node3D.new()
+	root.name = "Exhaust"
+	root.position = at
+	parent.add_child(root)
+	var ring := _glow_material(Color(3.4, 1.3, 0.35))   # 1'in üstü: parlama (glow) yakalar
+	Models.part(root, disc(radius), Vector3.ZERO, ring, Vector3(PI / 2.0, 0, 0))
+	Models.part(root, disc(radius * 0.45), Vector3(0, 0, 0.004), _glow_material(Color(3.2, 2.9, 2.4)), Vector3(PI / 2.0, 0, 0))
+	# İç içe üç alev: kısa sıcak çekirdek, turuncu-pembe gövde, uzun mor kuyruk.
+	# Dış katmanlar normal karışımla çizilir: açık zeminde (çöl, bulut) de seçilir.
+	_flame(root, radius * 1.0, radius * 16.0, [Color(1.0, 0.62, 0.9, 0.5), Color(0.78, 0.45, 1.0, 0.32), Color(0.5, 0.3, 0.95, 0.0)], false)
+	_flame(root, radius * 0.9, radius * 8.5, [Color(1.4, 0.75, 0.4, 0.85), Color(1.2, 0.5, 0.95, 0.6), Color(0.7, 0.35, 1.0, 0.0)], false)
+	_flame(root, radius * 0.68, radius * 3.4, [Color(2.4, 2.2, 1.9, 1.0), Color(1.9, 1.0, 0.5, 0.75), Color(1.0, 0.4, 0.6, 0.0)], true)
+
+
+static func _glow_material(color: Color) -> StandardMaterial3D:
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(2.4, 1.15, 0.4)   # 1'in üstü: parlama (glow) yakalar
-	var plate := Models.part(parent, disc(radius), at, glow, Vector3(PI / 2.0, 0, 0))
-	plate.name = "Exhaust"
+	glow.albedo_color = color
+	return glow
+
+
+## +Z yönünde daralan saydam alev konisi; renk ve saydamlık lüleden uca colors boyunca geçer.
+static func _flame(parent: Node3D, radius: float, length: float, colors: Array, additive: bool) -> void:
+	const SIDES := 16
+	const RINGS := 8
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for ring in RINGS:
+		for side in SIDES:
+			for corner in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+				var t := float(ring + corner[0]) / RINGS
+				var angle := TAU * float(side + corner[1]) / SIDES
+				var width := radius * lerpf(1.0, 0.18, pow(t, 0.8)) * (1.0 + 0.12 * sin(t * PI))   # hafif şişip incelir
+				var span := t * (colors.size() - 1)
+				var index := mini(int(span), colors.size() - 2)
+				surface.set_color((colors[index] as Color).lerp(colors[index + 1], span - index))
+				surface.add_vertex(Vector3(cos(angle) * width, sin(angle) * width, t * length))
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if additive else BaseMaterial3D.BLEND_MODE_MIX
+	mat.render_priority = 1 if additive else 0
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.no_depth_test = false
+	var flame := MeshInstance3D.new()
+	flame.name = "Flame"
+	flame.mesh = surface.commit()
+	flame.material_override = mat
+	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(flame)
 
 
 ## Yüzeye yazı: center yazının ortası, right okuma yönü, up harflerin üstü; height büyük harf boyu (m).

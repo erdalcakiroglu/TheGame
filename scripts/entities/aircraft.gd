@@ -7,7 +7,7 @@ extends Node2D
 enum State { READY, MOVING, RETURNING, DISABLED, SERVICING }
 ## Uçuş aşaması. READY durumu yerde (PARKED) veya havada bekleme (LOITER) olabilir.
 ## MANUAL: oyuncu fareyle yönlendiriyor (durum MOVING).
-enum Phase { PARKED, TAKEOFF, ENROUTE, LOITER, APPROACH, FINAL, MANUAL }
+enum Phase { PARKED, TAKEOFF, ENROUTE, LOITER, APPROACH, FINAL, MANUAL, ORBIT }
 
 const SUBSTEP_SECONDS := 1.0 / 60.0   # uçuş sabit adımla ilerler: yol kare hızından bağımsız
 const ARRIVE_RADIUS := 6.0      # hedef noktaya "vardı" sayılan uzaklık
@@ -16,6 +16,7 @@ const LINE_LOOKAHEAD := 60.0    # son yaklaşmada pist eksenine yönelme mesafes
 const LANDING_OFFSET := 25.0    # inişte eksenden izin verilen sapma
 const LANDING_ANGLE := 25.0     # inişte izin verilen yön sapması (derece)
 const EDGE_MARGIN := 160.0      # elle uçarken harita kenarına bu kadar yaklaşınca içeri dönülür
+const ORBIT_LEAD := 0.55        # atak dairesinde daire üstünde bu kadar ilerideki noktaya yönelir (radyan)
 
 
 signal selected_changed(is_selected: bool)
@@ -83,6 +84,8 @@ var _base_position := Vector2.ZERO
 var _base_radius := 1.0
 var _world_rect := Rect2()
 var _target := Vector2.ZERO
+var _orbit_center := Vector2.ZERO   # atak dairesi: hedefin çevresinde, mühimmat menzili içinde (KURALLAR §57)
+var _orbit_radius := 0.0
 var sensors: Dictionary = {}   # sis açma değerleri: scan_radius, camera_range, camera_angle_deg
 var _munition_ranges: Dictionary = {}   # mühimmat_id -> menzil (yalnızca çizim için)
 var _munition_min_ranges: Dictionary = {}
@@ -257,7 +260,7 @@ func get_ground_speed(direction: Vector2, airspeed := -1.0) -> float:
 ## Rüzgarsız uçuş hızı: beklemede bekleme hızı; inişte son `slowdown_distance` birimde
 ## kalan yola orantılı olarak seyir hızından iniş hızına düşer; diğer hallerde seyir hızı.
 func get_airspeed() -> float:
-	if phase == Phase.LOITER:
+	if phase == Phase.LOITER or (phase == Phase.ORBIT and _on_orbit()):
 		return _loiter_speed
 	var remaining := get_landing_distance()
 	if remaining < 0.0:
@@ -377,10 +380,54 @@ func command_move(target: Vector2) -> bool:
 		phase = Phase.APPROACH if to_base else Phase.ENROUTE
 	_landing = to_base
 	manual_turn = 0.0
+	_orbit_radius = 0.0
 	_target = _base_position if to_base else target
 	_set_state(State.MOVING)
 	move_commanded.emit(_target)
 	return true
+
+
+## Hedefin çevresinde `radius` uzaklıkta daire çizer (atak dairesi). Önce daireye yaklaşır; dairede
+## bekleme hızına iner. Hareket komutunun kurallarıyla reddedilebilir.
+func command_orbit(center: Vector2, radius: float) -> bool:
+	if not command_move(center):
+		return false
+	_orbit_center = center
+	_orbit_radius = radius
+	if phase != Phase.TAKEOFF:
+		phase = Phase.ORBIT
+	return true
+
+
+## Hareketli hedefi ve değişen menzili izlemek için daire güncellenir.
+func set_orbit(center: Vector2, radius: float) -> void:
+	_orbit_center = center
+	_orbit_radius = radius
+
+
+## Bekleme hızındaki dönüş dairesinin yarıçapı (atak dairesi bundan küçük olamaz).
+func get_orbit_turn_radius() -> float:
+	return _loiter_speed / _turn_rate
+
+
+func is_orbiting() -> bool:
+	return phase == Phase.ORBIT
+
+
+func get_orbit_center() -> Vector2:
+	return _orbit_center
+
+
+## Daireye yaklaşırken üstündeki biraz ilerideki noktaya yönelir: uçak daireye teğet girer.
+func _orbit_aim() -> Vector2:
+	var radial := position - _orbit_center
+	if radial.length() < 1.0:
+		radial = -get_forward()
+	return _orbit_center + radial.normalized().rotated(ORBIT_LEAD) * _orbit_radius
+
+
+func _on_orbit() -> bool:
+	return absf(position.distance_to(_orbit_center) - _orbit_radius) <= _orbit_radius * 0.25
 
 
 ## Elle yönlendirme yalnızca havada: kalkış, iniş sonrası ikmal ve otomatik dönüş sırasında yapılamaz.
@@ -398,6 +445,7 @@ func command_steer(turn: float) -> bool:
 	if phase != Phase.MANUAL:
 		phase = Phase.MANUAL
 		_landing = false
+		_orbit_radius = 0.0
 		_set_state(State.MOVING)
 		manual_started.emit()
 	return true
@@ -451,6 +499,8 @@ func _fly(dt: float) -> void:
 			_steer(_target, speed, dt)
 		Phase.LOITER:
 			rotation = wrapf(rotation + _turn_rate * dt, -PI, PI)
+		Phase.ORBIT:
+			_steer(_orbit_aim(), speed, dt)
 		Phase.MANUAL:
 			_fly_manual(speed, dt)
 		Phase.APPROACH:
@@ -467,10 +517,13 @@ func _fly(dt: float) -> void:
 	match phase:
 		Phase.TAKEOFF:
 			if position.distance_to(_base_position) >= _takeoff_distance:
-				phase = Phase.APPROACH if _landing else Phase.ENROUTE
+				phase = Phase.APPROACH if _landing else (Phase.ORBIT if _orbit_radius > 0.0 else Phase.ENROUTE)
 		Phase.ENROUTE:
 			if position.distance_to(_target) <= ARRIVE_RADIUS:
 				phase = Phase.LOITER
+				_set_state(State.READY)
+		Phase.ORBIT:
+			if state == State.MOVING and _on_orbit():
 				_set_state(State.READY)
 		Phase.APPROACH:
 			if position.distance_to(get_approach_point()) <= APPROACH_RADIUS:

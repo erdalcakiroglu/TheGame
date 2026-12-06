@@ -37,7 +37,7 @@ func _init() -> void:
 	var climbing: String = panel.get_value_text("altitude")
 	_check("kalkışta tırmanır", panel.altitude > 0.0 and panel.altitude < 3050.0, climbing)
 	_check("kalkış pist yönünde (kuzey)", panel.get_value_text("heading") == "000° K", panel.get_value_text("heading"))
-	_check("üs mesafesi ve uçuş süresi", panel.get_value_text("base") == "73 birim" and panel.get_value_text("endurance") == "398 sn", [panel.get_value_text("base"), panel.get_value_text("endurance")])
+	_check("üs mesafesi ve uçuş süresi", panel.get_value_text("base") == "73 birim" and panel.get_value_text("endurance") == "1198 sn", [panel.get_value_text("base"), panel.get_value_text("endurance")])
 	panel.refresh()
 	_check("oyun zamanı ilerlemezse yükseklik sabit", panel.get_value_text("altitude") == climbing, [])
 	for i in 100:

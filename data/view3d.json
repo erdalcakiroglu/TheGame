@@ -9,6 +9,7 @@
     ]
   },
   "steering": { "dead_zone": 14, "full_deflection": 140 },
+  "attack": { "orbit_share": 0.7, "min_range_margin": 1.3, "turn_margin": 1.6, "fallback_radius": 300 },
   "river": { "carve": 3, "max_cut": 28, "min_width": 16, "depth": 1.6, "bank": 1.2, "half_width": 1.5 },
   "vegetation": {
     "broadleaf_share": 0.28, "riverside_spacing": 16, "meadow_groups": 700, "bush_groups": 1100,

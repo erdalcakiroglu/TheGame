@@ -42,6 +42,20 @@
         { "id": "heavy_damage", "min_hp_percent": 1 },
         { "id": "disabled", "min_hp_percent": 0 }
       ]
+    },
+    {
+      "id": "naval_base",
+      "display_name": "Deniz üssü",
+      "sprite_id": "",
+      "max_hp": 180,
+      "visual": { "shape": "naval", "size": 44, "color": "7f8c96", "outline_color": "1b1b1b" },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
     }
   ]
 }

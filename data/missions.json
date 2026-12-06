@@ -104,75 +104,108 @@
     },
     {
       "id": "crete_recon",
-      "display_name": "6. Girit Keşfi (deneme)",
-      "description": "Kurgusal Girit haritasının deneme görevi: üs adasından denizi geç, adanın batı dağlarından doğu ovasına dört noktayı tespit et ve üsse dön. Hava savunması yok. Görev derecesi: kolay.",
+      "display_name": "6. Girit Keşfi",
+      "description": "Üs adasından denizi geç, adanın batı eteklerinden doğu ovasına dört noktayı tespit et ve üsse dön. Kalkanın dış halkasından yalnız KORKUT ve SUNGUR bölgede; yüksekten uçan araca ulaşamazlar. Görev derecesi: kolay.",
       "map_id": "crete_01",
       "objective": "recon",
       "time_limit_seconds": 1200,
       "object_spawns": [
-        {
-          "id": "command_01",
-          "target_id": "command_center",
-          "position": [
-            1240,
-            2300
-          ]
-        },
-        {
-          "id": "depot_01",
-          "target_id": "depot",
-          "position": [
-            2120,
-            2668
-          ]
-        },
-        {
-          "id": "radar_01",
-          "target_id": "radar",
-          "position": [
-            2792,
-            2468
-          ]
-        },
-        {
-          "id": "depot_02",
-          "target_id": "depot",
-          "position": [
-            3480,
-            2652
-          ]
-        }
+        { "id": "command_01", "target_id": "command_center", "position": [1240, 2300] },
+        { "id": "depot_01", "target_id": "depot", "position": [2120, 2668] },
+        { "id": "radar_01", "target_id": "radar", "position": [2792, 2468] },
+        { "id": "depot_02", "target_id": "depot", "position": [3480, 2652] }
       ],
-      "air_defense_spawns": [],
+      "air_defense_spawns": [
+        { "id": "defense_01", "defense_id": "korkut", "position": [2760, 2510] },
+        { "id": "defense_02", "defense_id": "sungur", "position": [3440, 2630] }
+      ],
       "fog_zones": [
-        {
-          "position": [
-            1240,
-            2300
-          ],
-          "radius": 300
-        },
-        {
-          "position": [
-            2120,
-            2668
-          ],
-          "radius": 300
-        },
-        {
-          "position": [
-            2792,
-            2468
-          ],
-          "radius": 300
-        },
-        {
-          "position": [
-            3480,
-            2652
-          ],
-          "radius": 300
-        }
+        { "position": [1240, 2300], "radius": 300 },
+        { "position": [2120, 2668], "radius": 300 },
+        { "position": [2792, 2468], "radius": 300 },
+        { "position": [3480, 2652], "radius": 300 }
+      ]
+    },
+    {
+      "id": "crete_port",
+      "display_name": "7. Liman Baskını",
+      "description": "Adanın kuzey kıyısındaki deniz üssünü ve yanındaki depoyu devre dışı bırak ve üsse dön. İskeleye iki savaş gemisi bağlı; limanı HİSAR A+ ve KORKUT koruyor. Görev derecesi: orta.",
+      "map_id": "crete_01",
+      "objective": "strike",
+      "time_limit_seconds": 1200,
+      "object_spawns": [
+        { "id": "naval_01", "target_id": "naval_base", "position": [2575, 2300] },
+        { "id": "depot_01", "target_id": "depot", "position": [2490, 2335] }
+      ],
+      "air_defense_spawns": [
+        { "id": "defense_01", "defense_id": "hisar_a", "position": [2620, 2400] },
+        { "id": "defense_02", "defense_id": "korkut", "position": [2690, 2330] }
+      ],
+      "fog_zones": [ { "position": [2600, 2340], "radius": 320 } ]
+    },
+    {
+      "id": "crete_west",
+      "display_name": "8. Batı Dağları Baskını",
+      "description": "Batı dağlarının güney eteğine saklanmış komuta tesisi ile depoyu devre dışı bırak ve üsse dön. Vadiyi HİSAR A+, KORKUT ve SUNGUR koruyor; dağlar alçak uçuşu gizler. Görev derecesi: orta.",
+      "map_id": "crete_01",
+      "objective": "strike",
+      "time_limit_seconds": 1200,
+      "object_spawns": [
+        { "id": "command_01", "target_id": "command_center", "position": [880, 2330] },
+        { "id": "depot_01", "target_id": "depot", "position": [560, 2280] }
+      ],
+      "air_defense_spawns": [
+        { "id": "defense_01", "defense_id": "hisar_a", "position": [720, 2320] },
+        { "id": "defense_02", "defense_id": "korkut", "position": [900, 2360] },
+        { "id": "defense_03", "defense_id": "sungur", "position": [580, 2300] }
+      ],
+      "fog_zones": [ { "position": [720, 2310], "radius": 320 } ]
+    },
+    {
+      "id": "crete_plain",
+      "display_name": "9. Ova Baskını",
+      "description": "Güney ovasındaki komuta tesisi, depo ve radarı devre dışı bırak ve üsse dön. Ovayı HİSAR O+ ve HİSAR A+ ile KORKUT ve SUNGUR koruyor; açık arazide saklanacak yer azdır. Görev derecesi: zor.",
+      "map_id": "crete_01",
+      "objective": "strike",
+      "time_limit_seconds": 1200,
+      "object_spawns": [
+        { "id": "command_01", "target_id": "command_center", "position": [2000, 2560] },
+        { "id": "depot_01", "target_id": "depot", "position": [2120, 2668] },
+        { "id": "radar_01", "target_id": "radar", "position": [2440, 2700] }
+      ],
+      "air_defense_spawns": [
+        { "id": "defense_01", "defense_id": "hisar_o", "position": [2280, 2620] },
+        { "id": "defense_02", "defense_id": "korkut", "position": [2140, 2700] },
+        { "id": "defense_03", "defense_id": "sungur", "position": [1980, 2600] },
+        { "id": "defense_04", "defense_id": "hisar_a", "position": [2460, 2560] }
+      ],
+      "fog_zones": [
+        { "position": [2000, 2560], "radius": 260 },
+        { "position": [2280, 2660], "radius": 300 }
+      ]
+    },
+    {
+      "id": "crete_shield",
+      "display_name": "10. Kalkanı Del",
+      "description": "Doğu platosundaki dağ halkasının içinde kalkanın kalbi var: radar ve komuta tesisini devre dışı bırak ve üsse dön. Platoyu SİPER, HİSAR A+, iki KORKUT ve SUNGUR koruyor; doğuda bir HİSAR O+ nöbette. Görev derecesi: zor.",
+      "map_id": "crete_01",
+      "objective": "strike",
+      "time_limit_seconds": 1200,
+      "object_spawns": [
+        { "id": "radar_01", "target_id": "radar", "position": [2800, 2490] },
+        { "id": "command_01", "target_id": "command_center", "position": [2760, 2520] }
+      ],
+      "air_defense_spawns": [
+        { "id": "defense_01", "defense_id": "siper", "position": [2830, 2500] },
+        { "id": "defense_02", "defense_id": "hisar_a", "position": [2700, 2480] },
+        { "id": "defense_03", "defense_id": "korkut", "position": [2780, 2530] },
+        { "id": "defense_04", "defense_id": "korkut", "position": [2860, 2460] },
+        { "id": "defense_05", "defense_id": "sungur", "position": [2760, 2440] },
+        { "id": "defense_06", "defense_id": "hisar_o", "position": [3360, 2600] }
+      ],
+      "fog_zones": [
+        { "position": [2800, 2490], "radius": 300 },
+        { "position": [3360, 2600], "radius": 260 }
       ]
     }
   ]

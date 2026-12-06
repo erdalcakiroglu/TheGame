@@ -14,7 +14,7 @@ PC öncelikli, çevrimdışı, tek oyunculu, 2D kuş bakışı gerçek zamanlı 
 | Dost üs | 1 |
 | Hava aracı | 1 adet TB2 görsel referanslı oyun aracı |
 | Mühimmat | 3 kurgusal sınıf |
-| Yer hedefi | 3 kurgusal nesne |
+| Yer hedefi | 4 kurgusal nesne (depo, komuta tesisi, radar; 1.9 ile deniz üssü) |
 | Hava savunması | 1 kurgusal rakip nesne |
 | Hava durumu | Görev başında seçilen sabit koşul |
 | Zaman | Duraklatma, 1x, 2x, 5x |
@@ -70,6 +70,6 @@ Kalıcı üs, hangar, araç satın alma, bakım, görev ödülleri, kredi, deney
 - Hava araçları gerçek adlarını taşır ve adları gövdede yazar. Modeller kodla üretilir; arazi dokuları `docs/KAYNAKLAR.md` içinde kayıtlıdır.
 - Gerçek silah veya sensör performansı yine modellenmez (§6, §7). İstisna (kullanıcı kararı): her uçağın tavanı, seyir hızı ve havada kalışı gerçek değerlerin sıralamasını izler; farklar oyun için sıkıştırılır (KURALLAR §34, §42).
 - Hazırlık ekranında gün saati (sabah, öğle, akşam) seçilebilir; yalnızca görünümü değiştirir (KURALLAR §47).
-- **İstisna (kullanıcı kararı, 6 Aralık 2026):** gerçeğe yakın his için gerçek coğrafyadan esinlenen kurgusal haritalar yapılabilir. İlki Girit'ten esinlenen "Kurgusal Girit"tir (KURALLAR §56). Kıyı ve yeryüzü şekilleri gerçeğe benzer; askeri tesisler, hedefler ve savunma yerleşimi tamamen kurgusaldır.
+- **İstisna (kullanıcı kararı, 6 Aralık 2026):** gerçeğe yakın his için gerçek coğrafyadan esinlenen kurgusal haritalar yapılabilir. İlki Girit'ten esinlenen "Kurgusal Girit"tir (KURALLAR §56). Kıyı ve yeryüzü şekilleri gerçeğe benzer; askeri tesisler, hedefler ve savunma yerleşimi tamamen kurgusaldır. Bu haritada düşman adayı katmanlı bir hava savunma kalkanıyla korunur ve kuzey kıyısında kurgusal bir deniz üssü bulunur (kullanıcı isteği).
 - 2D görünüm 1.5 aşamasında kaldırıldı (kullanıcı kararı); eski 2D sürüm Git geçmişindedir.
 - Mobil hedefi (§1) 3D kararından sonra yeniden değerlendirilecektir.
