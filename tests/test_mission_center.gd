@@ -17,7 +17,6 @@ const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
 
 const SAVE := "user://test_mission_center_save.json"
 const OPTIONS := "user://test_mission_center_options.json"
-const PREPARATION_PATH := "res://scenes/preparation/preparation_screen.tscn"
 
 var _total := 0
 var _failed := 0
@@ -183,8 +182,8 @@ func _actions() -> void:
 	center.prepare_button.pressed.emit()
 	for i in 3:
 		await process_frame
-	_check("Göreve Hazırla görev seçili hazırlığı açar", current_scene.scene_file_path == PREPARATION_PATH
-		and current_scene.mission_id == mission_id, current_scene.scene_file_path)
+	_check("Göreve Hazırla görev seçili yeni hazırlığı açar", current_scene.scene_file_path == SceneFlow.BRIEFING_PATH
+		and current_scene.mission_id == mission_id and current_scene.origin == "missions", current_scene.scene_file_path)
 	center = await _open()
 	center.shell.back_requested.emit()
 	for i in 3:

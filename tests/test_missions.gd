@@ -6,6 +6,9 @@ const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const FogSystem := preload("res://scripts/systems/fog_system.gd")
 const MapLayout := preload("res://scripts/view3d/map_layout.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const OptionsService := preload("res://scripts/core/options_service.gd")
+## Gerçek ayar dosyasına dokunulmaz; arayüz seçimi klasik kalır (hazırlık eski ekranda açılır).
+const TEST_OPTIONS := "user://test_missions_options.json"
 const Texts := preload("res://scripts/core/texts.gd")
 
 const SENSORS := {"scan_radius": 100, "camera_range": 300, "camera_angle_deg": 60}
@@ -15,6 +18,8 @@ var _total := 0
 
 
 func _init() -> void:
+	OptionsService.path = TEST_OPTIONS
+	DirAccess.remove_absolute(TEST_OPTIONS)
 	var catalog := CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
 	Texts.load_locale("tr")
@@ -87,6 +92,7 @@ func _init() -> void:
 	_check("hazırlık: açıklama görünür", current_scene._mission_description.text.contains("hava savunması"), current_scene._mission_description.text)
 
 	print("\n%d test, %d başarısız" % [_total, _failed])
+	DirAccess.remove_absolute(TEST_OPTIONS)
 	quit(1 if _failed > 0 else 0)
 
 

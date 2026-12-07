@@ -6,6 +6,9 @@ const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const FleetState := preload("res://scripts/core/fleet_state.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const OptionsService := preload("res://scripts/core/options_service.gd")
+## Gerçek ayar dosyasına dokunulmaz; arayüz seçimi klasik kalır (hazırlık eski ekranda açılır).
+const TEST_OPTIONS := "user://test_save_options.json"
 const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const DifficultyRules := preload("res://scripts/systems/difficulty_rules.gd")
@@ -18,6 +21,8 @@ var _total := 0
 
 
 func _init() -> void:
+	OptionsService.path = TEST_OPTIONS
+	DirAccess.remove_absolute(TEST_OPTIONS)
 	SaveService.path = PATH
 	_clean()
 	var catalog := CatalogLoader.new()
@@ -99,6 +104,7 @@ func _init() -> void:
 
 	_clean()
 	print("\n%d test, %d başarısız" % [_total, _failed])
+	DirAccess.remove_absolute(TEST_OPTIONS)
 	quit(1 if _failed > 0 else 0)
 
 

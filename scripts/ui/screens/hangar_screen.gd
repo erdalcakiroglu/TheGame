@@ -13,8 +13,6 @@ const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
 const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
 const InfoCard := preload("res://scripts/ui/info_card.gd")
 const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
-const Quality := preload("res://scripts/view3d/quality.gd")
-const AircraftStage := preload("res://scripts/view3d/aircraft_stage.gd")
 const AircraftThumbnails := preload("res://scripts/view3d/aircraft_thumbnails.gd")
 const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
 const UiIcons := preload("res://scripts/ui/kit/ui_icons.gd")
@@ -26,6 +24,7 @@ const StatusChip := preload("res://scripts/ui/kit/components/status_chip.gd")
 const SelectableCard := preload("res://scripts/ui/kit/components/selectable_card.gd")
 const StatBar := preload("res://scripts/ui/kit/components/stat_bar.gd")
 const EmptyState := preload("res://scripts/ui/kit/components/empty_state.gd")
+const AircraftPreview := preload("res://scripts/ui/kit/components/aircraft_preview.gd")
 
 const FILTERS := ["all", "ready", "maintenance"]
 
@@ -36,6 +35,7 @@ var filter_id := "all"
 
 var state: RefCounted
 var shell: Control
+var preview: PanelContainer     # AircraftPreview
 var stage: Node3D               # 3D önizleme; Düşük kalitede null
 var cards := {}                 # uid -> SelectableCard (görünür filtrede)
 var filter_buttons := {}        # filtre -> Button
@@ -47,15 +47,12 @@ var status_chip: PanelContainer
 var hull_bar: VBoxContainer
 var stats_grid: GridContainer
 var reason_label: Label
-var preview_title: Label
 var card_row: HBoxContainer
 var thumbnails: Node
 
 var _info_card: AcceptDialog
 var _model_scale := 1.0
 var _preview_holder: Control
-var _fallback: TextureRect
-var _dragging := false
 
 
 func _ready() -> void:
@@ -120,67 +117,12 @@ func _build(view: Dictionary) -> void:
 
 
 func _build_preview(parent: Control, view: Dictionary) -> void:
-	var panel := PanelContainer.new()
-	panel.theme_type_variation = "KitSurface"
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.size_flags_stretch_ratio = 2.0
-	panel.clip_contents = true
-	var box := StyleBoxFlat.new()   # önizleme kenara kadar uzanır
-	box.bg_color = UiTokens.BG_BASE
-	box.set_corner_radius_all(UiTokens.px(UiTokens.RADIUS))
-	panel.add_theme_stylebox_override("panel", box)
-	parent.add_child(panel)
-	_preview_holder = panel
-	_fallback = TextureRect.new()
-	_fallback.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_fallback.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	panel.add_child(_fallback)
-	var level := _quality_level(view)
-	if not level.is_empty():
-		var container := SubViewportContainer.new()
-		container.stretch = true
-		container.mouse_filter = Control.MOUSE_FILTER_STOP
-		container.gui_input.connect(_on_preview_input)
-		panel.add_child(container)
-		var viewport := SubViewport.new()
-		viewport.own_world_3d = true
-		viewport.scaling_3d_scale = float(level["render_scale"])
-		viewport.msaa_3d = Viewport.MSAA_4X if level["id"] == "high" else Viewport.MSAA_2X
-		container.add_child(viewport)
-		stage = AircraftStage.new()
-		viewport.add_child(stage)
-		stage.build(bool(level["glow"]), bool(level["shadows"]))
-	var overlay := MarginContainer.new()
-	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for side in ["left", "right", "top", "bottom"]:
-		overlay.add_theme_constant_override("margin_" + side, UiTokens.px(UiTokens.SPACE_L))
-	panel.add_child(overlay)
-	var labels := VBoxContainer.new()
-	labels.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	overlay.add_child(labels)
-	preview_title = Label.new()
-	preview_title.theme_type_variation = "KitScreenTitle"
-	labels.add_child(preview_title)
-	var filler := Control.new()
-	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	filler.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	labels.add_child(filler)
-	var hint := Label.new()
-	hint.theme_type_variation = "KitCaption"
-	hint.text = Texts.t("hangar_v2.hint") if stage != null else Texts.t("hangar_v2.no_preview")
-	labels.add_child(hint)
-
-
-## Kayıtlı kalite kademesi; Düşük ise boş (3D önizleme kurulmaz, kart görseli büyütülerek gösterilir).
-func _quality_level(view: Dictionary) -> Dictionary:
-	var quality: Dictionary = view.get("quality", {})
-	if quality.is_empty():
-		return {}
-	var id := Quality.current_id(quality)
-	for item in quality["levels"]:
-		if item["id"] == id and id != "low":
-			return item
-	return {}
+	preview = AircraftPreview.new()
+	preview.size_flags_stretch_ratio = 2.0
+	parent.add_child(preview)
+	preview.build(view, Texts.t("hangar_v2.hint"))
+	stage = preview.stage
+	_preview_holder = preview
 
 
 func _build_details(parent: Control) -> void:
@@ -317,7 +259,6 @@ func _empty(title_key: String, message_key: String, action_key: String) -> void:
 
 ## Seçili uçağı gösterir: kart vurgusu, 3D model, ayrıntılar ve birincil eylemin durumu. Kayıt değişmez.
 func select(uid: String) -> void:
-	var previous := aircraft_uid
 	aircraft_uid = uid
 	for key in cards:
 		cards[key].set_selected(key == uid)
@@ -326,18 +267,14 @@ func select(uid: String) -> void:
 	for node in [name_label, type_label, status_chip, hull_bar, stats_grid, info_button, prepare_button]:
 		node.visible = has
 	reason_label.text = ""
-	preview_title.text = ""
 	if not has:
-		if stage != null:
-			stage.show_aircraft("", "", _model_scale)
-		_fallback.texture = null
+		preview.show_aircraft("", "", "")
 		return
 	var type: Dictionary = catalog.get_aircraft(str(entry["type_id"]))
 	var stats: Dictionary = type.get("game_stats", {})
 	var max_hp := int(stats.get("hp", 0))
 	name_label.text = str(entry["name"])
 	type_label.text = str(type.get("display_name", entry["type_id"]))
-	preview_title.text = type_label.text
 	var repair := int(entry["repair_days"])
 	status_chip.setup(StatusChip.Kind.MAINTENANCE if repair > 0 else StatusChip.Kind.READY,
 		Texts.t("hangar_v2.repair", [repair]) if repair > 0 else Texts.t("hangar_v2.ready"))
@@ -347,9 +284,7 @@ func select(uid: String) -> void:
 	var reason := Texts.t("hangar_v2.blocked_repair", [repair]) if repair > 0 else ""
 	prepare_button.set_blocked(reason)
 	reason_label.text = reason
-	if stage != null and (previous != uid or stage.model == null):
-		stage.show_aircraft(str(entry["type_id"]), str(entry["name"]), _model_scale)
-	_fallback.texture = AircraftThumbnails.cache.get(entry["type_id"]) if stage == null else null
+	preview.show_aircraft(uid, str(entry["type_id"]), str(entry["name"]), type_label.text)
 
 
 func _fill_stats(type: Dictionary) -> void:
@@ -388,9 +323,7 @@ func _on_thumbnail(type_id: String, texture: Texture2D) -> void:
 	for card in cards.values():
 		if card.get_meta("type_id") == type_id:
 			card.set_thumbnail(texture)
-	var entry: Dictionary = state.get_aircraft(aircraft_uid)
-	if stage == null and not entry.is_empty() and entry["type_id"] == type_id:
-		_fallback.texture = texture
+	preview.set_thumbnail(type_id, texture)
 
 
 # --- Eylemler ----------------------------------------------------------------------------------------------------
@@ -399,7 +332,7 @@ func _on_prepare() -> void:
 	var entry: Dictionary = state.get_aircraft(aircraft_uid)
 	if entry.is_empty() or int(entry["repair_days"]) > 0:   # bakımdaki uçak göreve gönderilemez
 		return
-	SceneFlow.go_to_preparation(get_tree(), catalog, "", aircraft_uid)
+	SceneFlow.go_to_preparation(get_tree(), catalog, "", aircraft_uid, "", "hangar")
 
 
 func _on_info() -> void:
@@ -408,23 +341,9 @@ func _on_info() -> void:
 		_info_card.show_aircraft(catalog.get_aircraft(str(entry["type_id"])))
 
 
-## Önizleme girişi: sürükleme döndürür, tekerlek yakınlaştırır; olay oyun kontrollerine geçmez.
+## Önizleme girişi (testler ve eski çağrılar için): bileşene iletilir.
 func _on_preview_input(event: InputEvent) -> void:
-	if stage == null:
-		return
-	if event is InputEventMouseButton:
-		var button := event as InputEventMouseButton
-		if button.button_index == MOUSE_BUTTON_LEFT:
-			_dragging = button.pressed
-			stage.spinning = not button.pressed
-		elif button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_UP:
-			stage.zoom_by(0.92)
-		elif button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			stage.zoom_by(1.08)
-		accept_event()
-	elif event is InputEventMouseMotion and _dragging:
-		stage.orbit((event as InputEventMouseMotion).relative)
-		accept_event()
+	preview.handle_input(event)
 
 
 func _go_back() -> void:

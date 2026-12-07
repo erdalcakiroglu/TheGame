@@ -345,7 +345,7 @@ func _on_map(id: String, texture: Texture2D) -> void:
 func _on_prepare() -> void:
 	if catalog.get_mission(mission_id).is_empty():
 		return
-	SceneFlow.go_to_preparation(get_tree(), catalog, mission_id)
+	SceneFlow.go_to_preparation(get_tree(), catalog, mission_id, "", "", "missions")
 
 
 func _go_back() -> void:

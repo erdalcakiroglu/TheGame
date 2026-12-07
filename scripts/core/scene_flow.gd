@@ -6,6 +6,7 @@ const OptionsService := preload("res://scripts/core/options_service.gd")
 const MENU_PATH := "res://scenes/main/main_menu.tscn"
 const MENU_V2_PATH := "res://scenes/main/main_menu_v2.tscn"   # 2.0 yeni arayüz (UI-02)
 const PREPARATION_PATH := "res://scenes/preparation/preparation_screen.tscn"
+const BRIEFING_PATH := "res://scenes/preparation/briefing_screen.tscn"   # 2.0 yeni arayüz (UI-06)
 const BASE_PATH := "res://scenes/base/base_screen.tscn"
 const HANGAR_PATH := "res://scenes/base/hangar_screen.tscn"   # 2.0 yeni arayüz (UI-04)
 const COMMAND_CENTER_PATH := "res://scenes/base/command_center.tscn"   # 2.0 yeni arayüz (UI-03)
@@ -67,14 +68,21 @@ static func _open_base(tree: SceneTree, path: String, catalog: RefCounted) -> vo
 	switch_to(tree, base)
 
 
+## Seçili arayüze göre görev hazırlığı: yeni arayüzde Görev Hazırlığı (UI-06), klasikte eski hazırlık ekranı.
+static func preparation_path() -> String:
+	return BRIEFING_PATH if OptionsService.load_ui_style() == "modern" else PREPARATION_PATH
+
+
 ## Yüklenmiş kataloğu verirseniz hazırlık ekranı yeniden yüklemez. aircraft_uid: hangardan seçilen uçak.
+## origin: geri düğmesinin döneceği ekran ("missions" | "hangar" | boş: üs); yalnız yeni ekran kullanır.
 static func go_to_preparation(tree: SceneTree, catalog: RefCounted = null, mission_id := "", aircraft_uid := "",
-		difficulty_id := "") -> void:
-	var prep: Node = (load(PREPARATION_PATH) as PackedScene).instantiate()
+		difficulty_id := "", origin := "") -> void:
+	var prep: Node = (load(preparation_path()) as PackedScene).instantiate()
 	prep.catalog = catalog
 	prep.mission_id = mission_id
 	prep.aircraft_uid = aircraft_uid
 	prep.difficulty_id = difficulty_id
+	prep.set("origin", origin)   # eski ekranda bu alan yoktur
 	switch_to(tree, prep)
 
 
