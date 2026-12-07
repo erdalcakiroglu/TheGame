@@ -166,7 +166,7 @@ func _empty_save() -> void:
 	history.get_action_button().pressed.emit()
 	for i in 3:
 		await process_frame
-	_check("boş durum eylemi göreve hazırlığa (klasik üs) götürür", current_scene.scene_file_path == SceneFlow.BASE_PATH,
+	_check("boş durum eylemi Görev Merkezi'ni açar", current_scene.scene_file_path == SceneFlow.MISSION_CENTER_PATH,
 		current_scene.scene_file_path)
 
 
@@ -188,6 +188,14 @@ func _navigation() -> void:
 		await process_frame
 	_check("Hangar yeni hangar ekranını açar", current_scene.scene_file_path == SceneFlow.HANGAR_PATH
 		and current_scene.filter_id == "all", current_scene.scene_file_path)
+	cc = await _open_base()
+	_check("Görev Merkezi düğmesinde klasik ekran ipucu yok", cc.shell.get_nav_button("missions").tooltip_text
+		!= Texts.t("cc.classic_hint", [Texts.t("cc.nav_missions")]), cc.shell.get_nav_button("missions").tooltip_text)
+	cc.shell.get_nav_button("missions").pressed.emit()
+	for i in 3:
+		await process_frame
+	_check("Görev Merkezi yeni ekranı açar", current_scene.scene_file_path == SceneFlow.MISSION_CENTER_PATH,
+		current_scene.scene_file_path)
 	cc = await _open_base()
 	cc.shell.get_nav_button("market").pressed.emit()
 	for i in 3:

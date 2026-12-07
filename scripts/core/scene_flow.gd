@@ -9,6 +9,7 @@ const PREPARATION_PATH := "res://scenes/preparation/preparation_screen.tscn"
 const BASE_PATH := "res://scenes/base/base_screen.tscn"
 const HANGAR_PATH := "res://scenes/base/hangar_screen.tscn"   # 2.0 yeni arayüz (UI-04)
 const COMMAND_CENTER_PATH := "res://scenes/base/command_center.tscn"   # 2.0 yeni arayüz (UI-03)
+const MISSION_CENTER_PATH := "res://scenes/base/mission_center.tscn"   # 2.0 yeni arayüz (UI-05)
 
 
 ## Mevcut sahneyi kaldırıp yenisini ekler ve geçerli sahne yapar (kare sonunda, güvenli biçimde).
@@ -45,6 +46,14 @@ static func go_to_hangar(tree: SceneTree, catalog: RefCounted = null, aircraft_u
 	hangar.aircraft_uid = aircraft_uid
 	hangar.filter_id = filter_id
 	switch_to(tree, hangar)
+
+
+## Görev Merkezi (2.0, UI-05): görev kartları; mission_id seçili gelir. Seçim yalnız hazırlığı açar.
+static func go_to_mission_center(tree: SceneTree, catalog: RefCounted = null, mission_id := "") -> void:
+	var center: Node = (load(MISSION_CENTER_PATH) as PackedScene).instantiate()
+	center.catalog = catalog
+	center.mission_id = mission_id
+	switch_to(tree, center)
 
 
 ## Eski üs ekranı (hangar, sipariş, geçmiş). Yeni ekranları gelene kadar Komuta Merkezi bu ekranı açar.

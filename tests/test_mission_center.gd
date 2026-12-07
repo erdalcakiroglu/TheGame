@@ -1,0 +1,245 @@
+extends SceneTree
+## UI-05 Görev Merkezi testleri (UI/UX v2.0 §22): görev kartları, harita görselleri, seçim, hazırlığa geçiş
+## ve yerleşim. Gerçek kayda ve ayarlara dokunmaz. Çalıştırma:
+##   godot --headless --path . --script tests/test_mission_center.gd
+
+const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
+const FleetState := preload("res://scripts/core/fleet_state.gd")
+const SaveService := preload("res://scripts/core/save_service.gd")
+const OptionsService := preload("res://scripts/core/options_service.gd")
+const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const Texts := preload("res://scripts/core/texts.gd")
+const MissionMaps := preload("res://scripts/view3d/mission_maps.gd")
+const TerrainModel := preload("res://scripts/view3d/terrain_model.gd")
+const MapVariant := preload("res://scripts/view3d/map_variant.gd")
+const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
+const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
+
+const SAVE := "user://test_mission_center_save.json"
+const OPTIONS := "user://test_mission_center_options.json"
+const PREPARATION_PATH := "res://scenes/preparation/preparation_screen.tscn"
+
+var _total := 0
+var _failed := 0
+var _catalog: RefCounted
+
+
+func _init() -> void:
+	SaveService.path = SAVE
+	OptionsService.path = OPTIONS
+	_clean()
+	OptionsService.save_ui_style("modern")
+	await process_frame
+	_catalog = CatalogLoader.new()
+	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
+	Texts.load_locale(str(_catalog.settings["locale"]))
+	_grades()
+	_maps()
+	await _cards()
+	await _selection()
+	await _actions()
+	await _layout()
+	_clean()
+	print("\n%d test, %d başarısız" % [_total, _failed])
+	quit(1 if _failed > 0 else 0)
+
+
+func _clean() -> void:
+	for path in [SAVE, SAVE + ".old", SAVE + ".bak", SAVE + ".tmp", OPTIONS]:
+		DirAccess.remove_absolute(path)
+
+
+## Geçmişi olan kayıt: ilk görev iki kez (bir başarı), en iyi puan 420.
+func _sample_state() -> RefCounted:
+	var state: RefCounted = FleetState.new_game(_catalog)
+	var first := str(_catalog.get_all_missions()[0]["id"])
+	state.history.append({"day": 1, "mission_id": first, "success": true, "score": 420, "aircraft_uid": "ac_1"})
+	state.history.append({"day": 2, "mission_id": first, "success": false, "score": 0, "aircraft_uid": "ac_2"})
+	state.best_scores[first] = 420
+	return state
+
+
+func _open(mission_id := "") -> Node:
+	SceneFlow.go_to_mission_center(self, _catalog, mission_id)
+	for i in 3:
+		await process_frame
+	return current_scene
+
+
+## Görev derecesi veride ayrı alandır (KURALLAR: zorluk seçiminden ayrı); geçersiz değer reddedilir.
+func _grades() -> void:
+	var missing: Array = _catalog.get_all_missions().filter(func(m): return not ["easy", "medium", "hard"].has(m.get("grade")))
+	_check("her görevin derecesi var", missing.is_empty(), missing.map(func(m): return m["id"]))
+	var bad: Dictionary = _catalog.get_all_missions()[0].duplicate(true)
+	bad["grade"] = "extreme"
+	_catalog.errors = PackedStringArray()
+	_catalog._validate_mission(bad, "test")
+	_check("geçersiz derece veri hatası verir", Array(_catalog.errors).any(func(e): return "grade" in e), _catalog.errors)
+	_catalog.errors = PackedStringArray()
+
+
+## Harita görseli: oyunun arazisinden 16:9 resim; üs ve görev bölgesi görüntü alanında.
+func _maps() -> void:
+	var settings := ViewSettings.read()
+	var mission: Dictionary = MapVariant.mission_data(_catalog.get_all_missions()[0], settings)
+	var map: Dictionary = MapVariant.map_data(_catalog.get_map(str(mission["map_id"])), settings)
+	var model: RefCounted = TerrainModel.new()
+	model.build(map, settings)
+	var relief: Image = MissionMaps.relief_image(model)
+	_check("kabartma haritası yükseklik örneği başına bir piksel", relief.get_size() == Vector2i(model.size, model.size), relief.get_size())
+	var image: Image = MissionMaps.mission_image(relief, model.cell, map, mission)
+	_check("görev görseli 16:9", image.get_size() == MissionMaps.SIZE, image.get_size())
+	var rect: Rect2 = MissionMaps.view_rect(map, mission)
+	var area: Dictionary = MissionMaps.mission_area(mission)
+	var base := Vector2(map["spawn_points"][0]["position"][0], map["spawn_points"][0]["position"][1])
+	var farthest := 0.0
+	for spawn in mission["object_spawns"]:
+		farthest = maxf(farthest, (area["center"] as Vector2).distance_to(Vector2(spawn["position"][0], spawn["position"][1])))
+	_check("görev bölgesi bütün hedefleri kapsar", float(area["radius"]) > farthest, [area, farthest])
+	_check("üs ve görev bölgesi görüntü alanında", rect.has_point(base) and rect.has_point(area["center"]), rect)
+	_check("görüntü alanı haritanın içinde", Rect2(Vector2.ZERO, Vector2(map["world_size"][0], map["world_size"][1])).encloses(rect), rect)
+	var pixel: Vector2 = (base - rect.position) / rect.size * Vector2(MissionMaps.SIZE)
+	var color := image.get_pixelv(Vector2i(pixel))
+	_check("üs noktasında pist rengi", color.is_equal_approx(UiTokens.ACCENT) or (color.g > color.r + 0.2 and color.b > 0.5), color)
+	model.free_layout()
+	var maps: Node = MissionMaps.new()
+	root.add_child(maps)
+	maps.render(_catalog, ["first_sortie"])
+	_check("ekransız çalışmada arka plan çizimi yapılmaz", maps._tasks.is_empty() and MissionMaps.cache.is_empty(), null)
+	maps.queue_free()
+
+
+## Bütün görevler katalog sırasıyla, ad, harita · tür, derece ve en iyi puanla listelenir.
+func _cards() -> void:
+	SaveService.save(_sample_state())
+	var before := FileAccess.get_file_as_string(SAVE)
+	var center: Node = await _open()
+	var missions: Array = _catalog.get_all_missions()
+	_check("her görev için bir kart", center.cards.size() == missions.size() and center.cards.keys()
+		== missions.map(func(m): return str(m["id"])), center.cards.keys())
+	var wrong: Array = []
+	for mission in missions:
+		if center.cards[mission["id"]].get_title() != mission["display_name"]:
+			wrong.append(mission["id"])
+	_check("kart adları katalogla aynı", wrong.is_empty(), wrong)
+	var first: Node = center.cards[missions[0]["id"]]
+	var footer_texts: Array = first.footer.get_children().map(func(c): return c.get_text())
+	_check("kartta derece ve en iyi puan", footer_texts == [Texts.t("mission_center.grade_" + str(missions[0]["grade"])),
+		Texts.t("mission_center.card_best", [420])], footer_texts)
+	var second_footer: Array = center.cards[missions[1]["id"]].footer.get_children().map(func(c): return c.get_text())
+	_check("denenmemiş görevde 'Denenmedi'", second_footer.has(Texts.t("mission_center.card_new")), second_footer)
+	_check("görsel gelmeden kartlar seçilebilir ve yer tutucu gösterir", not first.has_thumbnail() and first.get_block_reason() == "", null)
+	var texture := ImageTexture.create_from_image(Image.create_empty(16, 9, false, Image.FORMAT_RGB8))
+	center._on_map(str(missions[0]["id"]), texture)
+	_check("gelen görsel karta ve önizlemeye konur", first.has_thumbnail() and center.preview.texture == texture
+		and center.preview_note.text == "", null)
+	_check("açılış kaydı değiştirmez", FileAccess.get_file_as_string(SAVE) == before, null)
+
+
+## Seçim: kart ve ayrıntı aynı görevi gösterir; açıklama ve bilgiler katalogdan ve kayıttan gelir.
+func _selection() -> void:
+	SaveService.save(_sample_state())
+	var before := FileAccess.get_file_as_string(SAVE)
+	var missions: Array = _catalog.get_all_missions()
+	var center: Node = await _open()
+	_check("başta ilk görev seçili", center.mission_id == missions[0]["id"] and center.cards[missions[0]["id"]].selected, center.mission_id)
+	_check("ilk görevin sonuçları", center.get_fact(Texts.t("mission_center.best")) == "420"
+		and center.get_fact(Texts.t("mission_center.record")) == Texts.t("mission_center.record_value", [1, 2]),
+		[center.get_fact(Texts.t("mission_center.best")), center.get_fact(Texts.t("mission_center.record"))])
+	var last: Dictionary = missions[missions.size() - 1]
+	center.cards[last["id"]]._gui_input(_click())
+	await process_frame
+	_check("tıklanan görev seçilir; ad ve açıklama katalogla aynı", center.mission_id == last["id"]
+		and center.cards[last["id"]].selected and not center.cards[missions[0]["id"]].selected
+		and center.name_label.text == last["display_name"] and center.description_label.text == last["description"],
+		center.mission_id)
+	var map: Dictionary = _catalog.get_map(str(last["map_id"]))
+	_check("bilgiler: harita, süre, hedef sayısı", center.get_fact(Texts.t("mission_center.map")) == map["display_name"]
+		and center.get_fact(Texts.t("mission_center.time_limit")) == Texts.t("mission_center.time_value",
+			[roundi(float(last["time_limit_seconds"]) / 60.0)])
+		and center.get_fact(Texts.t("mission_center.targets_" + str(last["objective"]))) == str(last["object_spawns"].size()), null)
+	_check("denenmemiş görev", center.get_fact(Texts.t("mission_center.best")) == "—"
+		and center.get_fact(Texts.t("mission_center.record")) == Texts.t("mission_center.record_none"), null)
+	_check("derece ve tür etiketleri", center.grade_chip.get_text() == Texts.t("mission_center.grade_" + str(last["grade"]))
+		and center.objective_chip.get_text() == Texts.t("mission_center.objective_" + str(last["objective"])), null)
+	_check("görsel yokken bilgi notu", center.preview.texture == null and center.preview_note.text == Texts.t("mission_center.preparing"), null)
+	var recon: Array = missions.filter(func(m): return m["objective"] == "recon")
+	center.cards[recon[0]["id"]].grab_focus()
+	await process_frame
+	_check("klavye odağı kartı seçer; keşifte tespit noktası", center.mission_id == recon[0]["id"]
+		and center.get_fact(Texts.t("mission_center.targets_recon")) != "", center.mission_id)
+	_check("seçim kaydı değiştirmez", FileAccess.get_file_as_string(SAVE) == before, null)
+	var preset: Node = await _open(str(missions[3]["id"]))
+	_check("gelen görev kimliği seçili açılır", preset.mission_id == missions[3]["id"] and preset.cards[missions[3]["id"]].selected, null)
+	var unknown: Node = await _open("yok")
+	_check("bilinmeyen görev kimliğinde ilk görev seçilir", unknown.mission_id == missions[0]["id"], unknown.mission_id)
+
+
+## Göreve Hazırla görev seçili hazırlığı açar (oyunu başlatmaz); geri ve Esc Komuta Merkezi'ne döner.
+func _actions() -> void:
+	SaveService.save(_sample_state())
+	var mission_id := str(_catalog.get_all_missions()[2]["id"])
+	var center: Node = await _open(mission_id)
+	center.prepare_button.pressed.emit()
+	for i in 3:
+		await process_frame
+	_check("Göreve Hazırla görev seçili hazırlığı açar", current_scene.scene_file_path == PREPARATION_PATH
+		and current_scene.mission_id == mission_id, current_scene.scene_file_path)
+	center = await _open()
+	center.shell.back_requested.emit()
+	for i in 3:
+		await process_frame
+	_check("geri Komuta Merkezi'ne döner", current_scene.scene_file_path == SceneFlow.COMMAND_CENTER_PATH, current_scene.scene_file_path)
+	center = await _open()
+	center._unhandled_input(_escape())
+	for i in 3:
+		await process_frame
+	_check("Esc Komuta Merkezi'ne döner", current_scene.scene_file_path == SceneFlow.COMMAND_CENTER_PATH, current_scene.scene_file_path)
+
+
+## 1280×720 ve 21:9: kartlar ve ayrıntı çakışmaz, birincil eylem ekranda, 720p'de üç sütun.
+func _layout() -> void:
+	SaveService.save(_sample_state())
+	var host := Control.new()
+	root.add_child(host)
+	var center: Control = load(SceneFlow.MISSION_CENTER_PATH).instantiate()
+	host.add_child(center)
+	for width in [1280.0, 2240.0]:
+		host.size = Vector2(width, 720)
+		for i in 3:
+			await process_frame
+		var label := "%dx720" % int(width)
+		var screen := Rect2(Vector2.ZERO, host.size)
+		var cards: Rect2 = center.card_grid.get_parent().get_global_rect()
+		var details: Rect2 = center.name_label.get_parent().get_parent().get_global_rect()
+		var button: Rect2 = center.prepare_button.get_global_rect()
+		_check(label + ": birincil eylem ekranda", screen.encloses(button) and button.size.y >= 30.0, button)
+		_check(label + ": kartlar ve ayrıntı çakışmaz", not cards.intersects(details) and screen.encloses(details), [cards, details])
+		_check(label + ": önizleme görünür", center.preview.get_global_rect().size.y >= 150.0, center.preview.get_global_rect())
+		if width == 1280.0:
+			_check("720p'de üç sütun", center.card_grid.columns == 3, center.card_grid.columns)
+	host.queue_free()
+	await process_frame
+
+
+func _click() -> InputEventMouseButton:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	return event
+
+
+func _escape() -> InputEventAction:
+	var event := InputEventAction.new()
+	event.action = &"ui_cancel"
+	event.pressed = true
+	return event
+
+
+func _check(test_name: String, condition: bool, details: Variant) -> void:
+	_total += 1
+	if condition:
+		print("PASS  ", test_name)
+	else:
+		_failed += 1
+		print("FAIL  ", test_name, "  ", details)

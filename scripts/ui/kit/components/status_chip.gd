@@ -23,9 +23,10 @@ var _icon: TextureRect
 var _label: Label
 
 
-static func make(chip_kind: Kind, label: String) -> PanelContainer:
+## icon boşsa türün ikonu kullanılır (ör. görev derecesi renkte türü, ikonda "stats"ı kullanır).
+static func make(chip_kind: Kind, label: String, icon := "") -> PanelContainer:
 	var chip := new()
-	chip.setup(chip_kind, label)
+	chip.setup(chip_kind, label, icon)
 	return chip
 
 
@@ -46,12 +47,12 @@ func _init() -> void:
 	row.add_child(_label)
 
 
-func setup(chip_kind: Kind, label: String) -> void:
+func setup(chip_kind: Kind, label: String, icon := "") -> void:
 	kind = chip_kind
 	var color := get_color()
 	_label.text = label
 	_label.add_theme_color_override("font_color", color)
-	_icon.texture = UiIcons.texture(STYLES[kind][1], color, 16)
+	_icon.texture = UiIcons.texture(icon if icon != "" else STYLES[kind][1], color, 16)
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(color, 0.14)
 	box.border_color = Color(color, 0.55)

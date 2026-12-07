@@ -29,7 +29,7 @@ const HISTORY_ROWS := 5
 const NAV := [
 	{"id": "overview", "icon": "overview"},
 	{"id": "hangar", "icon": "hangar", "hangar": "all"},
-	{"id": "missions", "icon": "mission", "classic": true},
+	{"id": "missions", "icon": "mission"},
 	{"id": "maintenance", "icon": "maintenance", "hangar": "maintenance"},   # Bakım ekranı (UI-09) gelene kadar
 	{"id": "market", "icon": "market", "classic": true},
 	{"id": "history", "icon": "history", "classic": true},
@@ -339,6 +339,8 @@ func _on_nav(id: String) -> void:
 			SceneFlow.go_to_classic_base(get_tree(), catalog)
 		elif item.has("hangar"):
 			SceneFlow.go_to_hangar(get_tree(), catalog, "", item["hangar"])
+		elif id == "missions":
+			SceneFlow.go_to_mission_center(get_tree(), catalog)
 		elif id == "settings":
 			settings_panel.open()
 		return

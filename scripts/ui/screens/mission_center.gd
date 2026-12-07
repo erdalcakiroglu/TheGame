@@ -1,0 +1,366 @@
+extends Control
+## Görev Merkezi (UI/UX v2.0 §22, UI-05): solda katalogdaki bütün görevler kart olarak (harita görseli,
+## ad, harita · görev türü, derece, en iyi puan), sağda seçili görevin ayrıntısı ve tek birincil eylem
+## "Göreve Hazırla". Görev seçmek kaydı değiştirmez ve oyunu başlatmaz; hazırlık ekranı görev seçili açılır.
+## Kart görselleri oyunun kendi arazisinden çizilir (MissionMaps); görsel gelmeden de seçim yapılabilir.
+
+const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
+const Texts := preload("res://scripts/core/texts.gd")
+const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const SaveService := preload("res://scripts/core/save_service.gd")
+const WindowControls := preload("res://scripts/core/window_controls.gd")
+const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
+const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
+const MissionMaps := preload("res://scripts/view3d/mission_maps.gd")
+const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
+const UiIcons := preload("res://scripts/ui/kit/ui_icons.gd")
+const UiFormat := preload("res://scripts/ui/kit/ui_format.gd")
+const UiThemeV2 := preload("res://scripts/ui/kit/ui_theme_v2.gd")
+const ScreenShell := preload("res://scripts/ui/kit/screen_shell.gd")
+const ActionButton := preload("res://scripts/ui/kit/components/action_button.gd")
+const StatusChip := preload("res://scripts/ui/kit/components/status_chip.gd")
+const SelectableCard := preload("res://scripts/ui/kit/components/selectable_card.gd")
+const EmptyState := preload("res://scripts/ui/kit/components/empty_state.gd")
+
+const CARD_WIDTH := 340.0      # 1080p referans: sütun sayısı bu genişliğe göre hesaplanır
+const PREVIEW_MAX_HEIGHT := 440.0   # 1080p referans
+const GRADE_KINDS := {"easy": StatusChip.Kind.SUCCESS, "medium": StatusChip.Kind.WARNING, "hard": StatusChip.Kind.FAILED}
+
+## SceneFlow verir: katalog ve başta seçili görev.
+var catalog: RefCounted = null
+var mission_id := ""
+
+var state: RefCounted
+var shell: Control
+var cards := {}                 # mission_id -> SelectableCard (katalog sırasıyla)
+var card_grid: GridContainer
+var preview: TextureRect
+var preview_note: Label
+var name_label: Label
+var grade_chip: PanelContainer
+var objective_chip: PanelContainer
+var grade_note: Label
+var facts_grid: GridContainer
+var description_label: Label
+var prepare_button: Button
+var maps: Node
+
+var _scroll: ScrollContainer
+
+
+func _ready() -> void:
+	WindowControls.ensure(get_tree())
+	theme = UiThemeV2.get_theme()
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	if catalog == null:
+		catalog = CatalogLoader.new()
+		if not catalog.load_all():
+			_show_errors(catalog.errors)
+			return
+	var locale_error := Texts.load_locale(str(catalog.settings["locale"]))
+	if locale_error != "":
+		_show_errors(PackedStringArray([locale_error]))
+		return
+	state = SaveService.load_or_create(catalog)["state"]
+	_build()
+	maps = MissionMaps.new()
+	maps.rendered.connect(_on_map)
+	add_child(maps)
+	var sfx := SfxPlayer.new()
+	sfx.setup(catalog)
+	add_child(sfx)
+	sfx.attach_buttons(self)
+	_fill_cards()
+	maps.render(catalog, cards.keys())
+
+
+# --- Kuruluş -----------------------------------------------------------------------------------------------------
+
+func _build() -> void:
+	shell = ScreenShell.new()
+	add_child(shell)
+	shell.set_title(Texts.t("cc.caption"), Texts.t("mission_center.title"))
+	shell.show_back(Texts.t("cc.back_to_cc"))
+	shell.set_nav_visible(false)   # kartlara yer: görev merkezi komuta merkezinin alt ekranıdır
+	shell.back_requested.connect(_go_back)
+	var ready_count := 0
+	for entry in state.aircraft:
+		if int(entry["repair_days"]) <= 0:
+			ready_count += 1
+	shell.set_status("ready", Texts.t("cc.kpi_ready"), str(ready_count), UiTokens.ACCENT)
+	shell.set_status("credits", Texts.t("cc.credits"), UiFormat.group_digits(state.credits), UiTokens.WARNING)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_L))
+	shell.content.add_child(row)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.size_flags_stretch_ratio = 1.6
+	left.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))
+	row.add_child(left)
+	var hint := Label.new()
+	hint.theme_type_variation = "KitMuted"
+	hint.text = Texts.t("mission_center.hint")
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	left.add_child(hint)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.follow_focus = true
+	_scroll.resized.connect(_update_columns)
+	left.add_child(_scroll)
+	card_grid = GridContainer.new()
+	card_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card_grid.add_theme_constant_override("h_separation", UiTokens.px(UiTokens.SPACE_M))
+	card_grid.add_theme_constant_override("v_separation", UiTokens.px(UiTokens.SPACE_M))
+	_scroll.add_child(card_grid)
+	_build_details(row)
+
+
+func _build_details(parent: Control) -> void:
+	var panel := PanelContainer.new()
+	panel.theme_type_variation = "KitSurface"
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.custom_minimum_size = Vector2(UiTokens.px(560), 0)
+	parent.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_M))
+	panel.add_child(column)
+	var frame := PanelContainer.new()
+	frame.clip_contents = true
+	# Görsel 16:9 kesilmeden; çok geniş ekranda (21:9) yükseklik sınırlanır, eylem düğmesi ekranda kalır.
+	frame.resized.connect(func(): frame.custom_minimum_size.y = minf(roundf(frame.size.x * 9.0 / 16.0), UiTokens.px(PREVIEW_MAX_HEIGHT)))
+	var box := StyleBoxFlat.new()   # görsel çerçevenin kenarına kadar uzanır
+	box.bg_color = UiTokens.BG_BASE
+	box.set_corner_radius_all(UiTokens.px(UiTokens.RADIUS))
+	frame.add_theme_stylebox_override("panel", box)
+	column.add_child(frame)
+	preview = TextureRect.new()
+	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	frame.add_child(preview)
+	var overlay := MarginContainer.new()
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right", "top", "bottom"]:
+		overlay.add_theme_constant_override("margin_" + side, UiTokens.px(UiTokens.SPACE_S))
+	frame.add_child(overlay)
+	var layers := VBoxContainer.new()
+	overlay.add_child(layers)
+	preview_note = Label.new()
+	preview_note.theme_type_variation = "KitCaption"
+	preview_note.text = Texts.t("mission_center.preparing")
+	preview_note.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	preview_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	preview_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layers.add_child(preview_note)
+	var legend_back := PanelContainer.new()   # açıklama haritanın üzerinde okunur kalsın
+	legend_back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var back_box := StyleBoxFlat.new()
+	back_box.bg_color = Color(UiTokens.BG_BASE, 0.78)
+	back_box.set_corner_radius_all(UiTokens.px(6))
+	back_box.set_content_margin_all(UiTokens.px(UiTokens.SPACE_XS))
+	back_box.content_margin_left = UiTokens.px(UiTokens.SPACE_S)
+	back_box.content_margin_right = UiTokens.px(UiTokens.SPACE_S)
+	legend_back.add_theme_stylebox_override("panel", back_box)
+	layers.add_child(legend_back)
+	var legend := HBoxContainer.new()
+	legend.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_L))
+	legend_back.add_child(legend)
+	_legend(legend, "aircraft", UiTokens.ACCENT, Texts.t("mission_center.legend_base"))
+	_legend(legend, "mission", UiTokens.WARNING, Texts.t("mission_center.legend_area"))
+
+	name_label = Label.new()
+	name_label.theme_type_variation = "KitScreenTitle"
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(name_label)
+	var chips := HBoxContainer.new()
+	chips.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))
+	column.add_child(chips)
+	grade_chip = StatusChip.make(StatusChip.Kind.NEUTRAL, "", "stats")
+	chips.add_child(grade_chip)
+	objective_chip = StatusChip.make(StatusChip.Kind.INFO, "", "mission")
+	chips.add_child(objective_chip)
+	grade_note = Label.new()
+	grade_note.theme_type_variation = "KitCaption"
+	grade_note.text = Texts.t("mission_center.grade_note")
+	column.add_child(grade_note)
+	facts_grid = GridContainer.new()
+	facts_grid.columns = 2
+	facts_grid.add_theme_constant_override("h_separation", UiTokens.px(UiTokens.SPACE_XL))
+	facts_grid.add_theme_constant_override("v_separation", UiTokens.px(UiTokens.SPACE_XS))
+	column.add_child(facts_grid)
+	var text_scroll := ScrollContainer.new()
+	text_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	text_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(text_scroll)
+	description_label = Label.new()
+	description_label.theme_type_variation = "KitBody"
+	description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_scroll.add_child(description_label)
+	prepare_button = ActionButton.make(Texts.t("mission_center.prepare"), ActionButton.Kind.PRIMARY, "play")
+	prepare_button.activated.connect(_on_prepare)
+	column.add_child(prepare_button)
+
+
+func _legend(parent: Control, icon_name: String, color: Color, text: String) -> void:
+	var item := HBoxContainer.new()
+	item.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_XS))
+	parent.add_child(item)
+	var icon := TextureRect.new()
+	icon.texture = UiIcons.texture(icon_name, color, 16)
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	item.add_child(icon)
+	var label := Label.new()
+	label.theme_type_variation = "KitCaption"
+	label.text = text
+	label.add_theme_color_override("font_color", color)
+	item.add_child(label)
+
+
+## Sütun sayısı ekran genişliğine göre: 720p'de üç, dar pencerede daha az.
+func _update_columns() -> void:
+	var gap := UiTokens.px(UiTokens.SPACE_M)
+	card_grid.columns = clampi(int((_scroll.size.x + gap) / (UiTokens.px(CARD_WIDTH) + gap)), 1, 4)
+
+
+# --- Liste ve seçim ----------------------------------------------------------------------------------------------
+
+func _fill_cards() -> void:
+	var missions: Array = catalog.get_all_missions()
+	if missions.is_empty():
+		var empty: VBoxContainer = EmptyState.new()
+		card_grid.add_child(empty)
+		empty.setup(Texts.t("mission_center.empty_title"), Texts.t("mission_center.empty_message"), "mission")
+		select("")
+		return
+	for mission in missions:
+		var id := str(mission["id"])
+		var card: PanelContainer = SelectableCard.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card_grid.add_child(card)
+		card.setup(str(mission["display_name"]), _subtitle(mission), MissionMaps.cache.get(id), "mission", 190.0)
+		var grade := str(mission.get("grade", ""))
+		if GRADE_KINDS.has(grade):
+			card.add_footer(StatusChip.make(GRADE_KINDS[grade], Texts.t("mission_center.grade_" + grade), "stats"))
+		var best: Variant = state.best_scores.get(id)
+		card.add_footer(StatusChip.make(StatusChip.Kind.INFO, Texts.t("mission_center.card_best", [int(best)]), "stats")
+			if best != null else StatusChip.make(StatusChip.Kind.NEUTRAL, Texts.t("mission_center.card_new")))
+		card.set_meta("mission_id", id)
+		card.chosen.connect(select.bind(id))
+		card.focus_entered.connect(select.bind(id))   # klavye oklarıyla gezinti seçer
+		cards[id] = card
+	_update_columns()
+	if catalog.get_mission(mission_id).is_empty():
+		mission_id = str(missions[0]["id"])
+	select(mission_id)
+	await get_tree().process_frame   # yerleşim bitince seçili kart görünür alana kaydırılır
+	if is_inside_tree() and cards.has(mission_id):
+		_scroll.ensure_control_visible(cards[mission_id])
+
+
+func _subtitle(mission: Dictionary) -> String:
+	var map: Dictionary = catalog.get_map(str(mission["map_id"]))
+	return Texts.t("mission_center.card_subtitle", [str(map.get("display_name", mission["map_id"])),
+		Texts.t("mission_center.objective_" + str(mission["objective"]))])
+
+
+## Seçili görevi gösterir: kart vurgusu, harita görseli, derece, bilgiler ve açıklama. Kayıt değişmez.
+func select(id: String) -> void:
+	mission_id = id
+	for key in cards:
+		cards[key].set_selected(key == id)
+	var mission: Dictionary = catalog.get_mission(id) if id != "" else {}
+	var has := not mission.is_empty()
+	for node in [name_label, grade_chip, objective_chip, grade_note, facts_grid, prepare_button]:
+		node.visible = has
+	description_label.text = str(mission.get("description", ""))
+	if not has:
+		preview.texture = null
+		preview_note.text = ""
+		return
+	name_label.text = str(mission["display_name"])
+	var grade := str(mission.get("grade", ""))
+	grade_chip.visible = GRADE_KINDS.has(grade)
+	grade_note.visible = grade_chip.visible
+	if grade_chip.visible:
+		grade_chip.setup(GRADE_KINDS[grade], Texts.t("mission_center.grade_" + grade), "stats")
+	objective_chip.setup(StatusChip.Kind.INFO, Texts.t("mission_center.objective_" + str(mission["objective"])), "mission")
+	_fill_facts(mission)
+	preview.texture = MissionMaps.cache.get(id)
+	preview_note.text = "" if preview.texture != null else Texts.t("mission_center.preparing")
+
+
+func _fill_facts(mission: Dictionary) -> void:
+	for child in facts_grid.get_children():
+		facts_grid.remove_child(child)
+		child.queue_free()
+	var id := str(mission["id"])
+	var map: Dictionary = catalog.get_map(str(mission["map_id"]))
+	var attempts := 0
+	var wins := 0
+	for item in state.history:
+		if str(item.get("mission_id", "")) == id:
+			attempts += 1
+			wins += 1 if item.get("success", false) else 0
+	var best: Variant = state.best_scores.get(id)
+	var rows := [
+		[Texts.t("mission_center.map"), str(map.get("display_name", mission["map_id"]))],
+		[Texts.t("mission_center.time_limit"), Texts.t("mission_center.time_value",
+			[roundi(float(mission["time_limit_seconds"]) / 60.0)])],
+		[Texts.t("mission_center.targets_" + str(mission["objective"])), str((mission["object_spawns"] as Array).size())],
+		[Texts.t("mission_center.best"), str(int(best)) if best != null else "—"],
+		[Texts.t("mission_center.record"), Texts.t("mission_center.record_value", [wins, attempts])
+			if attempts > 0 else Texts.t("mission_center.record_none")],
+	]
+	for row in rows:
+		var key := Label.new()
+		key.theme_type_variation = "KitMuted"
+		key.text = row[0]
+		facts_grid.add_child(key)
+		var value := Label.new()
+		value.theme_type_variation = "KitBody"
+		value.text = row[1]
+		facts_grid.add_child(value)
+
+
+func get_fact(label: String) -> String:
+	for i in range(0, facts_grid.get_child_count() - 1, 2):
+		if (facts_grid.get_child(i) as Label).text == label:
+			return (facts_grid.get_child(i + 1) as Label).text
+	return ""
+
+
+func _on_map(id: String, texture: Texture2D) -> void:
+	if cards.has(id):
+		cards[id].set_thumbnail(texture, "mission")
+	if id == mission_id:
+		preview.texture = texture
+		preview_note.text = ""
+
+
+# --- Eylemler ----------------------------------------------------------------------------------------------------
+
+## Hazırlık ekranı bu görev seçili açılır; uçak, ekipman ve ortam orada seçilir.
+func _on_prepare() -> void:
+	if catalog.get_mission(mission_id).is_empty():
+		return
+	SceneFlow.go_to_preparation(get_tree(), catalog, mission_id)
+
+
+func _go_back() -> void:
+	SceneFlow.go_to_base(get_tree(), catalog)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_go_back()
+
+
+func _show_errors(messages: PackedStringArray) -> void:
+	for message in messages:
+		push_error(message)
+	var overlay := ErrorOverlay.new()
+	overlay.setup("VERİ HATASI — oyun başlatılamadı (data/ klasörünü kontrol et):", messages)
+	add_child(overlay)

@@ -5,7 +5,7 @@
 | Tarih | 8 Aralık 2026 |
 | Kaynak | `docs/NewDesign/UI_UX_DESIGN_v2.0.md` |
 | Geri dönüş noktası | Commit `a0bd209` (1.9 işleri; dal `3d-deneme`) |
-| Durum | UI-01…UI-03 commit edildi; UI-04 uygulandı, kullanıcı testi bekliyor |
+| Durum | UI-01…UI-04 commit edildi; UI-05 uygulandı, kullanıcı testi bekliyor |
 
 ## Kullanıcı kararları (8 Aralık 2026)
 
@@ -93,7 +93,7 @@ Eski ekran dosyaları değişmeden kalır. Yeni arayüz kabul edildikten sonra a
 2. **Testler:** yaklaşık 70 test satırı eski ekranların iç düğümlerine, çok sayıda test de Türkçe metinlere bağlı. Dil geçişinde bu testler İngilizce metne uyarlanır.
 3. **Font:** Consolas dağıtılamaz, sistemden okunur. Windows dışında veya Consolas'ın olmadığı sistemde yedek fonta düşer. Eşit genişlikli bir font olduğu için metinler daha geniş yer kaplar; etiket kırılmaları ekran testlerinde kontrol edilir.
 4. **Eksik veri:**
-   - Görev derecesi yalnızca açıklama metninde geçiyor; UI-05'te ayrı alan önerilecek.
+   - Görev derecesi yalnızca açıklama metninde geçiyordu; UI-05'te `missions.json` › `grade` alanı eklendi.
    - Görev önizleme görselleri yok.
    - Uçak sınıfı kısa metni yok.
    - Geçmişte ödül ve süre tutulmuyor.

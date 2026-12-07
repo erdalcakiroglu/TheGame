@@ -24,6 +24,7 @@ const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "naval", "air_defens
 const CAMP_BUILDINGS := ["barracks", "dormitory"]
 const DEFENSE_MODELS := ["gun", "manpads", "tracked", "vls", "long_range"]
 const MUNITION_CLASSES := ["light", "standard", "heavy", "bomb", "standoff"]
+const MISSION_GRADES := ["easy", "medium", "hard"]
 
 var errors: PackedStringArray = PackedStringArray()
 var settings: Dictionary = {}
@@ -386,6 +387,9 @@ func _validate_mission(m: Dictionary, ctx: String) -> void:
 	_check_number(m, "time_limit_seconds", ctx, 0.0, INF, false, true)
 	if _check_string(m, "objective", ctx) and not ["strike", "recon"].has(m["objective"]):
 		_err(ctx, "'objective' 'strike' veya 'recon' olmalı")
+	# İsteğe bağlı görev derecesi (KURALLAR: zorluk seçiminden ayrıdır); Görev Merkezi'nde etiket olarak gösterilir.
+	if m.has("grade") and not MISSION_GRADES.has(m["grade"]):
+		_err(ctx, "'grade' 'easy', 'medium' veya 'hard' olmalı")
 	var placed := m.duplicate()   # yerleşim denetimi harita boyutunu da ister
 	var size_ok := false
 	if _check_string(m, "map_id", ctx):

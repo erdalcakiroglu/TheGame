@@ -7,6 +7,7 @@
       "description": "Savunmasız bölgede depo ve radarı bul, devre dışı bırak ve üsse dön. Görev derecesi: kolay.",
       "map_id": "island_01",
       "objective": "strike",
+      "grade": "easy",
       "time_limit_seconds": 900,
       "object_spawns": [
         { "id": "depot_01", "target_id": "depot", "position": [850, 1150] },
@@ -21,6 +22,7 @@
       "description": "SUNGUR ve HİSAR A+'nın koruduğu bölgede üç hedefi bul, devre dışı bırak ve üsse dön. Görev derecesi: orta.",
       "map_id": "island_01",
       "objective": "strike",
+      "grade": "medium",
       "time_limit_seconds": 900,
       "object_spawns": [
         { "id": "depot_01", "target_id": "depot", "position": [800, 1150] },
@@ -39,6 +41,7 @@
       "description": "Üç katmanlı hava savunmasının koruduğu bölgede komuta tesisi, radar ve depoyu devre dışı bırak. KORKUT devriye geziyor, SUNGUR nöbette, HİSAR A+ kapalı bekliyor. Görev derecesi: orta.",
       "map_id": "island_01",
       "objective": "strike",
+      "grade": "medium",
       "time_limit_seconds": 900,
       "object_spawns": [
         { "id": "command_01", "target_id": "command_center", "position": [1100, 700] },
@@ -58,6 +61,7 @@
       "description": "Adalara dağılmış komuta tesisi, depo ve radarı bul, devre dışı bırak ve üsse dön. Pist doğuya bakıyor; hedefleri KORKUT, SUNGUR, HİSAR A+ ve HİSAR O+ koruyor. Görev derecesi: zor.",
       "map_id": "island_02",
       "objective": "strike",
+      "grade": "hard",
       "time_limit_seconds": 900,
       "object_spawns": [
         { "id": "command_01", "target_id": "command_center", "position": [520, 560] },
@@ -82,6 +86,7 @@
       "description": "Adalardaki dört noktayı sensör veya kamerayla tespit et ve üsse dön. Atış gerekmez; mühimmatsız kalkabilirsin. Beş katmanlı savunma var (SİPER dahil); KORKUT kapalı bekliyor. ANKA ile uzaktan radar taraması veya düşük radar izli ANKA-3 önerilir. Görev derecesi: zor.",
       "map_id": "island_02",
       "objective": "recon",
+      "grade": "hard",
       "time_limit_seconds": 900,
       "object_spawns": [
         { "id": "depot_01", "target_id": "depot", "position": [430, 480] },
@@ -108,6 +113,7 @@
       "description": "Üs adasından denizi geç, adanın batı eteklerinden doğu ovasına dört noktayı tespit et ve üsse dön. Kalkanın dış halkasından yalnız KORKUT ve SUNGUR bölgede; yüksekten uçan araca ulaşamazlar. Görev derecesi: kolay.",
       "map_id": "crete_01",
       "objective": "recon",
+      "grade": "easy",
       "time_limit_seconds": 1200,
       "object_spawns": [
         { "id": "command_01", "target_id": "command_center", "position": [1240, 2300] },
@@ -132,6 +138,7 @@
       "description": "Adanın kuzey kıyısındaki deniz üssünü ve yanındaki depoyu devre dışı bırak ve üsse dön. İskeleye iki savaş gemisi bağlı; limanı HİSAR A+ ve KORKUT koruyor. Görev derecesi: orta.",
       "map_id": "crete_01",
       "objective": "strike",
+      "grade": "medium",
       "time_limit_seconds": 1200,
       "object_spawns": [
         { "id": "naval_01", "target_id": "naval_base", "position": [2575, 2300] },
@@ -149,6 +156,7 @@
       "description": "Batı dağlarının güney eteğine saklanmış komuta tesisi ile depoyu devre dışı bırak ve üsse dön. Vadiyi HİSAR A+, KORKUT ve SUNGUR koruyor; dağlar alçak uçuşu gizler. Görev derecesi: orta.",
       "map_id": "crete_01",
       "objective": "strike",
+      "grade": "medium",
       "time_limit_seconds": 1200,
       "object_spawns": [
         { "id": "command_01", "target_id": "command_center", "position": [880, 2330] },
@@ -167,6 +175,7 @@
       "description": "Güney ovasındaki komuta tesisi, depo ve radarı devre dışı bırak ve üsse dön. Ovayı HİSAR O+ ve HİSAR A+ ile KORKUT ve SUNGUR koruyor; açık arazide saklanacak yer azdır. Görev derecesi: zor.",
       "map_id": "crete_01",
       "objective": "strike",
+      "grade": "hard",
       "time_limit_seconds": 1200,
       "object_spawns": [
         { "id": "command_01", "target_id": "command_center", "position": [2000, 2560] },
@@ -190,6 +199,7 @@
       "description": "Doğu platosundaki dağ halkasının içinde kalkanın kalbi var: radar ve komuta tesisini devre dışı bırak ve üsse dön. Platoyu SİPER, HİSAR A+, iki KORKUT ve SUNGUR koruyor; doğuda bir HİSAR O+ nöbette. Görev derecesi: zor.",
       "map_id": "crete_01",
       "objective": "strike",
+      "grade": "hard",
       "time_limit_seconds": 1200,
       "object_spawns": [
         { "id": "radar_01", "target_id": "radar", "position": [2800, 2490] },

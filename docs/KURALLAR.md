@@ -289,7 +289,7 @@ Değerler `data/game_settings.json` (`difficulty_levels`, `start_difficulty_id`)
 
 - Zorluk yalnızca hava savunmasını ve kredi ödülünü değiştirir; puan değişmez.
 - Hava savunması olmayan görevde (1. İlk Sorti) zorluk etkisizdir, ödül ×1'dir.
-- Görev tanımlarındaki "görev derecesi" (kolay/orta/zor) zorluk seçiminden ayrıdır.
+- Görev tanımlarındaki "görev derecesi" (kolay/orta/zor) zorluk seçiminden ayrıdır. 2.0 (UI-05) ile `missions.json` içinde ayrı `grade` alanında da tutulur (`easy` / `medium` / `hard`, açıklamadaki dereceyle aynı); yalnızca Görev Merkezi'nde etiket olarak gösterilir, oyun kurallarını değiştirmez.
 - **Yeni Oyun** (ana menü): onaydan sonra filo, kredi ve geçmiş sıfırlanır. Eski kayıt `save.json.old` olarak saklanır (yalnızca son bir tane).
 
 ## 31. Kilitlenme (0.5, iş paketi 2)
