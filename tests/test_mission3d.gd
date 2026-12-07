@@ -971,7 +971,8 @@ func _release_mouse(scene: Node, button: MouseButton, at: Vector2) -> void:
 
 
 func _wait_scene(scene_name: String) -> Node:
-	for i in 600:
+	var deadline := Time.get_ticks_msec() + 20000   # enkaz gecikmesi gerçek zamanla sayılır; kare sayısına bağlanmaz
+	while Time.get_ticks_msec() < deadline:
 		await process_frame
 		if current_scene != null and current_scene.is_node_ready() and str(current_scene.name).begins_with(scene_name):
 			for j in 3:

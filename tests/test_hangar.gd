@@ -8,6 +8,8 @@ const OptionsService := preload("res://scripts/core/options_service.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const BaseModel := preload("res://scripts/view3d/base_model.gd")
+const AircraftCatalog := preload("res://scripts/view3d/aircraft/catalog.gd")
+const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
 
 var _total := 0
 var _failed := 0
@@ -25,11 +27,64 @@ func _init() -> void:
 	Texts.load_locale("tr")
 	_check("hangar yolu pistten hangarın içine gider", BaseModel.hangar_pose(0.0)["point"] == Vector3.ZERO
 		and BaseModel.hangar_pose(1.0)["point"].is_equal_approx(Vector3(90, 0, -18)), BaseModel.hangar_pose(1.0))
+	_base_layout()
 	await _swap()
 	await _replacement()
 	await _no_spare()
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
+
+
+## Hangar yolu (KURALLAR §59): en büyük uçağın gövde boyu ve kanat açıklığı boyunca yolda araç ya da yapı yoktur;
+## ana hangar en geniş, en uzun ve en yüksek uçağı alır.
+func _base_layout() -> void:
+	var scale := float(ViewSettings.read()["model_scale"])
+	var half_span := 0.0
+	var half_length := 0.0
+	var top := 0.0
+	for id in AircraftCatalog.BUILDERS:
+		var body: Node3D = AircraftCatalog.build(id, "X")
+		root.add_child(body)
+		var box := AABB()
+		var parts := body.find_children("*", "MeshInstance3D", true, false)
+		for i in parts.size():
+			var part := parts[i] as MeshInstance3D
+			if str(body.get_path_to(part)).contains("Flame"):
+				continue   # art yakıcı alevi yerde yanmaz
+			var bounds: AABB = part.global_transform * part.get_aabb()
+			box = bounds if box.size == Vector3.ZERO else box.merge(bounds)
+		half_span = maxf(half_span, box.size.x * scale / 2.0)
+		half_length = maxf(half_length, box.size.z * scale / 2.0)
+		var rest := float(body.get_meta("ground_height")) * scale + 0.5   # aircraft_view.gd ile aynı
+		top = maxf(top, rest + 0.6 + box.end.y * scale)
+		body.free()
+	var base: Node3D = BaseModel.new()
+	root.add_child(base)
+	base.build(360.0, 0.0, {})
+	var path := BaseModel.HANGAR_PATH
+	var blocked: Array = []
+	for rect: Rect2 in base.obstacles:
+		var corners := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end,
+			Vector2(rect.position.x, rect.end.y)])
+		for i in path.size() - 1:
+			var a := Vector2(path[i].x, path[i].z)
+			var b := Vector2(path[i + 1].x, path[i + 1].z)
+			var along := a.direction_to(b) * half_length
+			var side := a.direction_to(b).orthogonal() * half_span
+			var swept := PackedVector2Array([a - along + side, b + along + side, b + along - side, a - along - side])
+			if not Geometry2D.intersect_polygons(swept, corners).is_empty():
+				blocked.append([rect, i])
+				break
+	_check("hangar yolunda kanat açıklığı boyunca araç ya da yapı yok", base.obstacles.size() > 20 and blocked.is_empty(),
+		[half_span, half_length, blocked])
+	var main: Dictionary = BaseModel.HANGARS[1]
+	var at: Vector3 = main["at"]
+	var size: Vector3 = main["size"]
+	_check("ana hangar en büyük uçağı alır (genişlik, derinlik, kapı yüksekliği)", main["open"]
+		and size.z / 2.0 - 3.0 > half_span and absf(path[-1].z - at.z) < 0.01
+		and path[-1].x + half_length < at.x + size.x / 2.0 - 0.6 and path[-1].x - half_length > at.x - size.x / 2.0 - 4.0
+		and size.y - 0.8 > top, [half_span, half_length, top, size])
+	base.free()
 
 
 ## Yeni kayıt: 3 TB2 ve 1 ANKA; İHA-01 ile "2. Üç Hedef".

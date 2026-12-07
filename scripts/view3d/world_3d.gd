@@ -33,7 +33,7 @@ func build(terrain_model: RefCounted, map_data: Dictionary, settings: Dictionary
 	vegetation = Vegetation.new()
 	add_child(vegetation)
 	vegetation.build(model, settings["vegetation"], seed_value, clear_spots)
-	_setup_base(map_data)
+	_setup_base(map_data, settings["airbase"])
 	model.free_layout()
 
 
@@ -96,13 +96,13 @@ func _setup_water() -> void:
 	Models.part(self, bed, Vector3(1024, -36, 1024), Models.material(Color(0.02, 0.08, 0.12), 1.0))
 
 
-func _setup_base(map_data: Dictionary) -> void:
+func _setup_base(map_data: Dictionary, airbase: Dictionary) -> void:
 	var heading := deg_to_rad(float(map_data["runway_heading_deg"]))
 	base = BaseModel.new()
 	base.position = ground(model.base_position)
 	base.rotation.y = -heading
 	add_child(base)
-	base.build(float(map_data["runway_length"]))
+	base.build(float(map_data["runway_length"]), float(map_data["runway_heading_deg"]), airbase)
 	# Rüzgar tulumu üsle birlikte dönmez: rüzgarın estiği yönü gösterir.
 	var offset := Vector2(-28, 52).rotated(heading)
 	var at := ground(model.base_position + offset)
