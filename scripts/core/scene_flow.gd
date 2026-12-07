@@ -2,7 +2,9 @@ extends RefCounted
 ## Ekranlar arası geçiş: menü → hazırlık → görev (→ sonuç). Sahneler birbirini doğrudan preload etmez
 ## (döngüsel bağımlılığı önlemek için çalışma anında yüklenir). Veri, geçişte sahne özellikleriyle taşınır.
 
+const OptionsService := preload("res://scripts/core/options_service.gd")
 const MENU_PATH := "res://scenes/main/main_menu.tscn"
+const MENU_V2_PATH := "res://scenes/main/main_menu_v2.tscn"   # 2.0 yeni arayüz (UI-02)
 const PREPARATION_PATH := "res://scenes/preparation/preparation_screen.tscn"
 const BASE_PATH := "res://scenes/base/base_screen.tscn"
 
@@ -16,8 +18,13 @@ static func switch_to(tree: SceneTree, new_scene: Node) -> void:
 		old.queue_free()
 
 
+## Seçeneklerdeki arayüz stiline göre ana menü sahnesi.
+static func menu_path() -> String:
+	return MENU_V2_PATH if OptionsService.load_ui_style() == "modern" else MENU_PATH
+
+
 static func go_to_menu(tree: SceneTree) -> void:
-	switch_to(tree, (load(MENU_PATH) as PackedScene).instantiate())
+	switch_to(tree, (load(menu_path()) as PackedScene).instantiate())
 
 
 static func go_to_base(tree: SceneTree, catalog: RefCounted = null) -> void:

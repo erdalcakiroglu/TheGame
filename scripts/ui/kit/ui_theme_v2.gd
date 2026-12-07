@@ -6,7 +6,7 @@ extends RefCounted
 const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
 const UiFonts := preload("res://scripts/ui/kit/ui_fonts.gd")
 
-const BUTTON_TYPES := ["KitPrimary", "KitSecondary", "KitIcon", "KitNav"]
+const BUTTON_TYPES := ["KitPrimary", "KitSecondary", "KitIcon", "KitNav", "KitMenuItem"]
 
 static var _theme: Theme
 
@@ -79,6 +79,43 @@ static func build() -> Theme:
 	_button_colors(t, "KitNav", UiTokens.TEXT_MUTED, UiTokens.ACCENT)
 	t.set_constant("h_separation", "KitNav", UiTokens.px(UiTokens.SPACE_M))
 	t.set_constant("icon_max_width", "KitNav", UiTokens.px(UiTokens.ICON))
+
+	# Ana menü satırı (§17): çerçevesiz; üzerine gelince/odakta yarı saydam zemin, solda vurgu çizgisi, vurgu rengi metin.
+	var item_normal := _box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, UiTokens.px(UiTokens.SPACE_L))
+	var item_active := _box(Color(UiTokens.SURFACE_2, 0.85), UiTokens.ACCENT, 0, UiTokens.px(UiTokens.SPACE_L))
+	item_active.border_width_left = 3
+	t.set_type_variation("KitMenuItem", "Button")
+	for state in ["normal", "disabled"]:
+		t.set_stylebox(state, "KitMenuItem", item_normal)
+	for state in ["hover", "pressed", "hover_pressed", "focus"]:
+		t.set_stylebox(state, "KitMenuItem", item_active)
+	t.set_color("font_color", "KitMenuItem", UiTokens.TEXT_PRIMARY)
+	for state in ["font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+		t.set_color(state, "KitMenuItem", UiTokens.ACCENT)
+	t.set_color("font_disabled_color", "KitMenuItem", UiTokens.TEXT_MUTED.darkened(0.3))
+	t.set_color("icon_normal_color", "KitMenuItem", Color(0, 0, 0, 0))   # ok işareti yalnız etkin satırda
+	for state in ["icon_hover_color", "icon_focus_color", "icon_pressed_color", "icon_hover_pressed_color"]:
+		t.set_color(state, "KitMenuItem", UiTokens.ACCENT)
+	t.set_font("font", "KitMenuItem", UiFonts.bold())
+	t.set_font_size("font_size", "KitMenuItem", UiTokens.px(UiTokens.FONT_BODY))
+	t.set_constant("icon_max_width", "KitMenuItem", UiTokens.px(UiTokens.ICON))
+	# Tam ekran üstü katman paneli (ayarlar, kontroller)
+	_panel(t, "KitOverlay", _box(UiTokens.SURFACE_1, UiTokens.SURFACE_BORDER, 1, UiTokens.px(UiTokens.SPACE_XL)))
+
+	# Kaydırıcı: ince iz, vurgu dolgu, yuvarlak tutamak
+	var track := _box(UiTokens.SURFACE_2, Color(0, 0, 0, 0), 0, 0)
+	track.content_margin_top = UiTokens.px(3)
+	track.content_margin_bottom = UiTokens.px(3)
+	var filled := _box(UiTokens.ACCENT, Color(0, 0, 0, 0), 0, 0)
+	filled.content_margin_top = UiTokens.px(3)
+	filled.content_margin_bottom = UiTokens.px(3)
+	t.set_stylebox("slider", "HSlider", track)
+	t.set_stylebox("grabber_area", "HSlider", filled)
+	t.set_stylebox("grabber_area_highlight", "HSlider", filled)
+	t.set_icon("grabber", "HSlider", _dot(UiTokens.px(18), UiTokens.TEXT_PRIMARY))
+	t.set_icon("grabber_highlight", "HSlider", _dot(UiTokens.px(18), UiTokens.ACCENT))
+	t.set_icon("grabber_disabled", "HSlider", _dot(UiTokens.px(18), UiTokens.TEXT_MUTED))
+	t.set_stylebox("focus", "HSlider", _focus())
 
 	# Diğer kontroller
 	t.set_stylebox("normal", "Button", _box(UiTokens.SURFACE_2, UiTokens.SURFACE_BORDER, 1, m))
@@ -177,6 +214,17 @@ static func _focus() -> StyleBoxFlat:
 	box.expand_margin_top = 2.0
 	box.expand_margin_bottom = 2.0
 	return box
+
+
+## Kenarı yumuşatılmış dolu daire (kaydırıcı tutamağı).
+static func _dot(diameter: int, color: Color) -> Texture2D:
+	var image := Image.create(diameter, diameter, false, Image.FORMAT_RGBA8)
+	var radius := diameter / 2.0
+	for y in diameter:
+		for x in diameter:
+			var distance := Vector2(x + 0.5 - radius, y + 0.5 - radius).length()
+			image.set_pixel(x, y, Color(color, clampf(radius - distance, 0.0, 1.0)))
+	return ImageTexture.create_from_image(image)
 
 
 static func _vertical(box: StyleBoxFlat, margin: int) -> StyleBoxFlat:

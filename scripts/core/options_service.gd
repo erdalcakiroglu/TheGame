@@ -1,5 +1,5 @@
 extends RefCounted
-## Oyuncu seçenekleri (ses seviyesi, görüntü kalitesi, gün saati). Oyun kaydından ayrıdır: "Yeni Oyun" seçenekleri sıfırlamaz.
+## Oyuncu seçenekleri (ses seviyesi, görüntü kalitesi, gün saati, arayüz stili). Oyun kaydından ayrıdır: "Yeni Oyun" seçenekleri sıfırlamaz.
 ## Dosya yoksa veya bozuksa verilen varsayılan kullanılır.
 
 const DEFAULT_PATH := "user://options.json"
@@ -35,6 +35,21 @@ static func load_daytime(default_id: String) -> String:
 
 static func save_daytime(id: String) -> void:
 	_write("daytime", id)
+
+
+## Arayüz stili (2.0): "classic" eski ekranlar, "modern" yeni ekranlar. Yeni arayüz onaylanana kadar varsayılan klasiktir.
+const UI_STYLES := ["classic", "modern"]
+const UI_STYLE_DEFAULT := "classic"
+
+
+static func load_ui_style() -> String:
+	var value: Variant = _read().get("ui_style")
+	return value if typeof(value) == TYPE_STRING and UI_STYLES.has(value) else UI_STYLE_DEFAULT
+
+
+static func save_ui_style(id: String) -> void:
+	if UI_STYLES.has(id):
+		_write("ui_style", id)
 
 
 static func _read() -> Dictionary:

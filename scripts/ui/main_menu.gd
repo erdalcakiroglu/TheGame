@@ -13,6 +13,7 @@ const SoundBank := preload("res://scripts/core/sound_bank.gd")
 const VolumeControl := preload("res://scripts/ui/volume_control.gd")
 const QualityControl := preload("res://scripts/ui/quality_control.gd")
 const WindowControls := preload("res://scripts/core/window_controls.gd")
+const OptionsService := preload("res://scripts/core/options_service.gd")
 
 var volume_control: HBoxContainer
 var quality_control: HBoxContainer
@@ -25,6 +26,10 @@ var _new_game_dialog: ConfirmationDialog
 
 
 func _ready() -> void:
+	# Yeni arayüz seçiliyse açılışta (oyunun ana sahnesi budur) yeni menüye geçilir.
+	if SceneFlow.menu_path() != SceneFlow.MENU_PATH:
+		SceneFlow.go_to_menu(get_tree())
+		return
 	UiTheme.apply()
 	WindowControls.ensure(get_tree())
 	_catalog = CatalogLoader.new()
@@ -87,6 +92,10 @@ func _build_ui() -> void:
 	quit_button.text = Texts.t("menu.quit")
 	quit_button.pressed.connect(_on_quit_pressed)
 	column.add_child(quit_button)
+	var modern_button := Button.new()   # 2.0: yeni arayüzü dener (Ayarlar'dan geri alınabilir)
+	modern_button.text = Texts.t("menu.try_modern")
+	modern_button.pressed.connect(_on_try_modern_pressed)
+	column.add_child(modern_button)
 	_status_label = Label.new()
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -125,6 +134,11 @@ func _on_new_game_confirmed() -> void:
 	SaveService.reset(_catalog)
 	_show_base_status()
 	_status_label.text = Texts.t("menu.new_game_done") + "\n" + _status_label.text
+
+
+func _on_try_modern_pressed() -> void:
+	OptionsService.save_ui_style("modern")
+	SceneFlow.go_to_menu(get_tree())
 
 
 func _on_quit_pressed() -> void:
