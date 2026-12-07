@@ -69,6 +69,12 @@ func setup(title: String, subtitle := "", thumbnail: Texture2D = null, placehold
 	_refresh_mouse_filters(self)
 
 
+## Görseli sonradan verir (ör. arka planda çizilen kart görseli); null ise yer tutucu ikon.
+func set_thumbnail(thumbnail: Texture2D, placeholder_icon := "aircraft") -> void:
+	_thumb.texture = thumbnail
+	_placeholder.texture = null if thumbnail != null else UiIcons.texture(placeholder_icon, UiTokens.SURFACE_BORDER.lightened(0.2), 48)
+
+
 ## Alt satıra öğe ekler (durum etiketi, kısa bilgi); tıklama kartta kalır.
 func add_footer(control: Control) -> void:
 	footer.add_child(control)

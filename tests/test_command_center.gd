@@ -186,8 +186,14 @@ func _navigation() -> void:
 	cc.shell.get_nav_button("hangar").pressed.emit()
 	for i in 3:
 		await process_frame
+	_check("Hangar yeni hangar ekranını açar", current_scene.scene_file_path == SceneFlow.HANGAR_PATH
+		and current_scene.filter_id == "all", current_scene.scene_file_path)
+	cc = await _open_base()
+	cc.shell.get_nav_button("market").pressed.emit()
+	for i in 3:
+		await process_frame
 	var old: Node = current_scene
-	_check("Hangar klasik üs ekranını açar", old.scene_file_path == SceneFlow.BASE_PATH, old.scene_file_path)
+	_check("Tedarik klasik üs ekranını açar", old.scene_file_path == SceneFlow.BASE_PATH, old.scene_file_path)
 	_check("klasik ekranda geri Komuta Merkezi'ne döner", old._back_button.text == Texts.t("cc.back_to_cc"), old._back_button.text)
 	old._back_button.pressed.emit()
 	for i in 3:
@@ -197,7 +203,14 @@ func _navigation() -> void:
 	cc.kpis["maintenance"]._gui_input(_click())
 	for i in 3:
 		await process_frame
-	_check("Bakım göstergesi ilgili (klasik) ekrana götürür", current_scene.scene_file_path == SceneFlow.BASE_PATH, null)
+	_check("Bakım göstergesi hangarı bakım filtresiyle açar", current_scene.scene_file_path == SceneFlow.HANGAR_PATH
+		and current_scene.filter_id == "maintenance", current_scene.scene_file_path)
+	cc = await _open_base()
+	cc.kpis["ready"]._gui_input(_click())
+	for i in 3:
+		await process_frame
+	_check("Göreve hazır göstergesi hangarı hazır filtresiyle açar", current_scene.scene_file_path == SceneFlow.HANGAR_PATH
+		and current_scene.filter_id == "ready", null)
 	cc = await _open_base()
 	cc._unhandled_input(_escape())
 	for i in 3:

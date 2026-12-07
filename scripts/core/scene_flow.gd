@@ -7,6 +7,7 @@ const MENU_PATH := "res://scenes/main/main_menu.tscn"
 const MENU_V2_PATH := "res://scenes/main/main_menu_v2.tscn"   # 2.0 yeni arayüz (UI-02)
 const PREPARATION_PATH := "res://scenes/preparation/preparation_screen.tscn"
 const BASE_PATH := "res://scenes/base/base_screen.tscn"
+const HANGAR_PATH := "res://scenes/base/hangar_screen.tscn"   # 2.0 yeni arayüz (UI-04)
 const COMMAND_CENTER_PATH := "res://scenes/base/command_center.tscn"   # 2.0 yeni arayüz (UI-03)
 
 
@@ -35,6 +36,15 @@ static func base_path() -> String:
 
 static func go_to_base(tree: SceneTree, catalog: RefCounted = null) -> void:
 	_open_base(tree, base_path(), catalog)
+
+
+## Hangar (2.0, UI-04): filo kartları ve 3D önizleme. aircraft_uid seçili gelir; filter_id: all | ready | maintenance.
+static func go_to_hangar(tree: SceneTree, catalog: RefCounted = null, aircraft_uid := "", filter_id := "all") -> void:
+	var hangar: Node = (load(HANGAR_PATH) as PackedScene).instantiate()
+	hangar.catalog = catalog
+	hangar.aircraft_uid = aircraft_uid
+	hangar.filter_id = filter_id
+	switch_to(tree, hangar)
 
 
 ## Eski üs ekranı (hangar, sipariş, geçmiş). Yeni ekranları gelene kadar Komuta Merkezi bu ekranı açar.

@@ -2,7 +2,7 @@ extends Control
 ## Komuta Merkezi (UI/UX v2.0 §18, UI-03): yeni arayüzde üs ekranı. Üst şeritte üs günü, kredi ve filo; dört özet
 ## göstergesi (göreve hazır, bakımda, tedarikte, hangar doluluğu), filo özeti, bakım/tedarik bildirimleri ve son görevler.
 ## Sayılar kayıttan (FleetState) okunur; kalıcı durumu yalnız "Sonraki Gün" komutu değiştirir (DayReport → FleetRules).
-## Hangar, görev, bakım, tedarik ve geçmiş bölümleri yeni ekranları gelene kadar klasik üs ekranında açılır.
+## Hangar (bakım filtresiyle de) yeni ekrandır; görev, tedarik ve geçmiş yeni ekranları gelene kadar klasik üs ekranında açılır.
 
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const Texts := preload("res://scripts/core/texts.gd")
@@ -25,12 +25,12 @@ const Toast := preload("res://scripts/ui/kit/components/toast.gd")
 const SettingsPanel := preload("res://scripts/ui/screens/settings_panel.gd")
 
 const HISTORY_ROWS := 5
-## Menü: kimlik, metin anahtarı, ikon. "classic": bu sürümde klasik üs ekranında açılır.
+## Menü: kimlik, ikon. "classic": bu sürümde klasik üs ekranında açılır; "hangar": Hangar'ı bu filtreyle açar.
 const NAV := [
 	{"id": "overview", "icon": "overview"},
-	{"id": "hangar", "icon": "hangar", "classic": true},
+	{"id": "hangar", "icon": "hangar", "hangar": "all"},
 	{"id": "missions", "icon": "mission", "classic": true},
-	{"id": "maintenance", "icon": "maintenance", "classic": true},
+	{"id": "maintenance", "icon": "maintenance", "hangar": "maintenance"},   # Bakım ekranı (UI-09) gelene kadar
 	{"id": "market", "icon": "market", "classic": true},
 	{"id": "history", "icon": "history", "classic": true},
 	{"id": "stats", "icon": "stats", "soon": true},
@@ -120,7 +120,7 @@ func _build_overview() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_L))
 	column.add_child(row)
-	for item in [["ready", "check", UiTokens.ACCENT, "hangar"], ["maintenance", "maintenance", UiTokens.WARNING, "maintenance"],
+	for item in [["ready", "check", UiTokens.ACCENT, "hangar_ready"], ["maintenance", "maintenance", UiTokens.WARNING, "maintenance"],
 			["supply", "supply", UiTokens.INFO, "market"], ["hangar", "hangar", UiTokens.TEXT_PRIMARY, "hangar"]]:
 		var card: PanelContainer = KpiCard.new()
 		card.setup(Texts.t("cc.kpi_" + item[0]), item[1], item[2])
@@ -164,7 +164,8 @@ func _panel(parent: Control, title: String, link_text: String, link_target: Stri
 		link.text = link_text
 		link.icon = UiIcons.texture("forward", Color.WHITE, 16)
 		link.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		link.tooltip_text = Texts.t("cc.classic_hint", [link_text])
+		if _is_classic(link_target):
+			link.tooltip_text = Texts.t("cc.classic_hint", [link_text])
 		link.pressed.connect(_on_nav.bind(link_target))
 		head.add_child(link)
 	var body := VBoxContainer.new()
@@ -328,14 +329,23 @@ func _on_next_day() -> void:
 
 
 func _on_nav(id: String) -> void:
+	if id == "hangar_ready":
+		SceneFlow.go_to_hangar(get_tree(), catalog, "", "ready")
+		return
 	for item in NAV:
 		if item["id"] != id:
 			continue
 		if item.get("classic", false):
 			SceneFlow.go_to_classic_base(get_tree(), catalog)
+		elif item.has("hangar"):
+			SceneFlow.go_to_hangar(get_tree(), catalog, "", item["hangar"])
 		elif id == "settings":
 			settings_panel.open()
 		return
+
+
+func _is_classic(id: String) -> bool:
+	return NAV.any(func(item): return item["id"] == id and item.get("classic", false))
 
 
 func _unhandled_input(event: InputEvent) -> void:
