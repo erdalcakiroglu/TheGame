@@ -187,6 +187,32 @@ func _init() -> void:
 	help.toggle()
 	_check("yardım açılır", help.visible, [])
 
+	# Arayüz düzeltmeleri (KURALLAR §60)
+	var hud: CanvasLayer = scene._hud
+	var escape := InputEventAction.new()
+	escape.action = &"ui_cancel"
+	escape.pressed = true
+	hud._unhandled_input(escape)
+	_check("Esc yardımı kapatır", not help.visible, [])
+	target.visible = true
+	info.show_target(target)
+	hud._unhandled_input(escape)
+	_check("Esc hedef bilgisini kapatır", not info.visible, [])
+	info.show_target(target)
+	var screen_size: Vector2 = info.get_viewport_rect().size
+	var box: Rect2 = info.get_global_rect()
+	_check("hedef bilgisi sağ altta, alt şeridin üstünde", info.anchor_top == 1.0 and box.end.x <= screen_size.x
+		and box.end.y <= screen_size.y - 50.0 and box.position.y > screen_size.y / 2.0 - 100.0, [box, screen_size])
+	info.show_target(null)
+	_check("onay penceresi Türkçe", hud.abandon_dialog.title == "Görevi Bırak" and hud.abandon_dialog.get_ok_button().text == "Görevi Bırak"
+		and hud.abandon_dialog.get_cancel_button().text == "Devam Et", [hud.abandon_dialog.title, hud.abandon_dialog.get_ok_button().text])
+	hud.show_message("Deneme mesajı")
+	_check("mesaj bandı görünür ve metni taşır", hud.get_message() == "Deneme mesajı" and hud._message_panel.visible, hud.get_message())
+	var middle: float = hud._message_panel.get_global_rect().get_center().x
+	_check("mesaj bandı üst ortada", absf(middle - screen_size.x / 2.0) < 2.0, [middle, screen_size.x])
+	hud._set_message("")
+	_check("boş mesajda bant gizli", not hud._message_panel.visible, [])
+
 	SceneFlow.go_to_preparation(self, catalog)
 	for i in 3:
 		await process_frame
@@ -196,6 +222,33 @@ func _init() -> void:
 	prep._fill_buttons["light"].pressed.emit()
 	_check("doldur: kalan kapasite hafifle dolar", int(prep._loadout["light"]) == slots - 2, prep._loadout)
 	_check("dolunca doldur kapalı", prep._fill_buttons["light"].disabled and prep._fill_buttons["standard"].disabled, [])
+
+	# Sonuç ekranı: kapalı "Tekrar Dene"nin nedeni yazar
+	var result := {"success": true, "mission_id": "three_targets", "difficulty_id": "normal", "reason": "objectives_done",
+		"elapsed": 100, "aircraft_hp": 60, "aircraft_max_hp": 100, "energy_left": 50, "objective": "strike",
+		"targets_down": 3, "targets_total": 3, "munitions_used": {"light": 2}, "score": 200, "seed": 1, "aircraft_uid": "ac_1",
+		"fleet": {"status": "damaged", "name": "İHA-01", "repair_days": 2, "others": [], "delivery_days": 0,
+			"reward": 200, "ammo_cost": 0, "repair_cost": 80, "credits": 900}}
+	SceneFlow.go_to_results(self, result, catalog, {"light": 2}, "clear")
+	for i in 3:
+		await process_frame
+	var lines: Array = current_scene.find_children("*", "Label", true, false).map(func(l): return l.text)
+	_check("sonuç: tamirdeki uçak için neden yazar", lines.has("İHA-01 tamirde: tekrar denemek için üsten başka bir uçak seç."), lines)
+
+	# Üs ekranı: "Sonraki Gün" raporu
+	var Saves = load("res://scripts/core/save_service.gd")
+	Saves.path = "user://test_ui_save.json"
+	var state: RefCounted = load("res://scripts/core/fleet_state.gd").new_game(catalog)
+	state.aircraft[0]["repair_days"] = 1
+	state.aircraft[0]["hp"] = 10
+	Saves.save(state)
+	SceneFlow.go_to_base(self, catalog)
+	for i in 3:
+		await process_frame
+	current_scene._on_next_day_pressed()
+	_check("sonraki gün raporu: tamiri biten uçak", current_scene.get_report() == "Gün 2 başladı: 1 uçak tamirden çıktı.",
+		current_scene.get_report())
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_ui_save.json"))
 
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)

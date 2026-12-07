@@ -11,7 +11,8 @@ const WIND_NAMES := ["K", "KD", "D", "GD", "G", "GB", "B", "KB"]
 signal threat_started
 
 const FONT_SIZE := 12      # panel görüşü kapatmasın diye küçük
-const PANEL_WIDTH := 180.0
+const PANEL_WIDTH := 206.0   # "KİLİTLENİYOR N" lambası da sığar; panel genişliği zıplamaz
+const LAMP_OFF := 0.3      # sönük lamba yine de okunur
 const BLINK_MS := 400
 const MAX_BANK := 30.0    # yapay ufukta en çok yatış (derece)
 const BANK_RATE := 90.0   # yatışın değişme hızı (derece/oyun sn)
@@ -89,7 +90,7 @@ func _add_lamp(parent: Control, text_key: String, color: Color) -> Label:
 	lamp.text = Texts.t(text_key)
 	lamp.add_theme_font_size_override("font_size", FONT_SIZE)
 	lamp.add_theme_color_override("font_color", color)
-	lamp.modulate.a = 0.15   # sönük
+	lamp.modulate.a = LAMP_OFF
 	parent.add_child(lamp)
 	return lamp
 
@@ -201,8 +202,8 @@ func _refresh_warnings() -> void:
 	lock_warning = locking
 	_threat_lamp.text = Texts.t("panel.warn_lock", [ceili(lock_left)]) if locking else Texts.t("panel.warn_threat")
 	var bright := (Time.get_ticks_msec() / BLINK_MS) % 2 == 0
-	_energy_lamp.modulate.a = (1.0 if bright else 0.45) if energy_warning else 0.15
-	_threat_lamp.modulate.a = (1.0 if bright else 0.45) if threat_warning else 0.15
+	_energy_lamp.modulate.a = (1.0 if bright else 0.45) if energy_warning else LAMP_OFF
+	_threat_lamp.modulate.a = (1.0 if bright else 0.45) if threat_warning else LAMP_OFF
 
 
 func _state_key() -> String:

@@ -6,6 +6,7 @@ const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const CombatSystem := preload("res://scripts/systems/combat_system.gd")
 const AirDefenseSystem := preload("res://scripts/systems/air_defense_system.gd")
 const GameClock := preload("res://scripts/core/game_clock.gd")
+const ReturnSpeed := preload("res://scripts/systems/return_speed.gd")
 const FixedBalance := preload("res://tests/fixed_balance.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const AircraftScene := preload("res://scenes/entities/aircraft.tscn")
@@ -32,6 +33,7 @@ func _init() -> void:
 	_test_clock_scaling()
 	_test_frame_rate_independence()
 	_test_pause_blocks_game()
+	_test_return_speed()
 	_test_defense_time_independence()
 	_test_weather_hit_modifier()
 	_test_texts()
@@ -184,6 +186,62 @@ func _test_pause_blocks_game() -> void:
 	_check("duraklatma kalkınca atış yapılır", r["ok"] and plane.get_ammo("light") == 1, r)
 	plane.free()
 	target.free()
+
+
+# --- Üsse dönüşte zaman hızı (KURALLAR §16) ---
+
+func _test_return_speed() -> void:
+	var speed := float(_catalog.settings["time_settings"]["return_multiplier"])
+	_check("dönüş hızı 5x ve time_modes içinde", speed == 5.0 and _new_clock().get_modes().has(speed), speed)
+	var clock := _new_clock(2.0)
+	var rs := ReturnSpeed.new(clock, speed)
+	rs.update(true)
+	_check("dönüş başlayınca saat 5x", clock.multiplier == 5.0, clock.multiplier)
+	rs.update(false)
+	_check("dönüş bitince önceki hıza (2x) döner", clock.multiplier == 2.0, clock.multiplier)
+	rs.update(true)
+	clock.set_speed(1.0)
+	rs.update(false)
+	_check("dönüşte oyuncunun seçtiği hıza dokunulmaz", clock.multiplier == 1.0, clock.multiplier)
+	clock.set_speed(0.0)
+	rs.update(true)
+	_check("duraklatılmışken dönüş hızı değiştirmez", clock.multiplier == 0.0, clock.multiplier)
+	rs.update(false)
+	clock.set_speed(5.0)
+	rs.update(true)
+	rs.update(false)
+	_check("zaten 5x iken dönüş bitince 5x kalır", clock.multiplier == 5.0, clock.multiplier)
+	# Uçakla: kalkış, uzaklaşma, üs komutu, iniş ve park.
+	clock = _new_clock(2.0)
+	rs = ReturnSpeed.new(clock, speed)
+	var base := Vector2(1000, 1000)
+	var plane: Node2D = AircraftScene.instantiate()
+	plane.setup(_catalog.get_aircraft("uav_01"), base, Vector2(4096, 4096), 60.0)
+	plane.set_runway(90.0)
+	plane.command_move(Vector2(1800, 1000))
+	var seen_fast_outbound := false
+	for i in 600:
+		_return_frame(clock, plane, rs)
+		seen_fast_outbound = seen_fast_outbound or clock.multiplier == 5.0
+		if plane.state == plane.State.READY:
+			break
+	_check("gidişte saat hızlanmaz", not seen_fast_outbound and clock.multiplier == 2.0, clock.multiplier)
+	_check("üs komutu kabul edilir", plane.command_move(base), [])
+	_return_frame(clock, plane, rs)
+	_check("üs komutuyla uçak dönüşte, saat 5x", plane.is_returning_to_base() and clock.multiplier == 5.0, clock.multiplier)
+	for i in 3000:
+		_return_frame(clock, plane, rs)
+		if plane.is_docked():
+			break
+	_check("uçak üse iner", plane.is_docked(), plane.position)
+	_check("park edince saat 2x'e döner", clock.multiplier == 2.0 and not plane.is_returning_to_base(), clock.multiplier)
+	plane.free()
+
+
+func _return_frame(clock: RefCounted, plane: Node2D, rs: RefCounted) -> void:
+	for step in clock.steps(1.0 / 30.0):
+		plane.tick(step)
+		rs.update(plane.is_returning_to_base())
 
 
 # --- Savunma ve zaman ---

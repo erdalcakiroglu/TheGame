@@ -62,7 +62,7 @@ func _init() -> void:
 	var menu: Control = load(SceneFlow.MENU_PATH).instantiate()
 	root.add_child(menu)
 	await process_frame
-	_check("menüde üs günü ve uçak sayısı", menu._status_label.text == "Üs günü 7 · Hangar: 3 uçak", menu._status_label.text)
+	_check("menüde üs günü, uçak sayısı ve kredi", menu._status_label.text == "Üs günü 7 · Hangar: 3 uçak · Kredi: %d" % loaded.credits, menu._status_label.text)
 
 	# Üs ekranı: hangar, tamirdeki uçak seçilemez, sonraki gün kaydedilir
 	var fleet: RefCounted = FleetState.new_game(catalog)
@@ -80,7 +80,7 @@ func _init() -> void:
 	var texts := _all_text(base)
 	_check("üç bölüm, tip başına adet, doluluk", texts.contains("Kullanımda (2)") and texts.contains("Bakımda (1)")
 		and texts.contains("Tedarik hattında (1)") and texts.contains("2 adet") and texts.contains("3 / 12 uçak · 1 yolda"), texts)
-	_check("tamir süresi, teslimat, geçmiş ve en iyi puan görünür", texts.contains("· Can 50/100 · 2 gün") and texts.contains("Teslimata 4 gün")
+	_check("tamir süresi, teslimat, geçmiş ve en iyi puan görünür", texts.contains("· Can 50/100 · tamir 2 gün") and texts.contains("Teslimata 4 gün")
 		and texts.contains("Gün 1 · İHA-01 · 1. İlk Sorti · başarılı · 270 puan") and texts.contains("1. İlk Sorti: 270"), texts)
 	base._next_day_button.pressed.emit()
 	await process_frame

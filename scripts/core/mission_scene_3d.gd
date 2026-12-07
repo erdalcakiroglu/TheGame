@@ -166,7 +166,8 @@ func _on_aircraft_changed(aircraft_data: Dictionary) -> void:
 	aircraft_view.update(altitude.altitude, 0.0)
 
 
-## Hangar ziyareti: ilk yarıda uçak pistten hangara girer, ikinci yarıda (yeni uçak) çıkar.
+## Hangar ziyareti: ilk yarıda uçak pistten hangara girer, ikinci yarıda (yeni uçak) çıkış yolundan pistte
+## dönüp kalkış yönünde üs noktasına gelir (KURALLAR §59).
 func _update_hangar_visit() -> void:
 	var progress: float = _aircraft.get_hangar_progress()
 	if progress < 0.0:
@@ -175,14 +176,12 @@ func _update_hangar_visit() -> void:
 			aircraft_view.visible = true
 		return
 	_in_hangar_visit = true
-	var entering := progress < 0.5
-	var ratio := progress * 2.0 if entering else (1.0 - progress) * 2.0
-	var pose := BaseModel.hangar_pose(ratio)
+	var pose := BaseModel.hangar_pose(progress * 2.0) if progress < 0.5 		else BaseModel.hangar_exit_pose((progress - 0.5) * 2.0)
 	var at: Vector3 = world.base.to_global(pose["point"])
 	at.y = world.base.global_position.y + aircraft_view.rest + 0.6
-	var direction: Vector3 = world.base.global_basis * (pose["direction"] as Vector3) * (1.0 if entering else -1.0)
+	var direction: Vector3 = world.base.global_basis * (pose["direction"] as Vector3)
 	aircraft_view.set_ground_pose(at, atan2(-direction.x, -direction.z))
-	aircraft_view.visible = ratio < 0.97   # hangarın içinde
+	aircraft_view.visible = not BaseModel.in_hangar(pose["point"])
 
 
 ## Harita büyütülür ve yazılı konumlar birlikte kaydırılır (data/view3d.json › maps).

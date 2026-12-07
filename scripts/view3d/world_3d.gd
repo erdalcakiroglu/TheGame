@@ -104,7 +104,7 @@ func _setup_base(map_data: Dictionary, airbase: Dictionary) -> void:
 	add_child(base)
 	base.build(float(map_data["runway_length"]), float(map_data["runway_heading_deg"]), airbase)
 	# Rüzgar tulumu üsle birlikte dönmez: rüzgarın estiği yönü gösterir.
-	var offset := Vector2(-28, 52).rotated(heading)
+	var offset := Vector2(-(BaseModel.EDGE + 13.0), 52).rotated(heading)   # pist kenarının 13 birim batısı
 	var at := ground(model.base_position + offset)
 	Models.part(self, Models.cylinder(0.3, 0.4, 12.0, 8), at + Vector3(0, 6, 0), Models.material(Color(0.7, 0.72, 0.74), 0.4, 0.5))
 	windsock = Node3D.new()

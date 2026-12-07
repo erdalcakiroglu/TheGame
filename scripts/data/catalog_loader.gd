@@ -841,6 +841,10 @@ func _validate_time_settings(s: Dictionary, ctx: String) -> void:
 		if start_ok and modes is Array and not (modes as Array).has(ts["start_multiplier"]) \
 				and not (modes as Array).map(func(m): return float(m)).has(float(ts["start_multiplier"])):
 			_err(tctx, "start_multiplier time_modes içinde olmalı (değer: %s)" % ts["start_multiplier"])
+		var return_ok := _check_number(ts, "return_multiplier", tctx, 0.0, INF, false, true)
+		if return_ok and modes is Array \
+				and not (modes as Array).map(func(m): return float(m)).has(float(ts["return_multiplier"])):
+			_err(tctx, "return_multiplier time_modes içinde olmalı (değer: %s)" % ts["return_multiplier"])
 
 
 ## default_loadout: {mühimmat_id: adet}; kimlikler kayıtlı olmalı, toplam maliyet araç kapasitesini aşmamalı.

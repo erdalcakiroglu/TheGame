@@ -292,6 +292,10 @@ func _test_time_weather_data() -> void:
 	_expect_error("max_step_seconds 0 olamaz", errs, "max_step_seconds")
 	errs = _run({"settings": func(d): d["time_settings"]["max_step_seconds"] = 1.0})
 	_expect_error("adım üst sınırı kare sınırından büyük olamaz", errs, "max_frame_seconds")
+	errs = _run({"settings": func(d): d["time_settings"]["return_multiplier"] = 3})
+	_expect_error("return_multiplier time_modes içinde olmalı", errs, "return_multiplier")
+	errs = _run({"settings": func(d): d["time_settings"].erase("return_multiplier")})
+	_expect_error("return_multiplier eksik", errs, "return_multiplier")
 
 
 func _test_mission_rule_data() -> void:

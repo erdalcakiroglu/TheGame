@@ -18,6 +18,7 @@ const RandomService := preload("res://scripts/systems/random_service.gd")
 const EventLog := preload("res://scripts/systems/event_log.gd")
 const AirDefenseSystem := preload("res://scripts/systems/air_defense_system.gd")
 const GameClock := preload("res://scripts/core/game_clock.gd")
+const ReturnSpeed := preload("res://scripts/systems/return_speed.gd")
 const MissionController := preload("res://scripts/systems/mission_controller.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
@@ -50,6 +51,7 @@ var _defense_system: RefCounted
 var _controller: RefCounted      # MissionController
 var _combat: RefCounted
 var _clock: RefCounted
+var _return_speed: RefCounted   # üsse dönüşte zaman hızı (KURALLAR §16)
 var _fog: RefCounted             # FogSystem
 var _hud: CanvasLayer
 var _engine_sound: Node
@@ -159,6 +161,7 @@ func _ready() -> void:
 	_setup_fog(mission_data, world_size, settings["fog_settings"])
 	_clock = GameClock.new(settings["time_modes"], settings["time_settings"], float(settings["time_settings"]["start_multiplier"]))
 	_setup_speed_keys(settings["time_modes"])
+	_return_speed = ReturnSpeed.new(_clock, float(settings["time_settings"]["return_multiplier"]))
 	var mission_seed := int(settings["mission_seed"])
 	if mission_seed == 0:
 		mission_seed = RandomService.make_seed_from_clock()
@@ -317,6 +320,7 @@ func _process(delta: float) -> void:
 
 func _advance(game_step: float) -> void:
 	_aircraft.tick(game_step)
+	_return_speed.update(_aircraft.is_returning_to_base())
 	_defense_system.tick(game_step)
 	_combat.tick(game_step)
 	_update_fog(true)

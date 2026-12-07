@@ -726,6 +726,11 @@ func get_touchdown_point() -> Vector2:
 	return _base_position - _runway_direction() * _rollout_distance
 
 
+## Üsse dönüş rotasında (üs komutu veya otomatik dönüş; pistte yavaşlama dahil, park edince biter).
+func is_returning_to_base() -> bool:
+	return _landing and not is_disabled
+
+
 ## Üsse dönüyor, henüz son yaklaşmada değil.
 func is_approaching() -> bool:
 	return phase == Phase.APPROACH

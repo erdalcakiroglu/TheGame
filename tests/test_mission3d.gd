@@ -110,8 +110,8 @@ func _init() -> void:
 	var runway: Vector2 = Vector2.UP.rotated(aircraft._runway_angle)
 	var base_point: Vector2 = aircraft.get_base_position()
 	_check("pistin iki ucu ve kenarı üs sayılır, pist dışı sayılmaz", aircraft.is_base_point(base_point + runway * 225.0)
-		and aircraft.is_base_point(base_point - runway * 120.0) and aircraft.is_base_point(base_point + runway * 100.0 + runway.orthogonal() * 22.0)
-		and not aircraft.is_base_point(base_point + runway * 100.0 + runway.orthogonal() * 40.0)
+		and aircraft.is_base_point(base_point - runway * 120.0) and aircraft.is_base_point(base_point + runway * 100.0 + runway.orthogonal() * 37.0)
+		and not aircraft.is_base_point(base_point + runway * 100.0 + runway.orthogonal() * 55.0)
 		and not aircraft.is_base_point(base_point + runway * 250.0), [])
 	aircraft.command_move(base_point + runway * 225.0)
 	_check("pistin ucuna tıklayınca inişe döner", aircraft.phase == aircraft.Phase.APPROACH and aircraft._target == base_point,

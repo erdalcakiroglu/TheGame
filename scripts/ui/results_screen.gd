@@ -27,10 +27,15 @@ func _ready() -> void:
 	column.custom_minimum_size = Vector2(500, 0)
 	var frame := PanelContainer.new()
 	center.add_child(frame)
-	frame.add_child(column)
+	var padding := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		padding.add_theme_constant_override("margin_" + side, 20)
+	frame.add_child(padding)
+	padding.add_child(column)
 	var success: bool = result["success"]
 	var title := Label.new()
 	title.text = Texts.t("result.success" if success else "result.failed")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 36)
 	title.add_theme_color_override("font_color", Color(0.5, 1.0, 0.55) if success else Color(1.0, 0.45, 0.4))
 	column.add_child(title)
@@ -43,9 +48,9 @@ func _ready() -> void:
 		_add_line(column, heading)
 	_add_line(column, Texts.t("result.reason." + str(result["reason"])))
 	var total := int(result["elapsed"])
-	_add_line(column, Texts.t("result.time", [total / 60, total % 60]))
-	_add_line(column, Texts.t("result.hp", [result["aircraft_hp"], result["aircraft_max_hp"]]))
-	_add_line(column, Texts.t("result.energy", [result["energy_left"]]))
+	# Süre, can ve enerji tek satır: kayıp listesi uzasa da panel ekrana sığar.
+	_add_line(column, " · ".join([Texts.t("result.time", [total / 60, total % 60]),
+		Texts.t("result.hp", [result["aircraft_hp"], result["aircraft_max_hp"]]), Texts.t("result.energy", [result["energy_left"]])]))
 	var targets_key := "result.detections" if result.get("objective", "strike") == "recon" else "result.targets"
 	_add_line(column, Texts.t(targets_key, [result["targets_down"], result["targets_total"]]))
 	# Tek satır: beş mühimmat türünde de ekrana sığar.
@@ -62,8 +67,11 @@ func _ready() -> void:
 	var score := Label.new()
 	score.text = Texts.t("result.score", [result["score"]])
 	score.add_theme_font_size_override("font_size", 28)
+	score.theme_type_variation = &"HeaderLabel"
 	column.add_child(score)
-	_add_line(column, Texts.t("result.seed", [result["seed"]]))
+	var seed_line := _add_line(column, Texts.t("result.seed", [result["seed"]]))
+	seed_line.add_theme_font_size_override("font_size", 13)
+	seed_line.add_theme_color_override("font_color", UiTheme.TEXT_DISABLED)
 	var aircraft_uid := str(result.get("aircraft_uid", ""))
 	var difficulty_id := str(result.get("difficulty_id", ""))
 	var to_base := Button.new()
@@ -77,7 +85,18 @@ func _ready() -> void:
 	column.add_child(retry)
 	# Tamirdeki veya kaybedilen uçakla tekrar uçulamaz; aynı yükleme için kredi de yetmelidir.
 	var unavailable: bool = fleet.get("status", "ok") != "ok"
-	retry.disabled = unavailable or (not fleet.is_empty() and LoadoutRules.credit_cost(loadout, catalog) > int(fleet["credits"]))
+	var short_of_credits: bool = not fleet.is_empty() and LoadoutRules.credit_cost(loadout, catalog) > int(fleet["credits"])
+	retry.disabled = unavailable or short_of_credits
+	# Kapalı düğmelerin nedeni yazılır; oyuncu neden tekrar deneyemediğini bilir.
+	var blocked := ""
+	if unavailable:
+		blocked = Texts.t("result.retry_blocked_" + str(fleet["status"]), [fleet["name"]])
+	elif short_of_credits:
+		blocked = Texts.t("result.retry_blocked_credits")
+	if blocked != "":
+		var hint := _add_line(column, blocked)
+		hint.add_theme_color_override("font_color", Color(1.0, 0.8, 0.3))
+		column.move_child(hint, retry.get_index())
 	var to_prep := Button.new()
 	to_prep.text = Texts.t("result.to_prep")
 	to_prep.pressed.connect(func(): SceneFlow.go_to_preparation(get_tree(), catalog, mission_id, aircraft_uid, difficulty_id))
@@ -114,7 +133,9 @@ func _add_fleet_lines(parent: Control, fleet: Dictionary) -> void:
 	_add_line(parent, Texts.t("result.credits", [fleet["reward"], fleet["ammo_cost"], fleet["repair_cost"], fleet["credits"]]))
 
 
-func _add_line(parent: Control, text: String) -> void:
+func _add_line(parent: Control, text: String) -> Label:
 	var label := Label.new()
 	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # uzun satır sütunu genişletmez
 	parent.add_child(label)
+	return label

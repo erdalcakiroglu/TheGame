@@ -78,6 +78,7 @@ func _build_ui() -> void:
 	new_button.theme_type_variation = &"PrimaryButton"
 	new_button.pressed.connect(_on_base_pressed)
 	column.add_child(new_button)
+	new_button.grab_focus.call_deferred()   # Enter / klavye ile hemen kullanılabilir
 	_new_game_button = Button.new()
 	_new_game_button.text = Texts.t("menu.new_game")
 	_new_game_button.pressed.connect(_on_new_game_pressed)
@@ -104,7 +105,7 @@ func _build_ui() -> void:
 func _show_base_status() -> void:
 	var loaded := SaveService.load_or_create(_catalog)
 	var state: RefCounted = loaded["state"]
-	_status_label.text = Texts.t("menu.base_status", [state.day, state.aircraft.size()])
+	_status_label.text = Texts.t("menu.base_status", [state.day, state.aircraft.size(), state.credits])
 	if loaded["status"] == "corrupt":
 		for message in loaded["errors"]:
 			push_warning("Kayıt: %s" % message)

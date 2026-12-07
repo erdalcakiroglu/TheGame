@@ -61,7 +61,47 @@ func _base_layout() -> void:
 	var base: Node3D = BaseModel.new()
 	root.add_child(base)
 	base.build(360.0, 0.0, {})
-	var path := BaseModel.HANGAR_PATH
+	var path := BaseModel.hangar_path()
+	var exit := BaseModel.hangar_exit_path()
+	_check("hangar yolunda kanat açıklığı boyunca araç ya da yapı yok", base.obstacles.size() > 20
+		and _blocked(base, path, half_span, half_length).is_empty(), [half_span, half_length, _blocked(base, path, half_span, half_length)])
+	_check("çıkış yolunda kanat açıklığı boyunca araç ya da yapı yok", _blocked(base, exit, half_span, half_length).is_empty(),
+		_blocked(base, exit, half_span, half_length))
+	var start: Dictionary = BaseModel.hangar_exit_pose(0.0)
+	var end: Dictionary = BaseModel.hangar_exit_pose(1.0)
+	_check("çıkış yolu hangarın içinden başlar, üs noktasında kalkış yönünde (-z) biter",
+		start["point"] == path[-1] and BaseModel.in_hangar(start["point"]) and end["point"] == Vector3.ZERO
+		and (end["direction"] as Vector3).dot(Vector3.FORWARD) > 0.999, [start, end])
+	var entry_turn := 0.0
+	for i in range(1, path.size() - 1):
+		entry_turn = maxf(entry_turn, absf((path[i] - path[i - 1]).signed_angle_to(path[i + 1] - path[i], Vector3.UP)))
+	_check("giriş yolu oval ve yumuşak: yön değişimi adım başına 3 dereceden az, kavis 18 birimden geniş",
+		entry_turn < deg_to_rad(3.0) and BaseModel.ENTRY_RADIUS > 18.0
+		and (BaseModel.hangar_pose(0.0)["direction"] as Vector3).dot(Vector3.FORWARD) > 0.999
+		and (BaseModel.hangar_pose(1.0)["direction"] as Vector3).dot(Vector3.RIGHT) > 0.999, rad_to_deg(entry_turn))
+	var off_runway: Array = []
+	var max_turn := 0.0
+	for i in exit.size() - 1:
+		if exit[i].z > -6.0 and absf(exit[i].x) > BaseModel.EDGE - 6.0:
+			off_runway.append(exit[i])
+		if i > 0:
+			max_turn = maxf(max_turn, absf((exit[i] - exit[i - 1]).signed_angle_to(exit[i + 1] - exit[i], Vector3.UP)))
+	_check("çıkışta tekerler pistte kalır (A ağzının dışında)", off_runway.is_empty(), off_runway)
+	_check("çıkış yolu yumuşak: noktalar arası yön değişimi 6 dereceden az", max_turn < deg_to_rad(6.0), rad_to_deg(max_turn))
+	_check("pist en geniş uçağın kanat açıklığından geniş", BaseModel.RUNWAY_WIDTH > half_span * 2.0,
+		[BaseModel.RUNWAY_WIDTH, half_span * 2.0])
+	var main: Dictionary = BaseModel.HANGARS[1]
+	var at: Vector3 = main["at"]
+	var size: Vector3 = main["size"]
+	_check("ana hangar en büyük uçağı alır (genişlik, derinlik, kapı yüksekliği)", main["open"]
+		and size.z / 2.0 - 3.0 > half_span and absf(path[-1].z - at.z) < 0.01
+		and path[-1].x + half_length < at.x + size.x / 2.0 - 0.6 and path[-1].x - half_length > at.x - size.x / 2.0 - 4.0
+		and size.y - 0.8 > top, [half_span, half_length, top, size])
+	base.free()
+
+
+## Yolun parçalarını gövde boyu ve kanat açıklığıyla süpürür; çakışan engelleri döndürür.
+func _blocked(base: Node3D, path: Array[Vector3], half_span: float, half_length: float) -> Array:
 	var blocked: Array = []
 	for rect: Rect2 in base.obstacles:
 		var corners := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end,
@@ -73,18 +113,9 @@ func _base_layout() -> void:
 			var side := a.direction_to(b).orthogonal() * half_span
 			var swept := PackedVector2Array([a - along + side, b + along + side, b + along - side, a - along - side])
 			if not Geometry2D.intersect_polygons(swept, corners).is_empty():
-				blocked.append([rect, i])
+				blocked.append([rect, i, path[i]])
 				break
-	_check("hangar yolunda kanat açıklığı boyunca araç ya da yapı yok", base.obstacles.size() > 20 and blocked.is_empty(),
-		[half_span, half_length, blocked])
-	var main: Dictionary = BaseModel.HANGARS[1]
-	var at: Vector3 = main["at"]
-	var size: Vector3 = main["size"]
-	_check("ana hangar en büyük uçağı alır (genişlik, derinlik, kapı yüksekliği)", main["open"]
-		and size.z / 2.0 - 3.0 > half_span and absf(path[-1].z - at.z) < 0.01
-		and path[-1].x + half_length < at.x + size.x / 2.0 - 0.6 and path[-1].x - half_length > at.x - size.x / 2.0 - 4.0
-		and size.y - 0.8 > top, [half_span, half_length, top, size])
-	base.free()
+	return blocked
 
 
 ## Yeni kayıt: 3 TB2 ve 1 ANKA; İHA-01 ile "2. Üç Hedef".

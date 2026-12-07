@@ -2,6 +2,7 @@ extends PanelContainer
 ## Sağda, tıklanan nesnenin bilgisi (GDD §3 görev ekranı). Yalnızca okur; komut vermez.
 
 const Texts := preload("res://scripts/core/texts.gd")
+const BOTTOM_GAP := 64.0   # alt şerit (araç kartı ve mühimmat düğmeleri) yüksekliği + boşluk
 
 var _aircraft: Node2D
 var _catalog: RefCounted
@@ -12,11 +13,15 @@ var _label: Label
 func setup(aircraft: Node2D, catalog: RefCounted) -> void:
 	_aircraft = aircraft
 	_catalog = catalog
+	# Sağ alt köşe, alt şeridin üstü: içeriden görünümün hız/yükseklik kutularını ve sağ üst paneli örtmez.
 	anchor_left = 1.0
 	anchor_right = 1.0
+	anchor_top = 1.0
+	anchor_bottom = 1.0
 	offset_right = -8.0
-	offset_top = 276.0
+	offset_bottom = -BOTTOM_GAP
 	grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_label = Label.new()
 	_label.add_theme_font_size_override("font_size", 16)
 	add_child(_label)
@@ -69,3 +74,7 @@ func refresh() -> void:
 		if _target.launcher_damage > 0:
 			lines.append(Texts.t("info.part_launcher", [_target.fire_interval, _target.get_base_interval()]))
 	_label.text = "\n".join(lines)
+	# Sağ alt köşe sabit kalır; satır sayısı azalınca panel de küçülür.
+	var fit := get_combined_minimum_size()
+	offset_left = offset_right - fit.x
+	offset_top = offset_bottom - fit.y

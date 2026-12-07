@@ -40,6 +40,7 @@ var _order_info_button: Button
 var _info_card: AcceptDialog
 var _order_type := ""   # sipariş için seçili tip
 var _back_button: Button
+var _report_label: Label
 var _sfx: Node
 
 
@@ -101,6 +102,12 @@ func _build_ui() -> void:
 	_back_button.text = Texts.t("result.to_menu")
 	_back_button.pressed.connect(func(): SceneFlow.go_to_menu(get_tree()))
 	header.add_child(_back_button)
+	# Son komutun sonucu ("Sonraki Gün", sipariş); boşken yer kaplamaz.
+	_report_label = Label.new()
+	_report_label.add_theme_color_override("font_color", UiTheme.ACCENT)
+	_report_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_report_label.visible = false
+	column.add_child(_report_label)
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 20)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -275,7 +282,7 @@ func _row(parent: Control, text: String) -> HBoxContainer:
 	var label := Label.new()
 	label.text = text
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.clip_text = true
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # dar sütunda kesilmez, alt satıra geçer
 	label.tooltip_text = text
 	label.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_child(label)
@@ -333,7 +340,18 @@ func _on_order_pressed() -> void:
 		return
 	_sfx.play("click")
 	SaveService.save(state)
+	_show_report(Texts.t("base.order_done", [catalog.get_aircraft(_order_type)["display_name"],
+		int(catalog.settings["fleet_settings"]["replacement_days"])]))
 	_refresh()
+
+
+func _show_report(text: String) -> void:
+	_report_label.text = text
+	_report_label.visible = text != ""
+
+
+func get_report() -> String:
+	return _report_label.text
 
 
 func _on_select_pressed(uid: String) -> void:
@@ -345,8 +363,25 @@ func _on_select_pressed(uid: String) -> void:
 
 
 func _on_next_day_pressed() -> void:
+	var repairing: int = state.aircraft.filter(func(e): return int(e["repair_days"]) > 0).size()
+	var owned: int = state.aircraft.size()
+	var pending: int = state.deliveries.size()
 	FleetRules.advance_day(state, catalog)
 	SaveService.save(state)
+	# Gün raporu: tamiri biten, teslim edilen ve (tıkanma önleminden) yola çıkan uçaklar.
+	var arrived: int = state.aircraft.size() - owned
+	var repaired: int = repairing - state.aircraft.filter(func(e): return int(e["repair_days"]) > 0).size()
+	var parts := PackedStringArray()
+	if repaired > 0:
+		parts.append(Texts.t("base.day_repaired", [repaired]))
+	if arrived > 0:
+		parts.append(Texts.t("base.day_arrived", [arrived]))
+	if state.deliveries.size() > pending - arrived:
+		parts.append(Texts.t("base.day_emergency"))
+	var report := Texts.t("base.day_report", [state.day])
+	if not parts.is_empty():
+		report = report.trim_suffix(".") + ": " + " · ".join(parts) + "."
+	_show_report(report)
 	_refresh()
 
 

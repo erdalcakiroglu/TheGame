@@ -10,11 +10,15 @@ const Texts := preload("res://scripts/core/texts.gd")
 const UiTheme := preload("res://scripts/ui/ui_theme.gd")
 const HangarPanel := preload("res://scripts/ui/hangar_panel.gd")
 
+const MESSAGE_FONT_SIZE := 20
+const MESSAGE_MAX_WIDTH := 760.0   # sol gösterge paneli ile sağ üst panelin arası
+
 var _aircraft: Node2D
 var _catalog: RefCounted
 var _message_seconds := 0.0
 var _card_label: Label
 var _message_label: Label
+var _message_panel: PanelContainer
 var _button_row: HBoxContainer
 var _buttons := {}   # mühimmat_id -> Button
 var _group := ButtonGroup.new()
@@ -83,13 +87,52 @@ func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_setting
 
 
 func _build_message_label() -> void:
+	# Üst ortada, iki panelin arasında yarı saydam bant; uzun mesaj alt satıra geçer, boşken gizlenir.
+	_message_panel = PanelContainer.new()
+	_message_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.02, 0.06, 0.08, 0.72)
+	box.border_color = Color(UiTheme.ACCENT, 0.35)
+	box.set_border_width_all(1)
+	box.set_corner_radius_all(4)
+	box.content_margin_left = 14.0
+	box.content_margin_right = 14.0
+	box.content_margin_top = 4.0
+	box.content_margin_bottom = 4.0
+	_message_panel.add_theme_stylebox_override("panel", box)
+	_message_panel.anchor_left = 0.5
+	_message_panel.anchor_right = 0.5
+	_message_panel.offset_top = 10.0
+	_message_panel.visible = false
+	add_child(_message_panel)
 	_message_label = Label.new()
-	# Mesaj üst ortada: sol üstte gösterge paneli var.
-	_message_label.position = Vector2(280, 12)
-	_message_label.add_theme_font_size_override("font_size", 20)
+	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_message_label.add_theme_font_size_override("font_size", MESSAGE_FONT_SIZE)
 	_message_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_message_label.add_theme_constant_override("outline_size", 6)
-	add_child(_message_label)
+	_message_label.add_theme_constant_override("outline_size", 4)
+	_message_panel.add_child(_message_label)
+
+
+func get_message() -> String:
+	return _message_label.text
+
+
+func _set_message(text: String) -> void:
+	_message_label.text = text
+	_message_panel.visible = text != ""
+	var font: Font = _message_label.get_theme_font("font")
+	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, MESSAGE_FONT_SIZE).x > MESSAGE_MAX_WIDTH
+	_message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide else TextServer.AUTOWRAP_OFF
+	_message_label.custom_minimum_size.x = MESSAGE_MAX_WIDTH if wide else 0.0
+	_fit_message()
+
+
+## Bant metne göre daralır ve ortada kalır (satır kırılınca yüksekliği bir sonraki karede oturur).
+func _fit_message() -> void:
+	var fit := _message_panel.get_combined_minimum_size()
+	_message_panel.offset_left = -fit.x / 2.0
+	_message_panel.offset_right = fit.x / 2.0
+	_message_panel.offset_bottom = _message_panel.offset_top + fit.y
 
 
 func _build_bottom_panel() -> void:
@@ -180,7 +223,10 @@ func _build_time_panel(weather_name: String) -> void:
 	abandon_button.focus_mode = Control.FOCUS_NONE
 	column.add_child(abandon_button)
 	abandon_dialog = ConfirmationDialog.new()
+	abandon_dialog.title = Texts.t("hud.abandon")
 	abandon_dialog.dialog_text = Texts.t("hud.abandon_confirm")
+	abandon_dialog.ok_button_text = Texts.t("hud.abandon_ok")
+	abandon_dialog.cancel_button_text = Texts.t("hud.abandon_cancel")
 	abandon_dialog.confirmed.connect(func(): abandon_requested.emit())
 	# Onay penceresi açıkken oyun durur; vazgeçilirse önceki hıza döner.
 	abandon_dialog.canceled.connect(func(): _clock.set_speed(_speed_before_dialog))
@@ -192,6 +238,7 @@ func _on_abandon_pressed() -> void:
 	_speed_before_dialog = _clock.multiplier
 	_clock.set_speed(0.0)
 	abandon_dialog.popup_centered()
+	abandon_dialog.get_cancel_button().grab_focus()   # Enter yanlışlıkla görevi bitirmesin
 
 
 func _refresh_speed_buttons() -> void:
@@ -202,6 +249,8 @@ func _refresh_speed_buttons() -> void:
 func _process(_delta: float) -> void:
 	if _clock == null:
 		return
+	if _message_panel.visible:
+		_fit_message()
 	if hangar_panel != null:
 		var can_visit: bool = _aircraft.can_visit_hangar() and _controller.status == _controller.Status.RUNNING
 		hangar_button.visible = can_visit
@@ -218,6 +267,22 @@ func _process(_delta: float) -> void:
 	if not _objectives_announced and _controller.all_objectives_done():
 		_objectives_announced = true
 		_show_message(Texts.t("objectives.recon_done" if recon else "objectives.done"))
+
+
+## Esc: en üstteki açık paneli kapatır (yardım, hangar penceresi, hedef bilgisi). Yedek uçak seçimi
+## (zorunlu hangar) Esc ile kapanmaz.
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed(&"ui_cancel"):
+		return
+	if controls_help != null and controls_help.visible:
+		controls_help.visible = false
+	elif hangar_panel != null and hangar_panel.visible and not hangar_panel.forced:
+		hangar_panel.close()
+	elif target_info != null and target_info.visible:
+		target_info.show_target(null)
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 
 func _on_button_pressed(munition_id: String) -> void:
@@ -300,12 +365,12 @@ func _on_attack_resolved(result: Dictionary) -> void:
 
 
 func _show_message(text: String) -> void:
-	_message_label.text = text
+	_set_message(text)
 	_message_token += 1
 	var token := _message_token
 	await get_tree().create_timer(_message_seconds).timeout
 	if token == _message_token:
-		_message_label.text = ""
+		_set_message("")
 
 
 func show_message(text: String) -> void:
