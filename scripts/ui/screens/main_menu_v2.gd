@@ -17,6 +17,7 @@ const Quality := preload("res://scripts/view3d/quality.gd")
 const MenuHangar := preload("res://scripts/view3d/menu_hangar.gd")
 const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
 const UiIcons := preload("res://scripts/ui/kit/ui_icons.gd")
+const UiFormat := preload("res://scripts/ui/kit/ui_format.gd")
 const UiThemeV2 := preload("res://scripts/ui/kit/ui_theme_v2.gd")
 const StatusChip := preload("res://scripts/ui/kit/components/status_chip.gd")
 const Toast := preload("res://scripts/ui/kit/components/toast.gd")
@@ -301,7 +302,7 @@ func _show_save(errors: PackedStringArray = PackedStringArray()) -> void:
 	menu_buttons["new_career"].visible = not fresh
 	summary_values["day"].text = str(state.day)
 	summary_values["fleet"].text = "%d/%d" % [state.aircraft.size(), int(catalog.settings["fleet_settings"]["max_aircraft"])]
-	summary_values["credits"].text = group_digits(state.credits)
+	summary_values["credits"].text = UiFormat.group_digits(state.credits)
 	save_chip.visible = fresh
 	if save_status == "new":
 		save_chip.setup(StatusChip.Kind.INFO, Texts.t("menu2.new_save"))
@@ -311,17 +312,6 @@ func _show_save(errors: PackedStringArray = PackedStringArray()) -> void:
 		for message in errors:
 			push_warning("Kayıt: %s" % message)
 		toast.show_message(Texts.t("menu.save_corrupt"), Toast.Kind.WARNING, 8.0, UiTokens.px(UiTokens.SCREEN_EDGE))
-
-
-## Binlik ayırıcıyla sayı (ayırıcı dil dosyasından).
-static func group_digits(value: int) -> String:
-	var digits := str(absi(value))
-	var parts: Array[String] = []
-	while digits.length() > 3:
-		parts.push_front(digits.right(3))
-		digits = digits.left(digits.length() - 3)
-	parts.push_front(digits)
-	return ("-" if value < 0 else "") + Texts.t("format.thousands").join(parts)
 
 
 # --- Eylemler ----------------------------------------------------------------------------------------------------

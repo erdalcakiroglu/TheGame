@@ -30,6 +30,7 @@ static func make(chip_kind: Kind, label: String) -> PanelContainer:
 
 
 func _init() -> void:
+	size_flags_vertical = Control.SIZE_SHRINK_CENTER   # satırda gerilmez
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var row := HBoxContainer.new()

@@ -6,7 +6,7 @@ extends RefCounted
 const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
 const UiFonts := preload("res://scripts/ui/kit/ui_fonts.gd")
 
-const BUTTON_TYPES := ["KitPrimary", "KitSecondary", "KitIcon", "KitNav", "KitMenuItem"]
+const BUTTON_TYPES := ["KitPrimary", "KitSecondary", "KitIcon", "KitNav", "KitMenuItem", "KitLink"]
 
 static var _theme: Theme
 
@@ -99,6 +99,19 @@ static func build() -> Theme:
 	t.set_font("font", "KitMenuItem", UiFonts.bold())
 	t.set_font_size("font_size", "KitMenuItem", UiTokens.px(UiTokens.FONT_BODY))
 	t.set_constant("icon_max_width", "KitMenuItem", UiTokens.px(UiTokens.ICON))
+	# Metin bağlantısı ("Tüm filoyu gör ›"): zeminsiz, vurgu renginde
+	var link := _box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, UiTokens.px(UiTokens.SPACE_XS))
+	var link_hover := _box(Color(UiTokens.SURFACE_2, 0.9), Color(0, 0, 0, 0), 0, UiTokens.px(UiTokens.SPACE_XS))
+	t.set_type_variation("KitLink", "Button")
+	for state in ["normal", "disabled"]:
+		t.set_stylebox(state, "KitLink", link)
+	for state in ["hover", "pressed", "hover_pressed"]:
+		t.set_stylebox(state, "KitLink", link_hover)
+	t.set_stylebox("focus", "KitLink", _focus())
+	_button_colors(t, "KitLink", UiTokens.ACCENT, UiTokens.TEXT_PRIMARY)
+	t.set_font_size("font_size", "KitLink", UiTokens.px(UiTokens.FONT_SMALL))
+	t.set_constant("icon_max_width", "KitLink", UiTokens.px(16))
+	t.set_constant("h_separation", "KitLink", UiTokens.px(UiTokens.SPACE_XS))
 	# Tam ekran üstü katman paneli (ayarlar, kontroller)
 	_panel(t, "KitOverlay", _box(UiTokens.SURFACE_1, UiTokens.SURFACE_BORDER, 1, UiTokens.px(UiTokens.SPACE_XL)))
 

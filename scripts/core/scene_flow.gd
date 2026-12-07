@@ -7,6 +7,7 @@ const MENU_PATH := "res://scenes/main/main_menu.tscn"
 const MENU_V2_PATH := "res://scenes/main/main_menu_v2.tscn"   # 2.0 yeni arayüz (UI-02)
 const PREPARATION_PATH := "res://scenes/preparation/preparation_screen.tscn"
 const BASE_PATH := "res://scenes/base/base_screen.tscn"
+const COMMAND_CENTER_PATH := "res://scenes/base/command_center.tscn"   # 2.0 yeni arayüz (UI-03)
 
 
 ## Mevcut sahneyi kaldırıp yenisini ekler ve geçerli sahne yapar (kare sonunda, güvenli biçimde).
@@ -27,8 +28,22 @@ static func go_to_menu(tree: SceneTree) -> void:
 	switch_to(tree, (load(menu_path()) as PackedScene).instantiate())
 
 
+## Seçili arayüze göre üs: yeni arayüzde Komuta Merkezi, klasikte eski üs ekranı.
+static func base_path() -> String:
+	return COMMAND_CENTER_PATH if OptionsService.load_ui_style() == "modern" else BASE_PATH
+
+
 static func go_to_base(tree: SceneTree, catalog: RefCounted = null) -> void:
-	var base: Node = (load(BASE_PATH) as PackedScene).instantiate()
+	_open_base(tree, base_path(), catalog)
+
+
+## Eski üs ekranı (hangar, sipariş, geçmiş). Yeni ekranları gelene kadar Komuta Merkezi bu ekranı açar.
+static func go_to_classic_base(tree: SceneTree, catalog: RefCounted = null) -> void:
+	_open_base(tree, BASE_PATH, catalog)
+
+
+static func _open_base(tree: SceneTree, path: String, catalog: RefCounted) -> void:
+	var base: Node = (load(path) as PackedScene).instantiate()
 	base.catalog = catalog
 	switch_to(tree, base)
 

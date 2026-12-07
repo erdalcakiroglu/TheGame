@@ -13,6 +13,8 @@ const UiTheme := preload("res://scripts/ui/ui_theme.gd")
 const CommandBackground := preload("res://scripts/ui/command_background.gd")
 const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
 const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
+const DayReport := preload("res://scripts/ui/day_report.gd")
+const OptionsService := preload("res://scripts/core/options_service.gd")
 
 const HISTORY_ROWS := 5
 const SECTIONS := ["in_use", "maintenance", "supply"]
@@ -99,8 +101,12 @@ func _build_ui() -> void:
 	_next_day_button.pressed.connect(_on_next_day_pressed)
 	header.add_child(_next_day_button)
 	_back_button = Button.new()
-	_back_button.text = Texts.t("result.to_menu")
-	_back_button.pressed.connect(func(): SceneFlow.go_to_menu(get_tree()))
+	if OptionsService.load_ui_style() == "modern":   # 2.0: yeni arayüzde bu ekran Komuta Merkezi'nden açılır
+		_back_button.text = Texts.t("cc.back_to_cc")
+		_back_button.pressed.connect(func(): SceneFlow.go_to_base(get_tree(), catalog))
+	else:
+		_back_button.text = Texts.t("result.to_menu")
+		_back_button.pressed.connect(func(): SceneFlow.go_to_menu(get_tree()))
 	header.add_child(_back_button)
 	# Son komutun sonucu ("Sonraki Gün", sipariş); boşken yer kaplamaz.
 	_report_label = Label.new()
@@ -363,25 +369,7 @@ func _on_select_pressed(uid: String) -> void:
 
 
 func _on_next_day_pressed() -> void:
-	var repairing: int = state.aircraft.filter(func(e): return int(e["repair_days"]) > 0).size()
-	var owned: int = state.aircraft.size()
-	var pending: int = state.deliveries.size()
-	FleetRules.advance_day(state, catalog)
-	SaveService.save(state)
-	# Gün raporu: tamiri biten, teslim edilen ve (tıkanma önleminden) yola çıkan uçaklar.
-	var arrived: int = state.aircraft.size() - owned
-	var repaired: int = repairing - state.aircraft.filter(func(e): return int(e["repair_days"]) > 0).size()
-	var parts := PackedStringArray()
-	if repaired > 0:
-		parts.append(Texts.t("base.day_repaired", [repaired]))
-	if arrived > 0:
-		parts.append(Texts.t("base.day_arrived", [arrived]))
-	if state.deliveries.size() > pending - arrived:
-		parts.append(Texts.t("base.day_emergency"))
-	var report := Texts.t("base.day_report", [state.day])
-	if not parts.is_empty():
-		report = report.trim_suffix(".") + ": " + " · ".join(parts) + "."
-	_show_report(report)
+	_show_report(DayReport.advance(state, catalog))
 	_refresh()
 
 

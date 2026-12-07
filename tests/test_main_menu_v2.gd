@@ -8,7 +8,7 @@ const SaveService := preload("res://scripts/core/save_service.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const Texts := preload("res://scripts/core/texts.gd")
-const MainMenuV2 := preload("res://scripts/ui/screens/main_menu_v2.gd")
+const UiFormat := preload("res://scripts/ui/kit/ui_format.gd")
 
 const SAVE := "user://test_menu2_save.json"
 const OPTIONS := "user://test_menu2_options.json"
@@ -64,7 +64,7 @@ func _options() -> void:
 
 func _digits() -> void:
 	var cases := [[0, "0"], [999, "999"], [49226, "49.226"], [1234567, "1.234.567"], [-1500, "-1.500"]]
-	var wrong: Array = cases.filter(func(c): return MainMenuV2.group_digits(c[0]) != c[1])
+	var wrong: Array = cases.filter(func(c): return UiFormat.group_digits(c[0]) != c[1])
 	_check("binlik ayırıcı", wrong.is_empty(), wrong)
 
 
@@ -85,7 +85,7 @@ func _new_save() -> void:
 		and not menu.menu_buttons["new_career"].visible, menu.menu_buttons["continue"].text)
 	_check("yeni kayıt etiketi görünür", menu.save_chip.visible and menu.save_chip.get_text() == Texts.t("menu2.new_save"), null)
 	_check("özet yeni kayıtla aynı", menu.summary_values["day"].text == str(fresh.day)
-		and menu.summary_values["credits"].text == MainMenuV2.group_digits(fresh.credits)
+		and menu.summary_values["credits"].text == UiFormat.group_digits(fresh.credits)
 		and menu.summary_values["fleet"].text == "%d/%d" % [fresh.aircraft.size(), int(_catalog.settings["fleet_settings"]["max_aircraft"])],
 		[menu.summary_values["day"].text, menu.summary_values["fleet"].text, menu.summary_values["credits"].text])
 	_check("ilk menü satırı odakta", menu.menu_buttons["continue"].has_focus(), null)
