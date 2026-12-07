@@ -43,6 +43,12 @@ func build(map_data: Dictionary, settings: Dictionary) -> void:
 	var flat_height := float(settings["base_flat_height"])
 	var flat_radius := float(settings["base_flat_radius"])
 	var flat_core := float(settings["base_flat_core"])   # üs yapılarının altı tam düz
+	# Pist boyunca da düz (pist üs noktasının 0,35 boyu gerisinden 0,65 boyu ilerisine uzanır).
+	var runway_flat: Dictionary = settings["runway_flat"]
+	var runway_dir := Vector2.UP.rotated(deg_to_rad(float(map_data["runway_heading_deg"])))
+	var runway_length := float(map_data["runway_length"])
+	var runway_from := -runway_length * 0.35 - float(runway_flat["margin"])
+	var runway_to := runway_length * 0.65 + float(runway_flat["margin"])
 	# Nehirsiz yükseklik: ada, tepeler, sıradağlar ve üs düzlüğü.
 	var land := func(point: Vector2, d: float) -> float:
 		var h: float
@@ -65,6 +71,11 @@ func build(map_data: Dictionary, settings: Dictionary) -> void:
 		var from_base := point.distance_to(base_position)
 		if from_base < flat_radius:
 			h = lerpf(flat_height, h, smoothstep(flat_core, flat_radius, from_base))
+		var rel := point - base_position
+		var along := rel.dot(runway_dir)
+		var to_runway := Vector2(along - clampf(along, runway_from, runway_to), rel.dot(runway_dir.orthogonal())).length()
+		if to_runway < float(runway_flat["radius"]):
+			h = lerpf(flat_height, h, smoothstep(float(runway_flat["core"]), float(runway_flat["radius"]), to_runway))
 		return h
 	_trace_rivers(settings["river"], func(point: Vector2) -> Vector2:
 		var d := _sample(coarse, coarse_size, point / coast_step)

@@ -108,7 +108,7 @@ func _test_energy() -> void:
 	a.consume_ammo("light")
 	a.apply_damage(30)
 	a.command_move(a.get_base_position())
-	for i in 400:
+	for i in 1200:
 		a.tick(0.1)
 		if a.state == a.State.SERVICING:
 			break
@@ -123,7 +123,7 @@ func _test_energy() -> void:
 	_check("ikmal: enerji tam", a.energy == a.max_energy, a.energy)
 	_check("ikmal: mühimmat tam", a.get_ammo("light") == 2, a.get_ammo("light"))
 	_check("ikmal: can onarılmaz", a.hp == a.max_hp - 30, a.hp)
-	_check("inişteki enerji kaydedilir", a.landing_energy > 40.0 and a.landing_energy < 70.0, a.landing_energy)
+	_check("inişteki enerji kaydedilir", a.landing_energy > 15.0 and a.landing_energy < 70.0, a.landing_energy)
 	_check("harcanan mühimmat korunur", a.get_used_ammo() == {"light": 2}, a.get_used_ammo())
 	a.free()
 	b.free()
@@ -133,7 +133,7 @@ func _test_low_energy_return() -> void:
 	var a := _make_aircraft()
 	var signals := [0]
 	a.returning_started.connect(func(): signals[0] += 1)
-	a.energy = 60.0
+	a.energy = 75.0
 	a.command_move(Vector2(1000, 1050))
 	var threshold := 0.0
 	for i in 600:
@@ -145,7 +145,7 @@ func _test_low_energy_return() -> void:
 	_check("enerji dönüş eşiğine inince RETURNING", a.state == a.State.RETURNING and a.energy <= threshold, [a.state, a.energy, threshold])
 	_check("otomatik dönüş sinyali bir kez", signals[0] == 1, signals[0])
 	_check("üsse dönerken komut reddedilir", not a.command_move(Vector2(500, 500)), [])
-	for i in 600:
+	for i in 1200:
 		a.tick(0.1)
 		if a.is_docked() or a.is_disabled:
 			break
@@ -256,7 +256,7 @@ func _test_success_and_score() -> void:
 	_check("hedefler bitti ama araç üste varmadı: görev devam", c.status == c.Status.RUNNING and c.all_objectives_done(), [])
 	a.select_munition("light")
 	a.command_move(Vector2(1000, 1450))
-	for i in 600:
+	for i in 1200:
 		a.tick(0.1)
 		c.check()
 		if c.status != c.Status.RUNNING:

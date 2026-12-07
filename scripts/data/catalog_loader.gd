@@ -21,6 +21,7 @@ const SOUND_WAVEFORMS := ["sine", "square", "triangle", "noise"]
 const SOUND_FADES := ["linear", "none"]
 const LOCALE_PATH_FORMAT := "res://data/locales/%s.json"
 const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "naval", "air_defense"]
+const CAMP_BUILDINGS := ["barracks", "dormitory"]
 const DEFENSE_MODELS := ["gun", "manpads", "tracked", "vls", "long_range"]
 const MUNITION_CLASSES := ["light", "standard", "heavy", "bomb", "standoff"]
 
@@ -265,9 +266,10 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 		_check_number(flight, "turn_rate_deg", fctx, 0.0, 360.0, false, true)
 		_check_number(flight, "loiter_speed", fctx, 0.0, INF, false, true)
 		_check_number(flight, "takeoff_distance", fctx, 0.0, INF, false, true)
-		_check_number(flight, "approach_distance", fctx, 0.0, INF, false, true)
+		_check_number(flight, "final_length", fctx, 0.0, INF, false, true)
 		_check_number(flight, "landing_speed", fctx, 0.0, INF, false, true)
 		_check_number(flight, "slowdown_distance", fctx, 0.0, INF, false, true)
+		_check_number(flight, "rollout_distance", fctx, 0.0, INF, false, true)
 		_check_number(flight, "return_reserve_energy", fctx, 0.0, INF)
 	var instruments := _get_dict(a, "instrument_display", ctx)
 	if not instruments.is_empty():
@@ -347,6 +349,7 @@ func _validate_map(m: Dictionary, ctx: String) -> void:
 	_check_number(m, "base_radius", ctx, 0.0, INF, false, true)
 	_check_number(m, "runway_heading_deg", ctx, 0.0, 360.0)
 	_check_number(m, "runway_length", ctx, 0.0, INF, false, true)
+	_check_number(m, "runway_click_width", ctx, 0.0, INF, false, true)
 	_validate_spawn_points(m, ctx, size_ok)
 	var visual := _get_dict(m, "visual", ctx)
 	if not visual.is_empty():
@@ -539,6 +542,10 @@ func _validate_weather(w: Dictionary, ctx: String) -> void:
 	var stats := _get_dict(w, "game_stats", ctx)
 	if not stats.is_empty():
 		_check_number(stats, "hit_modifier", ctx + " › game_stats", -100.0, 100.0)
+		var defense_hit := _get_dict(stats, "defense_hit_modifier", ctx + " › game_stats")
+		if not defense_hit.is_empty():
+			for sensor in ["radar", "infrared"]:
+				_check_number(defense_hit, sensor, ctx + " › game_stats › defense_hit_modifier", -100.0, 100.0)
 	var visual := _get_dict(w, "visual", ctx)
 	if not visual.is_empty():
 		var vctx := ctx + " › visual"
@@ -579,7 +586,11 @@ func _validate_ground_target(t: Dictionary, ctx: String) -> void:
 			_err(vctx, "'shape' geçersiz: '%s' (izinli: %s)" % [visual["shape"], ", ".join(GROUND_TARGET_SHAPES)])
 		_check_number(visual, "size", vctx, 0.0, INF, false, true)
 		if visual.has("soldiers"):   # isteğe bağlı: çevresindeki asker sayısı (KURALLAR §58)
-			_check_number(visual, "soldiers", vctx, 0, 20, true)
+			_check_number(visual, "soldiers", vctx, 0, 30, true)
+		if visual.has("buildings"):   # isteğe bağlı: çevresindeki kışla ve yatakhaneler (KURALLAR §58)
+			if not visual["buildings"] is Array or visual["buildings"].size() > 4 \
+					or not visual["buildings"].all(func(b): return CAMP_BUILDINGS.has(b)):
+				_err(vctx, "'buildings' en çok 4 öğeli dizi olmalı (izinli: %s)" % ", ".join(CAMP_BUILDINGS))
 		_check_color(visual, "color", vctx)
 		_check_color(visual, "outline_color", vctx)
 	_validate_visual_states(t, ctx)
@@ -692,6 +703,8 @@ func _validate_islands(islands: Variant, ctx: String) -> void:
 			continue
 		_check_number_array(islands[i], "position", ictx, 2)
 		_check_number(islands[i], "radius", ictx, 0.0, INF, false, true)
+		if islands[i].has("stretch"):   # isteğe bağlı: eksenler boyunca uzatma
+			_check_number_array(islands[i], "stretch", ictx, 2)
 
 
 func _validate_settings(s: Dictionary, ctx: String) -> void:
@@ -724,6 +737,21 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 	if not wind.is_empty():
 		_check_number(wind, "speed_effect_per_unit", ctx + " › wind_settings", 0.0, 0.05)
 		_check_number(wind, "min_speed_factor", ctx + " › wind_settings", 0.0, 1.0, false, true)
+	var degrade := _get_dict(s, "defense_degrade", ctx)
+	if not degrade.is_empty():
+		var gctx := ctx + " › defense_degrade"
+		_check_number(degrade, "sensor_share", gctx, 0.0, 1.0)
+		_check_number(degrade, "part_hp_share", gctx, 0.0, 1.0, false, true)
+		_check_number(degrade, "range_loss", gctx, 0.0, 0.95)
+		_check_number(degrade, "interval_gain", gctx, 0.0, 10.0)
+		_check_number(degrade, "lock_gain", gctx, 0.0, 10.0)
+	var defense_hit := _get_dict(s, "defense_hit", ctx)
+	if not defense_hit.is_empty():
+		var dctx := ctx + " › defense_hit"
+		_check_number(defense_hit, "falloff_start", dctx, 0.0, 0.99)
+		_check_number(defense_hit, "range_penalty", dctx, 0.0, 100.0)
+		_check_number(defense_hit, "signature_penalty", dctx, 0.0, 100.0)
+		_check_number(defense_hit, "min_chance", dctx, 0.0, 100.0)
 	var fog := _get_dict(s, "fog_settings", ctx)
 	if not fog.is_empty():
 		_check_number(fog, "cell_size", ctx + " › fog_settings", 8.0, 256.0)
@@ -808,6 +836,11 @@ func _validate_time_settings(s: Dictionary, ctx: String) -> void:
 		var frame_ok := _check_number(ts, "max_frame_seconds", tctx, 0.0, INF, false, true)
 		if step_ok and frame_ok and float(ts["max_step_seconds"]) > float(ts["max_frame_seconds"]):
 			_err(tctx, "max_step_seconds max_frame_seconds değerinden büyük olamaz")
+		var start_ok := _check_number(ts, "start_multiplier", tctx, 0.0, INF, false, true)
+		var modes: Variant = s.get("time_modes")
+		if start_ok and modes is Array and not (modes as Array).has(ts["start_multiplier"]) \
+				and not (modes as Array).map(func(m): return float(m)).has(float(ts["start_multiplier"])):
+			_err(tctx, "start_multiplier time_modes içinde olmalı (değer: %s)" % ts["start_multiplier"])
 
 
 ## default_loadout: {mühimmat_id: adet}; kimlikler kayıtlı olmalı, toplam maliyet araç kapasitesini aşmamalı.

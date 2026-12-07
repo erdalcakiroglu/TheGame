@@ -1,5 +1,6 @@
 extends RefCounted
 ## Yükseklik kuralları (KURALLAR §42): seçili kademeye tırmanma, araziyi aşma, kalkış ve iniş.
+## Kalkışta uçak `start_altitude` kademesine (en alçak) çıkar; daha yükseğe oyuncu çıkarır.
 ## Oyun durumudur, görüntüden bağımsızdır. `tick` oyun zamanı adımıyla çağrılır.
 
 signal level_changed(level: int)
@@ -20,6 +21,7 @@ var _settings: Dictionary
 var _aircraft: Node2D
 var _terrain: RefCounted      # get_surface(Vector2) verir
 var _ground_level := 0.0      # kalkıştaki yükseklik: göstergede 0 m
+var _was_airborne := false
 
 
 func _init(aircraft: Node2D, terrain: RefCounted, settings: Dictionary, offset := 3.0) -> void:
@@ -125,21 +127,64 @@ func tick(game_delta: float) -> void:
 	var here: float = _terrain.get_surface(_aircraft.position)
 	var ground := here + ground_offset
 	var airborne: bool = _aircraft.is_airborne()
+	# İndi: sonraki kalkışta yine başlangıç kademesine çıkar, oyuncu yerde başka kademe seçebilir.
+	if _was_airborne and not airborne:
+		manual_height = -1.0
+		set_level(int(_settings["start_altitude"]))
+	_was_airborne = airborne
 	var lift: float = _aircraft.get_visual_lift() if airborne else 0.0
-	var plan := _plan() if airborne else {}
+	var gliding: bool = airborne and _aircraft.get_glide_distance() >= 0.0
+	var plan := _plan() if airborne and not gliding else {}
 	var before := altitude
-	if lift >= 1.0:
+	if gliding:
+		_glide(game_delta)
+	elif lift >= 1.0:
 		_follow(plan, game_delta)
-	else:   # yerde, kalkışta ve inişte yükseklik doğrudan yaklaşma oranına bağlıdır
+	else:   # yerde, kalkışta ve pistte yükseklik doğrudan yaklaşma oranına bağlıdır
 		var target: float = lerpf(ground, plan["target"], lift) if airborne else ground
 		altitude = move_toward(altitude, target, float(_settings["climb_rate"]) * game_delta)
 	altitude = maxf(altitude, ground)
-	if lift < 1.0:
+	_aircraft.runway_height = altitude - ground
+	if lift < 1.0 and not gliding:
 		vertical_speed = (altitude - before) / game_delta
-	var warning: bool = lift >= 1.0 and plan["warning"]
+	var warning: bool = lift >= 1.0 and not gliding and plan["warning"]
 	if warning != terrain_warning:
 		terrain_warning = warning
 		terrain_warning_changed.emit(warning)
+
+
+## Pist başına inen sabit açılı süzülüş çizgisinin bu noktadaki yüksekliği (KURALLAR §42): pist başında
+## gövde yerde, geriye doğru `glide_slope` oranında yükselir; yaklaşma (dolaşma) yüksekliğini aşmaz.
+func glide_height(distance: float) -> float:
+	var runway: float = _terrain.get_surface(_aircraft.get_touchdown_point()) + ground_offset
+	return minf(runway + float(_settings["landing"]["glide_slope"]) * distance, pattern_height())
+
+
+## Üsse dönerken uçulan yükseklik: en alçak kademe, pist başı alçak kademeden yüksekse ondan `pattern_clearance` üstü.
+func pattern_height() -> float:
+	var runway: float = _terrain.get_surface(_aircraft.get_touchdown_point()) + ground_offset
+	return maxf(float(_settings["altitudes"][0]["height"]), runway + float(_settings["landing"]["pattern_clearance"]))
+
+
+## Son yaklaşma: süzülüş çizgisinin altındaysa o yükseklikte bekler, çizgiye gelince yere hız oranında
+## alçalarak çizgiyi izler (düşer gibi değil, sabit açıyla). Yukarıda kalırsa pist başında pas geçilir.
+func _glide(game_delta: float) -> void:
+	var follow: Dictionary = _settings["terrain_follow"]
+	var slope := float(_settings["landing"]["glide_slope"])
+	var distance: float = _aircraft.get_glide_distance()
+	var line := glide_height(distance)
+	# Yaklaşma altındaki tepeye yaklaşmaz: pist başına doğru azalan bir pay bırakır.
+	var below: float = _terrain.get_surface(_aircraft.position) + ground_offset
+	line = maxf(line, below + minf(float(_settings["landing"]["terrain_margin"]), float(_settings["landing"]["glide_slope"]) * distance))
+	var target := minf(line, maxf(altitude, glide_height(0.0)))
+	# Çizginin eğimli bölümünde ve üstündeyken yer hızı × eğim kadar alçalır (çizgiyi geriden izlemez).
+	var on_slope := line < pattern_height() - 0.01 and line < altitude + 1.0
+	var speed: float = _aircraft.get_ground_speed(_aircraft.get_forward(), _aircraft.get_airspeed())
+	var sink := speed * slope if on_slope else 0.0
+	var limit := minf(float(follow["descend_rate"]), speed * float(_settings["landing"]["max_descent_slope"]))
+	var wanted_speed := clampf((target - altitude) * float(follow["response"]) - sink, -limit, float(_settings["climb_rate"]))
+	vertical_speed = move_toward(vertical_speed, wanted_speed, float(follow["vertical_accel"]) * game_delta)
+	altitude += vertical_speed * game_delta
 
 
 ## Dikey hız hedefe doğru yumuşakça değişir: tırmanış erken başlar, tepede yumuşak düzelir.
@@ -148,7 +193,7 @@ func _follow(plan: Dictionary, game_delta: float) -> void:
 	var climb := float(_settings["climb_rate"])
 	var needed: float = plan["needed_climb"]
 	var wanted_speed := clampf((plan["target"] - altitude) * float(follow["response"]),
-		-float(follow["descend_rate"]), climb)
+		-minf(float(follow["descend_rate"]), plan.get("descend_limit", INF)), climb)
 	if needed > 0.0 and needed > wanted_speed:
 		wanted_speed = minf(needed, float(follow["max_climb_rate"]))
 	# Önüne aniden dağ çıkarsa (keskin dönüş) daha sert tırmanabilir.
@@ -164,6 +209,8 @@ func _follow(plan: Dictionary, game_delta: float) -> void:
 func _plan() -> Dictionary:
 	var follow: Dictionary = _settings["terrain_follow"]
 	var wanted := wanted_height()
+	if _aircraft.is_approaching():   # üsse dönerken yaklaşma yüksekliğine iner
+		wanted = minf(wanted, pattern_height())
 	var clearance := float(_settings["terrain_clearance"])
 	var forward: Vector2 = _aircraft.get_forward()
 	var speed: float = maxf(1.0, _aircraft.get_ground_speed(forward, _aircraft.get_airspeed()))
@@ -186,4 +233,7 @@ func _plan() -> Dictionary:
 		distance += float(follow["sample_step"])
 	# İleride yine yüksek arazi varsa iki tepe arasında alçalıp yeniden tırmanılmaz.
 	target = maxf(target, minf(altitude, highest))
-	return {"target": target, "needed_climb": needed_climb, "warning": warning}
+	var result := {"target": target, "needed_climb": needed_climb, "warning": warning}
+	if _aircraft.is_approaching():   # üsse dönerken dalmadan, sınırlı açıyla alçalır
+		result["descend_limit"] = speed * float(_settings["landing"]["max_descent_slope"])
+	return result

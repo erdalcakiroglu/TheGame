@@ -75,10 +75,13 @@ func _init() -> void:
 	var base: Control = load(SceneFlow.BASE_PATH).instantiate()
 	root.add_child(base)
 	await process_frame
-	_check("hangarda üç uçak", base._select_buttons.size() == 3, base._select_buttons.keys())
-	_check("hazır uçak seçilebilir, tamirdeki seçilemez", not base._select_buttons["ac_1"].disabled and base._select_buttons["ac_2"].disabled, [])
+	_check("hazır iki uçak kullanımda ve seçilebilir, tamirdeki bakımda ve seçilemez", base._select_buttons.keys() == ["ac_1", "ac_3"]
+		and not base._select_buttons["ac_1"].disabled, base._select_buttons.keys())
 	var texts := _all_text(base)
-	_check("tamir süresi, teslimat, geçmiş ve en iyi puan görünür", texts.contains("Tamirde (2 gün)") and texts.contains("Bayraktar TB2 yolda: 4 gün") and texts.contains("Gün 1 · İHA-01 · 1. İlk Sorti · başarılı · 270 puan") and texts.contains("1. İlk Sorti: 270"), texts)
+	_check("üç bölüm, tip başına adet, doluluk", texts.contains("Kullanımda (2)") and texts.contains("Bakımda (1)")
+		and texts.contains("Tedarik hattında (1)") and texts.contains("2 adet") and texts.contains("3 / 12 uçak · 1 yolda"), texts)
+	_check("tamir süresi, teslimat, geçmiş ve en iyi puan görünür", texts.contains("· Can 50/100 · 2 gün") and texts.contains("Teslimata 4 gün")
+		and texts.contains("Gün 1 · İHA-01 · 1. İlk Sorti · başarılı · 270 puan") and texts.contains("1. İlk Sorti: 270"), texts)
 	base._next_day_button.pressed.emit()
 	await process_frame
 	_check("sonraki gün: ekran ve kayıt güncellenir", base._day_label.text == "Üs günü 2" and SaveService.load_or_create(catalog)["state"].day == 2, base._day_label.text)
@@ -152,11 +155,11 @@ func _test_fleet_rules(catalog: RefCounted) -> void:
 	_check("süre dolmadan uçak gelmez", s.aircraft.size() == 2 and s.deliveries == [{"days_left": 1, "type_id": "uav_01"}], s.deliveries)
 	FleetRules.advance_day(s, catalog)
 	_check("5. gün sipariş gelir (yeni kimlik)", s.aircraft.size() == 3 and s.aircraft[2]["uid"] == "ac_4" and s.deliveries.is_empty(), s.aircraft)
-	s.credits = 5000
+	s.credits = 10000
 	var ordered := 0
 	while FleetRules.order_aircraft(s, catalog, "uav_01"):
 		ordered += 1
-	_check("yoldakilerle en fazla 6 uçak", ordered == 3 and FleetRules.order_block_reason(s, catalog, "uav_01") == "full" and s.credits == 3200, [ordered, s.credits])
+	_check("yoldakilerle en fazla 12 uçak", ordered == 9 and FleetRules.order_block_reason(s, catalog, "uav_01") == "full" and s.credits == 4600, [ordered, s.credits])
 	var rich: RefCounted = FleetState.new_game(catalog)
 	rich.aircraft.resize(1)
 	rich.credits = 600

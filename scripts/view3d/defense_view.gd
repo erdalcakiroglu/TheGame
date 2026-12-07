@@ -83,5 +83,10 @@ func _update_label() -> void:
 		status = Texts.t("defense.reload", [ceili(target.cooldown)])
 	else:
 		status = Texts.t("defense.ready")
-	label.text = "%s %d/%d\n%s" % [target.display_name, shown_hp, target.max_hp, status]
+	if shown_hp < target.max_hp:   # vurulan parça (KURALLAR §55)
+		if target.sensor_damage > 0:
+			status += " · " + Texts.t("defense.part_sensor_" + target.sensor)
+		if target.launcher_damage > 0:
+			status += " · " + Texts.t("defense.part_launcher")
+	label.text ="%s %d/%d\n%s" % [target.display_name, shown_hp, target.max_hp, status]
 	label.modulate = Color(1.0, 0.5, 0.42) if target.is_locking() else Color(1.0, 0.88, 0.68)

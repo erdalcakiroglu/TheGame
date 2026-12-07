@@ -122,7 +122,7 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **1.8 (kullanıcı kararı, 6 Aralık 2026):** Katmanlı hava savunması ve görünmezlik kullanıcı testinden geçti.
 
-**1.9 (kullanıcı kararı, 6 Aralık 2026):** İş paketi 1 (harita) tamamlandı. İş paketi 2 (kalkan, deniz üssü ve dört yeni görev) uygulandı; kullanıcı testi bekliyor. Ek kullanıcı istekleri: uçuş süreleri gerçek havada kalışa göre (§34), jet art yakıcı görünümü, burun sensöründen ışınlar ve atak dairesi (§57). Sonra: yer hedeflerinin çevresinde askerler (§58).
+**1.9 (kullanıcı kararı, 6 Aralık 2026):** İş paketi 1 (harita) tamamlandı. İş paketi 2 (kalkan, deniz üssü ve dört yeni görev) uygulandı; kullanıcı testi bekliyor. Ek kullanıcı istekleri: uçuş süreleri gerçek havada kalışa göre (§34), jet art yakıcı görünümü, burun sensöründen ışınlar ve atak dairesi (§57). Sonra: yer hedeflerinin çevresinde askerler, kışla ve yatakhaneler (§58); pist başına 500 m kala hizalanıp süzülerek iniş (trafik dönüşü), uzun pist (360) ve batıya uzatılmış Girit üs adası, pistte yavaşlama ve kalkışta yalnız Alçak kademeye çıkma (§25, §42); hedef işaretleri, atak nişangahı ve dağ arkasını aşan atak kamerası (§57). Ardından (7 Aralık 2026): hasarlı uçakta duman, alev ve gövdede isabet izleri; vurulan uçağın yere düşmesi (§48); havadayken pistin her yerine komutla üsse dönüş (§25); savunma isabetinde menzil, radar izi ve hava payları (§55); vurulan savunmada sensör (menzil) ve rampa (hazırlık) hasarı (§55); üs ekranında kullanımda / bakımda / tedarik hattında bölümleri ve tip başına adet, filo sınırı 12 (§27, §28); görev 2x hızla başlar (§16); ilk mühimmatın varsayılan seçimi (§13).
 
 | Aşama | İçerik | Kabul kriteri (kullanıcı testi) |
 |---|---|---|

@@ -30,12 +30,13 @@ func setup(map_data: Dictionary) -> void:
 	_centers.clear()
 	if _visual.has("islands"):
 		for island in _visual["islands"]:
-			_centers.append([Vector2(island["position"][0], island["position"][1]), float(island["radius"])])
+			_centers.append([Vector2(island["position"][0], island["position"][1]), float(island["radius"]),
+				Vector2(island["stretch"][0], island["stretch"][1]) if island.has("stretch") else Vector2.ONE])
 	elif not _visual.has("coastlines"):
 		_centers.append([_world_size / 2.0, _base_radius()])
 	_islands.clear()
 	for entry in _centers:
-		_islands.append(_island_polygon(rng, entry[0], entry[1]))
+		_islands.append(_island_polygon(rng, entry[0], entry[1], entry[2] if entry.size() > 2 else Vector2.ONE))
 	for coast in _visual.get("coastlines", []):
 		var polygon := _coast_polygon(rng, coast["points"], float(coast["noise"]))
 		_islands.append(polygon)
@@ -60,7 +61,8 @@ func _base_radius() -> float:
 	return minf(_world_size.x, _world_size.y) * float(_visual["island_radius_ratio"])
 
 
-func _island_polygon(rng: RandomNumberGenerator, center: Vector2, radius: float) -> PackedVector2Array:
+## stretch: adayı eksenler boyunca uzatır (ör. [2, 1] doğu-batı yönünde iki kat); rastgele sayı tüketimi değişmez.
+func _island_polygon(rng: RandomNumberGenerator, center: Vector2, radius: float, stretch := Vector2.ONE) -> PackedVector2Array:
 	var count := int(_visual["island_point_count"])
 	var noise := float(_visual["island_noise"])
 	var p1 := rng.randf() * TAU
@@ -73,7 +75,7 @@ func _island_polygon(rng: RandomNumberGenerator, center: Vector2, radius: float)
 		var wobble := 0.5 * sin(2.0 * angle + p1) + 0.3 * sin(3.0 * angle + p2) + 0.2 * sin(5.0 * angle + p3)
 		wobble += 0.12 * sin(11.0 * angle + p4)   # küçük koylar
 		var r := radius * (1.0 + noise * wobble)
-		points.append(center + Vector2.from_angle(angle) * r)
+		points.append(center + Vector2.from_angle(angle) * r * stretch)
 	return points
 
 

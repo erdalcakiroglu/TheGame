@@ -31,6 +31,7 @@ const GroundObjectScene := preload("res://scenes/entities/ground_object.tscn")
 const AirDefenseScene := preload("res://scenes/entities/air_defense.tscn")
 const EVENT_LOG_PATH := "user://last_mission_log.json"
 const DEFENSE_STREAM_SALT := 0x9E3779B1   # savunma zarları, oyuncunun zar akışından ayrı bir akış kullanır
+const PART_STREAM_SALT := 0x85EBCA77      # savunmada isabet alan parçanın zarı
 
 ## Hazırlık ekranı başlatırken bunları doldurur. Doğrudan açılırsa (F6) boş kalır ve varsayılanlar kullanılır.
 var catalog: RefCounted = null
@@ -136,7 +137,7 @@ func _ready() -> void:
 	_aircraft.setup(aircraft_data, Vector2(spawn[0], spawn[1]), world_size, float(map_data["base_radius"]))
 	if aircraft_name != "":
 		_aircraft.display_name = aircraft_name
-	_aircraft.set_runway(float(map_data["runway_heading_deg"]))
+	_aircraft.set_runway(float(map_data["runway_heading_deg"]), float(map_data["runway_length"]), float(map_data["runway_click_width"]))
 	_aircraft.set_loadout(loadout)
 	var prices := {}
 	for munition in catalog.get_all_munitions():
@@ -156,16 +157,19 @@ func _ready() -> void:
 		min_ranges[str(munition["id"])] = float(munition["game_stats"]["min_range"])
 	_aircraft.set_munition_ranges(ranges, min_ranges)
 	_setup_fog(mission_data, world_size, settings["fog_settings"])
-	_clock = GameClock.new(settings["time_modes"], settings["time_settings"])
+	_clock = GameClock.new(settings["time_modes"], settings["time_settings"], float(settings["time_settings"]["start_multiplier"]))
 	_setup_speed_keys(settings["time_modes"])
 	var mission_seed := int(settings["mission_seed"])
 	if mission_seed == 0:
 		mission_seed = RandomService.make_seed_from_clock()
 	var combat := CombatSystem.new(catalog, RandomService.new(mission_seed), _clock)
 	combat.hit_modifier = float(weather_data["game_stats"]["hit_modifier"])
+	combat.part_random = RandomService.new(mission_seed ^ PART_STREAM_SALT)
 	_combat = combat
 	combat.timed_flight = true
 	_defense_system = AirDefenseSystem.new(_air_defenses, _aircraft, RandomService.new(mission_seed ^ DEFENSE_STREAM_SALT))
+	_defense_system.hit_rules = settings.get("defense_hit", {})
+	_defense_system.weather_modifiers = weather_data["game_stats"].get("defense_hit_modifier", {})
 	# Görev hedefleri: savunma hariç tüm yer nesneleri. Savunma hedef sayılmaz (KURALLAR §15).
 	var objectives: Array = _ground_objects.filter(func(o): return not _air_defenses.has(o))
 	_controller = MissionController.new(_aircraft, objectives, _clock, mission_data, settings["scoring"],
@@ -351,7 +355,7 @@ func _spawn_air_defenses(mission_data: Dictionary) -> void:
 		var pos: Array = spawn["position"]
 		defense.setup(str(spawn["id"]), data, Vector2(pos[0], pos[1]))
 		var stats := DifficultyRules.defense_stats(data["game_stats"], catalog.get_difficulty(difficulty_id))
-		defense.configure(stats)
+		defense.configure(stats, catalog.settings.get("defense_degrade", {}))
 		if spawn.has("patrol"):
 			var to: Array = spawn["patrol"]["to"]
 			defense.set_patrol(Vector2(to[0], to[1]), float(spawn["patrol"]["speed"]))
@@ -472,7 +476,8 @@ func _setup_sfx(combat: RefCounted, hud: Node) -> void:
 	_aircraft.returning_started.connect(func(): sfx.play("warning"))
 	# İsabet ve patlama sesleri, görüntüdeki mühimmat varınca çalar (_cues bu noktadan önce kurulur).
 	_aircraft.disabled.connect(func():
-		_cues.after(_defense_flight_time() if _aircraft.disabled_reason == "hp" else 0.0, sfx.play.bind("aircraft_down")))
+		if _plays_down_sound_on_disable():
+			_cues.after(_defense_flight_time() if _aircraft.disabled_reason == "hp" else 0.0, sfx.play.bind("aircraft_down")))
 	_aircraft.serviced.connect(func(): sfx.play("select"))
 	combat.attack_launched.connect(func(_result: Dictionary): sfx.play("launch"))
 	combat.attack_resolved.connect(func(result: Dictionary):
@@ -486,6 +491,11 @@ func _setup_sfx(combat: RefCounted, hud: Node) -> void:
 
 
 ## Görüntü katmanı (3D) bunları doldurur: atış ve savunma ateşinin gösterimi, mühimmat uçuş süreleri.
+
+## Düşme sesi uçak devre dışı kalınca mı çalar? 3D görünüm düşen uçak yere çarpınca çalar.
+func _plays_down_sound_on_disable() -> bool:
+	return true
+
 func _on_attack_launched(_result: Dictionary) -> void:
 	pass
 

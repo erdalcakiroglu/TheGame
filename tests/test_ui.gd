@@ -25,7 +25,7 @@ func _init() -> void:
 	var panel: PanelContainer = scene._hud.instrument_panel
 	var aircraft: Node2D = scene._aircraft
 	panel.refresh()
-	_check("başlangıç: üste, hız 0, yükseklik 0", panel.get_value_text("state") == "Üste" and panel.get_value_text("speed") == "0 km/sa" and panel.get_value_text("altitude") == "0 m · Orta", [panel.get_value_text("state"), panel.get_value_text("altitude")])
+	_check("başlangıç: üste, hız 0, yükseklik 0", panel.get_value_text("state") == "Üste" and panel.get_value_text("speed") == "0 km/sa" and panel.get_value_text("altitude") == "0 m · Alçak", [panel.get_value_text("state"), panel.get_value_text("altitude")])
 	_check("hava ve rüzgar", panel.get_value_text("weather") == "Bulutlu" and panel.get_value_text("wind") == "24 km/sa KB (315°)", panel.get_value_text("wind"))
 	aircraft.command_move(aircraft.position + Vector2(400, 0))
 	for i in 20:
@@ -40,6 +40,7 @@ func _init() -> void:
 	_check("üs mesafesi ve uçuş süresi", panel.get_value_text("base") == "73 birim" and panel.get_value_text("endurance") == "1198 sn", [panel.get_value_text("base"), panel.get_value_text("endurance")])
 	panel.refresh()
 	_check("oyun zamanı ilerlemezse yükseklik sabit", panel.get_value_text("altitude") == climbing, [])
+	scene.altitude.set_level(1)   # kalkış Alçak'a çıkar; oyuncu Orta'yı seçer
 	for i in 100:
 		scene._clock.elapsed += 0.1
 		aircraft.tick(0.1)
@@ -52,6 +53,8 @@ func _init() -> void:
 	var samples: Array = []
 	var speeds: Array = []
 	var landed_altitude := -1.0
+	var refused := false
+	var rollout: Array = []   # pistte yavaşlarken: [üs noktasına kalan yol, hız, yükseklik]
 	for i in 900:
 		scene._clock.elapsed += 0.1
 		aircraft.tick(0.1)
@@ -62,6 +65,19 @@ func _init() -> void:
 			break
 		samples.append(panel.altitude)
 		speeds.append(aircraft.get_airspeed())
+		if aircraft.phase == aircraft.Phase.ROLLOUT:
+			if rollout.is_empty():
+				refused = not aircraft.command_move(aircraft.position + Vector2(400, 0)) \
+					and not aircraft.command_steer(1.0) and aircraft.phase == aircraft.Phase.ROLLOUT
+			rollout.append([aircraft.get_landing_distance(), aircraft.get_airspeed(), panel.altitude])
+	var braking := rollout.size() > 20
+	for i in range(1, rollout.size()):
+		if rollout[i][1] > rollout[i - 1][1] + 0.01 or rollout[i][2] > 1.0:
+			braking = false
+	_check("pistin başında teker koyar, yavaşlayıp üs noktasında durur", braking and rollout[0][0] > 50.0
+		and rollout[-1][1] < 6.0 and aircraft.position == aircraft.get_base_position(),
+		[rollout.size(), rollout.slice(0, 2), rollout.slice(-2)])
+	_check("pistte yavaşlarken komut ve elle yönlendirme reddedilir", refused, [])
 	var slowing := true
 	for i in range(1, speeds.size()):
 		if speeds[i] > speeds[i - 1] + 0.5:
@@ -146,7 +162,13 @@ func _init() -> void:
 	target.visible = true
 	defense.visible = true
 	scene.inspect_at(_screen_of(scene, target))
-	_check("nesne bilgisi: ad, can, mühimmat seçilmedi", info.visible and info.get_text().contains("Depo") and info.get_text().contains("100/100") and info.get_text().contains("Mühimmat seçilmedi"), info.get_text())
+	_check("nesne bilgisi: ad, can, varsayılan mühimmatın menzil durumu", info.visible and info.get_text().contains("Depo") and info.get_text().contains("100/100")
+		and aircraft.selected_munition_id != "" and not info.get_text().contains("Mühimmat seçilmedi"), info.get_text())
+	var default_munition: String = aircraft.selected_munition_id
+	aircraft.selected_munition_id = ""
+	info.refresh()
+	_check("seçim yoksa mühimmat seçilmedi yazar", info.get_text().contains("Mühimmat seçilmedi"), info.get_text())
+	aircraft.selected_munition_id = default_munition
 	_check("bilgi tıklaması araç seçimini korur", aircraft.is_selected, [])
 	aircraft.select_munition("light")
 	aircraft.position = target.position + Vector2(100, 0)

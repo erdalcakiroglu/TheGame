@@ -116,6 +116,7 @@ Değerler `data/munitions.json`, `data/aircraft.json` ve `data/game_settings.jso
 - Hazırlık ekranında en az bir mühimmat seçilmelidir. Varsayılan yükleme (hazırlık ekranı olmadan doğrudan görev açılırsa): 1 standart + 1 hafif.
 - Atış: araç seçili, alttaki panelden bir mühimmat seçili ve araç hedefe seçili mühimmatın menzili (`range`) kadar veya daha yakınken yer nesnesine **sağ tık**. Boşluğa sağ tık hareket komutudur.
 - Reddedilen atış (menzil dışı, mühimmat yok, hedef devre dışı, mühimmat seçilmemiş) mühimmat harcamaz.
+- **Varsayılan mühimmat (1.9, kullanıcı isteği, 7 Aralık 2026):** görev başında, yükleme değişince ve ikmalden sonra seçim yoksa mühimmat çubuğundaki ilk mühimmat seçili gelir. Oyuncu istediği zaman başkasını seçebilir. Seçili mühimmat biterse eldeki ilk mühimmata geçilir; hiç mühimmat kalmayınca seçim kalkar.
 - **Geçici (0.0.7'ye kadar):** isabet şansı henüz uygulanmıyor, her atış isabet eder ve tam hasar verir. Hava durumu değiştiricisi ve seed'li rastgelelik 0.0.7'de gelecek.
 - Mühimmat biterse seçim kalkar. Yeniden yükleme yalnızca üste yapılır (§17).
 
@@ -146,6 +147,7 @@ Değerler `data/weather.json` ve `data/game_settings.json` (`start_weather_id`, 
 - **Hava seçenekleri:** Açık (isabet değiştiricisi 0) ve Bulutlu (−5, §4 ile aynı). Hazırlık ekranında görev başında seçilir, görev boyunca sabittir. Bulutlu görünümde dünya hafif grileşir ve yarı saydam bulutlar görünür; arayüz etkilenmez.
 - Değiştirici yalnızca oyuncunun atışlarına uygulanır (§14); hava savunmasının %65 isabeti hava durumundan etkilenmez.
 - **Zaman modları:** duraklat, 1x, 2x, 5x (`time_modes`). Düğmeler sağ üstte; klavye: Boşluk duraklat/devam, 1 = 1x, 2 = 2x, 3 = 5x.
+- **Başlangıç hızı (1.9, kullanıcı isteği, 7 Aralık 2026):** görev 2x hızla başlar (`time_settings.start_multiplier`, `time_modes` içinden biri olmalı). Oyuncu istediği zaman değiştirebilir.
 - **Duraklatma:** oyun zamanı ilerlemez (araç hareketi, savunma yeniden dolumu durur). Arayüz, kamera (pan/zoom) ve hareket komutu verme çalışır; komut duraklatma kalkınca uygulanır. **Duraklatmada atış yapılamaz** ("Oyun duraklatıldı").
 - **Çarpan yalnızca GameClock'ta uygulanır:** gerçek kare süresi oyun adımlarına bölünür (`max_step_seconds` = 0,1 sn). Böylece sonuçlar kare hızından bağımsızdır. Tek karenin gerçek süresi `max_frame_seconds` (0,5 sn) ile sınırlanır; daha uzun takılmalarda aradaki süre oyuna yansımaz.
 - Ekrandaki "Süre" oyun zamanıdır (2x'te iki kat hızlı akar). Olay kaydı oyun zamanını kullanır.
@@ -215,12 +217,21 @@ Değerler `data/missions.json` (`fog_zones`), `data/aircraft.json` (`sensors`) v
 - **TEHDİT uyarısı:** araç etkin bir hava savunmasının menzilindeyken yanıp söner ve bir uyarı sesi çalar. Savunma sis altında olsa da uyarır, yerini göstermez.
 
 ## 25. Uçuş davranışı (0.2.1)
-Değerler `data/aircraft.json` (`flight`) ve `data/maps.json` (`runway_heading_deg`, `runway_length`) içindedir. Basitleştirilmiş oyun hareketidir, uçuş fiziği değildir.
+**Pist (1.9, kullanıcı isteği, 6 Aralık 2026):** tüm haritalarda 360 birim (önce 200). Pist üs noktasının 0,35 boyu (126 birim) gerisinden 0,65 boyu ilerisine uzanır; arazi pist boyunca da düzlenir (`view3d.json` › `runway_flat`: uçlardan 40 birim taşar, eksenden 26 birime kadar tam düz, 100 birimde doğal araziye geçer).
+Değerler `data/aircraft.json` (`flight`) ve `data/maps.json` (`runway_heading_deg`, `runway_length`, `runway_click_width`) içindedir. Basitleştirilmiş oyun hareketidir, uçuş fiziği değildir.
 - **Kalkış:** pist doğrultusunda (Island-01: kuzey) `takeoff_distance` (120) birim düz uçar, sonra hedefe döner.
 - **Dönüş:** saniyede en çok `turn_rate_deg` (35°) döner (seyirde yaklaşık 65 birim yarıçap). Hedef dönüş dairesinin içinde kalıyorsa önce düz uzaklaşır.
 - **Havada durma yok:** hedef noktaya varınca `loiter_speed` (24 birim/sn) ile daire çizerek bekler. Enerji harcanmaya devam eder.
-- **İniş:** üsse komut verilince veya otomatik dönüşte, üssün `approach_distance` (250) birim gerisindeki noktaya gider ve pist doğrultusunda iner. Eksene oturamazsa pas geçip yeniden dener. Üssün üzerinden geçmek iniş sayılmaz.
-- **İnişte yavaşlama:** iniş rotasında son `slowdown_distance` (400) birimde hız, kalan yola orantılı olarak seyir hızından (40) `landing_speed` (20) değerine düşer. Bu gerçek harekettir, yalnızca gösterge değil.
+- **İniş (1.9, kullanıcı isteği, 6 Aralık 2026: önce yaklaşma noktasına her yönden gidip son 250 birimde dönerek ve dalarak iniyordu):** üsse komut verilince veya otomatik dönüşte uçak önce pist uzantısına hizalanır, sonra o doğrultuda süzülüp pist başında teker koyar.
+  - **Hizalanma kapısı (kullanıcı kararı, 6 Aralık 2026):** uçak pist başına `final_length` (400 birim ≈ 500 m; TB2 göstergesinde 1 birim ≈ 1,29 m) kala eksende ve pist yönünde olmalıdır; son yaklaşma bu kapıdan önce başlar. Kapıya hizalanmadan gelen uçak pas geçer.
+  - **Doğrudan oturma:** uçak pist yönünde ilerliyor ve uzantıyı kapıdan en az üç dönüş yarıçapı önce kesebilecekse uzantı üzerinde ilerideki noktaya yönelir: en çok 45° ile keser, yaklaştıkça yumuşakça oturur.
+  - **Trafik dönüşü:** değilse (pistin önünde, yanında veya ters yönde) pistin bulunduğu yanda, eksenden iki dönüş yarıçapı uzakta ve eksene paralel, ters yönde uçar (karşı bacak). Kapının üç dönüş yarıçapı gerisine gelince tam dönüş hızıyla 180° döner ve tam eksenin üstüne gelir.
+  - **Son yaklaşma:** eksenden en çok 4 birim ve 4° sapmayla uzantıya oturunca başlar. Eksenden 25 birimden fazla saparsa pas geçer.
+  - **Teker koyma:** pist başında (üs noktasının `rollout_distance` gerisi). Eksenden 25 birim veya 25° fazla sapma ya da pistin 3 birimden fazla üstünde olmak (3D süzülüş) pas geçmektir; pas geçen uçak yaklaşmayı dışarıdan yeniden kurar.
+  - Üssün üzerinden geçmek iniş sayılmaz.
+  - **Pist üzerine komut (1.9, kullanıcı isteği, 6 Aralık 2026):** havadaki uçağa üs dairesinin (`base_radius` 60) yanında pistin herhangi bir yerine verilen komut da üsse dönüştür: pist boyunca, eksenin iki yanında toplam `runway_click_width` (50 birim; pist 30 birim geniş) şerit (`data/maps.json`). Yerdeki ve kalkış koşusundaki uçakta pistin ilerisine komut kalkış yönüdür; orada yalnızca üs dairesi üs sayılır.
+- **İnişte yavaşlama:** iniş rotasında teker koymadan önceki son `slowdown_distance` (400) birimde hız, kalan yola orantılı olarak seyir hızından (40) `landing_speed` (20) değerine düşer. Bu gerçek harekettir, yalnızca gösterge değil.
+- **Pistte yavaşlama (1.9, kullanıcı isteği, 6 Aralık 2026):** uçak üs noktasının `rollout_distance` (90) birim gerisinde, pist eşiğinin hemen ardında teker koyar; pist boyunca sabit yavaşlamayla iner ve üs noktasında durur (TB2'de yaklaşık 9 sn). Eksen ve yön denetimi (pas geçme) teker koyma noktasında yapılır. Pistte yavaşlarken komut verilemez ve elle yönlendirilemez; ikmal ve iniş sayılması uçak durunca başlar.
 - **Otomatik dönüş (eskisinin yerine):** enerji, `low_energy_threshold` (20) ile "dönüş için tahmini enerji + `return_reserve_energy` (8)" değerlerinden büyük olanın altına inince başlar. Uzakta ve karşı rüzgarda eşik yükselir.
 - Uçuş sabit zaman adımıyla ilerler; yol kare hızından bağımsızdır.
 - Elle yönlendirme için §44.
@@ -234,8 +245,8 @@ Değerler `data/game_settings.json` → `fleet_settings`.
 
 ## 27. Üs ekranı ve hangar (0.3, iş paketi 2)
 - **Akış:** ana menü → üs → (uçak seç) → görev hazırlığı → görev → sonuç → üs.
-- **Hangar:** her uçağın adı, tipi, canı ve durumu (Hazır / Tamirde N gün). Tamirdeki uçak seçilemez.
-- **Sağ sütun:** son 5 görev kaydı ve görev başına en iyi puanlar.
+- **Hangar (1.9'da yeniden düzenlendi, kullanıcı isteği, 7 Aralık 2026):** üstte doluluk çubuğu ve "eldeki / sınır · yoldaki" sayısı. Altında üç bölüm: **Kullanımda** (göreve hazır), **Bakımda** (tamirde, kalan gün), **Tedarik hattında** (siparişi verilmiş, teslimata kalan gün). Her bölümde uçaklar tipe göre gruplanır: tip adı, "N adet" etiketi ve Bilgi düğmesi; altında her uçağın adı ve canı. Kullanımdaki her uçağın yanında "Göreve Hazırla" düğmesi vardır. Tamirdeki uçak seçilemez. Bölümler kaydırılabilir.
+- **Sağ sütun:** üstte sipariş kartı (tip seçimi, değerler, sipariş düğmesi, engel nedeni); altında son 5 görev kaydı (başarılı yeşil, başarısız kırmızımsı) ve görev başına en iyi puanlar.
 - **Sonraki Gün:** üs gününü 1 artırır ve kaydeder. Tamir ve teslimat sayaçları da ilerler (§28).
 
 ## 28. Hasar, tamir, kayıp ve tedarik (0.3, iş paketi 3)
@@ -262,7 +273,7 @@ Değerler `data/game_settings.json` (`economy_settings`) içindedir.
 ### Satın alma ve tıkanma önlemi (iş paketi 3)
 Değerler `data/game_settings.json` (`fleet_settings`).
 - Üs ekranından seçilen tip sipariş edilir (§34): tipin `price` değeri hemen ödenir, uçak `replacement_days` (5) üs günü sonra gelir.
-- Eldeki + yoldaki uçak sayısı `max_aircraft` (6) değerini aşamaz.
+- Eldeki + yoldaki uçak sayısı `max_aircraft` (12; 1.9'da kullanıcı isteğiyle 6'dan iki katına çıktı) değerini aşamaz.
 - **Tıkanma önlemi:** hiç uçak ve sipariş yoksa **ve** kredi en ucuz tipe de yetmiyorsa 1 başlangıç tipi (`aircraft_id`) ücretsiz gönderilir (yine 5 gün sonra). Kredi yetiyorsa oyuncu kendisi sipariş verir.
 - 0.3'te verilmiş, yoldaki ücretsiz teslimatlar iptal edilmez.
 
@@ -365,7 +376,7 @@ Her görevin `data/missions.json` içinde `objective` alanı vardır: `strike` (
 - Her uçağın `visual.shape` alanı kodla çizilen stilize bir silüet seçer: `tb2`, `anka`, `akinci`, `flying_wing` (ANKA-3), `delta_canard` (Kızılelma). Ölçekli model değildir; oyun değerlerini etkilemez.
 - Efektler: atış izi, isabet, ıska, hedef/uçak patlaması, uçağa isabet parlaması. Yalnızca görseldir; isabet atış anında belirlenir.
 - Sis altında görülmemiş savunmanın atış izi çizilmez.
-- Uçak düşünce sonuç ekranı `ui_settings.wreck_delay_seconds` (1,5 sn) sonra açılır; kayıt hemen yazılır.
+- Uçak düşünce sonuç ekranı `ui_settings.wreck_delay_seconds` (4,5 sn; 1.9'da 1,5'ten yükseltildi, düşüş görülsün diye) sonra açılır; kayıt hemen yazılır.
 
 ## 40. Arazi görünümü (0.8, iş paketi B)
 - Dağ, orman, nehir, kumsal, sığ su ve kıyı köpüğü **yalnızca görünümdür**: uçuşu, tespiti, atışı ve puanı etkilemez.
@@ -389,8 +400,8 @@ Ayarlar `data/view3d.json` içindedir. Kademeler ve tırmanma 1.1'de, savunma ve
 
 | Kademe | Sahnedeki yükseklik (TB2) | Savunmanın fark etme menzili çarpanı | Kendi sensör ve kamera menzili çarpanı |
 |---|---|---|---|
-| Alçak | 60 | 0,70 | 0,65 |
-| Orta (başlangıç) | 140 | 0,85 | 0,85 |
+| Alçak (kalkış) | 60 | 0,70 | 0,65 |
+| Orta | 140 | 0,85 | 0,85 |
 | Yüksek | 360 | 1,00 | 1,00 |
 
 
@@ -406,6 +417,8 @@ Ayarlar `data/view3d.json` içindedir. Kademeler ve tırmanma 1.1'de, savunma ve
 
 Fark etme ve sensör çarpanları kademeye bağlıdır, uçağa göre değişmez. GDD'deki "gerçek performans modellenmez" ilkesinin tek istisnası bu tavan sıralamasıdır.
 
+- **Yaklaşma ve süzülüş (1.9, kullanıcı isteği, 6 Aralık 2026):** üsse dönerken uçak seçili kademeden yaklaşma yüksekliğine (Alçak kademe; pist başı daha yüksekse pistin 45 birim üstü, `pattern_clearance`) iner. Alçalma açısı yer hızının en çok %22'si kadardır (`max_descent_slope`; dalmaz). Son yaklaşmada pist başına inen sabit açılı çizgiyi izler: yükseklik pist başına kalan yolun %12'si (`glide_slope`, yaklaşık 7°). Çizginin altındaysa çizgiye gelene dek yüksekliğini korur. Yaklaşma altındaki tepeye 10 birimden (`terrain_margin`; pist başına doğru azalır) fazla yaklaşmaz. Ayarlar `view3d.json` › `landing`.
+- **Kalkış kademesi (1.9, kullanıcı isteği, 6 Aralık 2026):** uçak kalkışta yalnızca Alçak kademeye (`start_altitude` = 0) çıkar; daha yükseğe oyuncu çıkarır. İnince kademe yine Alçak'a döner; oyuncu yerdeyken başka kademe seçerse kalkışta oraya çıkar. (Önce Orta'ya çıkıyordu.)
 - Kademe **Q / E** tuşları veya sağ paneldeki **Alçak / Orta / Yüksek** düğmeleriyle seçilir.
 - Tırmanma hızı 45 birim/sn, alçalma hızı 28 birim/sn. Dikey hız birden değişmez (ivme 22 birim/sn²; tırmanışı keserken 60).
 - **Arazi takibi** (`data/view3d.json` › `terrain_follow`): uçak 8 sn ilerisine (en çok 360 birim) bakar, tepelere en az 28 birim üstünden aşacak şekilde erken ve yumuşak tırmanır; ileride yine yüksek arazi varsa iki tepe arasında alçalmaz. Önüne aniden dağ çıkarsa (keskin dönüş) 90 birim/sn'ye kadar sert tırmanabilir. Arazi seçili kademeden yüksekse uyarı verir.
@@ -472,7 +485,7 @@ Uçuşta (Orta, 5x hız), takip / içeriden / kuş bakışı: açık hava 62 / 7
 - **Serbest yükseklik:** Alçak ile uçağın Yüksek kademesi arasında her değer seçilebilir. Q / E veya düğmeler yeniden kademeye döndürür. Yanan düğme en yakın kademedir. Savunma ve sensör çarpanları o anki yükseklikten hesaplanır (§42); arazi takibi sürer, uçak dağa çarpmaz.
 - **Bırakınca** uçak yönünü ve yüksekliğini koruyup düz uçar. Sağ tık otomatik rotaya döndürür; inmek için üsse sağ tıklanır.
 - **Harita kenarı:** kenara 160 birim kala dışarı doğru uçan uçak kendiliğinden içeri döner.
-- Yerde, kalkışta, otomatik dönüşte ve ikmalde yönlendirilemez. Düşük enerjide otomatik dönüş elle uçuşu keser (§25).
+- Yerde, kalkışta, pistte yavaşlarken, otomatik dönüşte ve ikmalde yönlendirilemez. Düşük enerjide otomatik dönüş elle uçuşu keser (§25).
 - Elle uçarken sağ tıkla atış ve sol tıkla (sürüklemeden) hedef bilgisi aynen çalışır.
 - Kamera artık **orta tuşla** (veya Shift + sol sürükleme) döndürülür.
 
@@ -510,6 +523,10 @@ Hazırlık ekranında seçilir: **Sabah**, **Öğle** (varsayılan), **Akşam**.
 Yalnızca görünüm ve sestir; isabet, hasar ve uçuş değişmez. Değerler `data/view3d.json` › `effects`, `weather` › `rain` › `lightning`.
 - **Patlama:** savrulan parçalar; yerdeki büyük patlamada ayrıca yayılan şok halkası ve görev boyunca kalan yanık izi (en çok 12). Havada ve denizde iz kalmaz.
 - **Uçak:** kalkış ve inişte pist tozu (yağmurda su serpintisi); jetlerde art yakıcı görünümü (1.9, kullanıcı isteği): beyaz-sarı akkor lüle çekirdeği, turuncu halka ve arkaya uzanan, turuncudan mor-pembeye dönüp sönen üç katmanlı alev; alev boyu titrer. Kısa egzoz izi sürer. Pervaneler uçarken döner.
+- **Hasarlı uçak** (1.9, kullanıcı isteği): savunma mühimmatı görüntüde uçağa varınca, sağ kanattan duman çıkar ve uçağın arkasında iz bırakır. Canı %75'in altında açık gri, %50'nin altında koyu duman; %35'in altında kanatta alev yanar, duman alevin gerisinden başlar. Duman 0,07 saniyede bir tüter; yerde (iniş sonrası) üç kat seyrektir. Üste ikmalde can dolunca kesilir.
+  - **Gövdede isabet izi (1.9, kullanıcı isteği; 6 Aralık 2026'da kullanıcı kararıyla küçültüldü, delikler kaldırıldı):** her isabet uçağın boyasında küçük bir yanık izi bırakır: ortası kurumla kararır, kurum kuyruğa doğru biraz uzar, çevresi kahverengi ısı izidir. Yalnızca boyadır; uçağın yapısı bozulmaz. İlk iz dumanın çıktığı sağ kanattadır; sonrakiler gövde ve kanatlara dağılır (en çok 6; sonrası son izi biraz büyütür). İzin boyu kanat açıklığının `hit_radius` (0,045; TB2'de yaklaşık 0,5 m) katı, büyük isabette en çok 1,4 katıdır. Can `pit_below` (%50) altına inince izlerin çevresinde küçük şarapnel delikleri (koyu noktalar) belirir, %25'te en yoğundur. Uçak yanarken (%35 altı) izlerin ortasında seyrek kor parlar ve uçak çok hafif yalpalar (`wobble` 0,015 radyan). Mühimmatta iz çıkmaz. Can dolunca izler silinir. Yedek uçakta iz yoktur.
+  - **Düşüş (1.9, kullanıcı isteği, 7 Aralık 2026; önce havada patlayıp kayboluyordu):** canı biten uçak, savunma mühimmatı görüntüde varınca isabet alır ve yanarak düşer: ileri hızının `forward_share` (0,8) kadarıyla süzülür (yatay hız `drag` 0,35 ile azalır), burnu yere döner (en çok `max_pitch` 1,1 radyan), kendi ekseninde döner (`roll_rate` 1,6 radyan/sn), arkasında alev ve kara duman bırakır. Yerçekimi düşüş yaklaşık `fall_seconds` (3 sn) sürecek biçimde seçilir, en az `min_gravity` (15); alçakta düşüş daha kısadır. Yere çarpınca patlar, enkaz yerinde tüter, düşme sesi o an çalar. Burun kamerası açıksa takip kamerasına geçilir. Yalnızca görünümdür: uçak durumu devre dışı kalınca değişir. Düşüş gerçek süreyle işler; oyun duraklatılınca bekler, görev bitince tamamlanır. Yerdeki uçak olduğu yerde patlar. Değerler `data/view3d.json` › `crash`.
+  - Değerler `data/view3d.json` › `aircraft_damage` (`smoke_below` 0,75, `dark_below` 0,5, `fire_below` 0,35, `puff_seconds` 0,07, `hit_radius` 0,045, `pit_below` 0,5, `wobble` 0,015).
 - **Şimşek:** yalnızca yağmurlu havada, 8–20 saniyede bir; gök aydınlanır, 0,4–2,2 saniye sonra gök gürler. Duraklatınca durur.
 - **Parlama:** patlama, şimşek ve jet alevi parlar. Düşük görüntü kalitesinde kapalıdır.
 - **Sarsıntı:** 360 birimden yakın patlama ve uçağa isabet kamerayı kısaca sarsar; uzaklaştıkça zayıflar.
@@ -611,13 +628,28 @@ Değerler `data/air_defense.json`, `data/aircraft.json` (`radar_signature`) ve `
 - **Görünüm** (`visual.model`, yalnız görünümdür): KORKUT paletli araçta iki namlulu kule ve arama radarı; SUNGUR hafif 4x4 araçta dört atımlı kule; HİSAR A+ paletli araçta dört kanisterli kule; HİSAR O+ 6x6 kamyonda dikey kanisterler ve radar; SİPER 8x8 kamyonda dört büyük kanister ve yanında römorkta büyük radar paneli. Kule uçağa döner, radar döner; hasarda parçalar devrilir.
 - Görüş örtüsü (C): uzun menzilde kare boyu büyür ve hesap birkaç kareye yayılır; örtü bir iki saniye gecikmeyle güncellenebilir.
 - **Denge (1.0-A, kullanıcı kararı, 6 Aralık 2026):** hedef zorluk eğrisi TB2 için 1. görev risksiz, 2. hafif, 3. orta, 4. ve 5. zor. "2. Üç Hedef"te KORKUT yerine HİSAR A+ kondu (yüksekten uçmak artık riskten muaf değil); "3. Korunan Komuta"nın derecesi "orta" yazıldı; "5. Takımada Keşfi" açıklaması ANKA veya ANKA-3 önerir. Ölçüm: üsten hedefe düz uçuşta hedef başına beklenen can kaybı (kaba hesap, uçuş oynatılmadı). Her görevde arazi arkası veya uzaktan atışla risksiz yol bulunur; bu bilinçli bırakıldı. ANKA-3'ün gücü fiyatıyla dengelenir. Ekonomi ve mühimmat hasarı bu adımda değişmedi.
+- **İsabet şansı (1.9, kullanıcı kararı, 7 Aralık 2026; önce yalnızca savunmanın oranı ve zorluk):** her atışta şans yeniden hesaplanır ve zar bu şansa göre atılır. Hesap `air_defense_system.gd` › `hit_chance`, değerler `data/game_settings.json` › `defense_hit` ve `data/weather.json` › `game_stats` › `defense_hit_modifier`.
+  - **Başlangıç:** savunmanın oranı (tablodaki) + zorluk payı (§30).
+  - **Hava (sensöre göre puan):** Açık 0 / 0; Bulutlu radar 0, kızılötesi −10; Yağmurlu radar −5, kızılötesi −20; Sisli radar 0, kızılötesi −15. (Oyuncunun atışındaki hava payı ayrıdır: §16.)
+  - **Menzilin ucu:** uzaklık savunmanın menzilinin yarısını (`falloff_start` 0,5) aşınca şans menzilin ucuna dek doğrusal olarak `range_penalty` (20) puan düşer. Yarı menzilde 0, 3/4'te 10, uçta 20.
+  - **Radar izi:** yalnızca radarlı savunmada (1 − iz) × `signature_penalty` (30) puan düşer: ANKA-3 (0,5) −15, KIZILELMA (0,7) −9, diğerleri (1,0) 0. Kızılötesi SUNGUR'u etkilemez. Radar izi ayrıca fark etme menzilini kısaltmaya devam eder.
+  - **Sınır:** sonuç en az `min_chance` (%5), en çok %100'dür. Savunmanın kendi oranı %5'ten düşükse alt sınır odur.
+  - Örnek: Yağmurda menzilin ucundaki ANKA-3'e HİSAR-O (%70): 70 − 5 − 20 − 15 = %30. Açık havada yakındaki TB2'ye SUNGUR: %55.
+  - Iska mesajı o atıştaki şansı yazar. Hedef bilgisindeki isabet, savunmanın temel oranıdır.
+  - Yükseklik, hız ve manevra isabeti etkilemez; yükseklik yalnızca fark etme menzilini değiştirir (§42).
+- **Vurulan parça (1.9, kullanıcı isteği, 7 Aralık 2026):** savunmaya gelen her isabet ya sensöre (radarlı savunmada radar, SUNGUR'da kızılötesi sensör) ya da rampaya (fırlatıcı) gelir. Hangisi olduğu görev seed'inden üretilen ayrı bir zar akışıyla seçilir (`sensor_share` 0,5: yarı yarıya); oyuncunun isabet zarlarını etkilemez. Can her durumda aynı miktarda düşer. Değerler `data/game_settings.json` › `defense_degrade`.
+  - **Parça kaybı:** parçaya gelen toplam hasar / (azami can × `part_hp_share` 0,5), en çok 1. Örnek: 80 canlı HİSAR A+'nın sensörüne 20 hasar = 0,5 kayıp.
+  - **Sensör:** menzil (fark etme, kilit ve ateş menzili) kayıp × `range_loss` (0,5) oranında kısalır; en çok yarıya iner. Görüş örtüsü ve isabet şansının menzil payı (yukarıda) kısalan menzile göre hesaplanır.
+  - **Rampa:** atış aralığı kayıp × `interval_gain` (1,0), kilitlenme süresi kayıp × `lock_gain` (1,0) oranında uzar; en çok iki katına çıkar. Süren kilit de aynı süre kadar uzar; başlamış yeniden dolum değişmez, sonraki dolum uzun aralıkla başlar.
+  - Oyuncuya isabet mesajında vurulan parça ve yeni değer yazar ("Radar vuruldu: menzil 375 (önce 500)."). Hedef bilgisi panelinde hasarlı parça ve önceki değer, savunmanın 3D etiketinde "radar hasarlı / rampa hasarlı" görünür.
+  - Savunmanın isabet oranı ve araca verdiği hasar parça hasarıyla değişmez.
 
 ## 56. Kurgusal Girit haritası (1.9, kullanıcı kararı)
 Değerler `data/maps.json` (`crete_01`), `data/view3d.json` › `maps` › `crete_01`, `data/missions.json` (`crete_*`) ve `data/ground_targets.json` (`naval_base`) içindedir. Kaynak: `Girit/` klasöründeki coğrafya belgesi ve harita resmi.
 - **Dünya:** 4096 × 4096 birim, arazi örnek aralığı 8 (örnek sayısı büyütülmüş Island-01 ile aynı: 512). Büyütme (margin) yoktur.
 - **Ana ada:** Girit silüetinden elle çizilmiş kıyı çokgeni (`visual.coastlines`; noktalar resimden 4 birim/piksel ölçekle alındı, kıyıya 14 birimlik kıvrım eklenir). Doğu–batı uzunluğu yaklaşık 3.450 birim.
 - **Yeryüzü:** batıda Lefka Ori benzeri yüksek kütle, ortada adanın en yüksek zirvesi (Psiloritis benzeri, sahnede ~140 birim, karlı), doğuda Dikti benzeri dağ halkası ve içinde Lasithi benzeri plato, güneyde Messara benzeri ova ve Asterousia benzeri kıyı sırtı, doğu ucunda Sitia dağları. Batıda Samaria benzeri kanyonu nehir yatağı oyar. Dört nehir, yedi orman.
-- **Üs adası:** ana adanın kuzeyinde, açık denizde (merkez 2300, 950; yarıçap 330). Pist doğuya bakar. Kuzey kıyısına uzaklık yaklaşık 1.200 birim (TB2 ile ~30 sn). Kuzeyde ve güneyde birer küçük ada vardır.
+- **Üs adası:** ana adanın kuzeyinde, açık denizde (merkez 2050, 955; yarıçap 330, doğu-batı yönünde iki kat uzun: `stretch` [2, 1]; 1.9'da son yaklaşma kara üstünde kalsın diye batıya uzatıldı, önce merkez 2300, 950 olan yuvarlak adaydı). Pist doğuya bakar. Kuzey kıyısına uzaklık yaklaşık 1.200 birim (TB2 ile ~30 sn). Kuzeyde ve güneyde birer küçük ada vardır.
 - Gerçek askeri tesisler, üsler ve savunma konumları kullanılmaz; yerleşim kurgusaldır.
 - **Adanın kalkanı (iş paketi 2):** düşman adası §55'teki beş katmanla korunur. Mevziler kurgusaldır ve her görev yalnız kendi bölgesindeki mevzileri etkinleştirir:
   - Kuzey kıyısı (liman): HİSAR A+ (2620, 2400), KORKUT (2690, 2330).
@@ -650,9 +682,12 @@ Değerler `data/view3d.json` › `attack` içindedir. Kaynak: TB2'nin kamera, te
   - **Kamera topu hedefe kilitlenir:** atak sürerken kamera konisi ve sis açma burnun değil hedefin yönüne bakar.
   - **Takip kamerası** atakta hedef–uçak doğrultusunda uçağın arkasına ve biraz yukarısına geçer; uçak ekranın altında kalır, hedef kadrajdadır. Hedef görünmüyorsa (sis) normal takip sürer.
 
-## 58. Yer hedeflerinin çevresindeki askerler (1.9, kullanıcı isteği, 6 Aralık 2026)
-Yalnızca görüntüdür: oyun durumunu, puanı, savunmayı ve sisi etkilemez. Sayılar `data/ground_targets.json` › `visual.soldiers` (depo 6, komuta 8, radar 4, deniz üssü 8; hava savunmalarında yok), davranış `data/view3d.json` › `soldiers` içindedir.
+- **Hedef işaretleri ve görüş (1.9, kullanıcı isteği, 6 Aralık 2026):** keşfedilmiş, sağlam her yer hedefinin üstünde küçük sarı bir eşkenar dörtgen, saldırılan hedefin (savunma da olabilir) çevresinde kırmızı köşeli nişangah çizilir. İşaretler arazinin önündedir: hedef dağ veya ağaç arkasında kalsa da yeri görünür. Saldırılan hedef ekran dışındaysa ekran kenarında yönünü gösteren kırmızı ok çıkar. Atakta takip kamerası, hedefin zeminine giden görüş çizgisi araziyi 8 birim aşana dek yumuşakça yükselir (en çok 700 birim). Hedef yazıları küçültüldü (yazı boyu 28'den 20'ye). Yalnızca görüntüdür; atış için görüş kuralı (§52) değişmez.
+
+## 58. Yer hedeflerinin çevresindeki askerler ve binalar (1.9, kullanıcı isteği, 6 Aralık 2026)
+Yalnızca görüntüdür: oyun durumunu, puanı, savunmayı ve sisi etkilemez. Sayılar `data/ground_targets.json` › `visual.soldiers` (depo 10, komuta 14, radar 7, deniz üssü 14; hava savunmalarında yok; en çok 30. İlk sürümde 6 / 8 / 4 / 8 idi), davranış `data/view3d.json` › `soldiers` içindedir.
 - **Görünüm:** miğferli, yelekli, sırt çantalı ve tüfekli basit asker modeli; boy 1,8 m (`model_scale` ile 4,5 birim). Hedef görünmüyorsa (sis) askerler de görünmez.
 - **Yerleşim:** hedefin çevresinde görsel boyutun 1,5–2,2 katı uzaklıkta (`patrol_ring`), sabit açı dizisiyle dağılır (rastgelelik yok). Deniz ve dik yamaç (6 birimde 3 birimden fazla yükseklik farkı, `max_slope`) atlanır; yer bulunamazsa asker eksik kalır.
 - **Sakin:** her asker hedefin çevresinde kısa bir yay boyunca 3,5 birim/sn (`walk_speed`) yürür, uçlarda yaklaşık 3 sn (`pause_seconds`) bekler.
 - **Alarm:** hedef hasar alınca ya da 160 birim (`alarm_distance`) içine patlama (ıska dahil) düşünce askerler hedeften 70 birim (`flee_distance`) uzağa 12 birim/sn (`run_speed`) koşar ve yüzüstü yatar. Denize ve dik yamaca koşulmaz; uygun yön yoksa olduğu yerde yatar.
+- **Kışla ve yatakhane:** `visual.buildings` (depo: kışla; komuta ve deniz üssü: kışla + yatakhane; radar: yatakhane). Kışla tek katlı, beşik çatılı (16 × 5,6 m); yatakhane iki katlı, düz çatılı (13 × 6 m). Bina hedefin görsel boyutunun 2,9 katı uzaklıktaki halkaya, yer yoksa 3,9 katına (`view3d.json` › `camp.rings`), kapısı hedefe bakacak biçimde oturur. Deniz, ayak izinde 7 birimden fazla yükseklik farkı (`max_step`), üsse 260 birimden yakın yer (`base_clearance`), diğer hedef ve savunmaların yakını ve diğer binalar atlanır; yer bulunamazsa bina eksik kalır. Temeli eğimli zeminde en alçak noktaya iner. Bina yerlerinde ağaç çıkmaz; askerler binaların içinden geçmez. Binalar hasar görmez.

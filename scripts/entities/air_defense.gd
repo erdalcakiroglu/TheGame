@@ -16,13 +16,21 @@ var is_tracking := false  # araç menzilde ve izleniyor
 var is_dormant := false   # kapalı: halka, uyarı ve ateş yok
 var activation_range := 0.0
 var patrol_speed := 0.0   # 0 ise sabit
+var sensor_damage := 0    # sensöre (radar ya da kızılötesi kamera) gelen hasar (KURALLAR §55)
+var launcher_damage := 0  # rampaya (fırlatıcı) gelen hasar
+
+var _base_range := 0.0
+var _base_interval := 0.0
+var _base_lock := 0.0
+var _degrade: Dictionary = {}   # game_settings › defense_degrade; boşsa hasar kabiliyeti düşürmez
 
 var _patrol_from := Vector2.ZERO
 var _patrol_to := Vector2.ZERO
 var _patrol_travelled := 0.0
 
 
-func configure(game_stats: Dictionary) -> void:
+func configure(game_stats: Dictionary, degrade := {}) -> void:
+	_degrade = degrade
 	weapon_range = float(game_stats["range"])
 	ceiling_m = float(game_stats["ceiling_m"])
 	sensor = str(game_stats["sensor"])
@@ -30,8 +38,60 @@ func configure(game_stats: Dictionary) -> void:
 	hit_chance = float(game_stats["hit_chance"])
 	damage_to_aircraft = int(game_stats["damage_to_aircraft"])
 	lock_seconds = float(game_stats["lock_seconds"])
+	_base_range = weapon_range
+	_base_interval = fire_interval
+	_base_lock = lock_seconds
+	sensor_damage = 0
+	launcher_damage = 0
 	reset_lock()
 	cooldown = fire_interval   # görev başında ilk atış bir aralık sonra
+
+
+## İsabeti bir parçaya uygular (KURALLAR §55): "sensor" menzili kısaltır, "launcher" atış aralığını ve
+## kilitlenme süresini uzatır. Can her durumda aynı miktarda düşer.
+func damage_part(part: String, amount: int) -> void:
+	if amount <= 0 or is_disabled:
+		return
+	if part == "sensor":
+		sensor_damage += amount
+	else:
+		launcher_damage += amount
+	_apply_degrade()
+	apply_damage(amount)
+
+
+## Parçanın kayıp payı (0–1): parçaya gelen hasar / (azami can × `part_hp_share`).
+func part_loss(part: String) -> float:
+	if _degrade.is_empty():
+		return 0.0
+	var damage := sensor_damage if part == "sensor" else launcher_damage
+	return clampf(float(damage) / (float(max_hp) * float(_degrade["part_hp_share"])), 0.0, 1.0)
+
+
+## İsabet hangi parçaya gelsin? roll: 0–100 zar. Kural yoksa ya da parça payı yarıysa zar
+## `sensor_share` ile karşılaştırılır.
+func pick_part(roll: float) -> String:
+	var share := float(_degrade.get("sensor_share", 0.5))
+	return "sensor" if roll < share * 100.0 else "launcher"
+
+
+func get_base_range() -> float:
+	return _base_range
+
+
+func get_base_interval() -> float:
+	return _base_interval
+
+
+func _apply_degrade() -> void:
+	if _degrade.is_empty():
+		return
+	weapon_range = _base_range * (1.0 - float(_degrade["range_loss"]) * part_loss("sensor"))
+	var slower := part_loss("launcher")
+	fire_interval = _base_interval * (1.0 + float(_degrade["interval_gain"]) * slower)
+	var lock_before := lock_seconds
+	lock_seconds = _base_lock * (1.0 + float(_degrade["lock_gain"]) * slower)
+	lock_left += lock_seconds - lock_before   # süren kilit de uzar
 
 
 ## Bulunduğu konum ile `to` arasında devriye başlatır (konum ayarlandıktan sonra çağrılır).

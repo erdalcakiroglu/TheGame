@@ -9,7 +9,8 @@
       "seed": 1001,
       "base_radius": 60,
       "runway_heading_deg": 0,
-      "runway_length": 200,
+      "runway_length": 360,
+      "runway_click_width": 50,
       "spawn_points": [
         { "id": "base", "position": [1024, 1450] }
       ],
@@ -66,7 +67,8 @@
       "seed": 2002,
       "base_radius": 60,
       "runway_heading_deg": 90,
-      "runway_length": 200,
+      "runway_length": 360,
+      "runway_click_width": 50,
       "spawn_points": [
         { "id": "base", "position": [400, 1450] }
       ],
@@ -134,7 +136,8 @@
       "seed": 3003,
       "base_radius": 60,
       "runway_heading_deg": 90,
-      "runway_length": 200,
+      "runway_length": 360,
+      "runway_click_width": 50,
       "spawn_points": [
         {
           "id": "base",
@@ -508,10 +511,14 @@
         "islands": [
           {
             "position": [
-              2300,
-              950
+              2050,
+              955
             ],
-            "radius": 330
+            "radius": 330,
+            "stretch": [
+              2.0,
+              1.0
+            ]
           },
           {
             "position": [

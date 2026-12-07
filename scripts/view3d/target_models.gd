@@ -423,3 +423,45 @@ static func _ship(parent: Node3D, s: float, at: Vector3, first: bool) -> void:
 	var gun := Models.part(ship, Models.box(Vector3(3.5, 2, 3.5) * s), Vector3(13, 5.2, 0) * s, hull)
 	Models.part(gun, Models.cylinder(0.35 * s, 0.35 * s, 6.0 * s, 6), Vector3(3.5, 0.2, 0) * s, hull, Vector3(0, 0, PI / 2.0))
 	Models.part(ship, Models.box(Vector3(6, 1.2, 5) * s), Vector3(-12, 4.9, 0) * s, Models.material(grey.darkened(0.15), 0.6))   # dikey atış hücreleri
+
+
+## Hedefin çevresindeki kışla ("barracks") ve yatakhane ("dormitory"); yalnızca görüntü (KURALLAR §58).
+## m: metre başına birim (model_scale). Taban ölçüleri camp_layout.gd › FOOTPRINT ile aynıdır.
+## Kapı +Z yüzündedir; zemin y = 0. Hasar görmez.
+static func camp_building(kind: String, m: float) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Camp_" + kind
+	var dark := Color(0.1, 0.13, 0.16)
+	var door := Color(0.24, 0.17, 0.11)
+	if kind == "dormitory":
+		var wall := Color(0.62, 0.58, 0.5)
+		Models.part(root, Models.box(Vector3(13, 6, 6) * m), Vector3(0, 3, 0) * m, Models.material(wall, 0.9))
+		Models.part(root, Models.box(Vector3(13.1, 0.25, 6.1) * m), Vector3(0, 3, 0) * m, Models.material(wall.darkened(0.2), 0.9))
+		Models.part(root, Models.box(Vector3(13.3, 0.5, 6.3) * m), Vector3(0, 6.2, 0) * m, Models.material(wall.darkened(0.35), 0.9))
+		for row in [1.6, 4.6]:
+			for i in 5:
+				if row < 3.0 and i == 2:
+					continue   # kapı
+				Models.part(root, Models.box(Vector3(1.2, 1.1, 6.1) * m), Vector3(-5.0 + i * 2.5, row, 0) * m,
+					Models.material(dark, 0.2, 0.6))
+		Models.part(root, Models.box(Vector3(1.4, 2.2, 0.12) * m), Vector3(0, 1.1, 3.02) * m, Models.material(door, 0.8))
+		Models.part(root, Models.box(Vector3(2.4, 0.15, 1.2) * m), Vector3(0, 2.6, 3.6) * m, Models.material(wall.darkened(0.35), 0.9))
+		Models.part(root, Models.cylinder(0.65 * m, 0.65 * m, 1.3 * m, 12), Vector3(-4.0, 7.1, -1.2) * m,
+			Models.material(Color(0.7, 0.71, 0.7), 0.5, 0.3))
+		for x in [2.0, 4.0]:   # klima üniteleri
+			Models.part(root, Models.box(Vector3(1.0, 0.6, 0.8) * m), Vector3(x, 6.75, -1.5) * m, Models.material(Color(0.78, 0.78, 0.75), 0.6))
+	else:
+		var wall := Color(0.5, 0.49, 0.36)
+		Models.part(root, Models.box(Vector3(16, 3, 5.6) * m), Vector3(0, 1.5, 0) * m, Models.material(wall, 0.9))
+		Models.part(root, Models.box(Vector3(16.1, 0.4, 5.7) * m), Vector3(0, 0.2, 0) * m, Models.material(wall.darkened(0.3), 0.95))
+		var roof := PrismMesh.new()   # beşik çatı: üçgen kesit, uzun kenar boyunca
+		roof.size = Vector3(6.4, 1.7, 16.6) * m
+		Models.part(root, roof, Vector3(0, 3.85, 0) * m, Models.material(Color(0.42, 0.2, 0.15), 0.75), Vector3(0, PI / 2.0, 0))
+		for i in 6:
+			Models.part(root, Models.box(Vector3(1.1, 1.0, 5.7) * m), Vector3(-6.5 + i * 2.6, 1.8, 0) * m,
+				Models.material(dark, 0.2, 0.6))
+		Models.part(root, Models.box(Vector3(1.2, 2.1, 0.12) * m), Vector3(0, 1.05, 2.82) * m, Models.material(door, 0.8))
+		Models.part(root, Models.box(Vector3(2.2, 0.12, 1.0) * m), Vector3(0, 2.5, 3.2) * m, Models.material(wall.darkened(0.35), 0.9))
+		Models.part(root, Models.box(Vector3(2.0, 0.25, 0.8) * m), Vector3(0, 0.12, 3.2) * m, Models.material(Color(0.4, 0.39, 0.35), 0.95))
+		Models.part(root, Models.box(Vector3(0.6, 1.5, 0.6) * m), Vector3(5.0, 4.3, -1.2) * m, Models.material(Color(0.36, 0.3, 0.26), 0.9))
+	return root

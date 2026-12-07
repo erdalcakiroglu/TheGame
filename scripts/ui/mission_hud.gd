@@ -19,6 +19,7 @@ var _button_row: HBoxContainer
 var _buttons := {}   # mühimmat_id -> Button
 var _group := ButtonGroup.new()
 var _message_token := 0
+var _air_defenses: Array = []   # vurulan savunmanın parça mesajı için (yalnızca okunur)
 var _clock: RefCounted
 var _time_label: Label
 var _speed_buttons := {}   # çarpan (float) -> Button
@@ -135,6 +136,7 @@ func _build_munition_buttons() -> void:
 		_button_row.add_child(button)
 		_buttons[munition_id] = button
 	_refresh_buttons()
+	_on_munition_selected(_aircraft.selected_munition_id)
 
 
 ## Sağ üst: oyun süresi, hava durumu ve zaman düğmeleri (duraklat, 1x, 2x, 5x). Duraklatmada da kullanılabilir.
@@ -266,11 +268,26 @@ func _refresh_buttons() -> void:
 		button.disabled = ammo <= 0
 
 
+## Savunmanın vurulan parçası ve düşen kabiliyeti (KURALLAR §55).
+func _part_text(result: Dictionary) -> String:
+	var defense: Node2D = null
+	for object in _air_defenses:
+		if object.instance_id == result["target_id"]:
+			defense = object
+	if defense == null:
+		return ""
+	if result["part"] == "sensor":
+		return Texts.t("attack.part_sensor_" + defense.sensor, [int(defense.weapon_range), int(defense.get_base_range())])
+	return Texts.t("attack.part_launcher", [defense.fire_interval, defense.lock_seconds])
+
+
 func _on_attack_resolved(result: Dictionary) -> void:
 	if result["ok"] and not result["hit"]:
 		_show_message(Texts.t("attack.miss", [result["target_name"], int(result["hit_chance"])]))
 	elif result["ok"]:
 		var text := Texts.t("attack.hit", [result["target_name"], result["damage"], result["target_hp"], result["target_max_hp"]])
+		if result.has("part") and not result["target_disabled"]:
+			text += "  " + _part_text(result)
 		if result["target_disabled"]:
 			text += "  " + Texts.t("attack.target_destroyed", [result["target_name"]])
 		_show_message(text)
@@ -352,6 +369,7 @@ func set_aircraft_data(aircraft_data: Dictionary) -> void:
 
 
 func add_panels(clock: RefCounted, aircraft_data: Dictionary, weather: Dictionary, defenses: Array) -> void:
+	_air_defenses = defenses
 	instrument_panel = InstrumentPanel.new()
 	add_child(instrument_panel)
 	instrument_panel.setup(_aircraft, clock, aircraft_data["instrument_display"], weather, defenses)

@@ -21,6 +21,7 @@ var _shape := ""
 var _model := ""     # hava savunmasında araç modeli (gun, manpads, tracked, vls, long_range)
 var _size := 0.0
 var _soldiers := 0   # çevresindeki asker sayısı (yalnız görüntü, KURALLAR §58)
+var _buildings: Array = []   # çevresindeki kışla ve yatakhaneler (yalnız görüntü, KURALLAR §58)
 
 
 func setup(spawn_id: String, target_data: Dictionary, world_position: Vector2) -> void:
@@ -35,6 +36,7 @@ func setup(spawn_id: String, target_data: Dictionary, world_position: Vector2) -
 	_model = str(visual.get("model", ""))
 	_size = float(visual["size"])
 	_soldiers = int(visual.get("soldiers", 0))
+	_buildings = visual.get("buildings", []).duplicate()
 	position = world_position
 	_state_index = _compute_state_index()
 	state_id = str(_states[_state_index]["id"])
@@ -59,6 +61,10 @@ func get_visual_size() -> float:
 
 func get_soldier_count() -> int:
 	return _soldiers
+
+
+func get_buildings() -> Array:
+	return _buildings
 
 
 func get_hp_percent() -> float:

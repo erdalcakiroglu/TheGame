@@ -6,7 +6,7 @@
       "display_name": "Açık",
       "visual_effect": "none",
       "difficulty_level": 0,
-      "game_stats": { "hit_modifier": 0 },
+      "game_stats": { "hit_modifier": 0, "defense_hit_modifier": { "radar": 0, "infrared": 0 } },
       "wind": { "speed": 8, "direction_deg": 270 },
       "visual": {
         "tint": "ffffff",
@@ -21,7 +21,7 @@
       "display_name": "Bulutlu",
       "visual_effect": "clouds",
       "difficulty_level": 1,
-      "game_stats": { "hit_modifier": -5 },
+      "game_stats": { "hit_modifier": -5, "defense_hit_modifier": { "radar": 0, "infrared": -10 } },
       "wind": { "speed": 24, "direction_deg": 315 },
       "visual": {
         "tint": "c3cbd6",
@@ -36,7 +36,7 @@
       "display_name": "Yağmurlu",
       "visual_effect": "rain",
       "difficulty_level": 2,
-      "game_stats": { "hit_modifier": -10 },
+      "game_stats": { "hit_modifier": -10, "defense_hit_modifier": { "radar": -5, "infrared": -20 } },
       "wind": { "speed": 32, "direction_deg": 225 },
       "visual": {
         "tint": "9aa6b4",
@@ -51,7 +51,7 @@
       "display_name": "Sisli",
       "visual_effect": "fog",
       "difficulty_level": 2,
-      "game_stats": { "hit_modifier": -8 },
+      "game_stats": { "hit_modifier": -8, "defense_hit_modifier": { "radar": 0, "infrared": -15 } },
       "wind": { "speed": 4, "direction_deg": 90 },
       "visual": {
         "tint": "c9cfd4",

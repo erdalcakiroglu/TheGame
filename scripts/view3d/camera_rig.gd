@@ -37,9 +37,13 @@ var _ground_lift := 0.0   # dağ üstünde kameraya eklenen, yumuşak değişen 
 var _target_focus: Variant = null   # atakta izlenen hedef noktası (Vector3) ya da null
 var _last_target := Vector3.ZERO
 var target_blend := 0.0              # 0 normal takip … 1 hedef kadrajda
+var _sight_raise := 0.0              # hedef dağın arkasındayken kameraya eklenen, yumuşak değişen yükseklik
 const TARGET_BLEND_RATE := 1.5
 const TARGET_LIFT := 0.45            # hedef izlenirken kamera, hedef–uçak doğrultusunun bu oranda üstünde
 const TARGET_DISTANCE := 1.3         # takip uzaklığının katı
+const SIGHT_MARGIN := 8.0            # hedefe bakışta görüş çizgisinin araziden boşluğu
+const TARGET_BASE := 8.0             # nişan noktasının zeminden yüksekliği
+const MAX_SIGHT_LIFT := 700.0
 
 
 func setup(aircraft: Node2D, view: Node3D, terrain: RefCounted, chase_settings: Dictionary) -> void:
@@ -193,6 +197,12 @@ func _apply(delta := -1.0) -> void:
 		var smooth := target_blend * target_blend * (3.0 - 2.0 * target_blend)
 		at = at.lerp(spot, smooth)
 		focus = focus.lerp(_last_target.lerp(_view.position, 0.3), smooth)
+		# Hedefle kamera arasında dağ varsa kamera hedef görünene dek yükselir (görüş çizgisi araziyi aşar).
+		var wanted := _sight_lift(at, _last_target - Vector3(0, TARGET_BASE, 0)) * smooth   # binanın dibi de görünsün
+		_sight_raise = wanted if delta < 0.0 else lerpf(_sight_raise, wanted, minf(1.0, delta * (2.5 if wanted > _sight_raise else 0.8)))
+		at.y += _sight_raise
+	else:
+		_sight_raise = 0.0
 	# Arazi yaklaşırken kamera yavaşça yükselir ve iner; sırtların üstünde zıplamaz.
 	var needed := 0.0
 	for along in [0.0, 0.2, 0.4]:   # kameradan bakılan noktaya doğru
@@ -204,6 +214,17 @@ func _apply(delta := -1.0) -> void:
 	at.y = maxf(at.y, _terrain.get_surface(Vector2(at.x, at.z)) + 4.0)   # kamera dağın içine girmez
 	camera.position = at
 	camera.look_at(focus)
+
+
+## Kameradan hedefe giden çizgi araziyi aşsın diye kameranın yükselmesi gereken pay. Kamera yükselince
+## çizginin kameraya yakın kısmı daha çok yükselir; hedefin hemen yanı (son %8) sayılmaz.
+func _sight_lift(eye: Vector3, target: Vector3) -> float:
+	var lift := 0.0
+	for i in range(1, 24):
+		var t := i / 25.0
+		var p := eye.lerp(target, t)
+		lift = maxf(lift, (_terrain.get_surface(Vector2(p.x, p.z)) + SIGHT_MARGIN - p.y) / (1.0 - t))
+	return minf(lift, MAX_SIGHT_LIFT)
 
 
 ## Kamera uçağın burnunda durur; onunla birlikte döner, yatar ve yunuslar.

@@ -16,6 +16,7 @@ const AltitudeControl := preload("res://scripts/ui/altitude_control.gd")
 const AltitudeSystem := preload("res://scripts/systems/altitude_system.gd")
 const Models := preload("res://scripts/view3d/models.gd")
 const GroundTargetView := preload("res://scripts/view3d/ground_target_view.gd")
+const CampLayout := preload("res://scripts/view3d/camp_layout.gd")
 const Effects3D := preload("res://scripts/view3d/effects_3d.gd")
 const GroundRing := preload("res://scripts/view3d/ground_ring.gd")
 const SensorRays := preload("res://scripts/view3d/sensor_rays.gd")
@@ -27,6 +28,7 @@ const FogView3D := preload("res://scripts/view3d/fog_view_3d.gd")
 const Daytime := preload("res://scripts/view3d/daytime.gd")
 const Weather3D := preload("res://scripts/view3d/weather_3d.gd")
 const FlightHud := preload("res://scripts/ui/flight_hud.gd")
+const TargetReticle := preload("res://scripts/ui/target_reticle.gd")
 const RadarScope := preload("res://scripts/ui/radar_scope.gd")
 const BaseModel := preload("res://scripts/view3d/base_model.gd")
 
@@ -39,12 +41,17 @@ var world: Node3D
 var aircraft_view: Node3D
 var camera_rig: Node3D
 var flight_hud: Control       # içeriden görünümün göstergeleri
+var target_reticle: Control   # hedef işaretleri ve atak nişangahı
+var shown_health := 1.0       # görüntüdeki can payı: isabet görüntüde uçağa varınca düşer (duman ve alev için)
+var _damage_wait := 0.0
+var _crash_wait := 0.0
 var radar_scope: Control
 var _dust_wait := 0.0
 var effects_3d: Node3D
 var sight: RefCounted         # SightRules
 var coverage: Node3D
 var target_views := {}        # instance_id -> GroundTargetView
+var camp_spots: Array = []    # hedeflerin çevresindeki kışla ve yatakhaneler (CampLayout)
 var range_rings := {}         # mühimmat_id -> GroundRing
 var fog_3d: MeshInstance3D    # keşfedilmemiş alanın örtüsü
 var scan_ring: MeshInstance3D
@@ -99,7 +106,10 @@ func _ready() -> void:
 	_base_view_settings = view_settings
 	view_settings = AltitudeSystem.for_aircraft(view_settings, catalog.get_aircraft(_aircraft.aircraft_id)["altitude"])
 	_view_settings = view_settings
-	world.build(terrain, map_data, _view_settings, _ground_objects.map(func(o): return o.position))
+	# Binalar dünya kurulmadan yerleşir: ağaçlar bina yerlerinden de temizlenir.
+	camp_spots = CampLayout.plan(terrain, _ground_objects, _view_settings["camp"], float(_view_settings["model_scale"]))
+	world.build(terrain, map_data, _view_settings,
+		_ground_objects.map(func(o): return o.position) + camp_spots.map(func(spot): return spot["position"]))
 	effects_3d = Effects3D.new()
 	add_child(effects_3d)
 	effects_3d.setup(_clock, int(map_data["seed"]) + 7)
@@ -206,6 +216,10 @@ func _setup_inside_view() -> void:
 	flight_hud = FlightHud.new()
 	_hud.add_child(flight_hud)
 	_hud.move_child(flight_hud, 0)   # paneller üstte kalır
+	target_reticle = TargetReticle.new()
+	_hud.add_child(target_reticle)
+	_hud.move_child(target_reticle, 0)
+	target_reticle.setup(camera_rig.camera)
 	flight_hud.setup(camera_rig.camera, _aircraft, aircraft_view, _hud.instrument_panel)
 	radar_scope = RadarScope.new()
 	_hud.add_child(radar_scope)
@@ -233,13 +247,40 @@ func _connect_shake(settings: Dictionary) -> void:
 
 ## Alçakta kalkış ve iniş sırasında pist tozu (jet alevi uçağın modelindedir). game_delta: geçen oyun süresi.
 func _update_aircraft_effects(game_delta: float) -> void:
-	if game_delta <= 0.0 or not _aircraft.is_airborne() or _aircraft.is_disabled:
+	if game_delta <= 0.0 or _aircraft.is_disabled:
+		return
+	_update_damage_trail(game_delta)
+	if not _aircraft.is_airborne():
 		return
 	var ground: Vector3 = world.ground(_aircraft.position)
 	_dust_wait -= game_delta
 	if _dust_wait <= 0.0 and altitude.altitude - ground.y - aircraft_view.rest < float(_view_settings["effects"]["dust_height"]):
 		_dust_wait = 0.045
 		effects_3d.dust(ground + Vector3(0, 2.0, 0), weather_3d != null and weather_3d.rain != null)
+
+
+## İsabet almış uçaktan duman ve alev, gövdede isabet izleri (KURALLAR §48): gösterilen hasar,
+## savunma mühimmatı görüntüde uçağa varınca güncellenir. Canı yenilenen (yeni) uçakta hemen kalkar. Yerde dumanı daha seyrek tüter.
+func _update_damage_trail(game_delta: float) -> void:
+	var health: float = float(_aircraft.hp) / float(_aircraft.max_hp)
+	if health > shown_health:
+		shown_health = health
+	var damage: Dictionary = _view_settings["aircraft_damage"]
+	aircraft_view.show_damage(shown_health, damage)
+	if shown_health >= float(damage["smoke_below"]):
+		return
+	var level := 2 if shown_health < float(damage["dark_below"]) else 1
+	var burning := shown_health < float(damage["fire_below"])
+	var interval := float(damage["puff_seconds"]) * (1.0 if _aircraft.is_airborne() else 3.0)
+	_damage_wait -= game_delta
+	while _damage_wait <= 0.0:
+		_damage_wait += interval
+		var at: Vector3 = aircraft_view.get_damage_point()
+		if burning:   # alev kanatta, duman biraz geride başlar: duman alevi örtmez
+			effects_3d.trail_fire(at)
+			effects_3d.trail_fire(at)
+			at = aircraft_view.get_damage_point(0.5)
+		effects_3d.trail_smoke(at, level)
 
 
 func _setup_quality() -> void:
@@ -348,6 +389,7 @@ func _notification(what: int) -> void:
 func _process(delta: float) -> void:
 	super(delta)
 	if _clock != null and aircraft_view != null:
+		_advance_crash(delta)
 		refresh_view()
 
 
@@ -367,8 +409,23 @@ func refresh_view() -> void:
 	if attack_target != null and target_views.has(attack_target.instance_id) and target_views[attack_target.instance_id].visible:
 		focus = target_views[attack_target.instance_id].get_aim_point()
 	camera_rig.set_target_focus(focus)
+	_update_reticle()
 	fog_3d.update()
 	coverage.update()
+
+
+## Keşfedilmiş, sağlam yer hedeflerine işaret; saldırılan hedefe (savunma da olabilir) nişangah.
+func _update_reticle() -> void:
+	if target_reticle == null:
+		return
+	var shown: Array = []
+	for view in target_views.values():
+		var object: Node2D = view.target
+		var attacked: bool = object == attack_target
+		if not view.visible or object.is_disabled or (_air_defenses.has(object) and not attacked):
+			continue
+		shown.append({"point": view.get_aim_point(), "attack": attacked, "size": object.get_visual_size()})
+	target_reticle.show_targets(shown)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -517,8 +574,10 @@ func _setup_targets() -> void:
 			view.setup_defense(terrain, sight, aircraft_view)
 		else:
 			view.face_sea(terrain, object.get_visual_size())
-			view.setup_soldiers(terrain, object.get_soldier_count(), _view_settings["soldiers"],
+			view.setup_buildings(camp_spots.filter(func(spot): return spot["target"] == object.instance_id),
 				float(_view_settings["model_scale"]))
+			view.setup_soldiers(terrain, object.get_soldier_count(), _view_settings["soldiers"],
+				float(_view_settings["model_scale"]), camp_spots)
 		view.visible = object.visible
 		target_views[object.instance_id] = view
 
@@ -656,14 +715,52 @@ func _impact_point(view: Node3D, hit: bool) -> Vector3:
 
 
 ## Uçak düşerse patlar ve enkazı tüter; vurulduysa patlama gelen mühimmatın varışını bekler.
+## Devre dışı kalan uçak (KURALLAR §48): havadaysa savunma mühimmatı varınca isabet alır, yanarak ve
+## dönerek yere düşer, yerde patlar ve tüter. Yerdeyse olduğu yerde patlar.
 func _connect_crash() -> void:
 	_aircraft.disabled.connect(func():
 		var shot_down: bool = _aircraft.disabled_reason == "hp"
 		_cues.after(_defense_flight_time() if shot_down else 0.0, func():
 			var ground: Vector3 = world.ground(_aircraft.position)
-			effects_3d.explosion(aircraft_view.position if shot_down else ground)
-			aircraft_view.visible = false
-			effects_3d.set_smoke("aircraft", ground + Vector3(0, 4, 0), 3)))
+			if aircraft_view.position.y - ground.y < aircraft_view.rest + 4.0:
+				_on_crashed(ground)
+				return
+			if shot_down:
+				effects_3d.impact(aircraft_view.position)
+			shown_health = 0.0
+			aircraft_view.show_damage(0.0, _view_settings["aircraft_damage"])
+			camera_rig.set_inside(false)   # burun kamerası dönen gövdeyle savrulmasın
+			_crash_wait = 0.0
+			aircraft_view.start_fall(_aircraft.get_airspeed(), func(at: Vector2) -> float: return world.ground(at).y,
+				_view_settings["crash"])))
+	aircraft_view.crashed.connect(_on_crashed)
+
+
+func _on_crashed(at: Vector3) -> void:
+	effects_3d.explosion(at)
+	aircraft_view.visible = false
+	effects_3d.set_smoke("aircraft", world.ground(Vector2(at.x, at.z)) + Vector3(0, 4, 0), 3)
+	if _sfx != null:
+		_sfx.play("aircraft_down")
+
+
+func _plays_down_sound_on_disable() -> bool:
+	return false
+
+
+## Düşen uçağı gerçek süreyle ilerletir; oyun duraklatılınca bekler (görev sonunda beklemez).
+## Arkasında kara duman ve alev bırakır.
+func _advance_crash(delta: float) -> void:
+	if not aircraft_view.is_falling() or (_clock.multiplier == 0.0 and not _cues.run_while_paused):
+		return
+	aircraft_view.advance_fall(delta)
+	_crash_wait -= delta
+	while _crash_wait <= 0.0 and aircraft_view.is_falling():
+		_crash_wait += float(_view_settings["aircraft_damage"]["puff_seconds"])
+		var at: Vector3 = aircraft_view.get_damage_point()
+		effects_3d.trail_fire(at)
+		effects_3d.trail_fire(at)
+		effects_3d.trail_smoke(aircraft_view.get_damage_point(0.5), 2)
 
 
 ## Savunma ateşi: tespit edilmemiş savunmanın mühimmatı çizilmez, yerini belli etmez (KURALLAR §23).
@@ -682,6 +779,10 @@ func _on_defense_effect(result: Dictionary) -> void:
 	_cues.after(_defense_flight_time(), func():
 		if hit:
 			effects_3d.impact(aim.call() - Vector3(0, 4, 0))
+			var before := shown_health
+			shown_health = minf(shown_health, float(_aircraft.hp) / float(_aircraft.max_hp))
+			if shown_health < before:
+				aircraft_view.add_hit(before - shown_health, float(_view_settings["aircraft_damage"]["hit_radius"]))
 		else:
 			effects_3d.airburst(aim.call()))
 

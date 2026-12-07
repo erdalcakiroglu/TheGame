@@ -6,16 +6,22 @@ extends Node2D
 
 enum State { READY, MOVING, RETURNING, DISABLED, SERVICING }
 ## Uçuş aşaması. READY durumu yerde (PARKED) veya havada bekleme (LOITER) olabilir.
-## MANUAL: oyuncu fareyle yönlendiriyor (durum MOVING).
-enum Phase { PARKED, TAKEOFF, ENROUTE, LOITER, APPROACH, FINAL, MANUAL, ORBIT }
+## MANUAL: oyuncu fareyle yönlendiriyor (durum MOVING). ROLLOUT: teker koydu, pistte yavaşlıyor.
+enum Phase { PARKED, TAKEOFF, ENROUTE, LOITER, APPROACH, FINAL, MANUAL, ORBIT, ROLLOUT }
 
 const SUBSTEP_SECONDS := 1.0 / 60.0   # uçuş sabit adımla ilerler: yol kare hızından bağımsız
 const ARRIVE_RADIUS := 6.0      # hedef noktaya "vardı" sayılan uzaklık
-const APPROACH_RADIUS := 30.0   # yaklaşma noktasına varış payı
+const FINAL_OFFSET := 4.0       # pist uzantısına "oturdu" sayılan eksen sapması
+const FINAL_ANGLE := 4.0        # pist uzantısına oturmada izin verilen yön sapması (derece)
+const BASE_TURN_BACK := 3.0     # eksene dönüş kapının kaç dönüş yarıçapı gerisinde başlar
+const LEAD_MIN := 1.2           # uzantıya oturuşta en kısa ileri bakış (dönüş yarıçapı)
+const INTERCEPT_MARGIN := 3.0   # doğrudan kesişte, kesişin kapıdan en az bu kadar (dönüş yarıçapı) önce bitmesi
+const TOUCHDOWN_HEIGHT := 3.0   # teker koyma noktasında pistin bu kadar üstündeyse pas geçer
 const LINE_LOOKAHEAD := 60.0    # son yaklaşmada pist eksenine yönelme mesafesi
 const LANDING_OFFSET := 25.0    # inişte eksenden izin verilen sapma
 const LANDING_ANGLE := 25.0     # inişte izin verilen yön sapması (derece)
 const EDGE_MARGIN := 160.0      # elle uçarken harita kenarına bu kadar yaklaşınca içeri dönülür
+const ROLLOUT_MIN_SPEED := 1.5  # pistte yavaşlarken en düşük hız: durma noktasına sürünerek yaklaşmaz
 const ORBIT_LEAD := 0.55        # atak dairesinde daire üstünde bu kadar ilerideki noktaya yönelir (radyan)
 
 
@@ -73,12 +79,21 @@ var manual_turn := 0.0         # elle yönlendirme: -1 tam sola … 1 tam sağa
 var _turn_rate := 0.0          # radyan/sn
 var _loiter_speed := 0.0
 var _takeoff_distance := 0.0
-var _approach_distance := 0.0
+var _approach_distance := 0.0   # yaklaşma noktası (dış dönüş hizası) üs noktasının bu kadar gerisinde
+var _final_length := 0.0        # pist başına bu kadar kala uçak eksende ve pist yönünde olmalı
 var _landing_speed := 0.0
 var _slowdown_distance := 0.0
+var _rollout_distance := 0.0   # teker koyma noktası üs noktasından bu kadar geridedir; uçak üs noktasında durur
 var _return_reserve := 0.0
 var _runway_angle := 0.0       # pist yönü (rotation değeri; 0 = kuzey)
+var _runway_length := 0.0      # pist üs noktasının 0,35 boy gerisinden 0,65 boy ilerisine uzanır
+var _runway_click_width := 0.0 # pistin bu genişlikteki şeridine verilen komut üsse dönüştür
 var _landing := false          # hedef üs: inişe gidiliyor
+enum ApproachStage { ROUTE, BASE_TURN, INTERCEPT }   # yol seçimi / karşı bacak, eksene dönüş, uzantıya oturma
+var _approach_stage := ApproachStage.ROUTE
+var _side := 1.0               # karşı bacağın eksenin hangi yanında olduğu
+var _turn_sign := 1.0          # eksene dönüşün yönü
+var runway_height := 0.0       # gövdenin pist zemininden yüksekliği; 3D'de yükseklik sistemi yazar (2D'de 0)
 var _flight_time := 0.0        # henüz uçulmamış oyun süresi (sabit adım biriktirici)
 var _base_position := Vector2.ZERO
 var _base_radius := 1.0
@@ -113,9 +128,11 @@ func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vecto
 	_turn_rate = deg_to_rad(float(flight["turn_rate_deg"]))
 	_loiter_speed = float(flight["loiter_speed"])
 	_takeoff_distance = float(flight["takeoff_distance"])
-	_approach_distance = float(flight["approach_distance"])
+	_final_length = float(flight["final_length"])
 	_landing_speed = float(flight["landing_speed"])
 	_slowdown_distance = float(flight["slowdown_distance"])
+	_rollout_distance = float(flight["rollout_distance"])
+	_approach_distance = _rollout_distance + _final_length + BASE_TURN_BACK * _move_speed / _turn_rate
 	_return_reserve = float(flight["return_reserve_energy"])
 	_base_position = start_position
 	phase = Phase.PARKED
@@ -184,11 +201,11 @@ func apply_loadout(loadout: Dictionary) -> void:
 	for munition_id in loadout:
 		if int(loadout[munition_id]) > 0:
 			_loadout[str(munition_id)] = int(loadout[munition_id])
-	selected_munition_id = ""
 	var short := _reload_ammo()
 	loadout_changed.emit()
 	ammo_changed.emit()
-	munition_selected.emit("")
+	_select_default()
+	munition_selected.emit(selected_munition_id)
 	if short:
 		ammo_shortage.emit()
 
@@ -203,7 +220,8 @@ func set_loadout(loadout: Dictionary) -> void:
 	_used = {}
 	selected_munition_id = ""
 	ammo_changed.emit()
-	munition_selected.emit("")
+	_select_default()
+	munition_selected.emit(selected_munition_id)
 
 
 func get_ammo(munition_id: String) -> int:
@@ -219,6 +237,18 @@ func get_planned_loadout() -> Dictionary:
 	return _loadout.duplicate()
 
 
+## Seçim yoksa ya da seçili mühimmat bittiyse eldeki ilk mühimmatı (mühimmat çubuğundaki sıra) seçer
+## (KURALLAR §13). Oyuncu istediği zaman başkasını seçebilir.
+func _select_default() -> void:
+	if selected_munition_id != "" and get_ammo(selected_munition_id) > 0:
+		return
+	selected_munition_id = ""
+	for munition_id in _ammo:
+		if get_ammo(munition_id) > 0:
+			selected_munition_id = str(munition_id)
+			return
+
+
 ## Mühimmat seçer (hedefe atış için). Mühimmat yoksa false döner; aynı mühimmatı tekrar seçmek seçimi kaldırmaz.
 func select_munition(munition_id: String) -> bool:
 	if get_ammo(munition_id) <= 0:
@@ -228,15 +258,15 @@ func select_munition(munition_id: String) -> bool:
 	return true
 
 
-## Bir mühimmat harcar. Seçili mühimmat biterse seçim kalkar.
+## Bir mühimmat harcar. Seçili mühimmat biterse eldeki ilk mühimmat seçilir, hiç kalmadıysa seçim kalkar.
 func consume_ammo(munition_id: String) -> bool:
 	if get_ammo(munition_id) <= 0:
 		return false
 	_ammo[munition_id] = get_ammo(munition_id) - 1
 	_used[munition_id] = int(_used.get(munition_id, 0)) + 1
 	if _ammo[munition_id] == 0 and selected_munition_id == munition_id:
-		selected_munition_id = ""
-		munition_selected.emit("")
+		_select_default()
+		munition_selected.emit(selected_munition_id)
 	ammo_changed.emit()
 	return true
 
@@ -257,15 +287,19 @@ func get_ground_speed(direction: Vector2, airspeed := -1.0) -> float:
 	return (_move_speed if airspeed < 0.0 else airspeed) * maxf(_wind_min_factor, 1.0 + _wind_effect * _wind_to.dot(direction.normalized()))
 
 
-## Rüzgarsız uçuş hızı: beklemede bekleme hızı; inişte son `slowdown_distance` birimde
-## kalan yola orantılı olarak seyir hızından iniş hızına düşer; diğer hallerde seyir hızı.
+## Rüzgarsız uçuş hızı: beklemede bekleme hızı; inişte teker koymadan önceki son `slowdown_distance`
+## birimde kalan yola orantılı olarak seyir hızından iniş hızına düşer; pistte sabit yavaşlamayla
+## (hız² kalan yola orantılı) üs noktasında durur; diğer hallerde seyir hızı.
 func get_airspeed() -> float:
 	if phase == Phase.LOITER or (phase == Phase.ORBIT and _on_orbit()):
 		return _loiter_speed
+	if phase == Phase.ROLLOUT:
+		var left := maxf(0.0, get_landing_distance())
+		return maxf(ROLLOUT_MIN_SPEED, _landing_speed * sqrt(clampf(left / _rollout_distance, 0.0, 1.0)))
 	var remaining := get_landing_distance()
 	if remaining < 0.0:
 		return _move_speed
-	return lerpf(_landing_speed, _move_speed, clampf(remaining / _slowdown_distance, 0.0, 1.0))
+	return lerpf(_landing_speed, _move_speed, clampf((remaining - _rollout_distance) / _slowdown_distance, 0.0, 1.0))
 
 
 ## Anlık yer hızı; yerde veya devre dışıyken 0. Beklemede en düşük (bekleme) hızı.
@@ -339,9 +373,12 @@ func apply_damage(amount: int) -> void:
 		_disable("hp")
 
 
-## Pist yönü (pusula derecesi). Araç yerdeyken pist doğrultusunda durur.
-func set_runway(heading_deg: float) -> void:
+## Pist yönü (pusula derecesi), boyu ve tıklama şeridinin genişliği. Araç yerdeyken pist
+## doğrultusunda durur.
+func set_runway(heading_deg: float, length := 0.0, click_width := 0.0) -> void:
 	_runway_angle = deg_to_rad(heading_deg)
+	_runway_length = length
+	_runway_click_width = click_width
 	if phase == Phase.PARKED:
 		rotation = _runway_angle
 
@@ -355,6 +392,16 @@ func get_base_position() -> Vector2:
 	return _base_position
 
 
+## Nokta üs dairesinde ya da pistin üzerindeyse true: oraya verilen komut üsse dönüştür (KURALLAR §25).
+func is_base_point(point: Vector2) -> bool:
+	if point.distance_to(_base_position) <= _base_radius:
+		return true
+	var offset := point - _base_position
+	var along := offset.dot(_runway_direction())
+	var cross := offset.dot(_runway_direction().orthogonal())
+	return along >= -0.35 * _runway_length and along <= 0.65 * _runway_length and absf(cross) <= _runway_click_width / 2.0
+
+
 ## Hedef harita içindeyse hareketi başlatır. Geçersiz hedefte, devre dışı veya üsse dönen araçta false döner.
 func command_move(target: Vector2) -> bool:
 	if is_disabled:
@@ -366,10 +413,15 @@ func command_move(target: Vector2) -> bool:
 	if state == State.SERVICING:
 		move_blocked.emit("servicing")
 		return false
+	if phase == Phase.ROLLOUT:
+		move_blocked.emit("landing")
+		return false
 	if not _world_rect.has_point(target):
 		move_rejected.emit(target)
 		return false
-	var to_base := target.distance_to(_base_position) <= _base_radius
+	# Havadaki uçakta pistin her yeri üstür; yerde ve kalkış koşusunda pist ilerisi kalkış yönüdür.
+	var airborne_order := phase != Phase.PARKED and phase != Phase.TAKEOFF
+	var to_base := is_base_point(target) if airborne_order else target.distance_to(_base_position) <= _base_radius
 	if phase == Phase.PARKED:
 		if to_base:
 			return false
@@ -379,6 +431,7 @@ func command_move(target: Vector2) -> bool:
 	elif phase != Phase.TAKEOFF:
 		phase = Phase.APPROACH if to_base else Phase.ENROUTE
 	_landing = to_base
+	_approach_stage = ApproachStage.ROUTE
 	manual_turn = 0.0
 	_orbit_radius = 0.0
 	_target = _base_position if to_base else target
@@ -430,9 +483,9 @@ func _on_orbit() -> bool:
 	return absf(position.distance_to(_orbit_center) - _orbit_radius) <= _orbit_radius * 0.25
 
 
-## Elle yönlendirme yalnızca havada: kalkış, iniş sonrası ikmal ve otomatik dönüş sırasında yapılamaz.
+## Elle yönlendirme yalnızca havada: kalkış, pistte yavaşlama, iniş sonrası ikmal ve otomatik dönüş sırasında yapılamaz.
 func can_steer() -> bool:
-	return not is_disabled and is_airborne() and phase != Phase.TAKEOFF \
+	return not is_disabled and is_airborne() and phase != Phase.TAKEOFF and phase != Phase.ROLLOUT \
 		and state != State.RETURNING and state != State.SERVICING
 
 
@@ -482,8 +535,10 @@ func get_visual_lift() -> float:
 		return 0.0
 	if phase == Phase.TAKEOFF:
 		return clampf(position.distance_to(_base_position) / _takeoff_distance, 0.0, 1.0)
+	if phase == Phase.ROLLOUT:
+		return 0.0
 	var remaining := get_landing_distance()
-	return 1.0 if remaining < 0.0 else clampf(remaining / _slowdown_distance, 0.0, 1.0)
+	return 1.0 if remaining < 0.0 else clampf((remaining - _rollout_distance) / _slowdown_distance, 0.0, 1.0)
 
 
 func _fly(dt: float) -> void:
@@ -504,20 +559,25 @@ func _fly(dt: float) -> void:
 		Phase.MANUAL:
 			_fly_manual(speed, dt)
 		Phase.APPROACH:
-			if _is_lined_up():
-				phase = Phase.FINAL
+			var aim := _approach_aim()
+			if _approach_stage == ApproachStage.BASE_TURN:
+				_base_turn(dt)
 			else:
-				_steer(get_approach_point(), speed, dt)
+				_steer(aim, speed, dt)
 		Phase.FINAL:
 			# Pist ekseni üzerinde, biraz ilerideki noktaya yönelir: eksene yumuşakça oturur.
 			var along := (position - _base_position).dot(_runway_direction())
 			_steer(_base_position + _runway_direction() * (along + LINE_LOOKAHEAD), speed, dt)
-	position += get_forward() * speed * dt
+		Phase.ROLLOUT:
+			_roll(speed * dt)
+	if phase != Phase.ROLLOUT:
+		position += get_forward() * speed * dt
 	_set_energy(energy - needed)
 	match phase:
 		Phase.TAKEOFF:
 			if position.distance_to(_base_position) >= _takeoff_distance:
 				phase = Phase.APPROACH if _landing else (Phase.ORBIT if _orbit_radius > 0.0 else Phase.ENROUTE)
+				_approach_stage = ApproachStage.ROUTE
 		Phase.ENROUTE:
 			if position.distance_to(_target) <= ARRIVE_RADIUS:
 				phase = Phase.LOITER
@@ -526,10 +586,16 @@ func _fly(dt: float) -> void:
 			if state == State.MOVING and _on_orbit():
 				_set_state(State.READY)
 		Phase.APPROACH:
-			if position.distance_to(get_approach_point()) <= APPROACH_RADIUS:
+			if _on_final_course():
 				phase = Phase.FINAL
 		Phase.FINAL:
-			_try_land()
+			if absf(_cross_track()) > LANDING_OFFSET:
+				_go_around()
+			else:
+				_try_touchdown()
+		Phase.ROLLOUT:
+			if get_landing_distance() <= 0.001:
+				_park()
 	if is_airborne():
 		_check_low_energy()
 
@@ -563,26 +629,120 @@ func get_approach_point() -> Vector2:
 	return _base_position - _runway_direction() * _approach_distance
 
 
+func _along_track() -> float:
+	return (position - _base_position).dot(_runway_direction())
+
+
+func _cross_track() -> float:
+	return (position - _base_position).dot(_runway_direction().orthogonal())
+
+
+## Hizalanma kapısı: pist başından `final_length` geride. Uçak buraya eksende ve pist yönünde gelir.
+func _gate_along() -> float:
+	return -(_rollout_distance + _final_length)
+
+
+## Dönüş noktası: kapının BASE_TURN_BACK dönüş yarıçapı gerisinde, eksenin iki dönüş yarıçapı yanında.
+## Uçak buradan pist yönüne 180° dönünce tam eksenin üstüne gelir.
+func _turn_point(side: float) -> Vector2:
+	var radius := _move_speed / _turn_rate
+	var direction := _runway_direction()
+	return _base_position + direction * (_gate_along() - BASE_TURN_BACK * radius) + direction.orthogonal() * side * 2.0 * radius
+
+
+## Yaklaşma (KURALLAR §25). Uçak pist yönünde ilerliyor ve uzantıyı kapıdan en az INTERCEPT_MARGIN dönüş
+## yarıçapı önce kesebilecekse uzantı üzerinde ilerideki noktaya yönelir (en çok 45°, yaklaştıkça yumuşak).
+## Değilse pistin yanından eksene paralel, ters yönde uçar (karşı bacak); dönüş noktasında eksene döner.
+func _approach_aim() -> Vector2:
+	var radius := _move_speed / _turn_rate
+	var direction := _runway_direction()
+	var along := _along_track()
+	var cross := _cross_track()
+	if _approach_stage == ApproachStage.ROUTE:
+		var lead := maxf(LEAD_MIN * radius, absf(cross))
+		var inbound := get_forward().dot(direction) > 0.3 or along < _gate_along() - 8.0 * radius
+		if inbound and along + lead <= _gate_along() - INTERCEPT_MARGIN * radius:
+			_approach_stage = ApproachStage.INTERCEPT
+		else:
+			_side = 1.0 if cross >= 0.0 else -1.0
+			var offset := cross - _side * 2.0 * radius
+			var turn := _turn_point(_side)
+			var outbound := rad_to_deg(absf(wrapf(rotation - _runway_angle - PI, -PI, PI)))
+			if along <= _gate_along() - (BASE_TURN_BACK - 0.2) * radius and outbound <= 20.0 and absf(offset) <= 0.4 * radius:
+				_approach_stage = ApproachStage.BASE_TURN
+				# Dönüş yönü baştan belirlenir: eksen tarafına (sağa ya da sola) tam dönüş.
+				_turn_sign = signf(get_forward().rotated(PI / 2.0).dot(-_side * direction.orthogonal()))
+			else:   # karşı bacak çizgisini ileri bakarak izler
+				var ahead := maxf(1.5 * radius, absf(offset))
+				return turn + direction * (along - ahead - turn.dot(direction) + _base_position.dot(direction))
+	if _approach_stage == ApproachStage.INTERCEPT:
+		if along > _gate_along():
+			_approach_stage = ApproachStage.ROUTE   # kapıya hizalanmadan geldi: karşı bacaktan yeniden
+			return _approach_aim()
+		return _base_position + direction * (along + maxf(LEAD_MIN * radius, absf(cross)))
+	return position + get_forward()   # eksene dönüş _fly içinde
+
+
+## Eksene dönüş: tam dönüş hızıyla, eksene doğru; pist yönüne yaklaşınca uzantıya oturma başlar.
+func _base_turn(dt: float) -> void:
+	rotation = wrapf(rotation + _turn_sign * _turn_rate * dt, -PI, PI)
+	if _heading_error() <= 15.0:
+		_approach_stage = ApproachStage.INTERCEPT
+
+
+## Pist uzantısında ve pist yönünde: son yaklaşma başlar.
+func _on_final_course() -> bool:
+	return _approach_stage == ApproachStage.INTERCEPT and absf(_cross_track()) <= FINAL_OFFSET and _heading_error() <= FINAL_ANGLE
+
+
+## Pas geçme: yaklaşma baştan, uzantının dışından yeniden kurulur.
+func _go_around() -> void:
+	phase = Phase.APPROACH
+	_approach_stage = ApproachStage.ROUTE
+
+
 func _heading_error() -> float:
 	return absf(rad_to_deg(wrapf(rotation - _runway_angle, -PI, PI)))
 
 
-## Zaten pist ekseninde ve doğru yöndeyse yaklaşma noktasına gitmeye gerek yoktur.
-func _is_lined_up() -> bool:
-	var offset := position - _base_position
-	var along := offset.dot(_runway_direction())
-	return along <= -_approach_distance * 0.5 and along >= -_approach_distance * 1.5 \
-		and absf(offset.dot(_runway_direction().orthogonal())) <= LANDING_OFFSET and _heading_error() <= LANDING_ANGLE
+## Teker koyma noktasına (üs noktasından `rollout_distance` geride, pist başı) gelince eksende, doğru
+## yönde ve piste inmişse (süzülüş, 3D) teker koyar; değilse pas geçip yeniden dener.
+func _try_touchdown() -> void:
+	if _along_track() < -_rollout_distance:
+		return
+	if absf(_cross_track()) > LANDING_OFFSET or _heading_error() > LANDING_ANGLE or runway_height > TOUCHDOWN_HEIGHT:
+		_go_around()
+		return
+	phase = Phase.ROLLOUT
 
 
-## Üs hizasına gelince eksende ve doğru yöndeyse iner; değilse pas geçip yeniden dener.
-func _try_land() -> void:
+## Son yaklaşmada teker koyma noktasına kalan yol (süzülüş için); son yaklaşmada değilse -1.
+func get_glide_distance() -> float:
+	return maxf(0.0, -_along_track() - _rollout_distance) if phase == Phase.FINAL else -1.0
+
+
+## Teker koyma noktası: pist başı.
+func get_touchdown_point() -> Vector2:
+	return _base_position - _runway_direction() * _rollout_distance
+
+
+## Üsse dönüyor, henüz son yaklaşmada değil.
+func is_approaching() -> bool:
+	return phase == Phase.APPROACH
+
+
+## Pistte yavaşlarken: burun pist yönüne, gövde eksene yumuşakça oturur; üs noktasını geçmez.
+func _roll(step: float) -> void:
+	var direction := _runway_direction()
 	var offset := position - _base_position
-	if offset.dot(_runway_direction()) < 0.0:
-		return
-	if absf(offset.dot(_runway_direction().orthogonal())) > LANDING_OFFSET or _heading_error() > LANDING_ANGLE:
-		phase = Phase.APPROACH
-		return
+	var along := minf(offset.dot(direction) + step, 0.0)
+	var side := move_toward(offset.dot(direction.orthogonal()), 0.0, step * 0.5)
+	position = _base_position + direction * along + direction.orthogonal() * side
+	rotation = rotate_toward(rotation, _runway_angle, _turn_rate * step / maxf(1.0, _landing_speed))
+
+
+## Pistte durdu: üse yerleşir, ikmal başlar.
+func _park() -> void:
 	position = _base_position
 	rotation = _runway_angle
 	phase = Phase.PARKED
@@ -592,13 +752,18 @@ func _try_land() -> void:
 	_start_service()
 
 
-## İniş rotasında teker koymaya kalan tahmini yol (yaklaşma + dönüş payı); inişte değilse -1.
+## İniş rotasında durma noktasına (üs noktası) kalan tahmini yol (yaklaşma + dönüş payı); inişte değilse -1.
+## Teker koymaya kalan yol bundan `rollout_distance` kısadır.
 func get_landing_distance() -> float:
 	var turn_radius := _move_speed / _turn_rate
+	if phase == Phase.ROLLOUT:
+		return maxf(0.0, -(position - _base_position).dot(_runway_direction()))
 	if phase == Phase.APPROACH:
+		if _approach_stage != ApproachStage.ROUTE:
+			return -_along_track() + absf(_cross_track()) * 0.5
 		return position.distance_to(get_approach_point()) + _approach_distance + PI * turn_radius
 	if phase == Phase.FINAL:
-		return position.distance_to(_base_position) + deg_to_rad(_heading_error()) * turn_radius
+		return -_along_track() + deg_to_rad(_heading_error()) * turn_radius
 	return -1.0
 
 
@@ -646,9 +811,10 @@ func _reload_ammo() -> bool:
 		short = short or count < int(_ammo[munition_id])
 		_ammo[munition_id] = count
 		left -= count * price
-	if selected_munition_id != "" and get_ammo(selected_munition_id) <= 0:
-		selected_munition_id = ""
-		munition_selected.emit("")
+	var before := selected_munition_id
+	_select_default()
+	if selected_munition_id != before:
+		munition_selected.emit(selected_munition_id)
 	return short
 
 
@@ -677,7 +843,7 @@ func _check_low_energy() -> void:
 		return
 	_target = _base_position
 	if not _landing and phase != Phase.TAKEOFF:
-		phase = Phase.APPROACH
+		_go_around()
 	_landing = true
 	_set_state(State.RETURNING)
 	returning_started.emit()

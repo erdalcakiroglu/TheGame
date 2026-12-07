@@ -36,8 +36,10 @@ func _init() -> void:
 	_test_dormant()
 	_test_patrol()
 	_test_defense_hit_boundary()
+	_test_hit_chance_modifiers()
 	_test_disabled_states()
 	_test_player_can_disable_defense()
+	_test_part_damage()
 	_test_determinism()
 	_test_texts()
 	print("\n%d test, %d başarısız" % [_total, _failed])
@@ -258,6 +260,40 @@ func _test_defense_hit_boundary() -> void:
 	defense.free()
 
 
+## İsabet şansı (KURALLAR §55): menzilin ucunda düşüş, radar izi, hava; alt sınır.
+func _test_hit_chance_modifiers() -> void:
+	var rules := {"falloff_start": 0.5, "range_penalty": 20, "signature_penalty": 30, "min_chance": 5}
+	var rain := {"radar": -5, "infrared": -20}
+	_check("kural yoksa savunmanın oranı aynen", AirDefenseSystem.hit_chance(65, "radar", 490, 500, 0.5, rain, {}) == 65.0, [])
+	_check("menzilin yarısına kadar düşüş yok", AirDefenseSystem.hit_chance(65, "radar", 250, 500, 1.0, {}, rules) == 65.0, [])
+	_check("menzilin 3/4'ünde 10, ucunda 20 puan düşer", is_equal_approx(AirDefenseSystem.hit_chance(65, "radar", 375, 500, 1.0, {}, rules), 55.0)
+		and is_equal_approx(AirDefenseSystem.hit_chance(65, "radar", 500, 500, 1.0, {}, rules), 45.0), [])
+	_check("radar izi 0,5: radarlıda 15 puan, kızılötesinde etkisiz", is_equal_approx(AirDefenseSystem.hit_chance(65, "radar", 100, 500, 0.5, {}, rules), 50.0)
+		and is_equal_approx(AirDefenseSystem.hit_chance(55, "infrared", 100, 360, 0.5, {}, rules), 55.0), [])
+	_check("yağmur: kızılötesi 20, radar 5 puan düşer", is_equal_approx(AirDefenseSystem.hit_chance(55, "infrared", 100, 360, 1.0, rain, rules), 35.0)
+		and is_equal_approx(AirDefenseSystem.hit_chance(65, "radar", 100, 500, 1.0, rain, rules), 60.0), [])
+	_check("hepsi bir arada: alt sınır 5", is_equal_approx(AirDefenseSystem.hit_chance(30, "infrared", 360, 360, 0.5, rain, rules), 5.0), [])
+	_check("savunmanın oranı alt sınırdan düşükse o kalır", AirDefenseSystem.hit_chance(0, "radar", 100, 500, 1.0, rain, rules) == 0.0, [])
+	# Sistem zarı bu şansa göre atar ve sonuçta hem şansı hem savunmanın oranını yazar.
+	var stub := StubRandom.new()
+	var aircraft := _make_aircraft(Vector2(1000, 1000 + 230))
+	var defense := _make_defense(Vector2(1000, 1000))
+	var system := AirDefenseSystem.new([defense], aircraft, stub)
+	system.hit_rules = rules
+	var shots: Array = []
+	system.defense_fired.connect(func(res): shots.append(res))
+	var expected := AirDefenseSystem.hit_chance(defense.hit_chance, defense.sensor, 230.0, defense.weapon_range, 1.0, {}, rules)
+	stub.next_roll = expected - 0.01
+	system.tick(10.0)
+	stub.next_roll = expected
+	system.tick(10.0)
+	_check("zar uzaklığa göre düşen şansla atılır", shots.size() == 2 and shots[0]["hit"] and not shots[1]["hit"]
+		and expected < defense.hit_chance and shots[0]["base_hit_chance"] == defense.hit_chance,
+		[shots, expected, defense.hit_chance, defense.weapon_range])
+	aircraft.free()
+	defense.free()
+
+
 func _test_disabled_states() -> void:
 	var stub := StubRandom.new()
 	var aircraft := _make_aircraft(Vector2(1000, 1100))
@@ -285,6 +321,52 @@ func _test_player_can_disable_defense() -> void:
 	_check("hafif (20) sonrası 20/80 = %25: orta hasarlı", defense.hp == 20 and defense.state_id == "moderate_damage", defense.state_id)
 	aircraft.free()
 	defense.free()
+
+
+## KURALLAR §55: vurulan sensör menzili, vurulan rampa atış aralığını ve kilidi kötüleştirir.
+func _test_part_damage() -> void:
+	var degrade: Dictionary = _catalog.settings["defense_degrade"]
+	var plain := _make_defense(Vector2(1000, 1000))
+	plain.damage_part("sensor", 20)
+	_check("kural yoksa parça hasarı kabiliyeti değiştirmez", plain.weapon_range == plain.get_base_range() and plain.hp == 60, plain.weapon_range)
+	plain.free()
+	var defense := _make_defense(Vector2(1000, 1000))   # HİSAR A+: can 80, aralık 10, kilit 3 (menzil bu testte sabitlenmiş)
+	defense.configure(_catalog.get_air_defense("hisar_a")["game_stats"], degrade)
+	var base_range: float = defense.get_base_range()
+	_check("parça seçimi: zar < %50 sensör, değilse rampa", defense.pick_part(49.9) == "sensor" and defense.pick_part(50.0) == "launcher", [])
+	defense.damage_part("sensor", 20)
+	_check("sensöre 20 hasar (parça canı 40'ın yarısı): menzil %75'e iner, can 60", is_equal_approx(defense.weapon_range, base_range * 0.75)
+		and defense.hp == 60 and defense.fire_interval == 10.0, [defense.weapon_range, defense.hp])
+	defense.reset_lock()
+	defense.advance_lock(1.0)   # kilit sürüyor: 2 sn kaldı
+	defense.damage_part("launcher", 40)
+	_check("rampaya 40 hasar (tam kayıp): aralık 10 → 20 sn, kilit 3 → 6 sn, süren kilit uzar", is_equal_approx(defense.fire_interval, 20.0)
+		and is_equal_approx(defense.lock_seconds, 6.0) and is_equal_approx(defense.lock_left, 5.0) and is_equal_approx(defense.weapon_range, base_range * 0.75),
+		[defense.fire_interval, defense.lock_seconds, defense.lock_left])
+	defense.reset_cooldown()
+	_check("yeniden dolum uzamış aralıkla başlar", is_equal_approx(defense.cooldown, 20.0), defense.cooldown)
+	defense.damage_part("sensor", 100)
+	_check("menzil en çok yarıya iner; can bitince devre dışı", is_equal_approx(defense.weapon_range, base_range * 0.5) and defense.is_disabled, defense.weapon_range)
+	defense.free()
+	# Atışta parça ayrı zar akışından seçilir; sonuçta yazılır
+	var combat := CombatSystem.new(_catalog, StubRandom.new())   # isabet zarı 0 = hep isabet
+	var parts := StubRandom.new()
+	combat.part_random = parts
+	var aircraft := _make_aircraft(Vector2(1000, 1100))
+	aircraft.set_loadout({"light": 2})
+	aircraft.select_munition("light")
+	var target := _make_defense(Vector2(1000, 1000))
+	target.configure(_catalog.get_air_defense("hisar_a")["game_stats"], degrade)
+	parts.next_roll = 80.0
+	var r: Dictionary = combat.request_attack(aircraft, target)
+	_check("parça zarı 80: rampa vurulur", r["hit"] and r["part"] == "launcher" and target.launcher_damage == int(r["damage"])
+		and target.sensor_damage == 0 and target.fire_interval > 10.0, r)
+	parts.next_roll = 10.0
+	r = combat.request_attack(aircraft, target)
+	_check("parça zarı 10: sensör vurulur, menzil kısalır", r["part"] == "sensor" and target.weapon_range < target.get_base_range(), r)
+	_check("parça zarı isabet zarlarını tüketmez", parts.calls == 2, parts.calls)
+	aircraft.free()
+	target.free()
 
 
 func _test_determinism() -> void:

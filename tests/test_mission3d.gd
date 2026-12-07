@@ -47,6 +47,8 @@ func _init() -> void:
 	_check("mantık düğümleri çizilmez", not aircraft.visible and scene.get_node("GroundObjects").visible == false, [])
 	_check("görev kuralları aynı: araç, yükleme, süre", aircraft.get_ammo("light") == 2
 		and scene._controller.get_time_limit() == 900.0, [])
+	_check("görev 2x hızla başlar, 2x düğmesi seçili", scene._clock.multiplier == 2.0 and scene._hud._speed_buttons[2.0].button_pressed,
+		scene._clock.multiplier)
 	_check("yerde başlar", not aircraft.is_airborne() and scene.altitude.altitude < 20.0, scene.altitude.altitude)
 
 	# Sağ tık: ekranın ortasındaki yere uçma komutu
@@ -61,11 +63,12 @@ func _init() -> void:
 
 	var start := aircraft.position
 	_run(scene, 25.0)
-	_check("kalkar ve seçili kademeye tırmanır", aircraft.is_airborne() and absf(scene.altitude.altitude - 140.0) < 15.0
-		and aircraft.position.distance_to(start) > 50.0, [scene.altitude.altitude, aircraft.position])
+	_check("kalkar ve yalnız en alçak kademeye tırmanır", aircraft.is_airborne() and scene.altitude.altitude > 50.0 and scene.altitude.altitude < 110.0
+		and scene.altitude.level == 0 and aircraft.position.distance_to(start) > 50.0, [scene.altitude.altitude, aircraft.position])
 	_check("enerji harcanır", aircraft.energy < aircraft.max_energy - 1.5, aircraft.energy)
 	_press_action(scene, &"altitude_up")
-	_run(scene, 8.0)
+	_press_action(scene, &"altitude_up")
+	_run(scene, 11.0)
 	_check("E ile yükselir", scene.altitude.level == 2 and scene.altitude.altitude > 280.0, scene.altitude.altitude)
 	scene._hud.instrument_panel.refresh()
 	_check("panel gerçek yüksekliği ve kademeyi yazar", scene._hud.instrument_panel.get_value_text("altitude").contains("Yüksek"),
@@ -103,8 +106,16 @@ func _init() -> void:
 			break
 	_check("dağa gelince uyarır ve üstünden aşar", warned and lowest > 2.9, [warned, lowest])
 
-	# Üsse dönüş ve ikmal
-	aircraft.command_move(aircraft.get_base_position())
+	# Üsse dönüş ve ikmal: pistin herhangi bir yerine verilen komut üsse dönüştür (KURALLAR §25)
+	var runway: Vector2 = Vector2.UP.rotated(aircraft._runway_angle)
+	var base_point: Vector2 = aircraft.get_base_position()
+	_check("pistin iki ucu ve kenarı üs sayılır, pist dışı sayılmaz", aircraft.is_base_point(base_point + runway * 225.0)
+		and aircraft.is_base_point(base_point - runway * 120.0) and aircraft.is_base_point(base_point + runway * 100.0 + runway.orthogonal() * 22.0)
+		and not aircraft.is_base_point(base_point + runway * 100.0 + runway.orthogonal() * 40.0)
+		and not aircraft.is_base_point(base_point + runway * 250.0), [])
+	aircraft.command_move(base_point + runway * 225.0)
+	_check("pistin ucuna tıklayınca inişe döner", aircraft.phase == aircraft.Phase.APPROACH and aircraft._target == base_point,
+		[aircraft.phase, aircraft._target])
 	for i in 2500:
 		scene._advance(0.1)
 		scene.refresh_view()
@@ -263,11 +274,24 @@ func _init() -> void:
 	_check("düşük enerjide elle uçuş biter, üsse döner", aircraft.state == aircraft.State.RETURNING
 		and not aircraft.command_steer(1.0), [aircraft.state, aircraft.phase])
 	aircraft.energy = aircraft.max_energy
-	for i in 600:
+	var glide: Array = []   # son yaklaşmada: [teker koymaya kalan yol, pistten yükseklik]
+	for i in 1500:
 		aircraft.tick(0.1)
+		scene.altitude.tick(0.1)
+		if aircraft.phase == aircraft.Phase.FINAL:
+			glide.append([aircraft.get_glide_distance(), scene.altitude.altitude])
 		if aircraft.is_docked():
 			break
 	_check("elle uçuştan sonra iner; yerde yönlendirilemez", aircraft.is_docked() and not aircraft.command_steer(1.0), aircraft.phase)
+	# Süzülüş: pist uzantısında uzaktan başlar, yükseklik (deniz seviyesinden) yola oranla azalır (düşer gibi değil).
+	var steady: bool = glide.size() > 50 and glide[0][0] >= 400.0   # pist başına 500 m (400 birim) kala hizalı
+	var steepest := 0.0
+	for i in range(10, glide.size()):
+		var run: float = glide[i - 10][0] - glide[i][0]
+		if run > 1.0:
+			steepest = maxf(steepest, (glide[i - 10][1] - glide[i][1]) / run)
+	_check("pist başına 500 m kala hizalanır, alçalma açısı sınırlı", steady and steepest < 0.3,
+		[glide.size(), glide.slice(0, 1), steepest])
 	aircraft.energy = aircraft.max_energy
 
 	# Nehir suyu ve bitki örtüsü
@@ -334,7 +358,7 @@ func _init() -> void:
 	SceneFlow.start_mission(self, catalog, {"light": 1}, "cloudy", "first_sortie", "ac_2")
 	scene = await _wait_scene("MissionScene")
 	_check("yeni 3D görev temiz başlar", scene != null and scene.get("world") != null and scene._clock.elapsed < 2.0
-		and scene.altitude.level == 1, [])
+		and scene.altitude.level == 0, [])
 	scene.queue_free()
 	await process_frame
 	await _strike(catalog)
@@ -378,8 +402,20 @@ func _strike(catalog: RefCounted) -> void:
 	scene.refresh_view()
 	_check("yaklaşınca depo görünür", depot.visible and depot_view.visible, [aircraft.position, depot.position])
 	var guards: Node3D = depot_view.soldiers
-	_check("deponun çevresinde askerler devriye gezer", guards != null and guards.count() >= 3 and guards.count() <= 6 and guards.prone_count() == 0,
+	_check("deponun çevresinde askerler devriye gezer", guards != null and guards.count() >= 6 and guards.count() <= 10 and guards.prone_count() == 0,
 		guards.count() if guards != null else -1)
+	var barracks: Array = depot_view.buildings
+	_check("deponun çevresinde kışla, karada ve hedefe dönük", barracks.size() == 1 and barracks[0].name == "Camp_barracks"
+		and barracks[0].visible and scene.terrain.get_height(Vector2(barracks[0].global_position.x, barracks[0].global_position.z)) > 1.5
+		and (depot_view.position - barracks[0].global_position).normalized().dot(barracks[0].global_basis.z) > 0.95,
+		barracks.size())
+	var clear := true
+	for spot in scene.camp_spots:
+		for guard in guards.get_children():
+			var at := Vector2(guard.global_position.x, guard.global_position.z)
+			if at.distance_to(spot["position"]) < float(spot["radius"]):
+				clear = false
+	_check("askerler binaların içinde durmaz", clear, scene.camp_spots.size())
 
 	# Kamera hedefe baksın, ekran noktasından seç ve vur
 	scene.camera_rig.set_chase(false)
@@ -448,6 +484,11 @@ func _strike(catalog: RefCounted) -> void:
 	_check("uçak hedefin çevresinde daire çizer, kamera hedefi izler", aircraft.is_orbiting() and scene.attack_target == radar
 		and absf(aircraft.position.distance_to(radar.position) - radius) < radius * 0.3
 		and scene.camera_rig._target_focus != null, [aircraft.position.distance_to(radar.position), radius])
+	scene.refresh_view()
+	var marks: Array = scene.target_reticle.get_shown()
+	_check("saldırılan hedefe nişangah, araziyi aşan kamera görüşü", marks.filter(func(m): return m["attack"]).size() == 1
+		and scene.camera_rig._sight_lift(scene.camera_rig.camera.global_position, scene.target_views["radar_01"].get_aim_point() - Vector3(0, 8, 0)) < 60.0,
+		[marks.size(), scene.camera_rig._sight_raise])
 	_advance_effects(scene, 5.0)   # otomatik atışın mühimmatı varsın
 	combat.request_attack(aircraft, radar)
 	_advance_effects(scene, 0.0)
@@ -497,6 +538,9 @@ func _defense(catalog: RefCounted) -> void:
 	var aircraft: Node2D = scene._aircraft
 	var sight: RefCounted = scene.sight
 	var defense: Node2D = scene._find_ground_object("defense_01")
+	_check("savunma isabet kuralları ve havası yüklenir", scene._defense_system.hit_rules.has("range_penalty")
+		and float(scene._defense_system.weather_modifiers["radar"]) == 0.0 and float(scene._defense_system.weather_modifiers["infrared"]) == 0.0,
+		scene._defense_system.weather_modifiers)
 	var view: Node3D = scene.target_views["defense_01"]
 	var source: Array = catalog.get_mission("three_targets")["air_defense_spawns"][0]["position"]
 	_check("harita büyür, konumlar kayar, veri dosyası değişmez", scene.terrain.size * scene.terrain.cell == 3072.0
@@ -534,6 +578,7 @@ func _defense(catalog: RefCounted) -> void:
 	_check("görüş varken atış yapılır", shot["ok"], shot["reason"])
 
 	# Keşfedilmemiş savunma yerini belli etmez; keşfedilince görünür, örtü ve çizgi çıkar
+	scene.altitude.set_level(1)   # Orta'dan Alçak'a inilecek
 	_check("keşfedilmeden savunma ve örtü görünmez", not view.visible and scene.coverage.cell_count("defense_01") == 0, [])
 	scene._update_fog(false)
 	defense.visible = true
@@ -551,12 +596,82 @@ func _defense(catalog: RefCounted) -> void:
 	scene.refresh_view()
 	_check("saklanırken çizgi yeşil", view.sight_state == "hidden", view.sight_state)
 
+	# İsabet alan uçaktan duman ve alev (KURALLAR §42)
+	var effects: Node = scene.effects_3d
+	var smokes: int = effects.count("smoke")
+	scene._update_damage_trail(0.5)
+	_check("sağlam uçak tütmez", effects.count("smoke") == smokes, effects.count("smoke"))
+	aircraft.hp = int(aircraft.max_hp * 0.3)
+	scene._on_defense_effect({"defense_id": "defense_01", "hit": true})
+	scene._update_damage_trail(0.5)
+	_check("isabet görüntüde varmadan duman ve iz çıkmaz", effects.count("smoke") == smokes and scene.shown_health == 1.0
+		and scene.aircraft_view.get_damage_hits().is_empty(), scene.shown_health)
+	scene._cues.advance(1.0)
+	smokes = effects.count("smoke")
+	var fires: int = effects.count("fire")
+	scene._update_damage_trail(0.5)
+	var damage_point: Vector3 = scene.aircraft_view.get_damage_point()
+	_check("isabet varınca uçaktan koyu duman ve alev çıkar", effects.count("smoke") >= smokes + 2
+		and effects.count("fire") >= fires + 4 and damage_point.distance_to(scene.aircraft_view.global_position) < 30.0,
+		[effects.count("smoke") - smokes, effects.count("fire") - fires, damage_point])
+	var skins: Array = scene.aircraft_view._skins
+	var hits: Array = scene.aircraft_view.get_damage_hits()
+	var hit: Vector4 = hits[0] if hits.size() == 1 else Vector4.ZERO
+	var wing: Vector3 = scene.aircraft_view._damage_local
+	_check("isabet gövdede iz bırakır: kanatta, yanık, şarapnel deliği ve kor", hits.size() == 1 and not skins.is_empty()
+		and Vector3(hit.x, hit.y, hit.z).distance_to(wing) < scene.aircraft_view._span * 0.15
+		and skins.all(func(m): return m.get_shader_parameter("hit_count") == 1 and m.get_shader_parameter("pits") > 0.5 and m.get_shader_parameter("burn") == 1.0),
+		[hits, wing])
+	var store_skins: Array = []
+	for store in scene.aircraft_view.find_children("Store", "Node3D", true, false):
+		for part in store.find_children("*", "MeshInstance3D", true, false):
+			if part.material_override is ShaderMaterial:
+				store_skins.append(part.material_override)
+	_check("mühimmatta iz çıkmaz", store_skins.all(func(m): return not skins.has(m) and m.get_shader_parameter("hit_count") in [null, 0]),
+		store_skins.size())
+	aircraft.hp = int(aircraft.max_hp * 0.05)
+	scene._on_defense_effect({"defense_id": "defense_01", "hit": true})
+	scene._cues.advance(1.0)
+	_check("ikinci isabet başka yerde ikinci iz", scene.aircraft_view.get_damage_hits().size() == 2
+		and Vector3(hits[1].x, hits[1].y, hits[1].z).distance_to(Vector3(hit.x, hit.y, hit.z)) > hit.w, hits)
+	aircraft.hp = aircraft.max_hp
+	smokes = effects.count("smoke")
+	scene._update_damage_trail(0.5)
+	_check("onarılan uçak tütmez, izler silinir", scene.shown_health == 1.0 and effects.count("smoke") == smokes
+		and scene.aircraft_view.get_damage_hits().is_empty()
+		and skins.all(func(m): return m.get_shader_parameter("hit_count") == 0 and m.get_shader_parameter("burn") == 0.0), scene.shown_health)
+
 	# Vurulup düşme
 	_place(scene, open, 140)
 	defense.hit_chance = 100.0
 	defense.damage_to_aircraft = 1000
 	_defense_ticks(scene, 20.0)
 	_check("açıkta kalan uçak vurulup düşer", aircraft.is_disabled and aircraft.disabled_reason == "hp", aircraft.hp)
+	var ground_y: float = scene.world.ground(aircraft.position).y
+	scene.refresh_view()
+	var top: float = scene.aircraft_view.position.y
+	scene._cues.advance(1.0)
+	_check("vurulan uçak havada kaybolmaz, yanarak düşmeye başlar", scene.aircraft_view.is_falling() and scene.aircraft_view.visible
+		and scene.shown_health == 0.0 and not scene.camera_rig.inside, [top - ground_y, scene._clock.multiplier])
+	var crash_fires: int = scene.effects_3d.count("fire")
+	var steps := 0
+	while scene.aircraft_view.is_falling() and steps < 600:
+		scene._advance_crash(1.0 / 30.0)
+		steps += 1
+	var wreck: Vector3 = scene.aircraft_view.position
+	_check("yaklaşık 3 sn'de yere düşer, ileri savrulur, yerde patlar ve tüter", not scene.aircraft_view.is_falling()
+		and not scene.aircraft_view.visible and steps > 60 and steps < 150 and scene.effects_3d.smoke_level("aircraft") == 3
+		and scene.effects_3d.count("fire") > crash_fires and Vector2(wreck.x, wreck.z).distance_to(aircraft.position) > 20.0
+		and absf(wreck.y - scene.world.ground(Vector2(wreck.x, wreck.z)).y) < 10.0, [steps, top - ground_y, wreck])
+	# Vurulan savunma parçası (KURALLAR §55): kurallar yüklenir, mesaj ve bilgi paneli düşen kabiliyeti yazar
+	_check("savunma parça hasarı kuralları yüklenir", not defense._degrade.is_empty() and scene._combat.part_random != null, [])
+	var full_range: float = defense.weapon_range
+	defense.damage_part("sensor", 5)
+	var part_text: String = scene._hud._part_text({"target_id": "defense_01", "part": "sensor"})
+	scene._hud.target_info.show_target(defense)
+	var info_text: String = scene._hud.target_info.get_text()
+	_check("sensörü vurulan SUNGUR: menzil kısalır, mesaj ve bilgi yazar", defense.weapon_range < full_range
+		and part_text.begins_with("Kızılötesi sensör vuruldu") and info_text.contains("Sensör hasarlı"), [part_text, info_text])
 	scene.set_process(true)
 	scene.effects_3d.set_process(true)
 	scene._controller.check()

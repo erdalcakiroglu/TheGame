@@ -142,6 +142,19 @@ func smoke_level(key: String) -> int:
 	return int(_smokes[key]["level"]) if _smokes.has(key) else 0
 
 
+## Hasarlı uçağın arkasında kalan duman: level 1 açık gri, 2 koyu; uçak ilerledikçe iz olur.
+func trail_smoke(at: Vector3, level: int) -> void:
+	var shade := 0.62 if level <= 1 else 0.2
+	_puff("smoke", at + _jitter(0.8), drift * 0.4 + Vector3(_jitter(1.0).x, _rng.randf_range(1.5, 3.5), _jitter(1.0).z),
+		_rng.randf_range(2.2, 3.2), 2.2 + level, 9.0 + 3.0 * level, Color(shade, shade, shade, 0.4 + 0.15 * level))
+
+
+## Hasarlı uçakta yanan yer: kısa ömürlü, parlak alev dilleri.
+func trail_fire(at: Vector3) -> void:
+	_puff("fire", at + _jitter(0.8), Vector3(0, _rng.randf_range(1.0, 3.0), 0), _rng.randf_range(0.35, 0.55),
+		_rng.randf_range(3.0, 4.2), 1.4, Color(1.0, _rng.randf_range(0.45, 0.75), 0.12, 1.0))
+
+
 func munitions_in_flight() -> int:
 	return _munitions.size()
 

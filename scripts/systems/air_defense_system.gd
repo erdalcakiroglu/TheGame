@@ -6,6 +6,8 @@ extends RefCounted
 ## - Menzil dışındayken savunma "hazır" bekler. Araç menzile girince önce kilitlenir (`lock_seconds`); kilit
 ##   tamamlanınca ve yeniden dolum bitmişse ateş eder. Menzilden çıkmak kilidi sıfırlar.
 ## - İsabet zarı kendi RandomService akışından gelir (oyuncunun atış zarlarını etkilemez).
+## - İsabet şansı (KURALLAR §55): savunmanın oranı (zorlukla) + havanın sensöre göre payı − menzilin ucunda
+##   düşüş − radarlı savunmada düşük radar izinin payı. Bkz. `hit_chance`.
 ## `tick` oyun zamanı farkıyla çağrılır; zaman çarpanı (0.0.9) dışarıdan uygulanır, burada tekrar uygulanmaz.
 
 signal defense_fired(result: Dictionary)
@@ -14,6 +16,11 @@ signal activated(defense_id: String)
 
 ## 3D görevde SightRules: menzil yerine görüş hattı ve yüksekliğe göre fark etme sorulur (KURALLAR §42).
 var detector: RefCounted = null
+
+## `game_settings.json` › `defense_hit`; boşsa savunmanın oranı aynen kullanılır.
+var hit_rules: Dictionary = {}
+## `weather.json` › `game_stats` › `defense_hit_modifier`: sensör → puan.
+var weather_modifiers: Dictionary = {}
 
 var _defenses: Array
 var _aircraft: Node2D
@@ -56,8 +63,9 @@ func _reaches(defense: Node2D, reach: float) -> bool:
 
 
 func _fire(defense: Node2D, distance: float) -> void:
+	var chance := current_hit_chance(defense, distance)
 	var roll: float = _random.roll_percent()
-	var hit: bool = roll < float(defense.hit_chance)
+	var hit: bool = roll < chance
 	defense.reset_cooldown()
 	var damage := 0
 	if hit:
@@ -65,8 +73,32 @@ func _fire(defense: Node2D, distance: float) -> void:
 		_aircraft.apply_damage(damage)
 	defense_fired.emit({
 		"defense_id": defense.instance_id, "defense_name": defense.display_name,
-		"hit": hit, "hit_chance": defense.hit_chance, "roll": snappedf(roll, 0.01),
+		"hit": hit, "hit_chance": snappedf(chance, 0.1), "base_hit_chance": defense.hit_chance, "roll": snappedf(roll, 0.01),
 		"damage": damage, "distance": int(distance),
 		"aircraft_hp": _aircraft.hp, "aircraft_max_hp": _aircraft.max_hp,
 		"aircraft_disabled": _aircraft.is_disabled,
 	})
+
+
+## Savunmanın bu uzaklıktaki uçağa şu anki isabet şansı (yüzde).
+func current_hit_chance(defense: Node2D, distance: float) -> float:
+	return hit_chance(float(defense.hit_chance), str(defense.sensor), distance, float(defense.weapon_range),
+		float(_aircraft.radar_signature), weather_modifiers, hit_rules)
+
+
+## İsabet şansı (KURALLAR §55). base: savunmanın oranı (zorluk eklenmiş); reach: savunmanın menzili.
+## - Menzil: uzaklık menzilin `falloff_start` payını aşınca şans menzilin ucuna dek `range_penalty` puan düşer.
+## - Radar izi: radarlı savunmada (1 − iz) × `signature_penalty` puan düşer (iz 0,5 → 15 puan).
+## - Hava: sensöre göre puan (yağmur kızılötesini en çok bozar).
+## - Sonuç `min_chance` ile 100 arasındadır; savunmanın oranı zaten daha düşükse o alt sınırdır.
+static func hit_chance(base: float, sensor: String, distance: float, reach: float, signature: float,
+		weather: Dictionary, rules: Dictionary) -> float:
+	if rules.is_empty():
+		return base
+	var chance := base + float(weather.get(sensor, 0.0))
+	var start := float(rules["falloff_start"])
+	var share := clampf((distance / maxf(reach, 0.001) - start) / (1.0 - start), 0.0, 1.0)
+	chance -= float(rules["range_penalty"]) * share
+	if sensor == "radar":
+		chance -= float(rules["signature_penalty"]) * clampf(1.0 - signature, 0.0, 1.0)
+	return clampf(chance, minf(base, float(rules["min_chance"])), 100.0)

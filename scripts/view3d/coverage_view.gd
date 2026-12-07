@@ -63,14 +63,16 @@ func update() -> void:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			node.material_override = _material
 			add_child(node)
-			_shown[id] = {"node": node, "level": -1, "at": Vector2.INF, "cells": 0}
+			_shown[id] = {"node": node, "level": -1, "at": Vector2.INF, "cells": 0, "range": -1.0}
 		var entry: Dictionary = _shown[id]
 		entry["node"].visible = active
 		if not active:
 			if _job.get("id", "") == id:
 				_job = {}
 			continue
-		var stale: bool = entry["level"] != _altitude.level or (entry["at"] as Vector2).distance_to(defense.position) > REFRESH_DISTANCE
+		var moved: bool = (entry["at"] as Vector2).distance_to(defense.position) > REFRESH_DISTANCE
+		var shrunk: bool = not is_equal_approx(float(entry["range"]), defense.weapon_range)   # sensörü vurulunca menzil kısalır
+		var stale: bool = entry["level"] != _altitude.level or moved or shrunk
 		var running: bool = _job.get("id", "") == id
 		if budget > 0 and (running or (_job.is_empty() and stale)):
 			_advance_job(entry, defense)
@@ -85,7 +87,7 @@ func cell_count(instance_id: String) -> int:
 func _advance_job(entry: Dictionary, defense: Node2D) -> void:
 	if _job.is_empty() or _job["level"] != _altitude.level:
 		var reach: float = _sight.effective_range(defense, defense.weapon_range, _meters[_altitude.level])
-		_job = {"id": defense.instance_id, "level": _altitude.level, "at": defense.position, "reach": reach,
+		_job = {"id": defense.instance_id, "level": _altitude.level, "at": defense.position, "reach": reach, "range": defense.weapon_range,
 			"step": maxf(STEP, reach / CELLS_ACROSS), "column": 0, "cells": []}
 	var count := -1 if float(_job["reach"]) <= QUICK_REACH else COLUMNS_PER_FRAME
 	var done := true
@@ -107,5 +109,6 @@ func _advance_job(entry: Dictionary, defense: Node2D) -> void:
 	entry["node"].mesh = surface.commit() if not cells.is_empty() else null
 	entry["level"] = _job["level"]
 	entry["at"] = _job["at"]
+	entry["range"] = _job["range"]
 	entry["cells"] = cells.size()
 	_job = {}

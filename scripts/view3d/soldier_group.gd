@@ -15,14 +15,16 @@ static var _leg_mesh: ArrayMesh
 
 var _terrain: RefCounted
 var _settings: Dictionary
+var _obstacles: Array = []   # binalar: {position: Vector2, radius}
 var _soldiers: Array = []   # her öğe: {node, legs, home_angle, arc, radius, t, dir, wait, pos, state, goal}
 var _alarm := false
 var _time := 0.0
 
 
 ## center: hedefin dünyadaki zemin noktası (bu düğümün ebeveyni oradadır). size: hedefin görsel boyutu.
-func setup(terrain: RefCounted, size: float, count: int, settings: Dictionary, scale_factor: float) -> void:
+func setup(terrain: RefCounted, size: float, count: int, settings: Dictionary, scale_factor: float, obstacles: Array = []) -> void:
 	_terrain = terrain
+	_obstacles = obstacles
 	_settings = settings
 	_build_meshes()
 	var origin := Vector2((get_parent() as Node3D).position.x, (get_parent() as Node3D).position.z)
@@ -62,8 +64,10 @@ func setup(terrain: RefCounted, size: float, count: int, settings: Dictionary, s
 		_place(soldier, Vector2.ZERO, false)
 
 
-## Karada ve eğimi yürünebilir mi (yükseklik farkı `max_slope` birimi aşmaz).
+## Karada, bina dışında ve eğimi yürünebilir mi (yükseklik farkı `max_slope` birimi aşmaz).
 func _walkable(point: Vector2) -> bool:
+	if _obstacles.any(func(o): return point.distance_to(o["position"]) < float(o["radius"]) + 3.0):
+		return false
 	var height: float = _terrain.get_height(point)
 	if height < 0.8:
 		return false

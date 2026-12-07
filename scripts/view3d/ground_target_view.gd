@@ -5,6 +5,8 @@ extends Node3D
 const TargetModels := preload("res://scripts/view3d/target_models.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const SoldierGroup := preload("res://scripts/view3d/soldier_group.gd")
+const CampLayout := preload("res://scripts/view3d/camp_layout.gd")
+const Models := preload("res://scripts/view3d/models.gd")
 
 const DISH_SPEED := 0.9   # rad / oyun saniyesi
 
@@ -17,6 +19,7 @@ var _model: Node3D
 var _dish: Node3D
 var _effects: Node3D      # Effects3D
 var soldiers: Node3D       # SoldierGroup; askersiz hedefte null
+var buildings: Array[Node3D] = []   # kışla ve yatakhaneler
 
 
 func setup(ground_object: Node2D, ground_point: Vector3, size: float, effects: Node3D) -> void:
@@ -31,8 +34,8 @@ func setup(ground_object: Node2D, ground_point: Vector3, size: float, effects: N
 	label.fixed_size = true         # uzaktan da okunur
 	label.no_depth_test = true
 	label.pixel_size = 0.00085
-	label.font_size = 28
-	label.outline_size = 10
+	label.font_size = 20
+	label.outline_size = 7
 	label.position = Vector3(0, size * 1.45, 0)
 	add_child(label)
 	visible = false
@@ -48,13 +51,28 @@ func update(game_delta: float) -> void:
 		soldiers.update(game_delta)
 
 
-## Hedefin çevresine askerleri yerleştirir (yalnız görüntü).
-func setup_soldiers(terrain: RefCounted, count: int, settings: Dictionary, scale_factor: float) -> void:
+## Hedefin çevresine askerleri yerleştirir (yalnız görüntü). obstacles: askerlerin girmediği binalar.
+func setup_soldiers(terrain: RefCounted, count: int, settings: Dictionary, scale_factor: float, obstacles: Array = []) -> void:
 	if count <= 0:
 		return
 	soldiers = SoldierGroup.new()
 	add_child(soldiers)
-	soldiers.setup(terrain, target.get_visual_size(), count, settings, scale_factor)
+	soldiers.setup(terrain, target.get_visual_size(), count, settings, scale_factor, obstacles)
+
+
+## Kışla ve yatakhaneler (CampLayout yerleşimi; yalnız görüntü). Temel, eğimli zeminde en alçak noktaya iner.
+func setup_buildings(spots: Array, scale_factor: float) -> void:
+	for spot in spots:
+		var at: Vector2 = spot["position"]
+		var building: Node3D = TargetModels.camp_building(str(spot["kind"]), scale_factor)
+		building.position = Vector3(at.x, float(spot["floor"]), at.y) - position
+		building.rotation.y = float(spot["yaw"])
+		var depth := float(spot["floor"]) - float(spot["bottom"]) + 0.6 * scale_factor
+		var foot: Vector2 = CampLayout.FOOTPRINT[str(spot["kind"])] * scale_factor
+		Models.part(building, Models.box(Vector3(foot.x + scale_factor, depth, foot.y + scale_factor)),
+			Vector3(0, -depth / 2.0 + 0.1, 0), Models.material(Color(0.36, 0.35, 0.31), 0.95))
+		add_child(building)
+		buildings.append(building)
 
 
 func show_damage(state_index: int, hp: int) -> void:

@@ -64,4 +64,8 @@ func refresh() -> void:
 		lines.append(Texts.t("info.defense", [int(_target.weapon_range), int(_target.ceiling_m), int(_target.hit_chance),
 			_target.damage_to_aircraft]))
 		lines.append(Texts.t("info.sensor_" + _target.sensor))
+		if _target.sensor_damage > 0:
+			lines.append(Texts.t("info.part_sensor", [int(_target.weapon_range), int(_target.get_base_range())]))
+		if _target.launcher_damage > 0:
+			lines.append(Texts.t("info.part_launcher", [_target.fire_interval, _target.get_base_interval()]))
 	_label.text = "\n".join(lines)

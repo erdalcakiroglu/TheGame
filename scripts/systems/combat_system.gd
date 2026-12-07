@@ -22,6 +22,10 @@ var _random: RefCounted
 var _clock: RefCounted   # GameClock; null ise duraklatma denetlenmez
 
 
+## Savunmaya gelen isabetin parçasını seçen zar akışı (oyuncunun isabet zarlarını etkilemez).
+var part_random: RefCounted = null
+
+
 func _init(catalog: RefCounted, random_service: RefCounted, clock: RefCounted = null) -> void:
 	_clock = clock
 	_catalog = catalog
@@ -122,7 +126,13 @@ func _arrive(shot: Dictionary) -> void:
 	var already: bool = target.is_disabled
 	if result["hit"]:
 		var damage: int = 0 if already else int(shot["damage"])
-		target.apply_damage(damage)
+		if damage > 0 and target.has_method("damage_part"):
+			# Savunmada isabet sensöre ya da rampaya gelir (KURALLAR §55); zar ayrı akıştan.
+			var part: String = target.pick_part(part_random.roll_percent() if part_random != null else 0.0)
+			target.damage_part(part, damage)
+			result["part"] = part
+		else:
+			target.apply_damage(damage)
 		result["damage"] = damage
 	result["target_hp"] = target.hp
 	result["target_disabled"] = target.is_disabled and not already
