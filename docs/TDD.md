@@ -111,3 +111,15 @@ Kesin Godot sürümü, test framework seçimi, hedef donanım, sprite kaynaklar�
 - Uçak modelleri: `scripts/view3d/aircraft/` (kodla üretilen ağlar). Ağaçlar MultiMesh, su özel gölgelendirici.
 - 3D deneme sahnesi 1.3 kabul edilince kaldırıldı.
 - Ölçüm donanımı: Intel i7-1255U, Intel Iris Xe. Kaldırılan deneme sahnesi 1280×720'de yaklaşık 60 FPS, 1920×1080'de yaklaşık 44 FPS (4 Aralık 2026). Hedef 1080p'de 60 FPS'tir; garanti değildir.
+
+## 14. Arayüz kiti (2.0, 8 Aralık 2026)
+Kaynak: `docs/NewDesign/UI_UX_DESIGN_v2.0.md` (§15 tasarım sistemi), analiz `docs/NewDesign/UI-00_RAPOR.md`.
+- Konum: `scripts/ui/kit/` (değerler, yazı tipi, ikon, tema, ekran iskeleti) ve `scripts/ui/kit/components/` (bileşenler). Bileşenler yalnız görünüm ve sinyal içerir; oyun durumunu değiştirmez, metinleri çağırandan alır.
+- Ölçek: tasarım değerleri 1920×1080 referansıyla `ui_tokens.gd` içinde yazılır; `UiTokens.px(ref)` = ref × 720/1080. Proje tabanı 1280×720, `canvas_items` + `expand` olduğu için 1080p'de belgedeki boyutta görünür. Mantıksal genişlik 1280'in altına inmez; dar düzen (yalnız ikonlu menü, `COMPACT_WIDTH` 1100) yalnızca arayüz ölçeği büyütülürse devreye girer.
+- Renkler, yazı boyutları, boşluklar, köşe yarıçapı ve hareket süreleri `ui_tokens.gd` içindedir (görünüm değeridir, oyun değeri değildir; bu yüzden `data/` altında değildir).
+- Yazı tipi: `ui_fonts.gd`, sistemdeki Consolas (`SystemFont`; lisans nedeniyle pakete konmaz). Yoksa Cascadia Mono, Courier New, genel monospace.
+- İkonlar: `ui_icons.gd` içinde SVG yol metinleri; `Image.load_svg_from_string` ile 2× çizilip önbelleğe alınır. Düğme ikonları beyaz çizilir, temadaki `icon_*_color` ile renklenir. Dış ikon dosyası yoktur.
+- Tema: `ui_theme_v2.gd` tek tema nesnesi üretir; eski `ui_theme.gd` küresel kalır, v2 yalnız yeni ekranın köküne (`theme`) atanır. Tür çeşitleri `Kit*` önekiyle adlandırılır (KitPrimary, KitCard, KitTopBar…).
+- Bileşenler: `action_button` (çift tıklama kilidi 400 ms, engel gerekçesi ipucu olarak), `status_chip`, `selectable_card` (seçili/üzerinde/engelli, görsel yoksa yer tutucu ikon), `stat_bar` (veri yoksa "—", kapasite dolu uyarı/aşım tehlike rengi), `empty_state`, `toast` (yeni mesaj eskisinin yerini alır), `confirm_dialog` (odak vazgeçte).
+- Ekran iskeleti: `screen_shell.gd` = üst şerit (geri, başlık, durum değerleri, eylemler) + sol menü + içerik + alt eylem şeridi. Üst ve alt şerit 72 ref, menü 240 ref (dar düzende 76).
+- Geliştirme galerisi: `scenes/ui/dev/ui_gallery.tscn`, oyundan erişilmez; editörde F6 ile açılır. Test: `tests/test_ui_kit.gd` (kontrast ≥ 4.5 / 3, yazı tipi kapsamı, ikonlar, bileşen davranışı, 1280/1680/2240 genişlikte iskelet yerleşimi).

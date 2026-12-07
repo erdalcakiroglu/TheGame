@@ -135,10 +135,13 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 | 1.7 Mühimmat ve keşif | Mühimmata göre azami ve asgari menzil, yükseklik etkisi (§52); güdüm tipi ve uçuş süresi; ANKA radar haritalama | Her adım kullanıcı testinden geçer |
 | 1.8 Katmanlı hava savunması | Beş savunma katmanı, tavan, radarlı/kızılötesi ayrımı, uçakların radar izi, görev yerleşimi (§55) | Yüksekte uçarak veya görünmez uçakla savunma aşılabilir; kullanıcı testi |
 | 1.9 Kurgusal Girit | 1: Girit'ten esinlenen harita, uzak üs adası, deneme keşif görevi (§56). 2: adanın katmanlı düşman hava savunma kalkanı, kurgusal deniz üssü ve üç veya daha fazla görev | Her iş paketi kullanıcı testinden geçer |
+| 2.0 Arayüz modernizasyonu | `docs/NewDesign/UI_UX_DESIGN_v2.0.md`; iş paketleri UI-00…UI-11 (analiz: `docs/NewDesign/UI-00_RAPOR.md`). Oyun kuralları, 3D modeller, haritalar, ekonomi ve kayıt değişmez; eski ekranlar yeni ekran onaylanana kadar kalır | Her iş paketi kullanıcı testinden geçer |
 
 - Her aşamada akıcılık ölçülür; ciddi düşüş varsa sonraki aşamadan önce ele alınır.
 - Görev dengesi (1.0-A) 3D kurallarıyla 1.5'ten sonra yapılır; lisans ve kaynak kaydı (1.0-D) en sonda kalır.
 - Kapsam dışı (ayrıca onay gerektirir): yeni görev türleri, yeni uçaklar, mobil. Elle yönlendirme ve serbest yükseklik 4 Aralık 2026'da onaylanıp 1.6'ya eklendi (KURALLAR §44).
+
+**2.0 (kullanıcı kararı, 8 Aralık 2026):** Oyun metinleri İngilizce olacak; uçaklar değişmez; görev ve uçak görselleri oyunun kendi 3D çiziminden üretilir (belgedeki örnek fotoğraflar kullanılmaz); yazı tipi Consolas. UI-00 analizi tamamlandı. UI-01 (tasarım sistemi ve bileşen kiti) uygulandı; kullanıcı testi bekliyor: `scripts/ui/kit/` altında renk/ölçü değerleri, yazı tipi, kodla çizilen ikonlar, v2 teması, düğme, durum etiketi, seçilebilir kart, değer/kapasite çubuğu, boş durum, bildirim, onay penceresi ve ekran iskeleti; yalnız geliştirme için bileşen galerisi `scenes/ui/dev/ui_gallery.tscn`. Mevcut ekranlar henüz değişmedi. İngilizce dil paketi (dil dosyası, veri adları ve açıklamaları, hata metinleri) ayrı iş paketi olarak sonra yapılır; o zamana kadar yeni ekranlar metinleri mevcut dil dosyasından alır.
 
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
