@@ -68,7 +68,7 @@
       "runway_length": 360,
       "runway_click_width": 80,
       "spawn_points": [
-        { "id": "base", "position": [400, 1450] }
+        { "id": "base", "position": [225, 1755] }
       ],
       "visual": {
         "sea_color": "175379",
@@ -102,8 +102,8 @@
           {"points": [[1530, 1210], [1610, 1330]], "size_range": [40, 70]}
         ],
         "forests": [
-          {"position": [420, 1270], "radius": 110},
-          {"position": [660, 1580], "radius": 100},
+          {"position": [520, 1620], "radius": 80},
+          {"position": [560, 1840], "radius": 80},
           {"position": [600, 640], "radius": 100},
           {"position": [380, 600], "radius": 70},
           {"position": [1270, 930], "radius": 130},
@@ -116,7 +116,7 @@
           {"points": [[1520, 1270], [1535, 1420], [1585, 1530], [1580, 1720]], "width": [6, 15]}
         ],
         "islands": [
-          { "position": [500, 1430], "radius": 300 },
+          { "position": [390, 1735], "radius": 245, "stretch": [1.3, 1.0] },
           { "position": [520, 560], "radius": 220 },
           { "position": [1100, 830], "radius": 330 },
           { "position": [1380, 1390], "radius": 270 }

@@ -715,8 +715,11 @@ func _recon(catalog: RefCounted) -> void:
 	var sight: RefCounted = scene.sight
 	var fog: RefCounted = scene._fog
 	_check("takımada 3D açılır, büyütülmez, mühimmatsız", scene.get("world") != null
-		and scene.terrain.size * scene.terrain.cell == 2048.0 and aircraft.position == Vector2(400, 1450)
+		and scene.terrain.size * scene.terrain.cell == 2048.0 and aircraft.position == Vector2(225, 1755)
 		and aircraft.get_ammo_ids().is_empty(), [aircraft.position, aircraft.get_ammo_ids()])
+	_check("takımada keşif: üs hiçbir savunmanın (SİPER dahil) menzilinde değil", scene._air_defenses.all(func(d):
+		return d.position.distance_to(aircraft.get_base_position()) > d.weapon_range + 150.0),
+		scene._air_defenses.map(func(d): return [d.display_name, int(d.position.distance_to(aircraft.get_base_position())), d.weapon_range]))
 	scene.altitude.altitude = 60.0
 	var low: float = sight.sensor_factor()
 	scene.altitude.altitude = 360.0
@@ -734,7 +737,7 @@ func _recon(catalog: RefCounted) -> void:
 		fog.reveal(shadow["from"], shadow["forward"], aircraft.sensors)
 		_check("arazi arkası alçakta görülmez, yüksekte görülür", hidden and fog.is_revealed(shadow["point"]), [hidden, shadow])
 
-	aircraft.position = Vector2(400, 1450)
+	aircraft.position = Vector2(225, 1755)
 	aircraft.hp = 100000          # keşif akışı savunma zarlarına bağlı kalmasın
 	scene.altitude.set_level(2)
 	var points: Array = scene._ground_objects.filter(func(o): return not scene._air_defenses.has(o))

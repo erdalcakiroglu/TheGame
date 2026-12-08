@@ -142,12 +142,12 @@ func _test_second_map(catalog: RefCounted) -> void:
 	var layout: RefCounted = MapLayout.new()
 	layout.setup(catalog.get_map("island_02"))
 	_check("takımada: 4 ada", layout._islands.size() == 4, layout._islands.size())
-	_check("takımada: üs konumu", aircraft.position == Vector2(400, 1450), aircraft.position)
+	_check("takımada: üs konumu", aircraft.position == Vector2(225, 1755), aircraft.position)
 	aircraft.command_move(Vector2(520, 560))
 	for i in 20:
 		aircraft.tick(0.1)
-	_check("takımada: kalkış doğuya", aircraft.position.x > 405.0 and absf(aircraft.position.y - 1450.0) < 1.0, aircraft.position)
-	_check("takımada: üs savunma menzilinde değil", scene._air_defenses.all(func(d): return d.position.distance_to(Vector2(400, 1450)) > d.weapon_range + 200.0), [])
+	_check("takımada: kalkış doğuya", aircraft.position.x > 230.0 and absf(aircraft.position.y - 1755.0) < 1.0, aircraft.position)
+	_check("takımada: üs savunma menzilinde değil", scene._air_defenses.all(func(d): return d.position.distance_to(Vector2(225, 1755)) > d.weapon_range + 200.0), [])
 
 
 ## Keşif: mühimmatsız kalkılır, noktalar görülünce sayılır, üsse dönünce başarı; atış gerekmez.

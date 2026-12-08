@@ -353,7 +353,7 @@ Kaynaklar ve üretici sayfalarıyla farklar: `docs/TEKNIK_BILGILER.md` §4.
 
 ## 35. İkinci harita (0.6, iş paketi 2)
 Değerler `data/maps.json` (`island_02`) ve `data/missions.json` (`archipelago_strike`).
-- Takımada-02: dört ada, pist **doğuya** bakar (`runway_heading_deg` 90), üs güneybatı adasında (400, 1450). `visual.islands` ada listesidir; verilmezse haritada ortada tek ada çizilir. Arazi dekoratiftir.
+- Takımada-02: dört ada, pist **doğuya** bakar (`runway_heading_deg` 90), üs güneybatı adasında (225, 1755; 8 Aralık 2026'da güneybatıya taşındı: keşif görevindeki SİPER dahil hiçbir savunmanın menzili üsse ulaşmaz, kalkışta kaçınılmaz hasar olmaz). `visual.islands` ada listesidir; verilmezse haritada ortada tek ada çizilir. Arazi dekoratiftir.
 - "4. Takımada Baskını": üç hedef üç ayrı adada, iki sabit hava savunması, süre 900 sn.
 
 ## 36. Keşif görevi (0.6, iş paketi 3)
