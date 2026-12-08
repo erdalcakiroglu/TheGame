@@ -5,7 +5,7 @@ extends Control
 
 const HudStyle := preload("res://scripts/ui/hud/hud_style.gd")
 
-const WIDTH := 480.0           # 1080p referans
+const WIDTH := 450.0           # 1080p referans (Standart HUD alanı ≤ %10, mini harita hariç)
 const HEIGHT := 72.0
 const VISIBLE_DEGREES := 90.0  # şeritte görünen açı
 const NAMES := {0: "K", 45: "KD", 90: "D", 135: "GD", 180: "G", 225: "GB", 270: "B", 315: "KB"}

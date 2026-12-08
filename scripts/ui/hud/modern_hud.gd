@@ -406,7 +406,7 @@ func add_panels(clock: RefCounted, aircraft_data: Dictionary, weather: Dictionar
 func _place_target_info() -> void:
 	if target_info == null or equipment_box == null:
 		return
-	var s := hud_scale / 100.0
+	var s := effective_scale()
 	target_info.offset_right = -HudStyle.px(HudStyle.EDGE) * s
 	target_info.offset_bottom = -(equipment_box.size.y + HudStyle.px(HudStyle.EDGE) + HudStyle.px(10)) * s
 
@@ -515,9 +515,16 @@ func arrange_world_labels(camera: Camera3D, views: Array, focus: Node2D) -> void
 	hidden_labels = WorldLabels.arrange(camera, views, focus, _aircraft.position, mode == CINEMATIC)
 
 
+## Uygulanan ölçek: seçilen ölçek, ama küçük yazı ekranda okunamayacak kadar küçülmez (§9; 720p'de %75 → ~%104).
+func effective_scale() -> float:
+	var window_height := maxf(float(get_window().size.y), 1.0)
+	var minimum := HudStyle.MIN_TEXT_PIXELS * 1080.0 / (HudStyle.SMALL_SIZE * window_height)
+	return maxf(hud_scale / 100.0, minimum)
+
+
 ## Kök, ekranın 1/ölçek boyunda bir alana yerleşip ölçek kadar büyütülür: kenar bağları her ölçekte doğru kalır.
 func _apply_scale() -> void:
-	var s := hud_scale / 100.0
+	var s := effective_scale()
 	var target := get_viewport().get_visible_rect().size / s
 	if root.size != target or root.scale.x != s:
 		root.scale = Vector2(s, s)
@@ -670,7 +677,7 @@ func _place_radar() -> void:
 		if _radar == null:
 			return
 	_radar.visible = minimap != "off" and (mode == "standard" or mode == "detailed")
-	var s := hud_scale / 100.0
+	var s := effective_scale()
 	var edge := HudStyle.px(HudStyle.EDGE) * s
 	var margin := float(HudStyle.px(HudStyle.EDGE))
 	if _radar.visible:

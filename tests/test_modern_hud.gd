@@ -6,6 +6,8 @@ extends SceneTree
 ## arazi uyarısı; bütün mod ve ölçeklerde 720p/1080p yerleşim.
 ## HUD-06: mini harita (her kamera görünümünde, N ile aç/kapat, boy ayarı, kalıcı) ve dünya etiketlerinin
 ## sadeleştirilmesi (üst üste binen yazılardan önemli olan kalır, sinematikte hepsi gizli).
+## HUD-07: 720p, 1080p, 1440p, ultrawide ve 4K'da bütün mod ve ölçeklerde yerleşim; eksik ve sıfır değer;
+## uyarıların her normal modda görünmesi; Standart moddaki HUD alanı; hangar düğmesi.
 
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const Texts := preload("res://scripts/core/texts.gd")
@@ -53,6 +55,7 @@ func _init() -> void:
 	])
 	_check("etiket seçimi: saldırılan hedef kalır, çakışan gizlenir", picked == [false, true, true, false], picked)
 
+	root.size = Vector2i(1280, 720)   # headless pencerenin varsayılan boyu küçük; HUD ölçeği pencereye bakar
 	OptionsService.save_ui_style("modern")
 	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "first_sortie", "ac_1", "normal")
 	var scene: Node = await _wait_scene("MissionScene")
@@ -264,13 +267,35 @@ func _init() -> void:
 		view.target.visible = discovered[view]
 	scene.camera_rig.set_chase(true)
 
-	# Yerleşim: bütün modlar ve ölçeklerde 720p ve 1080p'de göstergeler ekranda, birbirine binmez (uyarılar ve mesaj açık)
+	# Eksik ve sıfır değer
+	hud.speed_tape.set_value(NAN)
+	_check("değer yoksa şeritte \"—\"", hud.speed_tape.value_text == "—", hud.speed_tape.value_text)
+	hud.speed_tape.set_value(0.0)
+	_check("sıfır değer \"0\"", hud.speed_tape.value_text == "0", hud.speed_tape.value_text)
+
+	# Standart mod alanı (1080p, %100, mini harita normal): görünen kalıcı göstergelerin kutu birleşimi / ekran
+	root.size = Vector2i(1920, 1080)
+	hud.choose_scale(100)
+	hud.choose_minimap("normal")
+	hud.set_mode("standard")
+	for i in 4:
+		await process_frame
+	var area := _hud_area(hud, true)
+	var area_without_map := _hud_area(hud, false)
+	print("      Standart HUD alanı: %%%.1f (mini harita hariç %%%.1f)" % [area * 100.0, area_without_map * 100.0])
+	_check("Standart HUD alanı mini harita hariç ≤ %10 (mini harita kullanıcı kararıyla açık)", area_without_map <= 0.10 and area > area_without_map,
+		[area, area_without_map])
+
+	# Yerleşim: 720p, 1080p, 1440p, ultrawide ve 4K; bütün mod ve ölçeklerde göstergeler ekranda, birbirine binmez
+	# (uyarılar, mesaj ve büyük mini harita açık). Uyarılar her normal modda görünür.
 	panel.lock_warning = true
 	panel.lock_seconds = 4
 	panel.energy_warning = true
 	hud.show_message("Uzun bir olay mesajı: hedef vuruldu, savunma ateş etti, uçak üsse dönüyor ve ikmal bekliyor.")
+	hud.choose_minimap("large")
 	var layout_failures := []
-	for resolution in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+	var warnings_hidden := []
+	for resolution in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(2560, 1080), Vector2i(3840, 2160)]:
 		root.size = resolution
 		for percent in HudStyle.SCALES:
 			hud.choose_scale(percent)
@@ -282,10 +307,22 @@ func _init() -> void:
 				hud._apply_scale()
 				for i in 2:
 					await process_frame
-				var problem := _layout_problem(hud, resolution)
+				var problem := _layout_problem(hud)
 				if problem != "":
 					layout_failures.append("%dx%d %%%d %s: %s" % [resolution.x, resolution.y, percent, hud_mode, problem])
-	_check("bütün mod ve ölçeklerde göstergeler ekranda, çakışma yok", layout_failures.is_empty(), layout_failures)
+				if not (hud.warnings_row.is_visible_in_tree() and hud._warning_chips["lock"].visible):
+					warnings_hidden.append("%dx%d %%%d %s" % [resolution.x, resolution.y, percent, hud_mode])
+	_check("5 çözünürlük, 4 ölçek, 3 modda göstergeler ekranda, çakışma yok", layout_failures.is_empty(), layout_failures)
+	_check("kritik uyarılar her normal modda görünür", warnings_hidden.is_empty(), warnings_hidden)
+	root.size = Vector2i(1280, 720)
+	hud.choose_scale(75)
+	await process_frame
+	var small_720: float = hud.root.scale.x
+	root.size = Vector2i(1920, 1080)
+	await process_frame
+	_check("%75 ölçek 720p'de yazıyı okunamaz yapmaz (alt sınır), 1080p'de %75 uygulanır", small_720 >= 1.0
+		and is_equal_approx(hud.root.scale.x, 0.75), [small_720, hud.root.scale.x])
+	root.size = Vector2i(1280, 720)
 	panel.lock_warning = false
 	panel.energy_warning = false
 	altitude_system.terrain_warning = false
@@ -304,6 +341,13 @@ func _init() -> void:
 		and HudStyle.primary == HudStyle.COLORS["ice"] and hud.root.scale == Vector2(1.25, 1.25)
 		and hud.mode_buttons["minimal"].button_pressed and hud.color_buttons["ice"].button_pressed and hud.scale_buttons[125].button_pressed,
 		[hud.mode, hud.color_id, hud.hud_scale])
+	# Hangar: uçak park yerindeyken ekipmandaki düğme görünür, pencereyi açar; Esc pencereyi kapatır, menü açılmaz
+	hud._process(0.0)
+	_check("park yerinde Hangar düğmesi görünür", hud.hangar_button.visible and scene._aircraft.can_visit_hangar(), [])
+	hud.hangar_button.pressed.emit()
+	_check("Hangar düğmesi pencereyi açar", hud.hangar_panel.visible, [])
+	hud._unhandled_input(_action(&"ui_cancel"))
+	_check("Esc hangar penceresini kapatır, menüyü açmaz", not hud.hangar_panel.visible and not hud.pause_menu.visible, [])
 	_finish()
 
 
@@ -315,13 +359,13 @@ func _finish() -> void:
 
 
 ## Görünen göstergeler ekranın içinde mi, birbirine biniyor mu (ekran koordinatlarında). Boş: sorun yok.
-func _layout_problem(hud: CanvasLayer, resolution: Vector2i) -> String:
+func _layout_problem(hud: CanvasLayer) -> String:
 	var boxes := {
 		"görev": hud.mission_box, "süre": hud.timer_box, "yön": hud.heading_tape, "uyarı": hud.warnings_row,
 		"hız": hud.speed_tape, "irtifa": hud._right_column, "durum": hud.status_box, "uçuş": hud.flight_state_label,
 		"ekipman": hud.equipment_box, "mesaj": hud._message_panel, "harita": hud._radar,
 	}
-	var screen := Rect2(Vector2.ZERO, Vector2(resolution)).grow(0.5)
+	var screen := hud.get_viewport().get_visible_rect().grow(0.5)   # tuval (1280×720 tabanlı, genişlikte uzar)
 	var names := boxes.keys().filter(func(key): return boxes[key].is_visible_in_tree())
 	var problems := []
 	for a in names.size():
@@ -332,6 +376,25 @@ func _layout_problem(hud: CanvasLayer, resolution: Vector2i) -> String:
 			if rect_a.intersects(_screen_rect(boxes[names[b]])):
 				problems.append("%s/%s" % [names[a], names[b]])
 	return ", ".join(problems)
+
+
+## Kalıcı göstergelerin (uyarı ve mesaj hariç) kutu birleşiminin ekrana oranı; 4 piksellik ızgarada sayılır.
+func _hud_area(hud: CanvasLayer, with_map: bool) -> float:
+	var controls: Array = [hud.mission_box, hud.timer_box, hud.heading_tape, hud.speed_tape, hud.altitude_tape,
+		hud._right_column.get_child(1), hud.status_box, hud.flight_state_label, hud.equipment_box]
+	if with_map:
+		controls.append(hud._radar)
+	var screen := hud.get_viewport().get_visible_rect()
+	var cell := 4.0
+	var covered := {}
+	for control in controls:
+		if not control.is_visible_in_tree():
+			continue
+		var rect := _screen_rect(control).intersection(screen)
+		for x in range(int(rect.position.x / cell), int(ceil(rect.end.x / cell))):
+			for y in range(int(rect.position.y / cell), int(ceil(rect.end.y / cell))):
+				covered[Vector2i(x, y)] = true
+	return covered.size() * cell * cell / screen.get_area()
 
 
 func _screen_rect(control: Control) -> Rect2:

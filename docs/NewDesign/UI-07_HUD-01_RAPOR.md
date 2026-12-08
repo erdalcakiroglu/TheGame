@@ -4,7 +4,7 @@
 |---|---|
 | Kaynak | `docs/NewDesign/UI_UX_DESIGN_v2.0.md` §1–13, §27 |
 | Tarih | 8 Aralık 2026 |
-| Durum | HUD-01 tamamlandı; plan onaylandı (ayrı ModernHud, Tab/B/N tuşları, yapay ufuk yok). HUD-02–04 commit edildi (765cd18); HUD-05 commit edildi (22896ed); HUD-06 uygulandı, kullanıcı testi bekliyor |
+| Durum | HUD-01 tamamlandı; plan onaylandı (ayrı ModernHud, Tab/B/N tuşları, yapay ufuk yok). HUD-02–04 commit edildi (765cd18); HUD-05 commit edildi (22896ed); HUD-06 commit edildi (518d7aa); HUD-07 uygulandı, sonuçlar UI-07_HUD-07_RAPOR.md |
 | Geri dönüş noktası | `cbbcdeb` (2.0 UI-06). Eski HUD silinmez; klasik arayüzde aynen kalır |
 | Önce görüntüleri | 1080p ve 720p, "4. Takımada Baskını" pistte başlangıç (oturum çalışma klasöründe) |
 

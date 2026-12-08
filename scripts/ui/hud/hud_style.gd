@@ -27,6 +27,7 @@ const VALUE_SIZE := 34               # ana sayılar
 const TEXT_SIZE := 17                # normal HUD metni
 const SMALL_SIZE := 13               # ikincil metin
 const PANEL_ALPHA := 0.35
+const MIN_TEXT_PIXELS := 9.0         # küçük yazının ekrandaki en küçük boyu (gerçek piksel); ölçek bunun altına indirmez
 const DEFAULT := Color(0, 0, 0, 0)   # renk parametresi verilmezse seçili ana renk
 
 static var primary := PRIMARY

@@ -83,7 +83,9 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	draw_string(font, center + north + Vector2(-4, 5), "K", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 	draw_colored_polygon(PackedVector2Array([center + Vector2(0, -7), center + Vector2(5, 5), center + Vector2(-5, 5)]), Color.WHITE)
-	draw_string(font, center + Vector2(-26, radius - 6.0), Texts.t("radar.range", [int(scale_range)]),
+	# Mesafe yazısı altta durur; kuzey harfi alta denk gelirse üste geçer (üst üste binmesinler).
+	var range_y := -radius + 22.0 if north.y > radius * 0.5 and absf(north.x) < 40.0 else radius - 6.0
+	draw_string(font, center + Vector2(-26, range_y), Texts.t("radar.range", [int(scale_range)]),
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.7, 0.85, 0.85))
 
 
