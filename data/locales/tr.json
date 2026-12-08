@@ -569,7 +569,7 @@
   "data.altitude.1.name": "Orta",
   "data.altitude.2.name": "Yüksek",
   "settings.language": "DİL",
-  "settings.language_hint": "Dil hemen değişir ve saklanır. Kayıtlı uçak adları (ör. İHA-01) verildikleri dilde kalır.",
+  "settings.language_hint": "Dil hemen değişir ve saklanır.",
   "language.en": "English",
   "language.tr": "Türkçe",
   "compass.points": "K KD D GD G GB B KB",

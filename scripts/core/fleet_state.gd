@@ -81,6 +81,7 @@ static func from_dict(data: Variant, catalog: RefCounted, errors: PackedStringAr
 	# Sürüm 1 kaydında kredi yoktur: başlangıç kredisiyle devam edilir.
 	state.credits = int(data["credits"]) if version >= 2 else int(catalog.settings["economy_settings"]["starting_credits"])
 	state.next_number = int(data["next_number"])
+	var languages: Array = catalog.settings.get("languages", [])
 	var seen := {}
 	for item in data["aircraft"]:
 		if typeof(item) != TYPE_DICTIONARY or typeof(item.get("uid")) != TYPE_STRING or typeof(item.get("name")) != TYPE_STRING \
@@ -97,7 +98,7 @@ static func from_dict(data: Variant, catalog: RefCounted, errors: PackedStringAr
 				errors.append("%s: hp must be between 1 and %d" % [item["uid"], max_hp])
 			# Tamirde olmayan uçak her zaman tam canlıdır (tipin canı sonradan değişmiş olabilir).
 			var hp := max_hp if int(item["repair_days"]) == 0 else int(item["hp"])
-			state.aircraft.append({"uid": item["uid"], "type_id": item["type_id"], "name": item["name"],
+			state.aircraft.append({"uid": item["uid"], "type_id": item["type_id"], "name": localized_name(item["name"], languages),
 				"hp": hp, "repair_days": int(item["repair_days"])})
 	for item in data["deliveries"]:
 		if typeof(item) != TYPE_DICTIONARY or not _is_count(item.get("days_left")):
@@ -106,20 +107,43 @@ static func from_dict(data: Variant, catalog: RefCounted, errors: PackedStringAr
 			# 0.5 ve öncesi kayıtta teslimat tipi yoktur: başlangıç tipi sayılır.
 			var type_id := str(item.get("type_id", catalog.settings["fleet_settings"]["aircraft_id"]))
 			if catalog.get_aircraft(type_id).is_empty():
-				errors.append("bilinmeyen teslimat tipi: %s" % type_id)
+				errors.append("unknown delivery type: %s" % type_id)
 			else:
 				state.deliveries.append({"days_left": int(item["days_left"]), "type_id": type_id})
 	for item in data["history"]:
 		if not _is_history_item(item):
 			errors.append("corrupt history record: %s" % [item])
 		else:
-			state.history.append(item.duplicate())
+			var record: Dictionary = item.duplicate()
+			if record.has("aircraft_name"):
+				record["aircraft_name"] = localized_name(record["aircraft_name"], languages)
+			state.history.append(record)
 	for mission_id in data["best_scores"]:
 		if not _is_count(data["best_scores"][mission_id]):
-			errors.append("bozuk en iyi puan: %s" % mission_id)
+			errors.append("corrupt best score: %s" % mission_id)
 		else:
 			state.best_scores[str(mission_id)] = int(data["best_scores"][mission_id])
 	return state if errors.is_empty() else null
+
+
+## Otomatik verilen uçak adı (ör. "İHA-07" / "UAV-07") seçili dilde yazılır: ad, dillerden birinin
+## `fleet.aircraft_name` kalıbına uyuyorsa numarası korunup seçili dilin kalıbıyla yeniden üretilir; uymuyorsa aynen kalır.
+static func localized_name(aircraft_name: String, languages: Array) -> String:
+	var templates := Texts.in_languages("fleet.aircraft_name", languages)
+	for id in templates:
+		var template: String = templates[id]
+		var start := template.find("%")
+		var end := template.find("d", start)
+		if start < 0 or end < 0:
+			continue
+		var prefix := template.left(start)
+		var suffix := template.substr(end + 1)
+		if aircraft_name.length() <= prefix.length() + suffix.length() or not aircraft_name.begins_with(prefix) or not aircraft_name.ends_with(suffix):
+			continue
+		var number := aircraft_name.substr(prefix.length(), aircraft_name.length() - prefix.length() - suffix.length())
+		if number.is_valid_int() and int(number) >= 0 and Texts.has_key("fleet.aircraft_name"):
+			return Texts.t("fleet.aircraft_name", [int(number)])
+	return aircraft_name
 
 
 ## Geçmiş satırında bulunan alanların türü doğru mu? (Eski kayıtlarda bazı alanlar yoktur.)

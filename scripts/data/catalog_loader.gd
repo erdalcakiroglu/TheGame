@@ -235,7 +235,7 @@ func _read_root(path: String) -> Dictionary:
 	if not _check_number(root, "schema_version", file, 1.0, INF, true):
 		return {}
 	if int(root["schema_version"]) != SUPPORTED_SCHEMA_VERSION:
-		_err(file, "desteklenmeyen schema_version: %d (beklenen %d)" % [int(root["schema_version"]), SUPPORTED_SCHEMA_VERSION])
+		_err(file, "unsupported schema_version: %d (expected %d)" % [int(root["schema_version"]), SUPPORTED_SCHEMA_VERSION])
 		return {}
 	return root
 

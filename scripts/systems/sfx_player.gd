@@ -39,7 +39,7 @@ func play(sound_id: String) -> bool:
 		return false
 	var sound: Dictionary = _catalog.get_sound(sound_id)
 	if sound.is_empty():
-		push_warning("Bilinmeyen ses: %s" % sound_id)
+		push_warning("Unknown sound: %s" % sound_id)
 		return false
 	var player := _players[_next_voice]
 	_next_voice = (_next_voice + 1) % _players.size()

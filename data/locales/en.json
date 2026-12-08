@@ -569,7 +569,7 @@
   "data.altitude.1.name": "Medium",
   "data.altitude.2.name": "High",
   "settings.language": "LANGUAGE",
-  "settings.language_hint": "The language changes immediately and is saved. Saved aircraft names (e.g. UAV-01) stay in the language they were given in.",
+  "settings.language_hint": "The language changes immediately and is saved.",
   "language.en": "English",
   "language.tr": "Türkçe",
   "compass.points": "N NE E SE S SW W NW",

@@ -117,6 +117,21 @@ func _default_and_choice() -> void:
 		catalog.get_weather("clear")["display_name"])
 	_check("pusula yönleri Türkçe", Texts.compass(0.0) == "K" and Texts.compass(315.0) == "KB", Texts.compass(315.0))
 	_check("hata başlığı Türkçe", ErrorOverlay.data_title().begins_with("VERİ HATASI"), ErrorOverlay.data_title())
+	# Kayıttaki otomatik uçak adları seçili dile çevrilir; oyuncuya ait olmayan kalıp dışı adlar aynen kalır.
+	var fleet: RefCounted = FleetState.new_game(catalog)
+	_check("Türkçede yeni uçak adı İHA", fleet.aircraft[0]["name"] == "İHA-01", fleet.aircraft[0]["name"])
+	fleet.history.append({"day": 1, "mission_id": "first_sortie", "success": true, "score": 10, "aircraft_uid": fleet.aircraft[0]["uid"], "aircraft_name": "İHA-01"})
+	var saved: Dictionary = fleet.to_dict()
+	saved["aircraft"][1]["name"] = "Kartal"
+	catalog.localize("en")
+	var load_errors := PackedStringArray()
+	var english: RefCounted = FleetState.from_dict(saved, catalog, load_errors)
+	_check("kayıttaki uçak adı İngilizcede UAV olur", english != null and english.aircraft[0]["name"] == "UAV-01"
+		and english.history[0]["aircraft_name"] == "UAV-01", load_errors)
+	_check("kalıp dışı ad aynen kalır", english != null and english.aircraft[1]["name"] == "Kartal", load_errors)
+	catalog.localize("tr")
+	var back: RefCounted = FleetState.from_dict(english.to_dict(), catalog, load_errors)
+	_check("Türkçeye dönünce yine İHA", back != null and back.aircraft[0]["name"] == "İHA-01" and back.next_number == fleet.next_number, load_errors)
 	OptionsService.save_language("tr")
 	var second: RefCounted = CatalogLoader.new()
 	_check("seçilen dil saklanır", second.load_all() and second.language == "tr", second.language)
