@@ -11,24 +11,24 @@ const Texts := preload("res://scripts/core/texts.gd")
 ## Pist genişliği: en geniş uçak (AKINCI, 50 birim kanat açıklığı) pistin üstünde dönebilir (1.9, kullanıcı isteği).
 const RUNWAY_WIDTH := 60.0
 const EDGE := RUNWAY_WIDTH / 2.0   # pist kenarı (x); taksi yolu ağızları ve yan yapılar buna göre yerleşir
-## Hangardan çıkış: A taksi yolundan pistin doğu yarısına sola döner, pistte geri gider, pistin üstünde U dönüşü
-## yapar ve kalkış yönünde (-z) üs noktasına oturur. Pistteki U dönüşü 60 birimlik pistte 18 birim yarıçaplıdır.
-const EXIT_RADIUS := 18.0
-const EXIT_TURN := 60.0   # U dönüşünden sonra eksene oturan S kavisinin açısı (derece)
-## Uçağın pistten ana hangarın (2) içine izlediği yol (üs eksenlerinde): ENTRY_RADIUS yarıçaplı geniş kavisle sağa
-## döner, taksi yolu ekseninin biraz güneyinden geçip sola yumuşak kavisle A eksenine oturur ve düz giderek hangara
-## girer (oval yol; 1.9, kullanıcı isteği). Yolun iki yanı en geniş uçağın kanat açıklığı kadar boş tutulur (`obstacles`).
-const HANGAR_END := Vector3(90, 0, -18)   # ana hangarın içi
-const ENTRY_RADIUS := 24.0
+## Uçağın izlediği yollar (üs eksenlerinde; 2.0, kullanıcı isteği: S kavisi ve pistte U dönüşü yok). Giriş: üs
+## noktasından tek bir çeyrek kavisle sağa dönüp A taksi yolundan ana hangara (2) girer. Çıkış: hangar 3'ten C taksi
+## yolu boyunca batıya gider, tek bir çeyrek kavisle sağa dönüp pist eksenine oturur ve üs noktasına kalkış yönünde
+## (-z) gelir. Yolların iki yanı en geniş uçağın kanat açıklığı kadar boş tutulur (`obstacles`).
+const TURN_RADIUS := 18.0
+const HANGAR_END := Vector3(90, 0, -18)   # ana hangarın (2) içi: giriş yolunun sonu
+const EXIT_START := Vector3(90, 0, 46)    # hangar 3'ün içi: çıkış yolunun başı
 const PATH_STEP := 0.75   # yaylardaki nokta aralığı: yön değişimi adım başına 2 dereceyi geçmez
-## Hangarlar: merkez, boyut (derinlik x, duvar yüksekliği y, genişlik z), kemer yüksekliği; 2 numara açık ana hangardır.
+## Hangarlar: merkez, boyut (derinlik x, duvar yüksekliği y, genişlik z), kemer yüksekliği. 2 (giriş) ve 3 (çıkış)
+## açıktır ve en büyük uçağı alır; 1 küçük ve kapalıdır.
 const HANGARS := [
 	{"at": Vector3(88, 0, -64), "size": Vector3(24, 8, 24), "rise": 6.5, "open": false},
 	{"at": Vector3(91, 0, -18), "size": Vector3(44, 13.5, 62), "rise": 9.0, "open": true},
-	{"at": Vector3(88, 0, 28), "size": Vector3(24, 8, 24), "rise": 6.5, "open": false},
+	{"at": Vector3(91, 0, 46), "size": Vector3(44, 13.5, 58), "rise": 9.0, "open": true},
 ]
-## A ve B bağlantı yolları: eksen z değeri, genişlik ve konum tabelasının z değeri.
-const TAXIWAYS := [{"z": -18.0, "width": 24.0, "sign": -56.0}, {"z": -70.0, "width": 14.0, "sign": -81.0}]
+## A, B ve C bağlantı yolları: eksen z değeri, genişlik ve konum tabelasının z değeri (tabelalar uçak yollarının dışında).
+const TAXIWAYS := [{"z": -18.0, "width": 24.0, "sign": -56.0}, {"z": -70.0, "width": 14.0, "sign": -81.0},
+	{"z": 46.0, "width": 24.0, "sign": 14.0}]
 
 const ASPHALT := Color(0.09, 0.095, 0.1)
 const SHOULDER := Color(0.17, 0.17, 0.16)
@@ -100,7 +100,7 @@ static func hangar_exit_pose(ratio: float) -> Dictionary:
 
 ## Uçak hangarın içinde (dışarıdan görünmez).
 static func in_hangar(point: Vector3) -> bool:
-	return point.x > HANGAR_END.x - 3.0
+	return point.x > HANGAR_END.x - 3.0   # iki açık hangarın içi aynı x derinliğindedir
 
 
 static func path_pose(path: Array[Vector3], ratio: float) -> Dictionary:
@@ -116,38 +116,28 @@ static func path_pose(path: Array[Vector3], ratio: float) -> Dictionary:
 	return {}
 
 
-## Giriş yolu (üs eksenlerinde, sık noktalı): üs noktasından kalkış yönünde (-z) başlar, sağa 90 + b derece, sola
-## b derece döner (iki yay aynı yarıçapta; b, yolun A eksenine z = -18'de oturmasını sağlar), sonra hangara düz gider.
+## Giriş yolu (üs eksenlerinde, sık noktalı): üs noktasından kalkış yönünde (-z) başlar, tek çeyrek kavisle sağa
+## dönüp A eksenine (z = -18) oturur ve hangar 2'ye düz gider.
 static func hangar_path() -> Array[Vector3]:
 	if not _entry_path.is_empty():
 		return _entry_path
-	var r := ENTRY_RADIUS
-	var overshoot := acos((r - HANGAR_END.z) / (2.0 * r))   # -R cos b + R (1 - cos b) = z
 	var path: Array[Vector3] = [Vector3.ZERO]
-	var heading := _arc(path, Vector3.FORWARD, r, -(PI / 2.0 + overshoot))
-	_arc(path, heading, r, overshoot)
-	path[-1].z = HANGAR_END.z   # hesap yuvarlamasını temizler
+	_arc(path, Vector3.FORWARD, TURN_RADIUS, -PI / 2.0)
+	path[-1] = Vector3(TURN_RADIUS, 0, HANGAR_END.z)   # hesap yuvarlamasını temizler
 	path.append(HANGAR_END)
 	_entry_path = path
 	return path
 
 
-## Çıkış yolu (üs eksenlerinde, sık noktalı): hangardan A boyunca batıya, sola kavisle pistin doğu yarısına (+z),
-## pistte geri gidiş, sağa U dönüşü ve EXIT_TURN fazlası, sola EXIT_TURN ile eksene oturuş; son nokta üs noktasıdır.
+## Çıkış yolu (üs eksenlerinde, sık noktalı): hangar 3'ten C boyunca batıya, tek çeyrek kavisle sağa dönüp pist
+## eksenine oturur ve düz giderek üs noktasına kalkış yönünde (-z) gelir; son nokta üs noktasıdır.
 static func hangar_exit_path() -> Array[Vector3]:
 	if not _exit_path.is_empty():
 		return _exit_path
-	var r := EXIT_RADIUS
-	var turn := deg_to_rad(EXIT_TURN)
-	var back := 2.0 * r * sin(turn)   # S kavisinin boyuna kat ettiği yol: geri gidiş bu kadar sürer
-	var path: Array[Vector3] = [HANGAR_END]
-	var heading := Vector3.LEFT
-	path.append(Vector3(2.0 * r, 0, HANGAR_END.z))
-	heading = _arc(path, heading, r, PI / 2.0)
-	path.append(path[-1] + heading * back)
-	heading = _arc(path, heading, r, -(PI + turn))
-	heading = _arc(path, heading, r, turn)
-	path[-1] = Vector3.ZERO   # hesap yuvarlamasını temizler
+	var path: Array[Vector3] = [EXIT_START, Vector3(TURN_RADIUS, 0, EXIT_START.z)]
+	_arc(path, Vector3.LEFT, TURN_RADIUS, -PI / 2.0)
+	path[-1] = Vector3(0, 0, EXIT_START.z - TURN_RADIUS)   # hesap yuvarlamasını temizler
+	path.append(Vector3.ZERO)
 	_exit_path = path
 	return path
 
@@ -181,19 +171,18 @@ func build(runway_length: float, heading_deg := 0.0, rates := {}) -> void:
 	for i in HANGARS.size():
 		var spec: Dictionary = HANGARS[i]
 		_hangar(spec["at"], i + 1, spec["size"], spec["rise"], spec["open"])
-	_tower(Vector3(84, 0, 52))
-	_radar_mast(Vector3(100, 0, 68))
+	_tower(Vector3(-64, 0, 62))   # kule ve radar pistin batısında: doğu yanı iki büyük hangar doldurur
+	_radar_mast(Vector3(-46, 0, 68))
 	_fuel(Vector3(-64, 0, 30))
 	_barracks(Vector3(-61, 0, -34))
 	_fire_station(Vector3(-61, 0, -84))
-	for at in [Vector3(48, 0, -84), Vector3(48, 0, 56), Vector3(104, 0, -84)]:
+	for at in [Vector3(48, 0, -84), Vector3(66, 0, 15), Vector3(104, 0, -84)]:
 		_flood_mast(at)
 	for at in [Vector3(-81, 0, -104), Vector3(118, 0, -104), Vector3(-81, 0, 76), Vector3(118, 0, 76)]:
 		_watchtower(at)
 	# Araçlar uçak yolunun dışındaki park alanlarında durur
-	_parking(Vector3(60, 0, 54), Vector2(26, 12))
 	_parking(Vector3(59, 0, -80), Vector2(26, 10))
-	_truck(Vector3(60, 0, 54), PI / 2.0)
+	_truck(Vector3(-49, 0, -10), PI / 2.0)
 	_truck(Vector3(64, 0, -80), PI / 2.0)
 	_truck(Vector3(-49, 0, 4), PI / 2.0)
 	_fire_truck(Vector3(-44, 0, -84), -PI / 2.0)
@@ -316,7 +305,7 @@ func _papi(z: float) -> void:
 # --- Taksi yolları ve apron ----------------------------------------------------------------------------------------
 
 func _taxiways() -> void:
-	var names := ["A", "B"]
+	var names := ["A", "B", "C"]
 	for t in TAXIWAYS.size():
 		var z: float = TAXIWAYS[t]["z"]
 		var width: float = TAXIWAYS[t]["width"]
@@ -341,37 +330,34 @@ func _taxiways() -> void:
 		_box(Vector3(0.4, 1.5, 3.0), sign_at + Vector3(0, 1.6, 0), DARK, MATTE)
 		_block(sign_at, Vector2(0.4, 3.0))
 		Kit.lettering(self, names[t], sign_at + Vector3(-0.22, 1.6, 0), Vector3(0, 0, 1), Vector3.UP, 1.05, YELLOW.lightened(0.2))
-	# Sarı taksi çizgileri: A, uçağın hangar yolunu izler; B apronda kuzey-güney koluna bağlanır.
-	var entry := hangar_path()
-	var door: float = (HANGARS[1]["at"] as Vector3).x - (HANGARS[1]["size"] as Vector3).x / 2.0 - 1.0
-	for i in entry.size() - 1:
-		var b := entry[i + 1]
-		b.x = minf(b.x, door)
-		_line(entry[i], b, 0.76 if entry[i].x < EDGE + 15.0 else 0.7, 0.6 if i == entry.size() - 2 else 0.5)
+	# Sarı taksi çizgileri: A giriş yolunu, C çıkış yolunu izler; B apronda kuzey-güney koluna bağlanır.
+	for route in [hangar_path(), hangar_exit_path()]:
+		for i in route.size() - 1:
+			var a: Vector3 = route[i]
+			var b: Vector3 = route[i + 1]
+			var door: float = (HANGARS[1]["at"] as Vector3).x - (HANGARS[1]["size"] as Vector3).x / 2.0 - 1.0
+			a.x = minf(a.x, door)
+			b.x = minf(b.x, door)
+			_line(a, b, 0.76 if minf(a.x, b.x) < EDGE + 15.0 else 0.7, 0.5)
 	var b_lane: float = TAXIWAYS[1]["z"]
 	_line(Vector3(2, 0, b_lane), Vector3(EDGE, 0, b_lane), 0.76)
 	_line(Vector3(EDGE, 0, b_lane), Vector3(EDGE + 25.3, 0, b_lane), 0.7)
-	# Çıkış yolu: A'dan piste giriş, geri gidiş ve U dönüşü (pist üstünde sarı)
-	var exit := hangar_exit_path()
-	for i in range(1, exit.size() - 1):
-		if exit[i].x <= 2.0 * EXIT_RADIUS:
-			_line(exit[i], exit[i + 1], 0.78, 0.5)
 
 
 func _apron() -> void:
 	var west := EDGE + 15.0   # apronun pist tarafı
-	_box(Vector3(106.0 - west, 0.4, 150), Vector3((106.0 + west) / 2.0, 0.4, -12), CONCRETE, GROUND)
+	_box(Vector3(106.0 - west, 0.4, 162), Vector3((106.0 + west) / 2.0, 0.4, -6), CONCRETE, GROUND)   # z -87..75
 	for k in range(1, 5):   # beton plaka derzleri
-		_box(Vector3(0.25, 0.04, 150), Vector3(west + k * (106.0 - west) / 5.0, 0.61, -12), JOINT, GROUND)
-	for k in range(1, 12):
+		_box(Vector3(0.25, 0.04, 162), Vector3(west + k * (106.0 - west) / 5.0, 0.61, -6), JOINT, GROUND)
+	for k in range(1, 13):
 		_box(Vector3(106.0 - west, 0.04, 0.25), Vector3((106.0 + west) / 2.0, 0.61, -87 + k * 12.5), JOINT, GROUND)
 	# Apron kenar çizgisi; taksi yolu ağızları açık
-	for span in [[-86.5, -77.0], [-63.0, -30.0], [-6.0, 62.5]]:
+	for span in [[-86.5, -77.0], [-63.0, -30.0], [-6.0, 34.0], [58.0, 74.5]]:
 		var length: float = span[1] - span[0]
 		_box(Vector3(0.5, 0.1, length), Vector3(west + 1.2, 0.66, span[0] + length / 2.0), YELLOW, GROUND)
-	# B kolundan küçük hangarlara giriş çizgileri
-	_line(Vector3(EDGE + 25.0, 0, -70), Vector3(EDGE + 25.0, 0, (HANGARS[2]["at"] as Vector3).z), 0.66)
-	for i in [0, 2]:
+	# B kolundan küçük hangara (1) giriş çizgisi
+	_line(Vector3(EDGE + 25.0, 0, -70), Vector3(EDGE + 25.0, 0, (HANGARS[0]["at"] as Vector3).z), 0.66)
+	for i in [0]:
 		var at: Vector3 = HANGARS[i]["at"]
 		var door := at.x - (HANGARS[i]["size"] as Vector3).x / 2.0
 		_line(Vector3(EDGE + 24.7, 0, at.z), Vector3(door - 1.0, 0, at.z), 0.66)

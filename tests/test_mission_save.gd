@@ -18,6 +18,7 @@ const MISSION_SAVE := "user://mission_test_msave_save.json"
 const OPTIONS := "user://test_msave_options.json"
 const SAVE_STEP := 600      # 60 oyun saniyesi
 const TOTAL_STEPS := 1300   # 130 oyun saniyesi
+const TEST_SEED := 4242
 
 var _total := 0
 var _failed := 0
@@ -33,6 +34,8 @@ func _init() -> void:
 	root.size = Vector2i(1280, 720)
 	_catalog = CatalogLoader.new()
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
+	# Sabit seed: senaryodaki uçağın savunmadan sağ çıkıp çıkmaması saate bağlı kalmasın.
+	_catalog.settings["mission_seed"] = TEST_SEED
 	SaveService.save(FleetState.new_game(_catalog))
 	_check("görev kaydı kariyer kaydının yanında, ayrı dosyada", MissionSaveService.file_path() == MISSION_SAVE,
 		MissionSaveService.file_path())
@@ -104,10 +107,12 @@ func _write_raw(text: String) -> void:
 ## Kesintisiz görev ile "60. saniyede kaydet, yeni sahnede yükle" aynı komutlarla aynı yere varmalıdır.
 func _equivalence() -> void:
 	var career_before := FileAccess.get_file_as_string(SAVE)
+	Engine.time_scale = 0.0   # sahne kurulurken geçen gerçek kareler oyunu ilerletmesin: senaryo her seferinde aynı başlar
 	SceneFlow.start_mission(self, _catalog, {"light": 4, "standard": 1}, "cloudy", "guarded_command", "ac_1", "normal")
 	var scene: Node = await _wait_mission(null)
 	_check("görev kurulur", scene != null and scene.can_save(), null)
 	scene.set_process(false)
+	Engine.time_scale = 1.0
 	scene._clock.set_speed(1.0)
 	for step in SAVE_STEP:
 		_play(scene, step)

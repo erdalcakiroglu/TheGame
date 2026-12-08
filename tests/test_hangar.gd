@@ -69,35 +69,52 @@ func _base_layout() -> void:
 		_blocked(base, exit, half_span, half_length))
 	var start: Dictionary = BaseModel.hangar_exit_pose(0.0)
 	var end: Dictionary = BaseModel.hangar_exit_pose(1.0)
-	_check("çıkış yolu hangarın içinden başlar, üs noktasında kalkış yönünde (-z) biter",
-		start["point"] == path[-1] and BaseModel.in_hangar(start["point"]) and end["point"] == Vector3.ZERO
+	_check("çıkış yolu hangar 3'ün içinden başlar, üs noktasında kalkış yönünde (-z) biter",
+		start["point"] == BaseModel.EXIT_START and BaseModel.in_hangar(start["point"]) and end["point"] == Vector3.ZERO
 		and (end["direction"] as Vector3).dot(Vector3.FORWARD) > 0.999, [start, end])
 	var entry_turn := 0.0
 	for i in range(1, path.size() - 1):
 		entry_turn = maxf(entry_turn, absf((path[i] - path[i - 1]).signed_angle_to(path[i + 1] - path[i], Vector3.UP)))
-	_check("giriş yolu oval ve yumuşak: yön değişimi adım başına 3 dereceden az, kavis 18 birimden geniş",
-		entry_turn < deg_to_rad(3.0) and BaseModel.ENTRY_RADIUS > 18.0
+	_check("giriş yolu yumuşak: yön değişimi adım başına 3 dereceden az",
+		entry_turn < deg_to_rad(3.0)
 		and (BaseModel.hangar_pose(0.0)["direction"] as Vector3).dot(Vector3.FORWARD) > 0.999
 		and (BaseModel.hangar_pose(1.0)["direction"] as Vector3).dot(Vector3.RIGHT) > 0.999, rad_to_deg(entry_turn))
 	var off_runway: Array = []
 	var max_turn := 0.0
 	for i in exit.size() - 1:
-		if exit[i].z > -6.0 and absf(exit[i].x) > BaseModel.EDGE - 6.0:
+		if absf(exit[i].x) > BaseModel.EDGE - 6.0 and absf(exit[i].z - BaseModel.EXIT_START.z) > 0.01:
 			off_runway.append(exit[i])
 		if i > 0:
 			max_turn = maxf(max_turn, absf((exit[i] - exit[i - 1]).signed_angle_to(exit[i + 1] - exit[i], Vector3.UP)))
-	_check("çıkışta tekerler pistte kalır (A ağzının dışında)", off_runway.is_empty(), off_runway)
+	_check("çıkışta tekerler pistte kalır (C ağzının dışında)", off_runway.is_empty(), off_runway)
+	_check("giriş ve çıkış S çizmez: her yol tek yöne, toplam 90 derece döner", _turns(path)[0] == 0.0 and _turns(exit)[0] == 0.0 and absf(_turns(path)[1] - 90.0) < 2.0 and absf(_turns(exit)[1] - 90.0) < 2.0,
+		[_turns(path), _turns(exit)])
 	_check("çıkış yolu yumuşak: noktalar arası yön değişimi 6 dereceden az", max_turn < deg_to_rad(6.0), rad_to_deg(max_turn))
 	_check("pist en geniş uçağın kanat açıklığından geniş", BaseModel.RUNWAY_WIDTH > half_span * 2.0,
 		[BaseModel.RUNWAY_WIDTH, half_span * 2.0])
-	var main: Dictionary = BaseModel.HANGARS[1]
-	var at: Vector3 = main["at"]
-	var size: Vector3 = main["size"]
-	_check("ana hangar en büyük uçağı alır (genişlik, derinlik, kapı yüksekliği)", main["open"]
-		and size.z / 2.0 - 3.0 > half_span and absf(path[-1].z - at.z) < 0.01
-		and path[-1].x + half_length < at.x + size.x / 2.0 - 0.6 and path[-1].x - half_length > at.x - size.x / 2.0 - 4.0
-		and size.y - 0.8 > top, [half_span, half_length, top, size])
+	for item in [[1, path[-1], "giriş hangarı (2)"], [2, exit[0], "çıkış hangarı (3)"]]:
+		var main: Dictionary = BaseModel.HANGARS[item[0]]
+		var at: Vector3 = main["at"]
+		var size: Vector3 = main["size"]
+		var spot: Vector3 = item[1]
+		_check("%s en büyük uçağı alır (genişlik, derinlik, kapı yüksekliği)" % item[2], main["open"]
+			and size.z / 2.0 - 3.0 > half_span and absf(spot.z - at.z) < 0.01
+			and spot.x + half_length < at.x + size.x / 2.0 - 0.6 and spot.x - half_length > at.x - size.x / 2.0 - 4.0
+			and size.y - 0.8 > top, [half_span, half_length, top, size])
 	base.free()
+
+
+## Yolun sola ve sağa toplam dönüşü (derece, yuvarlanmış): [sol, sağ]. S çizen yolda ikisi de sıfırdan büyüktür.
+func _turns(path: Array[Vector3]) -> Array:
+	var left := 0.0
+	var right := 0.0
+	for i in range(1, path.size() - 1):
+		var angle := (path[i] - path[i - 1]).signed_angle_to(path[i + 1] - path[i], Vector3.UP)
+		if angle > 0.0:
+			left += angle
+		else:
+			right -= angle
+	return [snappedf(rad_to_deg(left), 0.1), snappedf(rad_to_deg(right), 0.1)]
 
 
 ## Yolun parçalarını gövde boyu ve kanat açıklığıyla süpürür; çakışan engelleri döndürür.
