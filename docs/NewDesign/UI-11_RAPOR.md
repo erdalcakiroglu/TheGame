@@ -6,7 +6,7 @@
 | Yeni otomatik test | `tests/test_ui_matrix.gd` (63 kontrol): 11 ekran × 5 çözünürlük, kontrast, odak, uçtan uca akış |
 | Performans ölçümü | `tests/bench_ui.gd` (elle, gerçek çizimle; test takımına girmez) ve HUD için `tests/bench_hud.gd` (UI-07) |
 | Bütün test takımı | 1613 kontrol; yalnız bilinen 7 `test_save` hatası (yerel `starting_credits` 50.000 ayarı) |
-| Geri dönüş | Ayarlar › Görüntü › Arayüz stili › Klasik (`options.json` › `ui_style`). Eski ekranlar silinmedi |
+| Geri dönüş | Bu rapor yazıldığında: Ayarlar › Görüntü › Arayüz stili › Klasik. UI-12'den sonra eski arayüz yoktur; geri dönüş yalnız Git ile (UI-11 commit'i) |
 
 ## Bu pakette yapılan düzeltmeler
 
@@ -73,7 +73,7 @@
 - [x] 720p ve 1080p ekran görüntüleri, klavye ve fare testleri ve hata durumları raporlandı.
 - [x] 3D önizleme performansı ölçüldü; düşük kalite fallback doğrulandı.
 - [x] Kalan açık sorunlar, uygulanmayan isteğe bağlı özellikler ve geri dönüş yolu belgelendi (aşağıda).
-- [ ] Kullanıcı kabulünden sonra eski arayüzün kaldırılması için ayrı karar verilecek. **Kullanıcı kararı bekliyor.**
+- [x] Kullanıcı kabulünden sonra eski arayüzün kaldırılması için ayrı karar verildi: kullanıcı yeni arayüzü kabul etti, eski arayüz UI-12'de ayrı değişiklikle kaldırıldı (8 Aralık 2026).
 
 ## Açık konular ve uygulanmayanlar
 

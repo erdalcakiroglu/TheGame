@@ -27,7 +27,6 @@ func _init() -> void:
 	SaveService.path = SAVE
 	OptionsService.path = OPTIONS
 	_clean()
-	OptionsService.save_ui_style("modern")
 	await process_frame
 	root.size = Vector2i(1280, 720)
 	_catalog = CatalogLoader.new()
@@ -156,8 +155,6 @@ func _blocked_orders() -> void:
 	_check("kredi yetmezse sonraki kredi —", screen.get_order_value(Texts.t("logistics.credits_after")) == "—", null)
 	screen._on_order()
 	_check("kapalıyken komut sipariş vermez", _saved().deliveries.is_empty() and _saved().credits == price - 1, null)
-	var old: Node = await _classic_order_disabled()
-	_check("eski ekran da kapalı (aynı kural)", old != null and old._order_button.disabled, null)
 	var full := _state(100000)
 	while full.aircraft.size() + full.deliveries.size() < int(_rules["max_aircraft"]):
 		full.deliveries.append({"days_left": 3, "type_id": type_id})
@@ -166,17 +163,6 @@ func _blocked_orders() -> void:
 	_check("hangar doluysa (yoldakilerle) sipariş kapalı", screen.order_button.disabled
 		and screen.reason_label.text == Texts.t("base.order_full", [int(_rules["max_aircraft"])]), screen.reason_label.text)
 	_check("dolu hangar uyarı renginde", screen.shell._status_values["hangar"].get_theme_color("font_color") == UiTokens.WARNING, null)
-
-
-func _classic_order_disabled() -> Node:
-	var old := current_scene
-	SceneFlow.go_to_classic_base(self, _catalog)
-	for i in 30:
-		await process_frame
-		if current_scene != old and current_scene.is_node_ready():
-			break
-	await process_frame
-	return current_scene if current_scene.scene_file_path == SceneFlow.BASE_PATH else null
 
 
 ## Teslimat: Sonraki Gün ile günler azalır, süre dolunca uçak filoya katılır (FleetRules.advance_day).

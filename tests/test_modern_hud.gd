@@ -56,7 +56,6 @@ func _init() -> void:
 	_check("etiket seçimi: saldırılan hedef kalır, çakışan gizlenir", picked == [false, true, true, false], picked)
 
 	root.size = Vector2i(1280, 720)   # headless pencerenin varsayılan boyu küçük; HUD ölçeği pencereye bakar
-	OptionsService.save_ui_style("modern")
 	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "first_sortie", "ac_1", "normal")
 	var scene: Node = await _wait_scene("MissionScene")
 	_check("görev sahnesi açılır", scene != null, [])

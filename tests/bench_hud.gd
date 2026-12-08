@@ -1,9 +1,9 @@
 extends SceneTree
-## UI-07 / HUD-07: eski ve yeni görev HUD'unun kare süresi karşılaştırması (UI/UX v2.0 §11). Test takımına
-## girmez (adı test_ ile başlamaz); gerçek çizimle (headless olmadan) elle çalıştırılır:
+## UI-07 / HUD-07: görev HUD'u ile görevin kare süresi (UI/UX v2.0 §11). Test takımına girmez (adı test_ ile
+## başlamaz); gerçek çizimle (headless olmadan) elle çalıştırılır:
 ##   godot --path . --resolution 1920x1080 -s tests/bench_hud.gd -- [kare sayısı]
-## Aynı görev aynı komutlarla sırayla eski HUD, yeni HUD ve yine eski HUD ile oynatılır (A-B-A: iki eski
-## ölçümün farkı ölçüm gürültüsünü gösterir). Dikey eşitleme kapatılır. Gerçek kayıt ve ayarlara dokunmaz.
+## Aynı görev aynı komutlarla iki kez oynatılır (iki ölçümün farkı ölçüm gürültüsünü gösterir). Eski HUD ile
+## karşılaştırma UI-07 raporundadır; eski HUD kaldırıldı. Dikey eşitleme kapatılır. Gerçek kayıt ve ayarlara dokunmaz.
 
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
@@ -30,18 +30,14 @@ func _init() -> void:
 	catalog.load_all()
 	Texts.load_locale(str(catalog.settings["locale"]))
 	var results := []
-	for style in ["classic", "modern", "classic"]:
+	for run in ["1", "2"]:
 		SaveService.load_or_create(catalog)
-		OptionsService.save_ui_style(style)
-		results.append(await _measure(catalog, style, frames))
+		results.append(await _measure(catalog, run, frames))
 	print("\nHUD kare süresi (ms; %d kare, %s, dikey eşitleme kapalı)" % [frames, str(root.size)])
-	print("%-8s %10s %10s %10s %12s" % ["HUD", "medyan", "p95", "ortalama", "işlem medyan"])
+	print("%-8s %10s %10s %10s %12s" % ["Ölçüm", "medyan", "p95", "ortalama", "işlem medyan"])
 	for result in results:
 		print("%-8s %10.3f %10.3f %10.3f %12.3f" % [result["style"], result["median"], result["p95"], result["mean"], result["process"]])
-	var classic: float = (results[0]["median"] + results[2]["median"]) / 2.0
-	var noise: float = absf(results[0]["median"] - results[2]["median"]) / classic * 100.0
-	print("yeni HUD medyan farkı: %+.1f%% (iki eski ölçüm arası fark: %.1f%%)" % [
-		(results[1]["median"] - classic) / classic * 100.0, noise])
+	print("iki ölçüm arası medyan farkı: %.1f%%" % (absf(results[0]["median"] - results[1]["median"]) / results[0]["median"] * 100.0))
 	DirAccess.remove_absolute(BENCH_SAVE)
 	DirAccess.remove_absolute(BENCH_OPTIONS)
 	quit()

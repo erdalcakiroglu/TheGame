@@ -13,7 +13,7 @@ const SaveService := preload("res://scripts/core/save_service.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
 
-## Oyuncunun arayüz seçimi (yeni/klasik) testi etkilemesin diye ayrı ayar dosyası.
+## Oyuncunun ayarları testi etkilemesin diye ayrı ayar dosyası.
 const TEST_OPTIONS := "user://test_mission_options.json"
 const AircraftScene := preload("res://scenes/entities/aircraft.tscn")
 const GroundObjectScene := preload("res://scenes/entities/ground_object.tscn")
@@ -363,8 +363,8 @@ func _test_single_finish() -> void:
 
 
 func _test_texts() -> void:
-	var keys := ["result.success", "result.failed", "result.time", "result.hp", "result.energy", "result.targets",
-		"result.munitions", "result.munition_row", "result.none_used", "result.score", "result.seed", "result.retry",
+	var keys := ["result.success", "result.failed", "result.targets",
+		"result.munition_row", "result.none_used", "result.retry",
 		"result.to_prep", "result.to_menu", "result.to_base", "hud.abandon", "hud.abandon_confirm", "hud.objectives", "objectives.done",
 		"aircraft.returning", "move.blocked_returning", "move.blocked_disabled", "state.returning"]
 	for reason in ["objectives_done", "aircraft_lost", "energy_depleted", "time_up", "abandoned"]:
@@ -389,7 +389,7 @@ func _test_results_screen_flow() -> void:
 	await process_frame
 	await process_frame
 	var screen: Node = current_scene
-	_check("görev bitince sonuç ekranı açılır", screen.name == "ResultsScreen", screen.name)
+	_check("görev bitince sonuç ekranı açılır", screen.name == "DebriefingScreen", screen.name)
 	_check("sonuç ekranı: terk edildi, başarısız", screen.result["success"] == false and screen.result["reason"] == "abandoned", screen.result)
 	_check("sonuç ekranı görev bilgisini taşır", screen.loadout == {"light": 2} and screen.weather_id == "cloudy", [screen.loadout, screen.weather_id])
 	SceneFlow.start_mission(self, screen.catalog, screen.loadout, screen.weather_id)

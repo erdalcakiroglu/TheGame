@@ -37,21 +37,6 @@ static func save_daytime(id: String) -> void:
 	_write("daytime", id)
 
 
-## Arayüz stili (2.0): "classic" eski ekranlar, "modern" yeni ekranlar. Yeni arayüz onaylanana kadar varsayılan klasiktir.
-const UI_STYLES := ["classic", "modern"]
-const UI_STYLE_DEFAULT := "classic"
-
-
-static func load_ui_style() -> String:
-	var value: Variant = _read().get("ui_style")
-	return value if typeof(value) == TYPE_STRING and UI_STYLES.has(value) else UI_STYLE_DEFAULT
-
-
-static func save_ui_style(id: String) -> void:
-	if UI_STYLES.has(id):
-		_write("ui_style", id)
-
-
 ## Yeni HUD ayarları (UI-07 / HUD-05): mod, renk teması ve ölçek (yüzde). Geçersiz değer varsayılana döner.
 static func load_hud_mode(choices: Array, default_id: String) -> String:
 	var value: Variant = _read().get("hud_mode")

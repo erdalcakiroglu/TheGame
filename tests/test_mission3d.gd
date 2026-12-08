@@ -29,16 +29,12 @@ func _init() -> void:
 	# Oyuncunun yolu: hazırlık ekranı → seçili gelen görev → Başla düğmesi
 	Texts.load_locale(str(catalog.settings["locale"]))
 	SaveService.load_or_create(catalog)
-	SceneFlow.go_to_preparation(self, catalog, "", "ac_1")
-	var prep: Node = await _wait_scene("PreparationScreen")
-	var picker: OptionButton = prep._mission_picker
-	_check("hazırlıkta ilk görev seçili, dört hava seçeneği var", prep._selected_mission_id() == "first_sortie"
-		and picker.item_count == 10 and prep._weather_picker.item_count == 4, picker.get_item_text(picker.selected))
-	if prep._start_button.disabled:
-		prep._loadout = {"light": 2}
-	else:
-		prep._loadout["light"] = 2
-	prep._on_start_pressed()
+	SceneFlow.go_to_preparation(self, catalog, "first_sortie", "ac_1")
+	var prep: Node = await _wait_scene("BriefingScreen")
+	_check("hazırlıkta ilk görev seçili, dört hava seçeneği var", prep.mission_id == "first_sortie"
+		and prep.mission_picker.item_count == 10 and prep.weather_buttons.size() == 4, prep.mission_id)
+	prep.change_count("light", 2)
+	prep._on_start()
 	var scene: Node = await _wait_scene("MissionScene")
 	_check("3D sahne kurulur", scene != null and scene.get("world") != null and scene.aircraft_view != null
 		and scene.camera_rig.camera.current, [])
@@ -167,16 +163,17 @@ func _init() -> void:
 	rig._process(0.1)
 	var body: Node3D = scene.aircraft_view.get_node("Body")
 	var eye: Vector3 = rig.camera.global_position
-	_check("V ile içeriden görünüm: kamera burunda, gövde gizli, gösterge ve radar açık", rig.inside
+	_check("V ile içeriden görünüm: kamera burunda, gövde gizli, HUD açık (eski uçuş göstergesi yok)", rig.inside
 		and eye.distance_to(scene.aircraft_view.position) < 12.0 and not body.visible
-		and scene.flight_hud.visible and scene.radar_scope.visible, [rig.inside, eye.distance_to(scene.aircraft_view.position)])
+		and scene._hud.visible and not scene.flight_hud.visible,
+		[rig.inside, eye.distance_to(scene.aircraft_view.position), body.visible, scene._hud.visible, scene.flight_hud.visible])
 	var ahead: Vector3 = -rig.camera.global_basis.z
 	_check("içeriden kamera burun yönüne bakar", Vector2(ahead.x, ahead.z).normalized().dot(aircraft.get_forward()) > 0.99,
 		[ahead, aircraft.get_forward()])
 	var radar: Control = scene.radar_scope
 	radar.refresh_range()
 	var front: Vector2 = radar.to_scope(aircraft.position + aircraft.get_forward() * radar.scale_range * 0.5)
-	_check("radarda burun yönü yukarıdadır", front.distance_to(Vector2(0, -radar.RADIUS * 0.5)) < 0.5, front)
+	_check("radarda burun yönü yukarıdadır", front.distance_to(Vector2(0, -radar.radius * 0.5)) < 0.5, [front, radar.radius])
 	_check("radar yalnızca keşfedilenleri gösterir", radar.get_contacts().all(func(o): return o.visible)
 		and radar.get_contacts().size() == scene._ground_objects.filter(func(o): return o.visible).size(), radar.get_contacts().size())
 	_check("yön göstergesi uçağın yönü", absf(wrapf(scene.flight_hud.get_heading() - rad_to_deg(aircraft.rotation), -180.0, 180.0)) <= 0.6,
@@ -352,7 +349,7 @@ func _init() -> void:
 	scene.set_process(true)
 	scene._hud.abandon_button.pressed.emit()
 	scene._hud.abandon_dialog.confirmed.emit()
-	var results: Node = await _wait_scene("ResultsScreen")
+	var results: Node = await _wait_scene("DebriefingScreen")
 	_check("görevi bırakınca sonuç ekranı", results != null and results.result["reason"] == "abandoned"
 		and results.result["mission_id"] == "first_sortie", current_scene)
 	SceneFlow.start_mission(self, catalog, {"light": 1}, "cloudy", "first_sortie", "ac_2")
@@ -508,7 +505,7 @@ func _strike(catalog: RefCounted) -> void:
 		if not is_instance_valid(scene) or scene._controller.status != scene._controller.Status.RUNNING:
 			break
 		scene._advance(0.1)
-	var results: Node = await _wait_scene("ResultsScreen")
+	var results: Node = await _wait_scene("DebriefingScreen")
 	_check("görev 3D'de kazanılır", results != null and results.result["success"], current_scene)
 	var credits_after: int = SaveService.load_or_create(catalog)["state"].credits
 	_check("filo ve ekonomi 3D sonucunu işler: kredi artar", credits_after > credits_before, [credits_before, credits_after])
@@ -678,7 +675,7 @@ func _defense(catalog: RefCounted) -> void:
 	_check("hangarda yedek varken görev sürer", scene._controller.status == scene._controller.Status.RUNNING, scene._controller.status)
 	scene.offer_replacement()
 	scene._hud.hangar_panel.abandon_pressed.emit()   # yedek penceresinden görevi bırakma
-	var results: Node = await _wait_scene("ResultsScreen")
+	var results: Node = await _wait_scene("DebriefingScreen")
 	_check("sonuç ekranı: uçak kaybedildi", results != null and not results.result["success"]
 		and results.result["reason"] == "aircraft_lost", current_scene)
 	results.queue_free()
@@ -761,7 +758,7 @@ func _recon(catalog: RefCounted) -> void:
 		if not is_instance_valid(scene) or scene._controller.status != scene._controller.Status.RUNNING:
 			break
 		scene._advance(0.1)
-	var results: Node = await _wait_scene("ResultsScreen")
+	var results: Node = await _wait_scene("DebriefingScreen")
 	_check("keşif görevi 3D'de tamamlanır", results != null and results.result["success"]
 		and results.result["reason"] == "recon_done", results.result if results != null else current_scene)
 
@@ -842,16 +839,12 @@ func _content(catalog: RefCounted) -> void:
 
 	# Gün saati: hazırlık ekranından seçilir, yalnızca ışığı değiştirir
 	SceneFlow.go_to_preparation(self, catalog, "archipelago_strike")
-	var prep: Node = await _wait_scene("PreparationScreen")
-	var picker: OptionButton = prep._daytime_picker
-	_check("hazırlıkta üç gün saati, varsayılan öğle", picker.item_count == 3 and picker.get_item_text(picker.selected) == "Öğle",
-		[picker.item_count, picker.selected])
+	var prep: Node = await _wait_scene("BriefingScreen")
+	_check("hazırlıkta üç gün saati, varsayılan öğle", prep.daytime_buttons.size() == 3 and prep.daytime_id == "noon"
+		and prep.daytime_buttons["noon"].button_pressed, [prep.daytime_buttons.keys(), prep.daytime_id])
 	var lights := {}
-	for index in [1, 0, 2]:
-		picker = prep._daytime_picker
-		picker.select(index)
-		picker.item_selected.emit(index)
-		var id: String = picker.get_item_metadata(index)
+	for id in ["noon", "morning", "evening"]:
+		prep.daytime_buttons[id].pressed.emit()
 		SceneFlow.start_mission(self, catalog, {"light": 3}, "clear", "archipelago_strike", "ac_1")
 		await process_frame
 		var lit: Node = await _wait_scene("MissionScene")
@@ -859,12 +852,12 @@ func _content(catalog: RefCounted) -> void:
 		lights[id] = [rad_to_deg(sun.rotation.x), sun.light_color, lit._combat.hit_modifier, sun.shadow_enabled]
 		SceneFlow.go_to_preparation(self, catalog, "archipelago_strike")
 		await process_frame
-		prep = await _wait_scene("PreparationScreen")
+		prep = await _wait_scene("BriefingScreen")
 	_check("öğle bugünkü ışıktır", is_equal_approx(lights["noon"][0], -34.0) and lights["noon"][1].is_equal_approx(Color.html("fff0d6")), lights["noon"])
 	_check("sabah ve akşam güneş alçak ve sıcak renkli", lights["morning"][0] > -20.0 and lights["evening"][0] > -20.0
 		and lights["evening"][1].b < lights["morning"][1].b and lights["morning"][1].b < lights["noon"][1].b, lights)
 	_check("gün saati atış kurallarını değiştirmez", lights["morning"][2] == lights["noon"][2] and lights["evening"][2] == lights["noon"][2], lights)
-	_check("seçim kaydedilir", prep._daytime_picker.get_item_text(prep._daytime_picker.selected) == "Akşam", prep._daytime_picker.selected)
+	_check("seçim kaydedilir", prep.daytime_id == "evening" and prep.daytime_buttons["evening"].button_pressed, prep.daytime_id)
 	OptionsService.save_daytime("noon")
 
 	var energy := {}

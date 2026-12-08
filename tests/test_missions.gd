@@ -7,7 +7,9 @@ const FogSystem := preload("res://scripts/systems/fog_system.gd")
 const MapLayout := preload("res://scripts/view3d/map_layout.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
-## Gerçek ayar dosyasına dokunulmaz; arayüz seçimi klasik kalır (hazırlık eski ekranda açılır).
+## Gerçek ayar dosyasına dokunulmaz.
+const SaveService := preload("res://scripts/core/save_service.gd")
+const TEST_SAVE := "user://test_missions_save.json"
 const TEST_OPTIONS := "user://test_missions_options.json"
 const Texts := preload("res://scripts/core/texts.gd")
 
@@ -19,6 +21,8 @@ var _total := 0
 
 func _init() -> void:
 	OptionsService.path = TEST_OPTIONS
+	SaveService.path = TEST_SAVE   # gerçek kayda dokunulmaz
+	_clean_save()
 	DirAccess.remove_absolute(TEST_OPTIONS)
 	var catalog := CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
@@ -88,11 +92,12 @@ func _init() -> void:
 	SceneFlow.go_to_preparation(self, catalog, "guarded_command")
 	for i in 3:
 		await process_frame
-	_check("hazırlık: son görev seçili", current_scene._selected_mission_id() == "guarded_command", current_scene._selected_mission_id())
-	_check("hazırlık: açıklama görünür", current_scene._mission_description.text.contains("hava savunması"), current_scene._mission_description.text)
+	_check("hazırlık: son görev seçili", current_scene.mission_id == "guarded_command", current_scene.mission_id)
+	_check("hazırlık: açıklama görünür", current_scene.description_label.text.contains("hava savunması"), current_scene.description_label.text)
 
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	DirAccess.remove_absolute(TEST_OPTIONS)
+	_clean_save()
 	quit(1 if _failed > 0 else 0)
 
 
@@ -149,11 +154,12 @@ func _test_recon(catalog: RefCounted) -> void:
 	SceneFlow.go_to_preparation(self, catalog, "archipelago_recon")
 	for i in 3:
 		await process_frame
-	_check("keşif hazırlığı: mühimmatsız başlatılabilir", not current_scene._start_button.disabled, current_scene._hint_label.text)
-	var picker: OptionButton = current_scene._mission_picker
+	_check("keşif hazırlığı: mühimmatsız başlatılabilir", current_scene.start_block_reason() == "", current_scene.start_block_reason())
+	var picker: OptionButton = current_scene.mission_picker
 	picker.select(0)
 	picker.item_selected.emit(0)
-	_check("taarruza geçince mühimmat zorunlu", current_scene._start_button.disabled, current_scene._hint_label.text)
+	_check("taarruza geçince mühimmat zorunlu", current_scene.start_block_reason() != "" and current_scene.mission_id != "archipelago_recon",
+		current_scene.mission_id)
 
 	SceneFlow.start_mission(self, catalog, {}, "clear", "archipelago_recon", "")
 	for i in 3:
@@ -197,8 +203,8 @@ func _test_recon(catalog: RefCounted) -> void:
 		SceneFlow.go_to_results(self, results[0], catalog, {}, "clear")
 		for i in 3:
 			await process_frame
-		var labels: Array = current_scene.find_children("*", "Label", true, false).map(func(l): return l.text)
-		_check("keşif sonucu: tespit satırı", labels.has("Tespit edilen nokta: 4/4"), labels)
+		var card: Control = current_scene.cards.get("targets")
+		_check("keşif sonucu: tespit kartı 4/4", card != null and card.get_value() == "4/4", card.get_value() if card != null else null)
 
 
 ## Kamerayı noktaya kuş bakışı çevirir ve nesnenin ekran noktasını döndürür.
@@ -221,3 +227,8 @@ func _check(test_name: String, condition: bool, details: Variant) -> void:
 	else:
 		_failed += 1
 		print("FAIL  ", test_name, "  ", details)
+
+
+func _clean_save() -> void:
+	for path in [TEST_SAVE, TEST_SAVE + ".old", TEST_SAVE + ".bak", TEST_SAVE + ".tmp"]:
+		DirAccess.remove_absolute(path)

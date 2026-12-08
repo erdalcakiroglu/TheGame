@@ -31,7 +31,6 @@ func _init() -> void:
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
 	Texts.load_locale(str(_catalog.settings["locale"]))
 	_missions = _catalog.get_all_missions().map(func(m): return str(m["id"]))
-	_routing()
 	await _debrief_success()
 	await _debrief_failure()
 	await _debrief_without_fleet()
@@ -99,14 +98,6 @@ func _wait_new(old: Node) -> Node:
 	return current_scene
 
 
-## Sonuç ekranı arayüz seçimine göre açılır; klasik sonuç paneli korunur.
-func _routing() -> void:
-	OptionsService.save_ui_style("classic")
-	_check("klasikte eski sonuç ekranı", SceneFlow.results_path() == SceneFlow.RESULTS_PATH, SceneFlow.results_path())
-	OptionsService.save_ui_style("modern")
-	_check("yeni arayüzde Görev Sonucu", SceneFlow.results_path() == SceneFlow.DEBRIEFING_PATH, SceneFlow.results_path())
-
-
 func _debrief_success() -> void:
 	var state := _sample_state(1)
 	SaveService.save(state)
@@ -157,7 +148,6 @@ func _debrief_without_fleet() -> void:
 ## Uçtan uca: görev biter → kayıt bir kez işlenir → sonuç ekranını tekrar açmak kaydı değiştirmez.
 func _no_duplicate_reward() -> void:
 	_clean()
-	OptionsService.save_ui_style("modern")
 	var fresh: RefCounted = SaveService.load_or_create(_catalog)["state"]
 	var credits_before: int = fresh.credits
 	var old := current_scene
@@ -288,7 +278,6 @@ func _stats_screen() -> void:
 ## 1280x720 ve 21:9: birincil eylem ekranda, içerik taşmaz, tablo sütunları sığar.
 func _layout() -> void:
 	SaveService.save(_sample_state())
-	OptionsService.save_ui_style("modern")
 	for path in [SceneFlow.DEBRIEFING_PATH, SceneFlow.RECORDS_PATH]:
 		var host := Control.new()
 		root.add_child(host)

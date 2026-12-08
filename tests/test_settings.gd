@@ -29,7 +29,6 @@ func _init() -> void:
 	SaveService.path = SAVE
 	OptionsService.path = OPTIONS
 	_clean()
-	OptionsService.save_ui_style("modern")
 	await process_frame
 	root.size = Vector2i(1280, 720)
 	_catalog = CatalogLoader.new()
@@ -79,8 +78,8 @@ func _tabs() -> void:
 	_check("açılınca ses ayarı görünür, odak sekmede", panel.volume_control.is_visible_in_tree()
 		and panel.tab_buttons["audio"].has_focus(), null)
 	panel.tab_buttons["display"].pressed.emit()
-	_check("Görüntü: kalite ve arayüz stili", panel.pages["display"].visible and not panel.pages["audio"].visible
-		and panel.quality_control.is_visible_in_tree() and panel.style_buttons["modern"].button_pressed, null)
+	_check("Görüntü: kalite", panel.pages["display"].visible and not panel.pages["audio"].visible
+		and panel.quality_control.is_visible_in_tree(), null)
 	panel._unhandled_input(_escape())
 	_check("Esc katmanı kapatır", not panel.visible, null)
 	panel.open()
@@ -103,7 +102,7 @@ func _hud_settings() -> void:
 		and OptionsService.load_hud_color(HudStyle.COLOR_IDS, "") == "amber"
 		and OptionsService.load_hud_scale(HudStyle.SCALES, 0) == 125
 		and OptionsService.load_hud_minimap(HudStyle.MINIMAP_IDS, "") == "off", null)
-	_check("diğer ayarlar korunur", OptionsService.load_ui_style() == "modern", OptionsService.load_ui_style())
+	_check("diğer ayarlar korunur", not OptionsService.load_reduced_motion(), null)
 	await _free(panel)
 	panel = _panel()
 	_check("yeniden açılışta seçimler korunur", panel.hud_buttons["mode"]["minimal"].button_pressed
@@ -175,16 +174,15 @@ func _reduced_motion() -> void:
 	_check("tam harekette önizleme döner", hangar.stage.spinning, null)
 
 
-## Ekran geçişi: yalnız yeni arayüzde; kısa sürer, girdiyi engellemez, sahne hemen değişir.
+## Ekran geçişi: kısa sürer, girdiyi engellemez, sahne hemen değişir.
 func _transitions() -> void:
 	OptionsService.save_reduced_motion(false)
-	OptionsService.save_ui_style("modern")
 	var old := current_scene
 	SceneFlow.go_to_records(self, _catalog)
 	await process_frame
 	await process_frame
 	var fade: CanvasLayer = root.get_node_or_null(ScreenFade.NODE_NAME)
-	_check("yeni arayüzde geçiş oynar, sahne hemen değişir", fade != null and fade.is_playing() and current_scene != old
+	_check("geçiş oynar, sahne hemen değişir", fade != null and fade.is_playing() and current_scene != old
 		and current_scene.scene_file_path == SceneFlow.RECORDS_PATH, current_scene)
 	_check("geçiş girdiyi engellemez", fade.shade.mouse_filter == Control.MOUSE_FILTER_IGNORE and fade.layer > 100, null)
 	_check("geçiş başlangıçta koyu, sonra açılır", fade.shade.modulate.a < 1.0, fade.shade.modulate.a)
@@ -197,12 +195,6 @@ func _transitions() -> void:
 	var layers := root.get_children().filter(func(n): return n.name.begins_with(ScreenFade.NODE_NAME))
 	_check("tek geçiş katmanı", layers.size() == 1, layers.size())
 	await create_timer(UiTokens.PANEL_SECONDS + 0.15).timeout
-	OptionsService.save_ui_style("classic")
-	old = current_scene
-	SceneFlow.go_to_menu(self)
-	await _wait_new(old)
-	_check("klasik arayüzde geçiş yok", not _fade_playing(), null)
-	OptionsService.save_ui_style("modern")
 
 
 func _fade_playing() -> bool:

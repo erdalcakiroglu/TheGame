@@ -14,7 +14,6 @@ const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
 
 const SAVE := "user://test_hangar2_save.json"
 const OPTIONS := "user://test_hangar2_options.json"
-const PREPARATION_PATH := "res://scenes/preparation/preparation_screen.tscn"
 
 var _total := 0
 var _failed := 0
@@ -148,18 +147,18 @@ func _prepare() -> void:
 	hangar.prepare_button.pressed.emit()
 	for i in 3:
 		await process_frame
-	_check("Göreve Hazırla seçili uçakla hazırlığı açar", current_scene.scene_file_path == PREPARATION_PATH
+	_check("Göreve Hazırla seçili uçakla hazırlığı açar", current_scene.scene_file_path == SceneFlow.BRIEFING_PATH
 		and current_scene.aircraft_uid == "ac_4", current_scene.scene_file_path)
 	hangar = await _open()
 	hangar.shell.back_requested.emit()
 	for i in 3:
 		await process_frame
-	_check("geri üs ekranına döner", current_scene.scene_file_path == SceneFlow.base_path(), current_scene.scene_file_path)
+	_check("geri üs ekranına döner", current_scene.scene_file_path == SceneFlow.COMMAND_CENTER_PATH, current_scene.scene_file_path)
 	hangar = await _open()
 	hangar._unhandled_input(_escape())
 	for i in 3:
 		await process_frame
-	_check("Esc üs ekranına döner", current_scene.scene_file_path == SceneFlow.base_path(), current_scene.scene_file_path)
+	_check("Esc üs ekranına döner", current_scene.scene_file_path == SceneFlow.COMMAND_CENTER_PATH, current_scene.scene_file_path)
 
 
 ## Önizleme: sürükleme döndürür (dönüş durur), tekerlek sınırlı yakınlaştırır.

@@ -66,15 +66,11 @@ func _open(mission_id := "", uid := "", difficulty_id := "", origin := "") -> No
 	return current_scene
 
 
-## Yeni arayüzde yeni ekran, klasikte eski ekran açılır.
+## Hazırlık her zaman Görev Hazırlığı ekranını açar.
 func _routing() -> void:
 	SaveService.save(_state())
-	_check("klasikte eski hazırlık ekranı", SceneFlow.preparation_path() == SceneFlow.PREPARATION_PATH, null)
-	var old: Node = await _open("three_targets", "ac_1")
-	_check("klasik hazırlık açılır", old.scene_file_path == SceneFlow.PREPARATION_PATH, old.scene_file_path)
-	OptionsService.save_ui_style("modern")
 	var screen: Node = await _open("three_targets", "ac_1")
-	_check("yeni arayüzde Görev Hazırlığı açılır", screen.scene_file_path == SceneFlow.BRIEFING_PATH, screen.scene_file_path)
+	_check("Görev Hazırlığı açılır", screen.scene_file_path == SceneFlow.BRIEFING_PATH, screen.scene_file_path)
 
 
 ## Gelen görev, uçak ve zorluk seçili; uçak verilmezse veya hazır değilse ilk hazır uçak.
@@ -103,7 +99,7 @@ func _initial() -> void:
 	_check("açılış kaydı değiştirmez", FileAccess.get_file_as_string(SAVE) == before, null)
 
 
-## Adet, Doldur, kapasite sınırı ve sıfır ekipman: eski ekranla aynı sonuç.
+## Adet, Doldur, kapasite sınırı ve sıfır ekipman (eski hazırlık ekranının kurallarıyla aynı).
 func _equipment() -> void:
 	SaveService.save(_state())
 	var screen: Node = await _open("three_targets", "ac_1")

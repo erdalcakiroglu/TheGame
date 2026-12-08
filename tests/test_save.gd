@@ -7,12 +7,13 @@ const FleetState := preload("res://scripts/core/fleet_state.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
-## Gerçek ayar dosyasına dokunulmaz; arayüz seçimi klasik kalır (hazırlık eski ekranda açılır).
+## Gerçek ayar dosyasına dokunulmaz.
 const TEST_OPTIONS := "user://test_save_options.json"
 const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const DifficultyRules := preload("res://scripts/systems/difficulty_rules.gd")
 const Texts := preload("res://scripts/core/texts.gd")
+const UiFormat := preload("res://scripts/ui/kit/ui_format.gd")
 
 const PATH := "user://test_save.json"
 
@@ -67,9 +68,12 @@ func _init() -> void:
 	var menu: Control = load(SceneFlow.MENU_PATH).instantiate()
 	root.add_child(menu)
 	await process_frame
-	_check("menüde üs günü, uçak sayısı ve kredi", menu._status_label.text == "Üs günü 7 · Hangar: 3 uçak · Kredi: %d" % loaded.credits, menu._status_label.text)
+	_check("menüde üs günü, uçak sayısı ve kredi", menu.summary_values["day"].text == "7" and menu.summary_values["fleet"].text == "3/12"
+		and menu.summary_values["credits"].text == UiFormat.group_digits(loaded.credits),
+		[menu.summary_values["day"].text, menu.summary_values["fleet"].text, menu.summary_values["credits"].text])
+	menu.queue_free()
 
-	# Üs ekranı: hangar, tamirdeki uçak seçilemez, sonraki gün kaydedilir
+	# Üs (Komuta Merkezi): hazır, bakımda, tedarikte, doluluk; sonraki gün kaydedilir
 	var fleet: RefCounted = FleetState.new_game(catalog)
 	fleet.get_aircraft("ac_2")["hp"] = 50
 	fleet.get_aircraft("ac_2")["repair_days"] = 2
@@ -77,19 +81,19 @@ func _init() -> void:
 	fleet.history.append({"day": 1, "mission_id": "first_sortie", "success": true, "score": 270, "aircraft_uid": "ac_1", "aircraft_name": "İHA-01"})
 	fleet.best_scores["first_sortie"] = 270
 	SaveService.save(fleet)
-	var base: Control = load(SceneFlow.BASE_PATH).instantiate()
+	var base: Control = load(SceneFlow.COMMAND_CENTER_PATH).instantiate()
 	root.add_child(base)
 	await process_frame
-	_check("hazır iki uçak kullanımda ve seçilebilir, tamirdeki bakımda ve seçilemez", base._select_buttons.keys() == ["ac_1", "ac_3"]
-		and not base._select_buttons["ac_1"].disabled, base._select_buttons.keys())
+	_check("hazır 2, bakımda 1, tedarikte 1, hangar 4/12", base.kpis["ready"].get_value() == "2" and base.kpis["maintenance"].get_value() == "1"
+		and base.kpis["supply"].get_value() == "1" and base.kpis["hangar"].get_value() == "4/12",
+		[base.kpis["ready"].get_value(), base.kpis["maintenance"].get_value(), base.kpis["supply"].get_value(), base.kpis["hangar"].get_value()])
 	var texts := _all_text(base)
-	_check("üç bölüm, tip başına adet, doluluk", texts.contains("Kullanımda (2)") and texts.contains("Bakımda (1)")
-		and texts.contains("Tedarik hattında (1)") and texts.contains("2 adet") and texts.contains("3 / 12 uçak · 1 yolda"), texts)
-	_check("tamir süresi, teslimat, geçmiş ve en iyi puan görünür", texts.contains("· Can 50/100 · tamir 2 gün") and texts.contains("Teslimata 4 gün")
-		and texts.contains("Gün 1 · İHA-01 · 1. İlk Sorti · başarılı · 270 puan") and texts.contains("1. İlk Sorti: 270"), texts)
-	base._next_day_button.pressed.emit()
+	_check("tamir, teslimat ve geçmiş görünür", texts.contains("İHA-02") and texts.contains("1. İlk Sorti") and texts.contains("270 puan"), texts)
+	base._on_next_day()
 	await process_frame
-	_check("sonraki gün: ekran ve kayıt güncellenir", base._day_label.text == "Üs günü 2" and SaveService.load_or_create(catalog)["state"].day == 2, base._day_label.text)
+	_check("sonraki gün: ekran ve kayıt güncellenir", base.shell.get_status("day") == "2" and SaveService.load_or_create(catalog)["state"].day == 2,
+		base.shell.get_status("day"))
+	base.queue_free()
 
 	_test_wrong_types(catalog)
 	_test_credits(catalog)
@@ -224,11 +228,12 @@ func _test_credit_limits(catalog: RefCounted) -> void:
 	for i in 3:
 		await process_frame
 	var prep := current_scene
-	prep._fill_buttons["heavy"].pressed.emit()
-	_check("50 krediyle yalnızca 1 ağır yüklenir", int(prep._loadout["heavy"]) == 1 and prep._plus_buttons["heavy"].disabled and prep._plus_buttons["standard"].disabled, prep._loadout)
-	prep._fill_buttons["light"].pressed.emit()
-	_check("bedelsiz hafif kalan yuvaları doldurur", int(prep._loadout["light"]) > 0, prep._loadout)
-	_check("hazırlık yükleme bedelini yazar", _all_text(prep).contains("Yükleme bedeli: 40 kredi (kullanılırsa) · Eldeki: 50"), _all_text(prep))
+	prep.fill_with("heavy")
+	_check("50 krediyle yalnızca 1 ağır yüklenir", int(prep.loadout["heavy"]) == 1 and not prep.can_add("heavy") and not prep.can_add("standard"), prep.loadout)
+	prep.fill_with("light")
+	_check("bedelsiz hafif kalan yuvaları doldurur", int(prep.loadout["light"]) > 0, prep.loadout)
+	_check("hazırlık yükleme bedelini ve krediyi yazar", prep.cost_value.text == Texts.t("briefing.cost_value", ["40"]) and prep.credits_value.text == "50",
+		[prep.cost_value.text, prep.credits_value.text])
 	SceneFlow.start_mission(self, catalog, {"standard": 2, "light": 1}, "clear", "first_sortie", "ac_1")
 	for i in 3:
 		await process_frame
@@ -246,17 +251,18 @@ func _test_order_button(catalog: RefCounted) -> void:
 	var state: RefCounted = FleetState.new_game(catalog)
 	state.credits = 700
 	SaveService.save(state)
-	SceneFlow.go_to_base(self, catalog)
+	SceneFlow.go_to_logistics(self, catalog, "market")
 	for i in 3:
 		await process_frame
 	var base := current_scene
-	_check("sipariş düğmesi açık", not base._order_button.disabled, [])
-	base._order_button.pressed.emit()
+	_check("sipariş düğmesi açık", not base.order_button.disabled, [])
+	base._on_order()
 	for i in 2:
 		await process_frame
 	var saved: RefCounted = SaveService.load_or_create(catalog)["state"]
 	_check("sipariş kaydedilir", saved.credits == 100 and saved.deliveries == [{"days_left": 5, "type_id": "uav_01"}], saved.to_dict())
-	_check("kredi bitince düğme kapanır ve nedeni yazılır", base._order_button.disabled and _all_text(base).contains("Sipariş için kredi yetmiyor."), _all_text(base))
+	_check("kredi bitince düğme kapanır ve nedeni yazılır", base.order_button.disabled and base.reason_label.visible
+		and base.reason_label.text == base.order_button.get_block_reason() and base.reason_label.text != "", base.reason_label.text)
 
 
 func _test_difficulty(catalog: RefCounted) -> void:
@@ -281,9 +287,10 @@ func _test_difficulty(catalog: RefCounted) -> void:
 	SceneFlow.go_to_preparation(self, catalog, "guarded_command", "ac_1", "hard")
 	for i in 3:
 		await process_frame
-	_check("hazırlık zorluk etkisini yazar", _all_text(current_scene).contains("Savunma isabeti +10 puan · atış aralığı ×0.8 · ödül ×1.5"), _all_text(current_scene))
-	current_scene._change_count("light", 1)
-	current_scene._on_start_pressed()
+	_check("hazırlık zorluk etkisini yazar", current_scene.difficulty_info.text == "Savunma isabeti +10 puan · atış aralığı ×0.8 · ödül ×1.5",
+		current_scene.difficulty_info.text)
+	current_scene.change_count("light", 1)
+	current_scene._on_start()
 	for i in 3:
 		await process_frame
 	var defense: Node2D = current_scene._air_defenses[0]
@@ -303,10 +310,11 @@ func _test_new_game(catalog: RefCounted) -> void:
 	for i in 3:
 		await process_frame
 	var menu := current_scene
-	menu._new_game_button.pressed.emit()
+	menu.menu_buttons["new_career"].pressed.emit()
 	await process_frame
-	_check("yeni oyun onay ister, kayıt değişmez", menu._new_game_dialog.visible and SaveService.load_or_create(catalog)["state"].credits == 9999, [])
-	menu._new_game_dialog.confirmed.emit()
+	_check("yeni oyun onay ister, kayıt değişmez", menu.new_career_dialog.visible and SaveService.load_or_create(catalog)["state"].credits == 9999, [])
+	menu.new_career_dialog.get_ok_button().pressed.emit()
+	await process_frame
 	var fresh: RefCounted = SaveService.load_or_create(catalog)["state"]
 	_check("onayla sıfırlanır", fresh.day == 1 and fresh.credits == 500 and fresh.aircraft.size() == 3, fresh.to_dict())
 	_check("eski kayıt .old olarak saklanır", FileAccess.get_file_as_string(PATH + ".old").contains("9999"), [])
@@ -333,19 +341,18 @@ func _test_types(catalog: RefCounted) -> void:
 	_check("bilinmeyen teslimat tipi reddedilir", FleetState.from_dict(data, catalog, errors) == null, errors)
 	s.credits = 2000
 	SaveService.save(s)
-	SceneFlow.go_to_base(self, catalog)
+	SceneFlow.go_to_logistics(self, catalog, "market")
 	for i in 3:
 		await process_frame
 	var base := current_scene
-	base._order_picker.select(2)
-	base._order_picker.item_selected.emit(2)
-	for i in 2:
-		await process_frame
-	_check("üs: seçilen tipin değerleri ve fiyatı", _all_text(base).contains("Can 160 · hız 53 · uçuş 23 dk · yuva 18 · kamera 640") and base._order_button.text.contains("1100"), base._order_button.text)
-	base._order_button.pressed.emit()
+	base.select("uav_heavy")
+	var stats := _all_text(base.stats_grid).split("\n")
+	_check("tedarik: seçilen tipin değerleri ve fiyatı", stats.has("160") and stats.has("53") and stats.has("18") and stats.has("640")
+		and _all_text(base).contains("1.100 kredi"), stats)
+	base._on_order()
 	await process_frame
 	var saved: RefCounted = SaveService.load_or_create(catalog)["state"]
-	_check("üs: ağır İHA siparişi kaydedilir", saved.credits == 900 and saved.deliveries[-1]["type_id"] == "uav_heavy", saved.to_dict())
+	_check("tedarik: ağır İHA siparişi kaydedilir", saved.credits == 900 and saved.deliveries[-1]["type_id"] == "uav_heavy", saved.to_dict())
 	SceneFlow.start_mission(self, catalog, {"light": 4}, "clear", "first_sortie", "ac_4")
 	for i in 3:
 		await process_frame
@@ -385,15 +392,15 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	for i in 3:
 		await process_frame
 	var prep := current_scene
-	_check("hazırlıkta yalnızca aracın mühimmatı", prep._plus_buttons.keys() == ["teber", "tolun"], prep._plus_buttons.keys())
-	prep._change_count("light", 1)
-	_check("taşınamayan mühimmat eklenemez", prep._loadout.is_empty(), prep._loadout)
-	prep._aircraft_info_button.pressed.emit()
+	_check("hazırlıkta yalnızca aracın mühimmatı", prep.munition_rows.keys() == ["teber", "tolun"], prep.munition_rows.keys())
+	prep.change_count("light", 1)
+	_check("taşınamayan mühimmat eklenemez", prep.loadout.is_empty(), prep.loadout)
+	prep.aircraft_info_button.pressed.emit()
 	var text: String = prep._info_card.get_body_text()
 	_check("araç bilgi kartı: teknik bilgi, oyun değeri, kilit, not", prep._info_card.visible and prep._info_card.title == "TUSAŞ ANKA-3"
 		and text.contains("Azami kalkış ağırlığı: 7.250 kg") and text.contains("Can 90 · hız 63") and text.contains("bu uçağa menzili %50") and text.contains("doğrulanmamıştır"), text)
 	prep._info_card.hide()
-	prep._info_buttons["tolun"].pressed.emit()
+	prep.munition_rows["tolun"]["info"].pressed.emit()
 	text = prep._info_card.get_body_text()
 	_check("mühimmat bilgi kartı", prep._info_card.title == "TOLUN" and text.contains("Menzil: 102 km") and text.contains("menzil 1300"), text)
 	prep._info_card.hide()
@@ -421,9 +428,10 @@ func _test_mission_updates_fleet(catalog: RefCounted) -> void:
 	var saved: RefCounted = SaveService.load_or_create(catalog)["state"]
 	_check("görev sonrası kayıt: 30 hasar = 2 gün", saved.get_aircraft("ac_3")["repair_days"] == 2 and saved.get_aircraft("ac_3")["hp"] == 70 and saved.day == 2, saved.to_dict())
 	var text := _all_text(current_scene)
-	_check("sonuç ekranı tamiri yazar", text.contains("İHA-03 hasarlı döndü: 2 gün tamirde."), text)
-	_check("sonuç ekranı krediyi yazar", text.contains("Kredi: ödül +0 · mühimmat −0 · tamir −60 · toplam 440"), text)
-	_check("tamirdeki uçakla tekrar denenemez", _button(current_scene, Texts.t("result.retry")).disabled, [])
+	_check("sonuç ekranı tamiri yazar", text.contains("İHA-03") and text.contains(Texts.t("debrief.status_damaged", [2])), text)
+	_check("sonuç ekranı krediyi yazar", text.contains(Texts.t("debrief.credits_row", ["0", "0", "60"]))
+		and text.contains(Texts.t("debrief.balance", ["440"])), text)
+	_check("tamirdeki uçakla tekrar denenemez", current_scene.retry_button.disabled, [])
 	# Düşen uçak
 	SceneFlow.start_mission(self, catalog, {"light": 1}, "clear", "first_sortie", "ac_1")
 	for i in 3:
@@ -440,7 +448,8 @@ func _test_mission_updates_fleet(catalog: RefCounted) -> void:
 	await create_timer(float(catalog.settings["ui_settings"]["wreck_delay_seconds"]) + 0.5).timeout
 	for i in 3:
 		await process_frame
-	_check("sonuç ekranı kaybı yazar", _all_text(current_scene).contains("İHA-01 kaybedildi."), _all_text(current_scene))
+	_check("sonuç ekranı kaybı yazar", _all_text(current_scene).contains("İHA-01") and _all_text(current_scene).contains(Texts.t("debrief.status_lost")),
+		_all_text(current_scene))
 
 
 func _button(node: Node, text: String) -> Button:

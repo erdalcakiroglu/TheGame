@@ -1,14 +1,12 @@
 extends "res://scripts/ui/kit/components/overlay_panel.gd"
 ## Merkezi Ayarlar katmanı (UI/UX v2.0 §25, UI-10): Ses, Görüntü, HUD, Kontroller ve Erişilebilirlik sekmeleri.
 ## - Ses ve görüntü kalitesi mevcut VolumeControl ve QualityControl ile (ayar kuralları ve kayıt yeri değişmez).
-## - Arayüz stili kaydedilir ve `ui_style_changed` ile bildirilir; ekranı açan taraf geçişi yapar.
 ## - HUD modu, renk, ölçek ve mini harita görev HUD'unun okuduğu aynı seçeneklere yazılır (bir sonraki görevde geçerli;
 ##   görev sırasında Esc menüsü ve Tab / B / N ile de değişir).
 ## - Kontroller salt okunur (tuş ataması değiştirilemez). Hareketi azalt hemen uygulanır (`motion_changed`).
 ## Her seçim hemen kaydedilir: "kaydedilmemiş ayar" durumu yoktur.
 
 signal quality_changed(id: String)
-signal ui_style_changed(id: String)
 signal motion_changed(reduced: bool)
 
 const Texts := preload("res://scripts/core/texts.gd")
@@ -24,7 +22,6 @@ const PAGE_HEIGHT := 540.0   # 1080p referans: sekme değişince panel boyu zıp
 
 var volume_control: HBoxContainer
 var quality_control: HBoxContainer
-var style_buttons := {}   # stil kimliği -> düğme
 var hud_buttons := {}     # "mode" | "color" | "scale" | "minimap" -> {değer: düğme}
 var motion_buttons := {}  # "full" | "reduced" -> düğme
 var tab_buttons := {}     # sekme -> düğme
@@ -108,11 +105,6 @@ func _build_display(page: Control) -> void:
 		_style_toggle(button)
 	quality_control.selected.connect(func(id: String): quality_changed.emit(id))
 	_section(page, Texts.t("settings.display"), quality_control)
-	var current := OptionsService.load_ui_style()
-	var styles := _choices(["modern", "classic"], current, func(id): return Texts.t("settings.ui_" + id), _on_style_pressed)
-	style_buttons = styles["buttons"]
-	_section(page, Texts.t("settings.interface"), styles["row"])
-	_hint(page, Texts.t("settings.ui_hint"))
 
 
 func _build_hud(page: Control) -> void:
@@ -202,13 +194,6 @@ func _style_toggle(button: Button) -> void:
 	button.theme_type_variation = "KitSecondary"
 	button.custom_minimum_size.y = UiTokens.px(UiTokens.BUTTON_HEIGHT)
 	button.focus_mode = Control.FOCUS_ALL   # ayar ekranında klavyeyle gezilebilir
-
-
-func _on_style_pressed(id: String) -> void:
-	if OptionsService.load_ui_style() == id:
-		return
-	OptionsService.save_ui_style(id)
-	ui_style_changed.emit(id)
 
 
 func _on_motion_pressed(id: String) -> void:

@@ -24,7 +24,6 @@ func _init() -> void:
 	OptionsService.path = BENCH_OPTIONS
 	DirAccess.remove_absolute(BENCH_SAVE)
 	DirAccess.remove_absolute(BENCH_OPTIONS)
-	OptionsService.save_ui_style("modern")
 	OptionsService.save_reduced_motion(true)   # geçiş örtüsü ölçüme girmesin
 	if args.size() > 1:
 		OptionsService.save_quality(args[1])

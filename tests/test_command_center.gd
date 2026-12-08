@@ -27,7 +27,6 @@ func _init() -> void:
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
 	Texts.load_locale(str(_catalog.settings["locale"]))
 	await _routing()
-	OptionsService.save_ui_style("modern")
 	await _numbers()
 	await _next_day()
 	await _empty_save()
@@ -69,23 +68,18 @@ func _open_base() -> Node:
 
 
 func _routing() -> void:
-	_check("klasikte üs eski ekrandır", SceneFlow.base_path() == SceneFlow.BASE_PATH, SceneFlow.base_path())
 	SaveService.save(_sample_state())
-	var old: Node = await _open_base()
-	_check("klasikte eski üs ekranı ve Ana Menü düğmesi", old.scene_file_path == SceneFlow.BASE_PATH
-		and old._back_button.text == Texts.t("result.to_menu"), old.scene_file_path)
-	OptionsService.save_ui_style("modern")
-	_check("yeni arayüzde üs Komuta Merkezi'dir", SceneFlow.base_path() == SceneFlow.COMMAND_CENTER_PATH, SceneFlow.base_path())
-	OptionsService.save_ui_style("classic")
+	var cc: Node = await _open_base()
+	_check("üs Komuta Merkezi'dir", cc.scene_file_path == SceneFlow.COMMAND_CENTER_PATH, cc.scene_file_path)
 
 
-## UX-04: üst şerit, göstergeler ve paneller kayıtla ve eski üs ekranıyla aynı sayıları gösterir.
+## UX-04: üst şerit, göstergeler ve paneller kayıtla aynı sayıları gösterir.
 func _numbers() -> void:
 	var state := _sample_state()
 	SaveService.save(state)
 	var before := FileAccess.get_file_as_string(SAVE)
 	var cc: Node = await _open_base()
-	_check("yeni arayüzde Komuta Merkezi açılır", cc.scene_file_path == SceneFlow.COMMAND_CENTER_PATH, cc.scene_file_path)
+	_check("Komuta Merkezi açılır", cc.scene_file_path == SceneFlow.COMMAND_CENTER_PATH, cc.scene_file_path)
 	_check("üst şerit: gün, kredi, filo", cc.shell.get_status("day") == "12" and cc.shell.get_status("credits") == "4.321"
 		and cc.shell.get_status("fleet") == "4/12", [cc.shell.get_status("day"), cc.shell.get_status("credits"), cc.shell.get_status("fleet")])
 	_check("göstergeler: hazır 3, bakımda 1, tedarikte 2, hangar 6/12", cc.kpis["ready"].get_value() == "3"
@@ -106,15 +100,6 @@ func _numbers() -> void:
 		and _row_title(cc.history_list.get_child(0)) == str(_catalog.get_mission(newest["mission_id"])["display_name"]),
 		cc.history_list.get_child_count())
 	_check("ekranı açmak kaydı değiştirmez", FileAccess.get_file_as_string(SAVE) == before, null)
-	# Eski üs ekranıyla eşleşme (aynı kayıt)
-	var old: Control = load(SceneFlow.BASE_PATH).instantiate()
-	root.add_child(old)
-	await process_frame
-	_check("eski ekranla aynı: kullanımda/bakımda/tedarikte", old._sections["in_use"]["heading"].text == Texts.t("base.section_in_use", [3])
-		and old._sections["maintenance"]["heading"].text == Texts.t("base.section_maintenance", [1])
-		and old._sections["supply"]["heading"].text == Texts.t("base.section_supply", [2]), old._sections["in_use"]["heading"].text)
-	_check("eski ekranla aynı: kapasite", old._capacity_label.text == Texts.t("base.capacity", [4, 12, 2]), old._capacity_label.text)
-	old.queue_free()
 
 
 func _chip_text(row: Node) -> String:
@@ -202,8 +187,6 @@ func _navigation() -> void:
 	_check("Hangar yeni hangar ekranını açar", current_scene.scene_file_path == SceneFlow.HANGAR_PATH
 		and current_scene.filter_id == "all", current_scene.scene_file_path)
 	cc = await _open_base()
-	_check("Görev Merkezi düğmesinde klasik ekran ipucu yok", cc.shell.get_nav_button("missions").tooltip_text
-		!= Texts.t("cc.classic_hint", [Texts.t("cc.nav_missions")]), cc.shell.get_nav_button("missions").tooltip_text)
 	cc.shell.get_nav_button("missions").pressed.emit()
 	for i in 3:
 		await process_frame
@@ -221,17 +204,7 @@ func _navigation() -> void:
 		await process_frame
 	_check("Tedarikte göstergesi tedarik sekmesini açar", current_scene.scene_file_path == SceneFlow.LOGISTICS_PATH
 		and current_scene.tab_id == "market", current_scene.scene_file_path)
-	SceneFlow.go_to_classic_base(self, _catalog)   # klasik üs ekranı yeni arayüzde de geri Komuta Merkezi'ne döner
-	for i in 3:
-		await process_frame
-	var old: Node = current_scene
-	_check("klasik üs ekranı açılabilir", old.scene_file_path == SceneFlow.BASE_PATH, old.scene_file_path)
-	_check("klasik ekranda geri Komuta Merkezi'ne döner", old._back_button.text == Texts.t("cc.back_to_cc"), old._back_button.text)
-	old._back_button.pressed.emit()
-	for i in 3:
-		await process_frame
-	cc = current_scene
-	_check("Komuta Merkezi'ne dönülür", cc.scene_file_path == SceneFlow.COMMAND_CENTER_PATH, cc.scene_file_path)
+	cc = await _open_base()
 	cc.kpis["maintenance"]._gui_input(_click())
 	for i in 3:
 		await process_frame
@@ -253,12 +226,12 @@ func _navigation() -> void:
 	cc._unhandled_input(_escape())
 	for i in 3:
 		await process_frame
-	_check("Esc ana menüye döner (yeni menü)", current_scene.scene_file_path == SceneFlow.MENU_V2_PATH, current_scene.scene_file_path)
+	_check("Esc ana menüye döner ", current_scene.scene_file_path == SceneFlow.MENU_PATH, current_scene.scene_file_path)
 	cc = await _open_base()
 	cc.shell.back_requested.emit()
 	for i in 3:
 		await process_frame
-	_check("geri düğmesi ana menüye döner", current_scene.scene_file_path == SceneFlow.MENU_V2_PATH, current_scene.scene_file_path)
+	_check("geri düğmesi ana menüye döner", current_scene.scene_file_path == SceneFlow.MENU_PATH, current_scene.scene_file_path)
 
 
 func _escape() -> InputEventAction:

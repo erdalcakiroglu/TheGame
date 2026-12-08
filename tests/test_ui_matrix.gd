@@ -31,7 +31,6 @@ func _init() -> void:
 	SaveService.path = SAVE
 	OptionsService.path = OPTIONS
 	_clean()
-	OptionsService.save_ui_style("modern")
 	OptionsService.save_reduced_motion(true)   # geçiş örtüsü ölçümü etkilemesin
 	await process_frame
 	_catalog = CatalogLoader.new()
@@ -218,7 +217,7 @@ func _end_to_end() -> void:
 	var old := current_scene
 	SceneFlow.go_to_menu(self)
 	var menu: Node = await _wait_new(old)
-	_check("akış: yeni ana menü", menu.scene_file_path == SceneFlow.MENU_V2_PATH, menu.scene_file_path)
+	_check("akış: ana menü", menu.scene_file_path == SceneFlow.MENU_PATH, menu.scene_file_path)
 	menu.menu_buttons["continue"].pressed.emit()
 	var cc: Node = await _wait_new(menu)
 	_check("akış: Devam → Komuta Merkezi", cc.scene_file_path == SceneFlow.COMMAND_CENTER_PATH, cc.scene_file_path)

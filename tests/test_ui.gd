@@ -6,8 +6,11 @@ const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const InstrumentPanel := preload("res://scripts/ui/instrument_panel.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
-## Gerçek ayar dosyasına dokunulmaz; arayüz seçimi klasik kalır (hazırlık eski ekranda açılır).
+## Gerçek ayar dosyasına dokunulmaz.
 const TEST_OPTIONS := "user://test_ui_options.json"
+const SaveService := preload("res://scripts/core/save_service.gd")
+const FleetState := preload("res://scripts/core/fleet_state.gd")
+const TEST_SAVE := "user://test_ui_save.json"   # gerçek kayda dokunulmaz
 const Texts := preload("res://scripts/core/texts.gd")
 
 var _failed := 0
@@ -17,11 +20,15 @@ var _total := 0
 func _init() -> void:
 	OptionsService.path = TEST_OPTIONS
 	DirAccess.remove_absolute(TEST_OPTIONS)
+	SaveService.path = TEST_SAVE
 	var catalog := CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
+	SaveService.save(FleetState.new_game(catalog))
 	Texts.load_locale("tr")
 	_check("pusula: 0 K, 90 D, 270 B, 359 K", InstrumentPanel.wind_name(0) == "K" and InstrumentPanel.wind_name(90) == "D" and InstrumentPanel.wind_name(270) == "B" and InstrumentPanel.wind_name(359) == "K", [])
 
+	await process_frame
+	root.size = Vector2i(1280, 720)   # ekransız çalışmada pencere 64×64 kalır; HUD yerleşimi gerçek boyda ölçülür
 	SceneFlow.start_mission(self, catalog, {"light": 2}, "cloudy", "three_targets")
 	for i in 3:
 		await process_frame
@@ -223,10 +230,10 @@ func _init() -> void:
 		await process_frame
 	var prep := current_scene
 	var slots := int(catalog.get_aircraft("uav_01")["game_stats"]["equipment_slots"])
-	prep._change_count("standard", 1)
-	prep._fill_buttons["light"].pressed.emit()
-	_check("doldur: kalan kapasite hafifle dolar", int(prep._loadout["light"]) == slots - 2, prep._loadout)
-	_check("dolunca doldur kapalı", prep._fill_buttons["light"].disabled and prep._fill_buttons["standard"].disabled, [])
+	prep.change_count("standard", 1)
+	prep.fill_with("light")
+	_check("doldur: kalan kapasite hafifle dolar", int(prep.loadout["light"]) == slots - 2, prep.loadout)
+	_check("dolunca doldur kapalı", prep.munition_rows["light"]["fill"].disabled and prep.munition_rows["standard"]["fill"].disabled, [])
 
 	# Sonuç ekranı: kapalı "Tekrar Dene"nin nedeni yazar
 	var result := {"success": true, "mission_id": "three_targets", "difficulty_id": "normal", "reason": "objectives_done",
@@ -240,20 +247,19 @@ func _init() -> void:
 	var lines: Array = current_scene.find_children("*", "Label", true, false).map(func(l): return l.text)
 	_check("sonuç: tamirdeki uçak için neden yazar", lines.has("İHA-01 tamirde: tekrar denemek için üsten başka bir uçak seç."), lines)
 
-	# Üs ekranı: "Sonraki Gün" raporu
-	var Saves = load("res://scripts/core/save_service.gd")
-	Saves.path = "user://test_ui_save.json"
-	var state: RefCounted = load("res://scripts/core/fleet_state.gd").new_game(catalog)
+	# Komuta Merkezi: "Sonraki Gün" raporu
+	var state: RefCounted = FleetState.new_game(catalog)
 	state.aircraft[0]["repair_days"] = 1
 	state.aircraft[0]["hp"] = 10
-	Saves.save(state)
+	SaveService.save(state)
 	SceneFlow.go_to_base(self, catalog)
 	for i in 3:
 		await process_frame
-	current_scene._on_next_day_pressed()
-	_check("sonraki gün raporu: tamiri biten uçak", current_scene.get_report() == "Gün 2 başladı: 1 uçak tamirden çıktı.",
-		current_scene.get_report())
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_ui_save.json"))
+	current_scene._on_next_day()
+	_check("sonraki gün raporu: tamiri biten uçak", current_scene.last_report == "Gün 2 başladı: 1 uçak tamirden çıktı.",
+		current_scene.last_report)
+	for path in [TEST_SAVE, TEST_SAVE + ".old", TEST_SAVE + ".bak", TEST_SAVE + ".tmp"]:
+		DirAccess.remove_absolute(path)
 
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	DirAccess.remove_absolute(TEST_OPTIONS)

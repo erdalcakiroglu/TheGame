@@ -10,7 +10,7 @@ const WindowControls := preload("res://scripts/core/window_controls.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const MapLayout := preload("res://scripts/view3d/map_layout.gd")
 const UiTheme := preload("res://scripts/ui/ui_theme.gd")
-const CommandBackground := preload("res://scripts/ui/command_background.gd")
+const UiThemeV2 := preload("res://scripts/ui/kit/ui_theme_v2.gd")
 
 var _failed := 0
 var _total := 0
@@ -65,7 +65,7 @@ func _init() -> void:
 	await create_timer(float(catalog.settings["ui_settings"]["wreck_delay_seconds"]) + 0.5).timeout
 	for i in 3:
 		await process_frame
-	_check("bekleme sonrası sonuç ekranı", current_scene.name == "ResultsScreen", current_scene.name)
+	_check("bekleme sonrası sonuç ekranı", current_scene.name == "DebriefingScreen", current_scene.name)
 
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -118,23 +118,20 @@ func _test_sound_timing(scene: Node) -> void:
 	scene._sfx.played.disconnect(listener)
 
 
-## Tema tüm ekranlara uygulanır; açık ve kapalı düğme ayırt edilir; menü ekranlarında komuta zemini vardır.
+## Ekranlar arayüz kiti temasını kullanır; açık ve kapalı düğme ayırt edilir; asıl eylem vurguludur.
 func _test_theme(catalog: RefCounted) -> void:
 	SceneFlow.go_to_preparation(self, catalog, "three_targets")
 	for i in 3:
 		await process_frame
 	var prep: Control = current_scene
-	var start: Button = prep._start_button
-	var normal := prep._back_button.get_theme_stylebox("normal") as StyleBoxFlat
-	var disabled := prep._back_button.get_theme_stylebox("disabled") as StyleBoxFlat
-	_check("tema düğmelere işlenir, kapalı düğme farklı", normal != null and normal.border_color.a > disabled.border_color.a
-		and normal.bg_color != disabled.bg_color, [normal, disabled])
+	var start: Button = prep.start_button
+	var normal := prep.back_button.get_theme_stylebox("normal") as StyleBoxFlat
+	var disabled := prep.back_button.get_theme_stylebox("disabled") as StyleBoxFlat
+	_check("tema düğmelere işlenir, kapalı düğme farklı", normal != null and disabled != null
+		and (normal.bg_color != disabled.bg_color or normal.border_color != disabled.border_color),
+		[normal.bg_color, disabled.bg_color, normal.border_color, disabled.border_color] if normal != null and disabled != null else null)
 	_check("asıl eylem düğmesi vurgulu", (start.get_theme_stylebox("normal") as StyleBoxFlat).bg_color != normal.bg_color, [])
-	_check("hazırlıkta komuta zemini", prep.get_children().any(func(c): return c.get_script() == CommandBackground), [])
-	var label := Label.new()
-	label.theme_type_variation = &"HeaderLabel"
-	prep.add_child(label)
-	_check("başlıklar vurgu renginde", label.get_theme_color("font_color") == UiTheme.ACCENT, label.get_theme_color("font_color"))
+	_check("ekran kökünde arayüz kiti teması", prep.theme == UiThemeV2.get_theme(), prep.theme)
 
 
 ## Arazi: her haritada dağ, orman ve nehir vardır; üs ve pist boştur; aynı seed aynı araziyi verir.

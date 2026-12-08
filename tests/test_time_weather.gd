@@ -302,7 +302,7 @@ func _test_weather_hit_modifier() -> void:
 
 
 func _test_texts() -> void:
-	for key in ["hud.weather", "hud.time", "time.pause", "time.speed", "attack.paused", "prep.weather"]:
+	for key in ["hud.weather", "hud.time", "time.pause", "time.speed", "attack.paused", "briefing.weather"]:
 		_check("metin anahtarı var: %s" % key, Texts.has_key(key), [])
 	_check("süre biçimi", Texts.t("hud.time", [1, 5, 15, 0]) == "Süre 01:05 / 15:00", Texts.t("hud.time", [1, 5, 15, 0]))
 

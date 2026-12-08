@@ -1,7 +1,7 @@
 extends Control
-## Yeni ana menü (UI/UX v2.0 §17, UI-02). Solda logo ve çerçevesiz menü, sağda 3D hangar arka planı,
-## sağ altta gerçek kayıt özeti. Eski menünün işlevleri aynen korunur: üsse geçiş, onaylı yeni oyun, çıkış;
-## ses ve görüntü ayarları Ayarlar katmanına taşındı. Kayıt ve kurallar mevcut servislerle okunur/değişir.
+## Ana menü, oyunun ana sahnesi (UI/UX v2.0 §17, UI-02). Solda logo ve çerçevesiz menü, sağda 3D hangar arka planı,
+## sağ altta gerçek kayıt özeti: üsse geçiş, onaylı yeni oyun, ayarlar, kontroller, çıkış.
+## Katalog ve dil dosyası açılışta doğrulanır (bozuk veri burada görünür). Kayıt ve kurallar mevcut servislerle okunur/değişir.
 ## Görüntü kalitesi Düşük ise 3D arka plan kurulmaz (sabit zemin); menü her durumda çalışır.
 
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
@@ -277,7 +277,6 @@ func _build_summary() -> void:
 func _build_layers() -> void:
 	settings_panel = SettingsPanel.new()
 	settings_panel.quality_changed.connect(func(_id: String): build_background())
-	settings_panel.ui_style_changed.connect(func(_id: String): SceneFlow.go_to_menu(get_tree()))
 	settings_panel.motion_changed.connect(func(reduced: bool):
 		if backdrop != null:
 			backdrop.moving = not reduced)

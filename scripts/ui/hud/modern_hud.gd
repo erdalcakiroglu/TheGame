@@ -1,6 +1,6 @@
 extends "res://scripts/ui/mission_hud.gd"
-## Yeni görev HUD'u (UI/UX v2.0 §1–9, UI-07 / HUD-02–05). Yeni arayüz seçiliyken görev sahnesi bunu kurar;
-## klasikte eski MissionHud açılır. Bütün oyun bağlantıları (mesajlar, saldırı ve savunma olayları, mühimmat
+## Yeni görev HUD'u (UI/UX v2.0 §1–9, UI-07 / HUD-02–05). Görev sahnesi bunu kurar
+## (MissionHud tek başına artık kurulmaz). Bütün oyun bağlantıları (mesajlar, saldırı ve savunma olayları, mühimmat
 ## seçimi, zaman hızı, görev içi hangar, görevi bırakma) eski sınıftan aynen devralınır; burada yalnız
 ## görsel yerleşim yeniden kurulur. Eski gösterge paneli görünmez kalıp veri kaynağı olarak çalışır: hız,
 ## irtifa, yön ve uyarılar eski HUD ile birebir aynıdır. Yapay ufuk gösterilmez (oyunda yunuslama/yatış verisi yok).

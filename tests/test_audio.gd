@@ -8,6 +8,8 @@ const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const Texts := preload("res://scripts/core/texts.gd")
+const SaveService := preload("res://scripts/core/save_service.gd")
+const TEST_SAVE := "user://test_audio_save.json"
 const TEST_OPTIONS := "user://test_options.json"
 
 var _failed := 0
@@ -16,6 +18,8 @@ var _total := 0
 
 func _init() -> void:
 	OptionsService.path = TEST_OPTIONS
+	SaveService.path = TEST_SAVE   # gerçek kayda dokunulmaz
+	_clean_save()
 	DirAccess.remove_absolute(TEST_OPTIONS)
 	var catalog := CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
@@ -75,6 +79,7 @@ func _init() -> void:
 
 	DirAccess.remove_absolute(TEST_OPTIONS)
 	print("\n%d test, %d başarısız" % [_total, _failed])
+	_clean_save()
 	quit(1 if _failed > 0 else 0)
 
 
@@ -161,3 +166,8 @@ func _check(test_name: String, condition: bool, details: Variant) -> void:
 	else:
 		_failed += 1
 		print("FAIL  ", test_name, "  ", details)
+
+
+func _clean_save() -> void:
+	for path in [TEST_SAVE, TEST_SAVE + ".old", TEST_SAVE + ".bak", TEST_SAVE + ".tmp"]:
+		DirAccess.remove_absolute(path)

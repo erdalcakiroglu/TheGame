@@ -27,7 +27,7 @@ const SettingsPanel := preload("res://scripts/ui/screens/settings_panel.gd")
 
 const HISTORY_ROWS := 5
 ## Menü: kimlik, ikon. "hangar": Hangar'ı bu filtreyle açar; "logistics": Tedarik ve Bakım ekranını, "records":
-## Kayıtlar ekranını bu sekmeyle açar. ("classic": klasik üs ekranında açılır; şu an böyle bir öğe yok.)
+## Kayıtlar ekranını bu sekmeyle açar.
 const NAV := [
 	{"id": "overview", "icon": "overview"},
 	{"id": "hangar", "icon": "hangar", "hangar": "all"},
@@ -72,7 +72,6 @@ func _ready() -> void:
 	_build_shell()
 	_build_overview()
 	settings_panel = SettingsPanel.new()
-	settings_panel.ui_style_changed.connect(func(_id: String): SceneFlow.go_to_base(get_tree(), catalog))
 	settings_panel.closed.connect(func():
 		shell.select_nav("overview")
 		shell.get_nav_button("settings").grab_focus())
@@ -98,9 +97,7 @@ func _build_shell() -> void:
 	shell.back_requested.connect(func(): SceneFlow.go_to_menu(get_tree()))
 	for item in NAV:
 		var label := Texts.t("cc.nav_" + item["id"])
-		var button: Button = shell.add_nav(item["id"], label, item["icon"])
-		if item.get("classic", false):
-			button.tooltip_text = Texts.t("cc.classic_hint", [label])
+		shell.add_nav(item["id"], label, item["icon"])
 	# Geçmiş yokken istatistik gösterecek veri yoktur: menüde gizlenir.
 	shell.get_nav_button("stats").visible = not state.history.is_empty()
 	shell.select_nav("overview")
@@ -166,8 +163,6 @@ func _panel(parent: Control, title: String, link_text: String, link_target: Stri
 		link.text = link_text
 		link.icon = UiIcons.texture("forward", Color.WHITE, 16)
 		link.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		if _is_classic(link_target):
-			link.tooltip_text = Texts.t("cc.classic_hint", [link_text])
 		link.pressed.connect(_on_nav.bind(link_target))
 		head.add_child(link)
 	var body := VBoxContainer.new()
@@ -337,9 +332,7 @@ func _on_nav(id: String) -> void:
 	for item in NAV:
 		if item["id"] != id:
 			continue
-		if item.get("classic", false):
-			SceneFlow.go_to_classic_base(get_tree(), catalog)
-		elif item.has("hangar"):
+		if item.has("hangar"):
 			SceneFlow.go_to_hangar(get_tree(), catalog, "", item["hangar"])
 		elif item.has("logistics"):
 			SceneFlow.go_to_logistics(get_tree(), catalog, item["logistics"])
@@ -350,10 +343,6 @@ func _on_nav(id: String) -> void:
 		elif id == "settings":
 			settings_panel.open()
 		return
-
-
-func _is_classic(id: String) -> bool:
-	return NAV.any(func(item): return item["id"] == id and item.get("classic", false))
 
 
 func _unhandled_input(event: InputEvent) -> void:

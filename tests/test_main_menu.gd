@@ -1,6 +1,6 @@
 extends SceneTree
-## UI-02 yeni ana menü testleri (UI/UX v2.0 §17, UX-01/02/03/14/15/16). Gerçek kayda ve ayarlara dokunmaz. Çalıştırma:
-##   godot --headless --path . --script tests/test_main_menu_v2.gd
+## UI-02 ana menü testleri (UI/UX v2.0 §17, UX-01/02/03/14/15/16). Gerçek kayda ve ayarlara dokunmaz. Çalıştırma:
+##   godot --headless --path . --script tests/test_main_menu.gd
 
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const FleetState := preload("res://scripts/core/fleet_state.gd")
@@ -46,19 +46,12 @@ func _clean() -> void:
 
 
 func _options() -> void:
-	_check("arayüz varsayılanı klasik", OptionsService.load_ui_style() == "classic" and SceneFlow.menu_path() == SceneFlow.MENU_PATH,
-		OptionsService.load_ui_style())
-	OptionsService.save_ui_style("modern")
-	_check("yeni arayüz seçilir ve menü yolu değişir", OptionsService.load_ui_style() == "modern"
-		and SceneFlow.menu_path() == SceneFlow.MENU_V2_PATH, SceneFlow.menu_path())
-	OptionsService.save_ui_style("weird")
-	_check("geçersiz stil yazılmaz", OptionsService.load_ui_style() == "modern", OptionsService.load_ui_style())
 	OptionsService.save_volume_percent(40)
-	_check("diğer ayarlar korunur", OptionsService.load_ui_style() == "modern" and OptionsService.load_volume_percent(100) == 40, null)
+	_check("ayar yazılır ve okunur", OptionsService.load_volume_percent(100) == 40, null)
 	var file := FileAccess.open(OPTIONS, FileAccess.WRITE)
 	file.store_string("{bozuk")
 	file.close()
-	_check("bozuk ayar dosyasında klasik", OptionsService.load_ui_style() == "classic", null)
+	_check("bozuk ayar dosyasında varsayılan", OptionsService.load_volume_percent(100) == 100, null)
 	DirAccess.remove_absolute(OPTIONS)
 
 
@@ -69,7 +62,7 @@ func _digits() -> void:
 
 
 func _open_menu() -> Control:
-	var menu: Control = load(SceneFlow.MENU_V2_PATH).instantiate()
+	var menu: Control = load(SceneFlow.MENU_PATH).instantiate()
 	SceneFlow.switch_to(self, menu)
 	for i in 3:
 		await process_frame
@@ -111,7 +104,7 @@ func _loaded_save() -> void:
 	menu.menu_buttons["continue"].pressed.emit()
 	for i in 3:
 		await process_frame
-	_check("devam üs ekranını açar", current_scene != null and current_scene.scene_file_path == SceneFlow.BASE_PATH,
+	_check("devam üs ekranını açar", current_scene != null and current_scene.scene_file_path == SceneFlow.COMMAND_CENTER_PATH,
 		current_scene.scene_file_path if current_scene != null else null)
 	_check("üsse geçiş kaydı değiştirmez", FileAccess.get_file_as_string(SAVE) == before, null)
 
@@ -164,10 +157,8 @@ func _settings_and_controls() -> void:
 	menu.menu_buttons["settings"].pressed.emit()
 	await process_frame
 	var settings: Control = menu.settings_panel
-	_check("ayarlar açılır: ses, görüntü, arayüz", settings.visible and settings.volume_control != null
-		and settings.quality_control.buttons.size() == 3 and settings.style_buttons.size() == 2, null)
-	_check("arayüz seçiminde Yeni işaretli", settings.style_buttons["modern"].button_pressed or OptionsService.load_ui_style() == "classic",
-		OptionsService.load_ui_style())
+	_check("ayarlar açılır: ses, görüntü", settings.visible and settings.volume_control != null
+		and settings.quality_control.buttons.size() == 3, null)
 	settings.quality_control.buttons["low"].pressed.emit()
 	await process_frame
 	_check("Düşük kalitede 3D arka plan kurulmaz", menu.backdrop == null and OptionsService.load_quality("") == "low", menu.backdrop)
@@ -204,7 +195,7 @@ func _escape() -> InputEventAction:
 func _layout() -> void:
 	var host := Control.new()
 	root.add_child(host)
-	var menu: Control = load(SceneFlow.MENU_V2_PATH).instantiate()
+	var menu: Control = load(SceneFlow.MENU_PATH).instantiate()
 	host.add_child(menu)
 	for width in [1280.0, 2240.0]:
 		host.size = Vector2(width, 720)
@@ -223,34 +214,22 @@ func _layout() -> void:
 	await process_frame
 
 
-## Eski/yeni geçişi: eski menüde "Yeni Arayüzü Dene"; açılışta seçili stile gidilir; Ayarlar'dan klasiğe dönülür.
+## Oyunun ana sahnesi bu menüdür; eski sürümden kalan "ui_style" ayarı (klasik arayüz kaldırıldı) yok sayılır.
 func _routing() -> void:
-	OptionsService.save_ui_style("classic")
-	var old: Control = load(SceneFlow.MENU_PATH).instantiate()
-	SceneFlow.switch_to(self, old)
-	for i in 3:
-		await process_frame
-	var try_button: Button = _find_button(old, Texts.t("menu.try_modern"))
-	_check("eski menüde yeni arayüzü deneme düğmesi", try_button != null, null)
-	if try_button != null:
-		try_button.pressed.emit()
-		for i in 3:
-			await process_frame
-	_check("deneme yeni menüyü açar ve seçimi saklar", OptionsService.load_ui_style() == "modern"
-		and current_scene.scene_file_path == SceneFlow.MENU_V2_PATH, current_scene.scene_file_path)
-	var start: Control = load(SceneFlow.MENU_PATH).instantiate()   # oyunun ana sahnesi
-	SceneFlow.switch_to(self, start)
+	_check("ana sahne yeni menü", str(ProjectSettings.get_setting("application/run/main_scene")) == SceneFlow.MENU_PATH,
+		ProjectSettings.get_setting("application/run/main_scene"))
+	var file := FileAccess.open(OPTIONS, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"ui_style": "classic", "volume_percent": 60}))
+	file.close()
+	SceneFlow.go_to_menu(self)
 	for i in 4:
 		await process_frame
-	_check("açılışta seçili yeni menüye geçilir", current_scene.scene_file_path == SceneFlow.MENU_V2_PATH, current_scene.scene_file_path)
-	var menu: Control = current_scene
-	menu.settings_panel.open()
-	menu.settings_panel.style_buttons["classic"].pressed.emit()
+	_check("eski klasik arayüz ayarı yok sayılır, menü açılır", current_scene.scene_file_path == SceneFlow.MENU_PATH
+		and current_scene.get("menu_buttons") != null and OptionsService.load_volume_percent(100) == 60, current_scene.scene_file_path)
+	current_scene.menu_buttons["continue"].pressed.emit()
 	for i in 3:
 		await process_frame
-	_check("Ayarlar'dan klasik arayüze dönülür", OptionsService.load_ui_style() == "classic"
-		and current_scene.scene_file_path == SceneFlow.MENU_PATH, current_scene.scene_file_path)
-	_check("klasik menü bozulmadan açılır", current_scene.get("_status_label") != null and current_scene._status_label.text != "", null)
+	_check("eski ayarla da üs Komuta Merkezi", current_scene.scene_file_path == SceneFlow.COMMAND_CENTER_PATH, current_scene.scene_file_path)
 
 
 func _find_button(node: Node, text: String) -> Button:

@@ -154,7 +154,7 @@ func _test_each_munition_class() -> void:
 
 func _test_texts() -> void:
 	_check("tr dil dosyası yüklenir", Texts.load_locale("tr") == "", [])
-	_check("var olan anahtar çevrilir", Texts.t("prep.start") == "Görevi Başlat", Texts.t("prep.start"))
+	_check("var olan anahtar çevrilir", Texts.t("briefing.start") == "Görevi Başlat", Texts.t("briefing.start"))
 	_check("argüman yerleşir", Texts.t("prep.capacity", [2, 3]) == "Kapasite: 2 / 3", Texts.t("prep.capacity", [2, 3]))
 	_check("eksik anahtar görünür kalır", Texts.t("yok.anahtar") == "[yok.anahtar]", [])
 	_check("olmayan dil hata verir", Texts.load_locale("xx") != "", [])

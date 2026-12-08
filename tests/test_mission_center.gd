@@ -27,7 +27,6 @@ func _init() -> void:
 	SaveService.path = SAVE
 	OptionsService.path = OPTIONS
 	_clean()
-	OptionsService.save_ui_style("modern")
 	await process_frame
 	_catalog = CatalogLoader.new()
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)

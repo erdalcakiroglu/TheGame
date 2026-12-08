@@ -1,7 +1,7 @@
 extends CanvasLayer
-## Ekran geçişi (UI/UX v2.0 §25, UI-10): yeni arayüzde sahne değişince yeni ekran kısa sürede (PANEL_SECONDS)
+## Ekran geçişi (UI/UX v2.0 §25, UI-10): sahne değişince yeni ekran kısa sürede (PANEL_SECONDS)
 ## koyu zeminden açılır. Girdiyi engellemez (geçiş sırasında yeni ekran kullanılabilir), komut tetiklemez,
-## sahne geçişini geciktirmez. Klasik arayüzde ve "Hareketi azalt" açıkken SceneFlow geçişi oynatmaz.
+## sahne geçişini geciktirmez. "Hareketi azalt" açıkken SceneFlow geçişi oynatmaz.
 
 const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
 

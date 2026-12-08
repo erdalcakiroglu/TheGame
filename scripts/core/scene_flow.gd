@@ -4,20 +4,17 @@ extends RefCounted
 
 const OptionsService := preload("res://scripts/core/options_service.gd")
 const ScreenFade := preload("res://scripts/ui/kit/screen_fade.gd")
-const MENU_PATH := "res://scenes/main/main_menu.tscn"
-const MENU_V2_PATH := "res://scenes/main/main_menu_v2.tscn"   # 2.0 yeni arayüz (UI-02)
-const PREPARATION_PATH := "res://scenes/preparation/preparation_screen.tscn"
-const BRIEFING_PATH := "res://scenes/preparation/briefing_screen.tscn"   # 2.0 yeni arayüz (UI-06)
-const BASE_PATH := "res://scenes/base/base_screen.tscn"
-const HANGAR_PATH := "res://scenes/base/hangar_screen.tscn"   # 2.0 yeni arayüz (UI-04)
-const COMMAND_CENTER_PATH := "res://scenes/base/command_center.tscn"   # 2.0 yeni arayüz (UI-03)
-const MISSION_CENTER_PATH := "res://scenes/base/mission_center.tscn"   # 2.0 yeni arayüz (UI-05)
-const RECORDS_PATH := "res://scenes/base/records_screen.tscn"   # 2.0 yeni arayüz (UI-08): geçmiş ve istatistik
-const LOGISTICS_PATH := "res://scenes/base/logistics_screen.tscn"   # 2.0 yeni arayüz (UI-09): tedarik ve bakım
+const MENU_PATH := "res://scenes/main/main_menu.tscn"   # oyunun ana sahnesi
+const BRIEFING_PATH := "res://scenes/preparation/briefing_screen.tscn"   # görev hazırlığı
+const HANGAR_PATH := "res://scenes/base/hangar_screen.tscn"
+const COMMAND_CENTER_PATH := "res://scenes/base/command_center.tscn"   # üs
+const MISSION_CENTER_PATH := "res://scenes/base/mission_center.tscn"
+const RECORDS_PATH := "res://scenes/base/records_screen.tscn"   # geçmiş ve istatistik
+const LOGISTICS_PATH := "res://scenes/base/logistics_screen.tscn"   # tedarik ve bakım
 
 
 ## Mevcut sahneyi kaldırıp yenisini ekler ve geçerli sahne yapar (kare sonunda, güvenli biçimde).
-## Yeni arayüzde yeni ekran kısa bir solmayla açılır (UI-10); geçiş girdiyi engellemez ve gecikme eklemez.
+## Yeni ekran kısa bir solmayla açılır (UI-10); geçiş girdiyi engellemez ve gecikme eklemez.
 static func switch_to(tree: SceneTree, new_scene: Node) -> void:
 	var old := tree.current_scene
 	tree.root.add_child.call_deferred(new_scene)
@@ -28,27 +25,20 @@ static func switch_to(tree: SceneTree, new_scene: Node) -> void:
 		ScreenFade.play(tree)
 
 
-## Ekran geçişi yalnız yeni arayüzde ve "Hareketi azalt" kapalıyken.
+## Ekran geçişi "Hareketi azalt" kapalıyken.
 static func uses_transitions() -> bool:
-	return OptionsService.load_ui_style() == "modern" and not OptionsService.load_reduced_motion()
-
-
-## Seçeneklerdeki arayüz stiline göre ana menü sahnesi.
-static func menu_path() -> String:
-	return MENU_V2_PATH if OptionsService.load_ui_style() == "modern" else MENU_PATH
+	return not OptionsService.load_reduced_motion()
 
 
 static func go_to_menu(tree: SceneTree) -> void:
-	switch_to(tree, (load(menu_path()) as PackedScene).instantiate())
+	switch_to(tree, (load(MENU_PATH) as PackedScene).instantiate())
 
 
-## Seçili arayüze göre üs: yeni arayüzde Komuta Merkezi, klasikte eski üs ekranı.
-static func base_path() -> String:
-	return COMMAND_CENTER_PATH if OptionsService.load_ui_style() == "modern" else BASE_PATH
-
-
+## Üs: Komuta Merkezi.
 static func go_to_base(tree: SceneTree, catalog: RefCounted = null) -> void:
-	_open_base(tree, base_path(), catalog)
+	var base: Node = (load(COMMAND_CENTER_PATH) as PackedScene).instantiate()
+	base.catalog = catalog
+	switch_to(tree, base)
 
 
 ## Hangar (2.0, UI-04): filo kartları ve 3D önizleme. aircraft_uid seçili gelir; filter_id: all | ready | maintenance.
@@ -86,38 +76,21 @@ static func go_to_logistics(tree: SceneTree, catalog: RefCounted = null, tab_id 
 	switch_to(tree, screen)
 
 
-## Eski üs ekranı (hangar, sipariş, geçmiş): klasik arayüzün üssü. Yeni arayüz artık bu ekranı açmaz.
-static func go_to_classic_base(tree: SceneTree, catalog: RefCounted = null) -> void:
-	_open_base(tree, BASE_PATH, catalog)
-
-
-static func _open_base(tree: SceneTree, path: String, catalog: RefCounted) -> void:
-	var base: Node = (load(path) as PackedScene).instantiate()
-	base.catalog = catalog
-	switch_to(tree, base)
-
-
-## Seçili arayüze göre görev hazırlığı: yeni arayüzde Görev Hazırlığı (UI-06), klasikte eski hazırlık ekranı.
-static func preparation_path() -> String:
-	return BRIEFING_PATH if OptionsService.load_ui_style() == "modern" else PREPARATION_PATH
-
-
 ## Yüklenmiş kataloğu verirseniz hazırlık ekranı yeniden yüklemez. aircraft_uid: hangardan seçilen uçak.
-## origin: geri düğmesinin döneceği ekran ("missions" | "hangar" | boş: üs); yalnız yeni ekran kullanır.
+## origin: geri düğmesinin döneceği ekran ("missions" | "hangar" | boş: üs).
 static func go_to_preparation(tree: SceneTree, catalog: RefCounted = null, mission_id := "", aircraft_uid := "",
 		difficulty_id := "", origin := "") -> void:
-	var prep: Node = (load(preparation_path()) as PackedScene).instantiate()
+	var prep: Node = (load(BRIEFING_PATH) as PackedScene).instantiate()
 	prep.catalog = catalog
 	prep.mission_id = mission_id
 	prep.aircraft_uid = aircraft_uid
 	prep.difficulty_id = difficulty_id
-	prep.set("origin", origin)   # eski ekranda bu alan yoktur
+	prep.origin = origin
 	switch_to(tree, prep)
 
 
 const MISSION_PATH := "res://scenes/mission/mission_scene.tscn"
-const RESULTS_PATH := "res://scenes/results/results_screen.tscn"
-const DEBRIEFING_PATH := "res://scenes/results/debriefing_screen.tscn"   # 2.0 yeni arayüz (UI-08)
+const DEBRIEFING_PATH := "res://scenes/results/debriefing_screen.tscn"   # görev sonucu
 
 
 ## Yeni görev başlatır (hazırlık ekranından veya "tekrar dene" ile). Her görev yeni bir sahne örneğidir.
@@ -133,14 +106,9 @@ static func start_mission(tree: SceneTree, catalog: RefCounted, loadout: Diction
 	switch_to(tree, mission)
 
 
-## Seçili arayüze göre sonuç ekranı: yeni arayüzde Görev Sonucu (UI-08), klasikte eski sonuç paneli.
-static func results_path() -> String:
-	return DEBRIEFING_PATH if OptionsService.load_ui_style() == "modern" else RESULTS_PATH
-
-
 ## Sonuç ekranı yalnız sonucu gösterir; ödül ve kayıt görev sahnesinde bir kez işlenmiştir.
 static func go_to_results(tree: SceneTree, result: Dictionary, catalog: RefCounted, loadout: Dictionary, weather_id: String) -> void:
-	var screen: Node = (load(results_path()) as PackedScene).instantiate()
+	var screen: Node = (load(DEBRIEFING_PATH) as PackedScene).instantiate()
 	screen.result = result
 	screen.catalog = catalog
 	screen.loadout = loadout.duplicate()
