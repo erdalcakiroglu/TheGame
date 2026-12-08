@@ -128,6 +128,7 @@ func _ready() -> void:
 	thumbnails.render(types, preview.model_scale)
 	if notice != "":
 		toast.show_message(notice, Toast.Kind.WARNING, 4.0)
+	mission_picker.grab_focus.call_deferred()   # klavye odağı (UX-15); Enter görevi kendiliğinden başlatmaz
 
 
 ## Başlangıç seçimleri: geçersiz görev/zorlukta ayarlardaki başlangıç değeri; istenen uçak hazır değilse ilk hazır uçak.

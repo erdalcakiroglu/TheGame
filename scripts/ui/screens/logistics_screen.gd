@@ -98,6 +98,7 @@ func _ready() -> void:
 	sfx.attach_buttons(self)
 	refresh()
 	set_tab(tab_id)
+	(cards[type_id] if tab_id == "market" else tab_buttons[tab_id]).grab_focus.call_deferred()   # klavye odağı (UX-15)
 	thumbnails.render(catalog.get_all_aircraft().map(func(a): return str(a["id"])), float(ViewSettings.read().get("model_scale", 1.0)))
 
 

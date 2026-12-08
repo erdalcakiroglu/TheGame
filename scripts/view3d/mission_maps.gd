@@ -27,7 +27,9 @@ const UPLAND := Color(0.36, 0.35, 0.26)
 const HIGHLAND := Color(0.56, 0.54, 0.49)
 
 static var cache := {}                 # mission_id -> ImageTexture
-var _tasks := {}                       # WorkerThreadPool görev kimliği -> iş
+## WorkerThreadPool görev kimliği -> iş. Statik: çizim, onu başlatan ekran kapansa da arka planda biter ve sonucu
+## önbelleğe yazılır (ekrandan çıkış çizimi beklemez); sonraki ekranın `render` çağrısı onu sahiplenir.
+static var _tasks := {}
 
 
 func _ready() -> void:
@@ -87,10 +89,19 @@ func _process(_delta: float) -> void:
 	set_process(not _tasks.is_empty())
 
 
-## Ekrandan çıkılırken süren çizimler beklenir (iş parçacığı yarıda bırakılamaz).
-func _exit_tree() -> void:
-	for task in _tasks:
+## Oyun kapanırken süren çizimler beklenir (iş parçacığı yarıda bırakılamaz). Ekran değişiminde beklenmez.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		finish_all()
+
+
+## Süren bütün çizimleri bekler ve önbelleğe yazar.
+static func finish_all() -> void:
+	for task in _tasks.keys():
 		WorkerThreadPool.wait_for_task_completion(task)
+		var job: Dictionary = _tasks[task]
+		for id in job["images"]:
+			cache[id] = ImageTexture.create_from_image(job["images"][id])
 	_tasks.clear()
 
 

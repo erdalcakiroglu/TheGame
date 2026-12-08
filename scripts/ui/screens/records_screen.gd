@@ -83,6 +83,7 @@ func _ready() -> void:
 	sfx.attach_buttons(self)
 	refresh_history()
 	set_tab(tab_id)
+	tab_buttons[tab_id].grab_focus.call_deferred()   # klavye odağı (UX-15)
 
 
 # --- Hesap (yalnız geçmişten) ------------------------------------------------------------------------------------

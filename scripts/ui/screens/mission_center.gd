@@ -72,6 +72,8 @@ func _ready() -> void:
 	sfx.attach_buttons(self)
 	_fill_cards()
 	maps.render(catalog, cards.keys())
+	if cards.has(mission_id):
+		cards[mission_id].grab_focus.call_deferred()   # klavye odağı (UX-15): oklarla kartlar arasında gezilir
 
 
 # --- Kuruluş -----------------------------------------------------------------------------------------------------

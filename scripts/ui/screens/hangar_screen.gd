@@ -89,6 +89,15 @@ func _ready() -> void:
 		if not types.has(entry["type_id"]):
 			types.append(entry["type_id"])
 	thumbnails.render(types, _model_scale)
+	_initial_focus.call_deferred()
+
+
+## Açılışta klavye odağı (UX-15): Tab, oklar ve Enter fare gerekmeden çalışır.
+func _initial_focus() -> void:
+	if cards.has(aircraft_uid):
+		cards[aircraft_uid].grab_focus()
+	elif not filter_buttons.is_empty():
+		filter_buttons[filter_id].grab_focus()
 
 
 # --- Kuruluş -----------------------------------------------------------------------------------------------------

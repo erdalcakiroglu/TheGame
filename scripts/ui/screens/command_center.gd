@@ -85,6 +85,7 @@ func _ready() -> void:
 	settings_panel.build()
 	_sfx.attach_buttons(self)
 	refresh()
+	shell.get_nav_button("overview").grab_focus.call_deferred()   # klavye odağı (UX-15)
 
 
 # --- Kuruluş -----------------------------------------------------------------------------------------------------
