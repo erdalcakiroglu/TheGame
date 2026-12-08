@@ -16,6 +16,11 @@ const OUTLINE := Color(0.0, 0.03, 0.05, 0.85)
 const COLORS := {"green": Color("9DECC8"), "ice": Color("7EDCF9"), "amber": Color("F3C477"), "white": Color("F3F5F6")}
 const COLOR_IDS := ["green", "ice", "amber", "white"]
 ## Tab ile dönen modlar; "cinematic" (B) bunların dışında geçici bir durumdur, kaydedilmez (§6).
+## Ayar yoksa kullanılan değerler (görev HUD'u ve Ayarlar ekranı aynı değerleri okur).
+const DEFAULT_MODE_ID := "standard"
+const DEFAULT_COLOR_ID := "green"
+const DEFAULT_SCALE := 100
+const DEFAULT_MINIMAP_ID := "normal"
 const MODES := ["minimal", "standard", "detailed"]
 const SCALES := [75, 100, 125, 150]   # yüzde (§4: %75–150)
 ## Mini harita (§5.6): kapalı, normal, büyük; değer radarın yarıçapı (tuval birimi). N kapat/aç.

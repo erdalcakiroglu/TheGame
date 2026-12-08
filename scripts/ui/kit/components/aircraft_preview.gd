@@ -9,6 +9,7 @@ const Quality := preload("res://scripts/view3d/quality.gd")
 const AircraftStage := preload("res://scripts/view3d/aircraft_stage.gd")
 const AircraftThumbnails := preload("res://scripts/view3d/aircraft_thumbnails.gd")
 const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
+const OptionsService := preload("res://scripts/core/options_service.gd")
 
 var stage: Node3D               # Düşük kalitede null
 var fallback: TextureRect
@@ -51,6 +52,7 @@ func build(view: Dictionary, hint: String) -> void:
 		viewport.msaa_3d = Viewport.MSAA_4X if level["id"] == "high" else Viewport.MSAA_2X
 		container.add_child(viewport)
 		stage = AircraftStage.new()
+		stage.spinning = not OptionsService.load_reduced_motion()   # hareketi azalt: kendiliğinden dönmez
 		viewport.add_child(stage)
 		stage.build(bool(level["glow"]), bool(level["shadows"]))
 	var overlay := MarginContainer.new()
@@ -117,7 +119,7 @@ func handle_input(event: InputEvent) -> void:
 		var button := event as InputEventMouseButton
 		if button.button_index == MOUSE_BUTTON_LEFT:
 			_dragging = button.pressed
-			stage.spinning = not button.pressed
+			stage.spinning = not button.pressed and not OptionsService.load_reduced_motion()
 		elif button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_UP:
 			stage.zoom_by(0.92)
 		elif button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_DOWN:

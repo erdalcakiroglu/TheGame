@@ -5,6 +5,7 @@ extends PanelContainer
 
 const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
 const UiIcons := preload("res://scripts/ui/kit/ui_icons.gd")
+const OptionsService := preload("res://scripts/core/options_service.gd")
 
 enum Kind { INFO, SUCCESS, WARNING, DANGER }
 
@@ -53,9 +54,10 @@ func show_message(text: String, kind := Kind.INFO, seconds := 3.0, top := -1.0) 
 	offset_right = size.x / 2.0
 	if _tween != null:
 		_tween.kill()
-	modulate.a = 0.0
-	_tween = create_tween()
-	_tween.tween_property(self, "modulate:a", 1.0, UiTokens.PANEL_SECONDS)
+	modulate.a = 0.0 if not OptionsService.load_reduced_motion() else 1.0   # hareketi azalt: solma yok
+	if modulate.a < 1.0:
+		_tween = create_tween()
+		_tween.tween_property(self, "modulate:a", 1.0, UiTokens.PANEL_SECONDS)
 	if seconds > 0.0:
 		get_tree().create_timer(seconds).timeout.connect(func():
 			if serial == _serial:
@@ -67,6 +69,9 @@ func hide_message() -> void:
 		return
 	if _tween != null:
 		_tween.kill()
+	if OptionsService.load_reduced_motion():
+		visible = false
+		return
 	_tween = create_tween()
 	_tween.tween_property(self, "modulate:a", 0.0, UiTokens.PANEL_SECONDS)
 	_tween.tween_callback(func(): visible = false)

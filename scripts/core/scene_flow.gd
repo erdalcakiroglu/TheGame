@@ -3,6 +3,7 @@ extends RefCounted
 ## (döngüsel bağımlılığı önlemek için çalışma anında yüklenir). Veri, geçişte sahne özellikleriyle taşınır.
 
 const OptionsService := preload("res://scripts/core/options_service.gd")
+const ScreenFade := preload("res://scripts/ui/kit/screen_fade.gd")
 const MENU_PATH := "res://scenes/main/main_menu.tscn"
 const MENU_V2_PATH := "res://scenes/main/main_menu_v2.tscn"   # 2.0 yeni arayüz (UI-02)
 const PREPARATION_PATH := "res://scenes/preparation/preparation_screen.tscn"
@@ -16,12 +17,20 @@ const LOGISTICS_PATH := "res://scenes/base/logistics_screen.tscn"   # 2.0 yeni a
 
 
 ## Mevcut sahneyi kaldırıp yenisini ekler ve geçerli sahne yapar (kare sonunda, güvenli biçimde).
+## Yeni arayüzde yeni ekran kısa bir solmayla açılır (UI-10); geçiş girdiyi engellemez ve gecikme eklemez.
 static func switch_to(tree: SceneTree, new_scene: Node) -> void:
 	var old := tree.current_scene
 	tree.root.add_child.call_deferred(new_scene)
 	tree.set_deferred("current_scene", new_scene)
 	if old != null:
 		old.queue_free()
+	if uses_transitions():
+		ScreenFade.play(tree)
+
+
+## Ekran geçişi yalnız yeni arayüzde ve "Hareketi azalt" kapalıyken.
+static func uses_transitions() -> bool:
+	return OptionsService.load_ui_style() == "modern" and not OptionsService.load_reduced_motion()
 
 
 ## Seçeneklerdeki arayüz stiline göre ana menü sahnesi.

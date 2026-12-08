@@ -24,6 +24,7 @@ const Toast := preload("res://scripts/ui/kit/components/toast.gd")
 const ConfirmDialog := preload("res://scripts/ui/kit/components/confirm_dialog.gd")
 const OverlayPanel := preload("res://scripts/ui/kit/components/overlay_panel.gd")
 const SettingsPanel := preload("res://scripts/ui/screens/settings_panel.gd")
+const OptionsService := preload("res://scripts/core/options_service.gd")
 
 const MENU_ITEMS := ["continue", "new_career", "settings", "controls", "quit"]
 
@@ -114,6 +115,7 @@ func build_background() -> void:
 	viewport.add_child(backdrop)
 	var shown := _showcase_aircraft()
 	backdrop.build(str(shown.get("type_id", "")), str(shown.get("name", "")), float(view.get("model_scale", 1.0)), level)
+	backdrop.moving = not OptionsService.load_reduced_motion()   # hareketi azalt: kamera salınımı yok
 
 
 ## Arka planda gösterilecek uçak: bakımda olmayan ilk uçak, yoksa ilk uçak; filo boşsa hangar boş kalır.
@@ -276,14 +278,16 @@ func _build_layers() -> void:
 	settings_panel = SettingsPanel.new()
 	settings_panel.quality_changed.connect(func(_id: String): build_background())
 	settings_panel.ui_style_changed.connect(func(_id: String): SceneFlow.go_to_menu(get_tree()))
+	settings_panel.motion_changed.connect(func(reduced: bool):
+		if backdrop != null:
+			backdrop.moving = not reduced)
 	settings_panel.closed.connect(_restore_focus)
 	add_child(settings_panel)
 	controls_panel = OverlayPanel.new()
 	controls_panel.setup(Texts.t("controls.title"), Texts.t("settings.back"), 820.0)
 	var help := Label.new()
 	help.theme_type_variation = "KitBody"
-	var lines := Texts.t("help.text").split("\n")
-	help.text = "\n".join(lines.slice(2)) if lines.size() > 2 else Texts.t("help.text")   # ilk satır başlıktır
+	help.text = SettingsPanel.controls_text()   # yeni arayüzün kontrolleri (Esc menüsü, Tab, B, N dahil)
 	controls_panel.body.add_child(help)
 	controls_panel.closed.connect(_restore_focus)
 	add_child(controls_panel)

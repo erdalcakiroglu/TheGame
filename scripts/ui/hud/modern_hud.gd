@@ -29,10 +29,10 @@ const StatusChip := preload("res://scripts/ui/kit/components/status_chip.gd")
 const WorldLabels := preload("res://scripts/ui/hud/world_labels.gd")
 
 const MODERN_MESSAGE_WIDTH := 720.0   # 1080p referans
-const DEFAULT_MODE := "standard"
-const DEFAULT_COLOR := "green"
-const DEFAULT_SCALE := 100
-const DEFAULT_MINIMAP := "normal"
+const DEFAULT_MODE := HudStyle.DEFAULT_MODE_ID
+const DEFAULT_COLOR := HudStyle.DEFAULT_COLOR_ID
+const DEFAULT_SCALE := HudStyle.DEFAULT_SCALE
+const DEFAULT_MINIMAP := HudStyle.DEFAULT_MINIMAP_ID
 const MINIMAP_MIN_RADIUS := 48.0   # yer darsa mini harita bu kadar küçülebilir
 const CINEMATIC := "cinematic"
 const HINT_SECONDS := 3.0             # sinematik mod ipucunun ekranda kalma süresi (gerçek saniye)

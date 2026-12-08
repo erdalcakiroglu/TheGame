@@ -1,62 +1,185 @@
 extends "res://scripts/ui/kit/components/overlay_panel.gd"
-## Ayarlar katmanı (UI/UX v2.0 §25; UI-02 temel sürüm): ses, görüntü kalitesi, arayüz stili.
-## Mevcut VolumeControl ve QualityControl aynen kullanılır (ayar kuralları ve kayıt yeri değişmez).
-## Arayüz stili seçimi kaydedilir ve `ui_style_changed` ile bildirilir; ekranı açan taraf geçişi yapar.
+## Merkezi Ayarlar katmanı (UI/UX v2.0 §25, UI-10): Ses, Görüntü, HUD, Kontroller ve Erişilebilirlik sekmeleri.
+## - Ses ve görüntü kalitesi mevcut VolumeControl ve QualityControl ile (ayar kuralları ve kayıt yeri değişmez).
+## - Arayüz stili kaydedilir ve `ui_style_changed` ile bildirilir; ekranı açan taraf geçişi yapar.
+## - HUD modu, renk, ölçek ve mini harita görev HUD'unun okuduğu aynı seçeneklere yazılır (bir sonraki görevde geçerli;
+##   görev sırasında Esc menüsü ve Tab / B / N ile de değişir).
+## - Kontroller salt okunur (tuş ataması değiştirilemez). Hareketi azalt hemen uygulanır (`motion_changed`).
+## Her seçim hemen kaydedilir: "kaydedilmemiş ayar" durumu yoktur.
 
 signal quality_changed(id: String)
 signal ui_style_changed(id: String)
+signal motion_changed(reduced: bool)
 
 const Texts := preload("res://scripts/core/texts.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
 const VolumeControl := preload("res://scripts/ui/volume_control.gd")
 const QualityControl := preload("res://scripts/ui/quality_control.gd")
+const HudStyle := preload("res://scripts/ui/hud/hud_style.gd")
+const UiIcons := preload("res://scripts/ui/kit/ui_icons.gd")
+
+const TABS := ["audio", "display", "hud", "controls", "access"]
+const TAB_ICONS := {"audio": "info", "display": "overview", "hud": "mission", "controls": "menu", "access": "check"}
+const PAGE_HEIGHT := 540.0   # 1080p referans: sekme değişince panel boyu zıplamaz
 
 var volume_control: HBoxContainer
 var quality_control: HBoxContainer
 var style_buttons := {}   # stil kimliği -> düğme
+var hud_buttons := {}     # "mode" | "color" | "scale" | "minimap" -> {değer: düğme}
+var motion_buttons := {}  # "full" | "reduced" -> düğme
+var tab_buttons := {}     # sekme -> düğme
+var pages := {}           # sekme -> sayfa
+var tab_id := "audio"
+
+
+## Yeni arayüzün kontrol listesi (başlık satırları olmadan); Kontroller sekmesi ve ana menü aynı metni gösterir.
+static func controls_text() -> String:
+	var lines := Texts.t("help.text_modern").split("\n")
+	return "\n".join(lines.slice(2)) if lines.size() > 2 else Texts.t("help.text_modern")   # ilk satır başlıktır
 
 
 ## SfxPlayer.setup() sonrasında çağrılır (ses seviyesi o anda okunur).
 func build() -> void:
-	setup(Texts.t("settings.title"), Texts.t("settings.back"))
+	setup(Texts.t("settings.title"), Texts.t("settings.back"), 860.0)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))
+	body.add_child(tabs)
+	var group := ButtonGroup.new()
+	for id in TABS:
+		var button := Button.new()
+		button.text = Texts.t("settings.tab_" + id)
+		button.icon = UiIcons.texture(TAB_ICONS[id], Color.WHITE, 16)
+		button.toggle_mode = true
+		button.button_group = group
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_toggle(button)
+		button.pressed.connect(set_tab.bind(id))
+		tabs.add_child(button)
+		tab_buttons[id] = button
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(0, UiTokens.px(PAGE_HEIGHT))
+	body.add_child(holder)
+	for id in TABS:
+		var page := VBoxContainer.new()
+		page.set_anchors_preset(Control.PRESET_FULL_RECT)
+		page.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_L))
+		holder.add_child(page)
+		pages[id] = page
+	_build_audio(pages["audio"])
+	_build_display(pages["display"])
+	_build_hud(pages["hud"])
+	_build_controls(pages["controls"])
+	_build_access(pages["access"])
+	set_tab("audio")
+
+
+## Açılınca son sekmede kalır; odak seçili sekmenin düğmesindedir (klavyeyle sekmeler arasında gezilir).
+func open() -> void:
+	visible = true
+	tab_buttons[tab_id].grab_focus.call_deferred()
+
+
+func set_tab(id: String) -> void:
+	if not pages.has(id):
+		return
+	var had_focus := tab_buttons.values().any(func(b: Button): return b.has_focus())
+	tab_id = id
+	tab_buttons[id].set_pressed_no_signal(true)
+	if had_focus:
+		tab_buttons[id].grab_focus()   # klavye odağı seçili sekmeyle birlikte gider
+	for key in pages:
+		pages[key].visible = key == id
+
+
+# --- Sekmeler ----------------------------------------------------------------------------------------------------
+
+func _build_audio(page: Control) -> void:
 	volume_control = VolumeControl.new()
 	(volume_control.get_child(0) as Label).visible = false   # bölüm başlığı yeterli
-	_section(Texts.t("settings.audio"), volume_control)
+	_section(page, Texts.t("settings.audio"), volume_control)
+	_hint(page, Texts.t("settings.audio_hint"))
+
+
+func _build_display(page: Control) -> void:
 	quality_control = QualityControl.new()
 	if quality_control.get_child_count() > 0:
 		(quality_control.get_child(0) as Label).visible = false
 	for button: Button in quality_control.buttons.values():
 		_style_toggle(button)
 	quality_control.selected.connect(func(id: String): quality_changed.emit(id))
-	_section(Texts.t("settings.display"), quality_control)
-
-	var styles := HBoxContainer.new()
-	styles.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))
-	var group := ButtonGroup.new()
+	_section(page, Texts.t("settings.display"), quality_control)
 	var current := OptionsService.load_ui_style()
-	for id in ["modern", "classic"]:
+	var styles := _choices(["modern", "classic"], current, func(id): return Texts.t("settings.ui_" + id), _on_style_pressed)
+	style_buttons = styles["buttons"]
+	_section(page, Texts.t("settings.interface"), styles["row"])
+	_hint(page, Texts.t("settings.ui_hint"))
+
+
+func _build_hud(page: Control) -> void:
+	var rows := [
+		["mode", HudStyle.MODES, OptionsService.load_hud_mode(HudStyle.MODES, HudStyle.DEFAULT_MODE_ID),
+			func(id): return Texts.t("hud2.mode_" + id), func(id): OptionsService.save_hud_mode(id)],
+		["color", HudStyle.COLOR_IDS, OptionsService.load_hud_color(HudStyle.COLOR_IDS, HudStyle.DEFAULT_COLOR_ID),
+			func(id): return Texts.t("hud2.color_" + id), func(id): OptionsService.save_hud_color(id)],
+		["scale", HudStyle.SCALES, OptionsService.load_hud_scale(HudStyle.SCALES, HudStyle.DEFAULT_SCALE),
+			func(value): return Texts.t("hud2.scale", [value]), func(value): OptionsService.save_hud_scale(value)],
+		["minimap", HudStyle.MINIMAP_IDS, OptionsService.load_hud_minimap(HudStyle.MINIMAP_IDS, HudStyle.DEFAULT_MINIMAP_ID),
+			func(id): return Texts.t("hud2.minimap_" + id), func(id): OptionsService.save_hud_minimap(id)],
+	]
+	for row in rows:
+		var choice := _choices(row[1], row[2], row[3], row[4])
+		hud_buttons[row[0]] = choice["buttons"]
+		_section(page, Texts.t("settings.hud_" + row[0]), choice["row"])
+	for id in HudStyle.COLOR_IDS:   # renk düğmesi kendi renginde yazılır (renk adı da yazılıdır)
+		hud_buttons["color"][id].add_theme_color_override("font_color", HudStyle.COLORS[id])
+	_hint(page, Texts.t("settings.hud_hint"))
+
+
+func _build_controls(page: Control) -> void:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(scroll)
+	var help := Label.new()
+	help.theme_type_variation = "KitBody"
+	help.text = controls_text()
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	help.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(help)
+	_hint(page, Texts.t("settings.controls_hint"))
+
+
+func _build_access(page: Control) -> void:
+	var current := "reduced" if OptionsService.load_reduced_motion() else "full"
+	var choice := _choices(["full", "reduced"], current, func(id): return Texts.t("settings.motion_" + id), _on_motion_pressed)
+	motion_buttons = choice["buttons"]
+	_section(page, Texts.t("settings.motion"), choice["row"])
+	_hint(page, Texts.t("settings.motion_hint"))
+
+
+# --- Yardımcılar -------------------------------------------------------------------------------------------------
+
+## Tek seçimli düğme grubu: {"row": HBoxContainer, "buttons": {değer: Button}}. Seçim on_pick(değer) ile hemen uygulanır.
+func _choices(values: Array, current: Variant, label_of: Callable, on_pick: Callable) -> Dictionary:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))
+	var group := ButtonGroup.new()
+	var buttons := {}
+	for value in values:
 		var button := Button.new()
-		button.text = Texts.t("settings.ui_" + id)
+		button.text = label_of.call(value)
 		button.toggle_mode = true
 		button.button_group = group
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_style_toggle(button)
-		button.set_pressed_no_signal(id == current)
-		button.pressed.connect(_on_style_pressed.bind(id))
-		styles.add_child(button)
-		style_buttons[id] = button
-	var hint := Label.new()
-	hint.theme_type_variation = "KitMuted"
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.text = Texts.t("settings.ui_hint")
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))
-	box.add_child(styles)
-	box.add_child(hint)
-	_section(Texts.t("settings.interface"), box)
+		button.set_pressed_no_signal(value == current)
+		button.pressed.connect(func(): on_pick.call(value))
+		row.add_child(button)
+		buttons[value] = button
+	return {"row": row, "buttons": buttons}
 
 
-func _section(caption: String, content: Control) -> void:
+func _section(page: Control, caption: String, content: Control) -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))
 	var label := Label.new()
@@ -64,7 +187,15 @@ func _section(caption: String, content: Control) -> void:
 	label.text = caption
 	box.add_child(label)
 	box.add_child(content)
-	body.add_child(box)
+	page.add_child(box)
+
+
+func _hint(page: Control, text: String) -> void:
+	var hint := Label.new()
+	hint.theme_type_variation = "KitMuted"
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.text = text
+	page.add_child(hint)
 
 
 func _style_toggle(button: Button) -> void:
@@ -78,3 +209,11 @@ func _on_style_pressed(id: String) -> void:
 		return
 	OptionsService.save_ui_style(id)
 	ui_style_changed.emit(id)
+
+
+func _on_motion_pressed(id: String) -> void:
+	var reduced := id == "reduced"
+	if OptionsService.load_reduced_motion() == reduced:
+		return
+	OptionsService.save_reduced_motion(reduced)
+	motion_changed.emit(reduced)

@@ -91,6 +91,16 @@ static func save_hud_minimap(id: String) -> void:
 	_write("hud_minimap", id)
 
 
+## Hareketi azalt (UI-10, §25): arka plan hareketi, kendiliğinden dönen önizleme ve solma geçişleri kapanır.
+static func load_reduced_motion() -> bool:
+	var value: Variant = _read().get("reduced_motion")
+	return value if typeof(value) == TYPE_BOOL else false
+
+
+static func save_reduced_motion(on: bool) -> void:
+	_write("reduced_motion", on)
+
+
 static func _read() -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
