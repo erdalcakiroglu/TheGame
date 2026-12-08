@@ -278,3 +278,28 @@ func pick_ground(screen: Vector2) -> Vector2:
 			return Vector2(p.x, p.z)
 		travelled += 4.0
 	return Vector2.INF
+
+
+## Görev kaydı: oyuncunun kamera seçimi (görünüm, yakınlık, açı). Sarsıntı ve hedef kadrajı kaydedilmez.
+func to_save() -> Dictionary:
+	return {"inside": inside, "chase": chase, "follow": _follow, "yaw": _yaw, "pitch": _pitch, "distance": _distance,
+		"chase_distance": _chase_distance, "chase_pitch": _chase_pitch, "chase_offset": _chase_offset,
+		"inside_fov": _inside_fov, "look": [_look.x, _look.y], "focus": [_focus.x, _focus.y, _focus.z]}
+
+
+## Eski kayıtta yalnız `inside` vardır; eksik alanlar bugünkü değerinde kalır.
+func from_save(data: Dictionary) -> void:
+	set_chase(bool(data.get("chase", true)))
+	set_inside(bool(data.get("inside", false)))
+	_follow = bool(data.get("follow", _follow))
+	_yaw = float(data.get("yaw", _yaw))
+	_pitch = float(data.get("pitch", _pitch))
+	_distance = float(data.get("distance", _distance))
+	_chase_distance = float(data.get("chase_distance", _chase_distance))
+	_chase_pitch = float(data.get("chase_pitch", _chase_pitch))
+	_chase_offset = float(data.get("chase_offset", _chase_offset))
+	_inside_fov = float(data.get("inside_fov", _inside_fov))
+	var look: Array = data.get("look", [_look.x, _look.y])
+	_look = Vector2(float(look[0]), float(look[1]))
+	var focus: Array = data.get("focus", [_focus.x, _focus.y, _focus.z])
+	_focus = Vector3(float(focus[0]), float(focus[1]), float(focus[2]))

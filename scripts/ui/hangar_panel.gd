@@ -4,7 +4,8 @@ extends PanelContainer
 
 const Texts := preload("res://scripts/core/texts.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
-const UiTheme := preload("res://scripts/ui/ui_theme.gd")
+const UiThemeV2 := preload("res://scripts/ui/kit/ui_theme_v2.gd")
+const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
 
 signal confirmed(uid: String, loadout: Dictionary)
 signal abandon_pressed
@@ -28,7 +29,8 @@ func setup(roster: RefCounted, catalog: RefCounted, aircraft: Node2D, credits_le
 	_catalog = catalog
 	_aircraft = aircraft
 	_credits_left = credits_left
-	theme = UiTheme.compact()
+	theme = UiThemeV2.get_theme()   # yeni arayüz görünümü (Esc menüsüyle aynı)
+	theme_type_variation = "KitCard"
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -111,11 +113,12 @@ func _rebuild() -> void:
 		child.queue_free()
 	aircraft_buttons.clear()
 	var column := VBoxContainer.new()
-	column.custom_minimum_size = Vector2(360, 0)
+	column.custom_minimum_size = Vector2(UiTokens.px(520), 0)
+	column.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))
 	add_child(column)
 	var title := Label.new()
 	title.text = Texts.t("hangar.replacement_title" if forced else "hangar.title")
-	title.theme_type_variation = &"HeaderLabel"
+	title.theme_type_variation = &"KitPanelTitle"
 	column.add_child(title)
 	var group := ButtonGroup.new()
 	for entry in _roster.entries:
@@ -125,6 +128,7 @@ func _rebuild() -> void:
 		button.toggle_mode = true
 		button.button_group = group
 		button.focus_mode = Control.FOCUS_NONE
+		button.theme_type_variation = &"KitSecondary"
 		var hp: int = _aircraft.hp if uid == _roster.current_uid else int(entry["hp"])
 		var text := Texts.t("hangar.row", [entry["name"], data["display_name"], hp, int(data["game_stats"]["hp"])])
 		var reason: String = _roster.block_reason(uid)
@@ -145,6 +149,7 @@ func _rebuild() -> void:
 	for munition_id in _data(selected_uid)["equipment_ids"]:
 		_add_munition_row(str(munition_id))
 	_info_label = Label.new()
+	_info_label.theme_type_variation = &"KitMuted"
 	var slots := int(_data(selected_uid)["game_stats"]["equipment_slots"])
 	_info_label.text = Texts.t("prep.capacity", [LoadoutRules.total_cost(_loadout, _catalog), slots])
 	var remaining: int = _credits_left.call()
@@ -152,16 +157,18 @@ func _rebuild() -> void:
 		_info_label.text += "\n" + Texts.t("prep.credits", [LoadoutRules.credit_cost(_loadout, _catalog), remaining])
 	column.add_child(_info_label)
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))
 	column.add_child(row)
 	apply_button = Button.new()
 	apply_button.focus_mode = Control.FOCUS_NONE
-	apply_button.theme_type_variation = &"PrimaryButton"
+	apply_button.theme_type_variation = &"KitPrimary"
 	apply_button.text = Texts.t("hangar.apply", [ceili(_aircraft.get_service_seconds())])
 	apply_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	apply_button.pressed.connect(func(): confirmed.emit(selected_uid, get_loadout()))
 	row.add_child(apply_button)
 	var other := Button.new()
 	other.focus_mode = Control.FOCUS_NONE
+	other.theme_type_variation = &"KitSecondary"
 	other.text = Texts.t("hud.abandon" if forced else "hangar.cancel")
 	other.pressed.connect(func():
 		if forced:

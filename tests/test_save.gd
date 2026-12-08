@@ -430,7 +430,7 @@ func _test_mission_updates_fleet(catalog: RefCounted) -> void:
 	_check("görev sonrası kayıt: 30 hasar = 2 gün", saved.get_aircraft("ac_3")["repair_days"] == 2 and saved.get_aircraft("ac_3")["hp"] == 70 and saved.day == 2, saved.to_dict())
 	var text := _all_text(current_scene)
 	_check("sonuç ekranı tamiri yazar", text.contains("İHA-03") and text.contains(Texts.t("debrief.status_damaged", [2])), text)
-	_check("sonuç ekranı krediyi yazar", text.contains(Texts.t("debrief.credits_row", ["0", "0", "60"]))
+	_check("sonuç ekranı krediyi yazar", text.contains(Texts.t("debrief.credits_row", ["0", "0", "−60"]))
 		and text.contains(Texts.t("debrief.balance", ["440"])), text)
 	_check("tamirdeki uçakla tekrar denenemez", current_scene.retry_button.disabled, [])
 	# Düşen uçak

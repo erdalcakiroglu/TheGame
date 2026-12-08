@@ -186,6 +186,7 @@ func _state_of(capture: Dictionary) -> Dictionary:
 	var state: Dictionary = (capture["state"] as Dictionary).duplicate(true)
 	(state["clock"] as Dictionary).erase("last_running")
 	state.erase("speed_before_replacement")
+	state.erase("view")   # kamera gerçek kare süresiyle hareket eder; oyun durumu değildir
 	state.erase("log")   # yüklenen kolda fazladan "göreve dönüldü" ve hız satırları olur
 	return state
 
@@ -236,6 +237,8 @@ func _restore_details() -> void:
 	scene._combat.sight = null
 	var shot: Dictionary = scene._combat.request_attack(aircraft, radar)
 	_check("atış yapıldı ve mühimmat yolda", shot["ok"] and scene._combat.in_flight() == 1, shot)
+	scene.camera_rig.set_inside(true)
+	scene.camera_rig._inside_fov = 50.0
 	var fogged_before: PackedByteArray = scene._fog.get_cells().duplicate()
 	var was := {"position": aircraft.position, "hp": aircraft.hp, "energy": aircraft.energy, "radar_max": radar.max_hp}
 	_check("kaydedilir", scene.save_mission(), null)
@@ -265,6 +268,7 @@ func _restore_details() -> void:
 		resumed._event_log.entries.size())
 	_check("3D görüntü kayıttaki hasarı gösterir", resumed.target_views["depot_01"].shown_state == 4,
 		resumed.target_views["depot_01"].shown_state)
+	_check("kamera kayıttaki görünümle açılır", resumed.camera_rig.inside and is_equal_approx(resumed.camera_rig._inside_fov, 50.0), [resumed.camera_rig.inside, resumed.camera_rig._inside_fov])
 	_check("yüklemede ses çalmaz", sounds.is_empty() and not resumed._sfx.silent, sounds)
 	resumed._clock.set_speed(1.0)
 	resumed._combat.sight = null
@@ -481,7 +485,9 @@ func _autosave() -> void:
 	scene._aircraft.is_disabled = true
 	_check("uçak düşmüşken otomatik kayıt atlanır", not scene.autosave_if_due() and not MissionSaveService.exists(), null)
 	scene._aircraft.is_disabled = false
+	scene._hud._set_message("")
 	_check("aralık dolunca otomatik kayıt alınır", scene.autosave_if_due() and MissionSaveService.read()["status"] == "ok", null)
+	_check("otomatik kayıt ekranda bildirilir", scene._hud.get_message() == Texts.t("save.autosaved"), scene._hud.get_message())
 	var first: float = float(MissionSaveService.read()["data"]["state"]["clock"]["elapsed"])
 	_check("kayıt o anki oyun zamanını taşır, kariyer kaydı değişmez", first == scene._clock.elapsed
 		and FileAccess.get_file_as_string(SAVE) == career, [first, scene._clock.elapsed])
@@ -520,11 +526,14 @@ func _sortie_message() -> void:
 		obj.apply_damage(obj.max_hp)
 	scene._aircraft.needs_sortie = true   # düşen uçağın yerine gelen yedek, üste hazır
 	hud._process(0.0)
+	_check("süren ileti örtülmez", hud.get_message() != Texts.t("objectives.sortie_needed") and hud.get_message() != Texts.t("objectives.done"), hud.get_message())
+	hud._set_message("")
+	hud._process(0.0)
 	_check("yedek üsteyken 'üsse dön' denmez, kalkıp inmesi söylenir", hud.get_message() == Texts.t("objectives.sortie_needed")
 		and scene._controller.status == scene._controller.Status.RUNNING, hud.get_message())
 	hud._set_message("")
 	hud._process(0.0)
-	_check("ileti bir kez gösterilir", hud.get_message() == "", hud.get_message())
+	_check("yedek üste bekledikçe ileti yeniden yazılır", hud.get_message() == Texts.t("objectives.sortie_needed"), hud.get_message())
 	scene._controller.abandon()
 	await _wait_scene(SceneFlow.DEBRIEFING_PATH, scene)
 	# Olağan durum: uçak havadayken hedefler biter

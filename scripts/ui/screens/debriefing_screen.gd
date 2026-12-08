@@ -200,8 +200,8 @@ func _build_details(parent: Control) -> void:
 			_detail(Texts.t("debrief.supply"), Texts.t("result.fleet_delivery", [outcome["delivery_days"]]))
 		elif outcome["status"] == "lost":
 			_detail(Texts.t("debrief.supply"), Texts.t("result.fleet_order_hint"))
-		_detail(Texts.t("debrief.credits"), Texts.t("debrief.credits_row", [UiFormat.group_digits(int(outcome["reward"])),
-			UiFormat.group_digits(int(outcome["ammo_cost"])), UiFormat.group_digits(int(outcome["repair_cost"]))]))
+		_detail(Texts.t("debrief.credits"), Texts.t("debrief.credits_row", [_signed("+", int(outcome["reward"])),
+			_signed("−", int(outcome["ammo_cost"])), _signed("−", int(outcome["repair_cost"]))]))
 	if result.has("seed"):
 		var seed_row := _detail(Texts.t("debrief.seed"), str(result["seed"]))
 		seed_row.get_child(0).theme_type_variation = "KitMuted"
@@ -296,3 +296,8 @@ func _build_actions() -> void:
 	prep_button.set_blocked(reason if unavailable else "")
 	block_label.text = reason
 	block_label.visible = reason != ""
+
+
+## Kredi dökümü: sıfır tutar işaretsiz yazılır ("−0" olmaz).
+func _signed(sign: String, amount: int) -> String:
+	return "0" if amount == 0 else sign + UiFormat.group_digits(amount)

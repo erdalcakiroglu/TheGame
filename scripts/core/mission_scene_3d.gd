@@ -808,7 +808,7 @@ func capture() -> Dictionary:
 		attack_id = attack_target.instance_id
 	data["state"]["altitude"] = altitude.to_save()
 	data["state"]["attack"] = {"target_id": attack_id, "pending": attack_pending, "wait": _attack_wait}
-	data["state"]["view"] = {"inside": camera_rig.inside}
+	data["state"]["view"] = camera_rig.to_save()
 	return data
 
 
@@ -825,7 +825,7 @@ func restore_state(state: Dictionary) -> void:
 	for view in target_views.values():
 		view.show_damage(view.target.get_state_index(), view.target.hp)
 	_view_elapsed = _clock.elapsed
-	camera_rig.set_inside(bool(state["view"]["inside"]))
+	camera_rig.from_save(state["view"])
 	refresh_view()
 
 

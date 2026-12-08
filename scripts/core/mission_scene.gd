@@ -594,6 +594,8 @@ func autosave_if_due() -> bool:
 	if _clock.elapsed < _next_autosave or not save_mission():
 		return false
 	_next_autosave = _clock.elapsed + interval
+	if _hud.get_message() == "":   # süren bir iletiyi (isabet, uyarı) örtmez
+		_hud.show_message(Texts.t("save.autosaved"))
 	return true
 
 

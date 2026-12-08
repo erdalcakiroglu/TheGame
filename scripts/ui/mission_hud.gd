@@ -38,7 +38,6 @@ var controls_help: PanelContainer
 var _time_column: VBoxContainer
 var _speed_row: HBoxContainer
 var _objectives_announced := false
-var _sortie_announced := false   # yedek uçakla kalkıp inme gereği bir kez söylenir
 var abandon_dialog: ConfirmationDialog
 var abandon_button: Button
 var _speed_before_dialog := 1.0
@@ -279,8 +278,8 @@ func _process(_delta: float) -> void:
 	if _controller.all_objectives_done() and _controller.status == _controller.Status.RUNNING:
 		# Yedek uçak üsteyken "üsse dön" yanıltır: görev, yedekle kalkıp inince biter (KURALLAR §51).
 		if _aircraft.needs_sortie and _aircraft.is_docked():
-			if not _sortie_announced and _aircraft.state == _aircraft.State.READY:
-				_sortie_announced = true
+			# Yedek üste beklediği sürece ileti ekranda kalır (başka ileti bitince yeniden yazılır).
+			if _aircraft.state == _aircraft.State.READY and get_message() == "":
 				_objectives_announced = true
 				_show_message(Texts.t("objectives.sortie_needed"))
 		elif not _objectives_announced and not _aircraft.is_disabled:
