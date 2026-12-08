@@ -16,6 +16,7 @@ const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
 const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
 const InfoCard := preload("res://scripts/ui/info_card.gd")
 const DayReport := preload("res://scripts/ui/day_report.gd")
+const SuspendedMission := preload("res://scripts/core/suspended_mission.gd")
 const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
 const AircraftThumbnails := preload("res://scripts/view3d/aircraft_thumbnails.gd")
 const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
@@ -290,6 +291,7 @@ func used_slots() -> int:
 
 ## Bütün görünür değerler aynı kayıt anlık görüntüsünden yeniden yazılır.
 func refresh() -> void:
+	next_day_button.set_blocked(SuspendedMission.block_reason())
 	shell.set_status("day", Texts.t("cc.day"), str(state.day))
 	shell.set_status("credits", Texts.t("cc.credits"), UiFormat.group_digits(state.credits), UiTokens.WARNING)
 	shell.set_status("hangar", Texts.t("logistics.status_hangar"), "%d/%d" % [used_slots(), limit()],
@@ -374,6 +376,8 @@ func select(id: String) -> void:
 		reason = Texts.t("base.order_full", [limit()])
 	elif reason_id == "credits":
 		reason = Texts.t("logistics.blocked_credits", [UiFormat.group_digits(price - state.credits)])
+	if SuspendedMission.block_reason() != "":   # askıda görev varken sipariş verilmez (SAVE-02)
+		reason = SuspendedMission.block_reason()
 	order_button.set_blocked(reason)
 	reason_label.text = reason
 	reason_label.visible = reason != ""
@@ -543,6 +547,8 @@ func set_tab(id: String) -> void:
 
 ## Sipariş: kural komutu güncel kayıtla yeniden doğrular (filo sınırı, kredi); düğme kilidi çift tıklamayı tek eyleme indirir.
 func _on_order() -> void:
+	if SuspendedMission.block_reason() != "":
+		return
 	var model_name := str(catalog.get_aircraft(type_id)["display_name"])
 	if not FleetRules.order_aircraft(state, catalog, type_id):
 		refresh()
@@ -555,6 +561,8 @@ func _on_order() -> void:
 
 ## Gün bir kez ilerler (düğme kilidi + kural komutu); bakım ve tedarik aynı kayıttan yenilenir.
 func _on_next_day() -> void:
+	if SuspendedMission.block_reason() != "":
+		return
 	last_report = DayReport.advance(state, catalog)
 	refresh()
 	toast.show_message(last_report, Toast.Kind.INFO, 4.0)

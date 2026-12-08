@@ -582,5 +582,19 @@
   "error.munition_incompatible": "This aircraft cannot carry the munition '%s'.",
   "error.loadout_over_capacity": "The loadout cost exceeds the aircraft capacity.",
   "error.loadout_over_credits": "The loadout price exceeds the credits on hand.",
-  "error.terrain_plugin": "The 3D terrain plugin (addons/terrain_3d) or the terrain textures were not found."
+  "error.terrain_plugin": "The 3D terrain plugin (addons/terrain_3d) or the terrain textures were not found.",
+  "save.save_exit": "Save and Exit",
+  "save.blocked_down": "The mission cannot be saved while the aircraft is down.",
+  "save.failed": "The mission could not be saved.",
+  "save.resumed": "Mission restored from the save. The game is paused.",
+  "save.resume": "Resume Mission",
+  "save.card_title": "SUSPENDED MISSION",
+  "save.card_detail": "Time %s / %s · %s · Hull %d/%d · Energy %d%%",
+  "save.card_targets": "Targets %d/%d",
+  "save.card_recon": "Spotted %d/%d",
+  "save.blocked": "A mission is suspended. Resume it or abandon it first.",
+  "save.new_career_note": "The suspended mission is deleted as well.",
+  "save.discarded_corrupt": "The suspended mission could not be read and was removed. Credits and fleet are unchanged.",
+  "save.discarded_version": "The suspended mission was saved by another game version and was removed. Credits and fleet are unchanged.",
+  "save.discarded_catalog": "The game data has changed since the mission was suspended, so it was removed. Credits and fleet are unchanged."
 }

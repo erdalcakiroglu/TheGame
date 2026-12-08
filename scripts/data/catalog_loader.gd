@@ -743,6 +743,9 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 	if not ui.is_empty():
 		_check_number(ui, "message_seconds", ctx + " › ui_settings", 0.0, INF, false, true)
 		_check_number(ui, "wreck_delay_seconds", ctx + " › ui_settings", 0.0, 10.0, false, true)
+	var saving := _get_dict(s, "save_settings", ctx)
+	if not saving.is_empty():
+		_check_number(saving, "autosave_seconds", ctx + " › save_settings", 10.0, 3600.0, false, true)
 	if _check_string(s, "start_mission_id", ctx) and not _missions.has(s["start_mission_id"]):
 		_err(ctx, "start_mission_id invalid reference: '%s' (not in missions.json)" % s["start_mission_id"])
 	_validate_difficulties(s, ctx)

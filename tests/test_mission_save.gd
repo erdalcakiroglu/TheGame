@@ -40,6 +40,8 @@ func _init() -> void:
 	await _equivalence()
 	await _restore_details()
 	await _finish_removes_save()
+	await _interface()
+	await _autosave()
 	_clean()
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -61,6 +63,14 @@ func _file_rules() -> void:
 	var loaded: Dictionary = MissionSaveService.read()
 	_check("okunur: ok", loaded["status"] == "ok" and loaded["data"]["summary"]["mission_id"] == "first_sortie", loaded["status"])
 	_check("ondalık sayı birebir geri gelir", float(loaded["data"]["state"]["value"]) == 0.1 + 0.2, loaded["data"]["state"]["value"])
+	var numbers: Array = []
+	var generator := RandomNumberGenerator.new()
+	generator.seed = 7
+	for i in 2000:
+		numbers.append(generator.randf() * pow(10.0, generator.randi_range(-6, 6)))
+	MissionSaveService.write({"summary": {}, "setup": {}, "state": {"numbers": numbers}})
+	_check("2000 ondalık sayı son bitine kadar aynı geri gelir", MissionSaveService.read()["data"]["state"]["numbers"] == numbers, null)
+	MissionSaveService.write(payload)
 	_check("64 bit değer metin olarak korunur", str(loaded["data"]["setup"]["seed"]).to_int() == 9007199254740993,
 		loaded["data"]["setup"]["seed"])
 	_check("geçici dosya kalmaz", not FileAccess.file_exists(MISSION_SAVE + ".tmp"), null)
@@ -314,3 +324,183 @@ func _check(test_name: String, condition: bool, details: Variant) -> void:
 	else:
 		_failed += 1
 		print("FAIL  ", test_name, "  ", details)
+
+
+# --- SAVE-02: arayüz ------------------------------------------------------------------------------------------
+
+func _interface() -> void:
+	SaveService.save(FleetState.new_game(_catalog))
+	SceneFlow.start_mission(self, _catalog, {"light": 3}, "clear", "first_sortie", "ac_1", "easy")
+	var scene: Node = await _wait_mission(null)
+	scene.set_process(false)
+	scene._clock.set_speed(1.0)
+	scene._aircraft.command_move(scene._find_ground_object("depot_01").position)
+	for i in 200:
+		_step(scene)
+	scene._aircraft.apply_damage(30)
+	scene._combat.sight = null
+	scene._aircraft.position = scene._find_ground_object("radar_01").position + Vector2(0, 150)
+	scene._combat.request_attack(scene._aircraft, scene._find_ground_object("radar_01"))
+	var hud: Node = scene._hud
+	# Esc menüsü
+	scene._aircraft.is_disabled = true
+	hud.open_menu()
+	_check("uçak düşmüşken Kaydet ve Çık gerekçeyle kapalı", hud.pause_menu.save_button.disabled
+		and hud.pause_menu.save_button.get_block_reason() == Texts.t("save.blocked_down"), hud.pause_menu.save_button.get_block_reason())
+	hud.pause_menu.close()
+	scene._aircraft.is_disabled = false
+	hud.open_menu()
+	_check("Esc menüsünde Kaydet ve Çık açık", hud.pause_menu.visible and not hud.pause_menu.save_button.disabled
+		and hud.pause_menu.save_button.text == "Kaydet ve Çık", hud.pause_menu.save_button.text)
+	var career := FileAccess.get_file_as_string(SAVE)
+	hud.pause_menu.save_exit_chosen.emit()
+	var menu: Node = await _wait_scene(SceneFlow.MENU_PATH, scene)
+	_check("Kaydet ve Çık: kayıt yazılır, ana menü açılır", menu != null and MissionSaveService.exists(), null)
+	_check("kariyer kaydı değişmez", FileAccess.get_file_as_string(SAVE) == career, null)
+	# Ana menü
+	_check("ana menüde Göreve Devam Et ilk satırda ve görünür", menu.menu_buttons["resume_mission"].visible
+		and menu.menu_buttons["resume_mission"].text == "Göreve Devam Et" and menu._first_item() == menu.menu_buttons["resume_mission"]
+		and menu.menu_buttons["resume_mission"].get_index() == 0, menu.menu_buttons["resume_mission"].text)
+	_check("satırın ipucunda görev ve uçak adı", menu.menu_buttons["resume_mission"].tooltip_text.contains("İHA-01")
+		and menu.menu_buttons["resume_mission"].tooltip_text.contains(str(_catalog.get_mission("first_sortie")["display_name"])),
+		menu.menu_buttons["resume_mission"].tooltip_text)
+	# Komuta Merkezi
+	SceneFlow.go_to_base(self, _catalog)
+	var base: Node = await _wait_scene(SceneFlow.COMMAND_CENTER_PATH, menu)
+	_check("Komuta Merkezi'nde askıdaki görev kartı", base.suspended_card.visible and base.suspended_title.text.contains("İHA-01")
+		and base.suspended_detail.text.contains("Gövde 70/100") and base.suspended_detail.text.contains("Hedef 0/"),
+		[base.suspended_title.text, base.suspended_detail.text])
+	var day: int = base.state.day
+	base._on_next_day()
+	_check("askıdayken Sonraki Gün gerekçeyle kapalı", base.next_day_button.disabled and base.state.day == day
+		and base.next_day_button.get_block_reason() == Texts.t("save.blocked"), base.next_day_button.get_block_reason())
+	# Hazırlık ve tedarik
+	SceneFlow.go_to_preparation(self, _catalog, "first_sortie", "ac_2")
+	var prep: Node = await _wait_scene(SceneFlow.BRIEFING_PATH, base)
+	prep.loadout = {"light": 1}
+	prep._refresh()
+	_check("askıdayken yeni görev başlatılamaz, neden yazılır", prep.start_block_reason() == Texts.t("save.blocked")
+		and prep.start_button.disabled and prep.start_reason_label.text == Texts.t("save.blocked"), prep.start_block_reason())
+	SceneFlow.go_to_logistics(self, _catalog, "market")
+	var logistics: Node = await _wait_scene(SceneFlow.LOGISTICS_PATH, prep)
+	var owned: int = logistics.state.deliveries.size()
+	logistics._on_order()
+	logistics._on_next_day()
+	_check("askıdayken sipariş ve Sonraki Gün kapalı", logistics.order_button.disabled and logistics.next_day_button.disabled
+		and logistics.state.deliveries.size() == owned and logistics.state.day == day
+		and logistics.reason_label.text == Texts.t("save.blocked"), logistics.reason_label.text)
+	# Üsten bırakma = görev içinde bırakma
+	var mission_save := FileAccess.get_file_as_string(MISSION_SAVE)
+	SceneFlow.go_to_base(self, _catalog)
+	base = await _wait_scene(SceneFlow.COMMAND_CENTER_PATH, logistics)
+	base._on_abandon_confirmed()
+	var results: Node = await _wait_scene(SceneFlow.DEBRIEFING_PATH, base)
+	var after_base := FileAccess.get_file_as_string(SAVE)
+	var state_base: RefCounted = SaveService.load_or_create(_catalog)["state"]
+	var plane: Dictionary = state_base.get_aircraft("ac_1")
+	_check("üsten bırakma: sonuç ekranı, askı kaydı silinir", results != null and not MissionSaveService.exists(), null)
+	_check("üsten bırakma: görev başarısız, uçak hasarla döner, mühimmat ödenir", state_base.history.size() == 1
+		and not state_base.history[0]["success"] and int(plane["hp"]) == 70 and int(plane["repair_days"]) > 0
+		and state_base.credits < int(JSON.parse_string(career)["credits"]), [state_base.history, plane, state_base.credits])
+	_write_file(SAVE, career)
+	_write_file(MISSION_SAVE, mission_save)
+	SceneFlow.go_to_menu(self)
+	menu = await _wait_scene(SceneFlow.MENU_PATH, results)
+	menu._on_item("resume_mission")
+	var resumed: Node = await _wait_mission(null)
+	resumed.set_process(false)
+	_check("ana menüden görev kaldığı yerden açılır", resumed != null and resumed._clock.is_paused() and resumed._aircraft.hp == 70
+		and resumed._aircraft.get_used_ammo() == {"light": 1} and resumed._hud.get_message() == Texts.t("save.resumed"),
+		[resumed._aircraft.hp, resumed._aircraft.get_used_ammo()])
+	resumed._controller.abandon()
+	_check("üsten bırakma ile görev içinde bırakma aynı kariyer kaydını verir", FileAccess.get_file_as_string(SAVE) == after_base,
+		[FileAccess.get_file_as_string(SAVE).left(300), after_base.left(300)])
+	results = await _wait_scene(SceneFlow.DEBRIEFING_PATH, resumed)
+	# Bırakılınca engeller kalkar
+	SceneFlow.go_to_base(self, _catalog)
+	base = await _wait_scene(SceneFlow.COMMAND_CENTER_PATH, results)
+	_check("askı yokken kart gizli, Sonraki Gün açık", not base.suspended_card.visible and not base.next_day_button.disabled, null)
+	# Yüklenemeyen kayıt
+	_write_file(MISSION_SAVE, mission_save)
+	MissionSaveService.forced_catalog_hash = "baska-veri"
+	SceneFlow.go_to_menu(self)
+	menu = await _wait_scene(SceneFlow.MENU_PATH, base)
+	_check("oyun verisi değişmişse kayıt kaldırılır ve oyuncuya söylenir", not menu.menu_buttons["resume_mission"].visible
+		and not MissionSaveService.exists() and FileAccess.file_exists(MISSION_SAVE + ".bak")
+		and menu.toast.get_message() == Texts.t("save.discarded_catalog"), menu.toast.get_message())
+	MissionSaveService.forced_catalog_hash = ""
+	# Yeni kariyer askıdaki görevi de siler
+	_write_file(MISSION_SAVE, mission_save)
+	SceneFlow.go_to_menu(self)
+	menu = await _wait_scene(SceneFlow.MENU_PATH, menu)
+	_check("kayıt geri gelince satır görünür", menu.menu_buttons["resume_mission"].visible, null)
+	menu._on_new_career_confirmed()
+	_check("yeni kariyer askıdaki görevi siler", not MissionSaveService.exists() and not menu.menu_buttons["resume_mission"].visible, null)
+	menu.queue_free()
+	await process_frame
+
+
+func _write_file(path: String, text: String) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+
+## Geçerli sahne `previous` dışında, verilen dosyadan bir sahne olana kadar bekler.
+func _wait_scene(path: String, previous: Node) -> Node:
+	var deadline := Time.get_ticks_msec() + 30000
+	while Time.get_ticks_msec() < deadline:
+		await process_frame
+		if current_scene != null and current_scene != previous and current_scene.is_node_ready() \
+				and current_scene.scene_file_path == path:
+			await process_frame
+			return current_scene
+	return null
+
+
+# --- SAVE-03: otomatik kayıt ----------------------------------------------------------------------------------
+
+func _autosave() -> void:
+	SaveService.save(FleetState.new_game(_catalog))
+	MissionSaveService.delete()
+	var interval := float(_catalog.settings["save_settings"]["autosave_seconds"])
+	_check("otomatik kayıt aralığı veri dosyasında: 120 oyun saniyesi", interval == 120.0, interval)
+	SceneFlow.start_mission(self, _catalog, {"light": 1}, "clear", "first_sortie", "ac_1", "easy")
+	var scene: Node = await _wait_mission(null)
+	scene.set_process(false)
+	scene._clock.set_speed(1.0)
+	var career := FileAccess.get_file_as_string(SAVE)
+	var start: float = scene._clock.elapsed
+	_check("görev başında kayıt alınmaz", not scene.autosave_if_due() and not MissionSaveService.exists(), null)
+	while scene._clock.elapsed < start + interval - 1.0:
+		_step(scene)
+	_check("aralık dolmadan kayıt alınmaz", not scene.autosave_if_due() and not MissionSaveService.exists(), scene._clock.elapsed)
+	while scene._clock.elapsed < start + interval:
+		_step(scene)
+	scene._aircraft.is_disabled = true
+	_check("uçak düşmüşken otomatik kayıt atlanır", not scene.autosave_if_due() and not MissionSaveService.exists(), null)
+	scene._aircraft.is_disabled = false
+	_check("aralık dolunca otomatik kayıt alınır", scene.autosave_if_due() and MissionSaveService.read()["status"] == "ok", null)
+	var first: float = float(MissionSaveService.read()["data"]["state"]["clock"]["elapsed"])
+	_check("kayıt o anki oyun zamanını taşır, kariyer kaydı değişmez", first == scene._clock.elapsed
+		and FileAccess.get_file_as_string(SAVE) == career, [first, scene._clock.elapsed])
+	_step(scene)
+	_check("hemen ardından yeniden kaydetmez", not scene.autosave_if_due(), null)
+	while scene._clock.elapsed < first + interval:
+		_step(scene)
+	_check("bir aralık sonra aynı yuvaya yeniden yazar", scene.autosave_if_due()
+		and float(MissionSaveService.read()["data"]["state"]["clock"]["elapsed"]) == scene._clock.elapsed, null)
+	# Zorla kapatma: sahne kayıt almadan atılır, görev son otomatik kayıttan sürer
+	for i in 100:
+		_step(scene)
+	var saved: float = float(MissionSaveService.read()["data"]["state"]["clock"]["elapsed"])
+	SceneFlow.resume_mission(self, _catalog, MissionSaveService.read()["data"])
+	var resumed: Node = await _wait_mission(scene)
+	resumed.set_process(false)
+	_check("zorla kapatmadan sonra görev son otomatik kayıttan sürer", resumed._clock.elapsed == saved, [resumed._clock.elapsed, saved])
+	_check("yüklenen görev hemen kayıt almaz, aralığı baştan sayar", not resumed.autosave_if_due(), null)
+	resumed._controller.abandon()
+	_check("görev bitince otomatik kayıt da silinir", not MissionSaveService.exists() and not resumed.autosave_if_due(), null)
+	await _wait_scene(SceneFlow.DEBRIEFING_PATH, resumed)
+	current_scene.queue_free()
+	await process_frame

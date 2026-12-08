@@ -31,7 +31,7 @@ static func exists() -> bool:
 
 ## Görev durumunu yazar. payload: {summary, setup, state}.
 static func write(payload: Dictionary) -> bool:
-	var data := payload.duplicate()
+	var data: Dictionary = _encode(payload)
 	data["save_version"] = SAVE_VERSION
 	data["game_version"] = str(ProjectSettings.get_setting("application/config/version", ""))
 	data["catalog_hash"] = catalog_hash()
@@ -41,7 +41,7 @@ static func write(payload: Dictionary) -> bool:
 	if file == null:
 		push_error("Could not write mission save: %s" % temporary)
 		return false
-	file.store_string(JSON.stringify(data, "", false, true))   # tam duyarlık: sayılar birebir geri okunur
+	file.store_string(JSON.stringify(data, "", false, true))
 	file.close()
 	if DirAccess.rename_absolute(temporary, target) != OK:
 		push_error("Could not replace mission save: %s" % target)
@@ -57,7 +57,7 @@ static func read() -> Dictionary:
 	var json := JSON.new()
 	if json.parse(FileAccess.get_file_as_string(file_path())) != OK:
 		return {"status": "corrupt", "data": {}, "error": "JSON syntax error (line %d): %s" % [json.get_error_line(), json.get_error_message()]}
-	var data: Variant = json.data
+	var data: Variant = _decode(json.data)
 	if typeof(data) != TYPE_DICTIONARY:
 		return {"status": "corrupt", "data": {}, "error": "mission save root must be an object"}
 	for key in ["summary", "setup", "state"]:
@@ -89,6 +89,47 @@ static func catalog_hash() -> String:
 		context.update(data_path.to_utf8_buffer())
 		context.update(FileAccess.get_file_as_bytes(data_path))
 	return context.finish().hex_encode()
+
+
+## Ondalık sayılar dosyaya 64 bitlik karşılığıyla ("f64:<tam sayı>") yazılır: JSON okuyucusu ondalık metni her zaman
+## aynı bitlere geri çevirmez, eşdeğerlik (kaydet → yükle = kesintisiz oynatma) ise son bite kadar aynılık ister.
+const FLOAT_TAG := "f64:"
+
+
+static func _encode(value: Variant) -> Variant:
+	match typeof(value):
+		TYPE_FLOAT:
+			var bytes := PackedByteArray()
+			bytes.resize(8)
+			bytes.encode_double(0, value)
+			return FLOAT_TAG + str(bytes.decode_s64(0))
+		TYPE_DICTIONARY:
+			var result := {}
+			for key in value:
+				result[key] = _encode(value[key])
+			return result
+		TYPE_ARRAY:
+			return (value as Array).map(_encode)
+	return value
+
+
+static func _decode(value: Variant) -> Variant:
+	match typeof(value):
+		TYPE_STRING:
+			if not (value as String).begins_with(FLOAT_TAG):
+				return value
+			var bytes := PackedByteArray()
+			bytes.resize(8)
+			bytes.encode_s64(0, (value as String).trim_prefix(FLOAT_TAG).to_int())
+			return bytes.decode_double(0)
+		TYPE_DICTIONARY:
+			var result := {}
+			for key in value:
+				result[key] = _decode(value[key])
+			return result
+		TYPE_ARRAY:
+			return (value as Array).map(_decode)
+	return value
 
 
 # --- Dönüştürme yardımcıları (JSON'da vektör ve 64 bit tam sayı yoktur) ---------------------------------------

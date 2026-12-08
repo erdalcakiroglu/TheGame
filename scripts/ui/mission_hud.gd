@@ -46,6 +46,7 @@ var hangar_panel: PanelContainer
 
 ## Oyuncu "Görevi Bırak"ı onayladı. Kararı görev sahnesi verir; HUD oyun durumunu değiştirmez.
 signal abandon_requested
+signal save_exit_requested   # Esc menüsü: görevi askıya al ve çık (SAVE-02)
 ## Hangar penceresinde seçilen uçak ve yükleme.
 signal hangar_requested(uid: String, loadout: Dictionary)
 

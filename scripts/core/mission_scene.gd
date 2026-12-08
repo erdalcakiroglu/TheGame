@@ -70,6 +70,7 @@ var _event_log := EventLog.new()
 ## Askıya alınmış görev (MissionSaveService kaydı): doluysa sahne `setup` ile kurulur ve `state` üstüne yazılır.
 var resume_data: Dictionary = {}
 var _restoring := false
+var _next_autosave := INF   # otomatik kaydın alınacağı oyun zamanı (SAVE-03)
 var _mission_seed := 0
 var _combat_random: RefCounted    # atış zarları
 var _defense_random: RefCounted   # savunma zarları
@@ -209,6 +210,7 @@ func _ready() -> void:
 	hud.add_panels(_clock, aircraft_data, weather_data, _air_defenses)
 	hud.show_mission_name(str(mission_data["display_name"]))
 	hud.abandon_requested.connect(_controller.abandon)
+	hud.save_exit_requested.connect(save_and_exit)
 	hud.show_message(Texts.t("hud.seed", [mission_seed]))
 	_cues = DelayQueue.new()
 	add_child(_cues)
@@ -334,6 +336,7 @@ func _process(delta: float) -> void:
 		_advance(step)
 		if _controller.status != _controller.Status.RUNNING:
 			break
+	autosave_if_due()
 
 
 func _advance(game_step: float) -> void:
@@ -579,6 +582,29 @@ func save_mission() -> bool:
 	return can_save() and MissionSaveService.write(capture())
 
 
+## Otomatik kayıt (SAVE-03): oyun zamanıyla `save_settings.autosave_seconds` aralığında aynı yuvaya yazar. Oyun zorla
+## kapanırsa görev en çok bu kadar geriden sürer. Kaydedilemeyen anda (uçak düştü, görev bitti) atlanır ve ilk
+## uygun karede alınır. Hangarsız doğrudan açılışta (kariyer uçağı yok) çalışmaz. Kayıt alındıysa true.
+func autosave_if_due() -> bool:
+	if aircraft_uid == "" or _clock == null:
+		return false
+	var interval := float(catalog.settings["save_settings"]["autosave_seconds"])
+	if _next_autosave == INF:
+		_next_autosave = _clock.elapsed + interval
+	if _clock.elapsed < _next_autosave or not save_mission():
+		return false
+	_next_autosave = _clock.elapsed + interval
+	return true
+
+
+## "Kaydet ve Çık" (SAVE-02): görev askıya alınır ve ana menüye dönülür; kaydedilemezse görev sürer.
+func save_and_exit() -> void:
+	if save_mission():
+		SceneFlow.go_to_menu(get_tree())
+	else:
+		_hud.show_message(Texts.t("save.failed"))
+
+
 ## Kayıt içeriği: {summary, setup, state}. setup ile sahne baştan kurulur, state üstüne yazılır.
 func capture() -> Dictionary:
 	var progress: Vector2i = _controller.get_objective_progress()
@@ -634,6 +660,7 @@ func restore_state(state: Dictionary) -> void:
 	if _sfx != null:
 		_sfx.silent = false
 	_restoring = false
+	_hud.show_message(Texts.t("save.resumed"))
 
 
 ## 3D sahne kurulumunu bitirdikten sonra kendisi geri yükler (yükseklik ve görüntü de kayıttan gelir).

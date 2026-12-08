@@ -24,6 +24,8 @@ const KpiCard := preload("res://scripts/ui/kit/components/kpi_card.gd")
 const EmptyState := preload("res://scripts/ui/kit/components/empty_state.gd")
 const Toast := preload("res://scripts/ui/kit/components/toast.gd")
 const SettingsPanel := preload("res://scripts/ui/screens/settings_panel.gd")
+const SuspendedMission := preload("res://scripts/core/suspended_mission.gd")
+const ConfirmDialog := preload("res://scripts/ui/kit/components/confirm_dialog.gd")
 
 const HISTORY_ROWS := 5
 ## Menü: kimlik, ikon. "hangar": Hangar'ı bu filtreyle açar; "logistics": Tedarik ve Bakım ekranını, "records":
@@ -51,6 +53,13 @@ var history_list: VBoxContainer
 var settings_panel: Control
 var toast: PanelContainer
 var last_report := ""
+var suspended := {}            # askıdaki görev: SuspendedMission.check()
+var suspended_card: PanelContainer
+var suspended_title: Label
+var suspended_detail: Label
+var resume_button: Button
+var abandon_button: Button
+var abandon_dialog: ConfirmationDialog
 
 var _sfx: Node
 
@@ -69,6 +78,7 @@ func _ready() -> void:
 		_show_errors(PackedStringArray([locale_error]))
 		return
 	state = SaveService.load_or_create(catalog)["state"]
+	suspended = SuspendedMission.check()
 	_build_shell()
 	_build_overview()
 	settings_panel = SettingsPanel.new()
@@ -82,12 +92,17 @@ func _ready() -> void:
 	add_child(settings_panel)
 	toast = Toast.new()
 	add_child(toast)
+	abandon_dialog = ConfirmDialog.new()
+	abandon_dialog.confirmed.connect(_on_abandon_confirmed)
+	add_child(abandon_dialog)
 	_sfx = SfxPlayer.new()
 	_sfx.setup(catalog)
 	add_child(_sfx)
 	settings_panel.build()
 	_sfx.attach_buttons(self)
 	refresh()
+	if str(suspended.get("notice", "")) != "":
+		toast.show_message(suspended["notice"], Toast.Kind.WARNING, 8.0)
 	shell.get_nav_button("overview").grab_focus.call_deferred()   # klavye odağı (UX-15)
 
 
@@ -120,6 +135,7 @@ func _build_overview() -> void:
 	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_XL))
 	scroll.add_child(column)
+	_build_suspended_card(column)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_L))
 	column.add_child(row)
@@ -141,6 +157,51 @@ func _build_overview() -> void:
 	panels.add_child(side)
 	maintenance_list = _panel(side, Texts.t("cc.maint_title"), Texts.t("logistics.cc_link"), "maintenance", 1.0)
 	history_list = _panel(side, Texts.t("cc.history_title"), Texts.t("cc.history_all"), "history", 1.0)
+
+
+## Askıdaki görev kartı (SAVE-02): özet, Göreve Devam Et ve Görevi Bırak. Askıda görev yoksa gizlidir.
+func _build_suspended_card(parent: Control) -> void:
+	suspended_card = PanelContainer.new()
+	suspended_card.theme_type_variation = "KitSurface"
+	parent.add_child(suspended_card)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_L))
+	suspended_card.add_child(row)
+	var texts := VBoxContainer.new()
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texts.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_XS))
+	row.add_child(texts)
+	var caption := Label.new()
+	caption.theme_type_variation = "KitCaption"
+	caption.add_theme_color_override("font_color", UiTokens.WARNING)
+	caption.text = Texts.t("save.card_title")
+	texts.add_child(caption)
+	suspended_title = Label.new()
+	suspended_title.theme_type_variation = "KitPanelTitle"
+	texts.add_child(suspended_title)
+	suspended_detail = Label.new()
+	suspended_detail.theme_type_variation = "KitMuted"
+	suspended_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	texts.add_child(suspended_detail)
+	abandon_button = ActionButton.make(Texts.t("hud.abandon"), ActionButton.Kind.SECONDARY, "danger")
+	abandon_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	abandon_button.activated.connect(func(): abandon_dialog.ask(Texts.t("hud.abandon"), Texts.t("hud.abandon_confirm"),
+		Texts.t("hud.abandon_ok"), Texts.t("menu.new_game_cancel")))
+	row.add_child(abandon_button)
+	resume_button = ActionButton.make(Texts.t("save.resume"), ActionButton.Kind.PRIMARY, "play")
+	resume_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	resume_button.activated.connect(func(): SceneFlow.resume_mission(get_tree(), catalog, suspended["data"]))
+	row.add_child(resume_button)
+
+
+## Görev içindeki "Görevi Bırak" ile aynı kural; sonuç ekranı açılır.
+func _on_abandon_confirmed() -> void:
+	var outcome: Dictionary = SuspendedMission.abandon(catalog)
+	if outcome.is_empty():
+		suspended = SuspendedMission.check()
+		refresh()
+		return
+	SceneFlow.go_to_results(get_tree(), outcome["result"], catalog, outcome["loadout"], outcome["weather_id"])
 
 
 ## Başlıklı yüzey paneli; sağ üstte isteğe bağlı "… gör ›" bağlantısı. İçerik kutusunu döndürür.
@@ -179,6 +240,13 @@ func _panel(parent: Control, title: String, link_text: String, link_target: Stri
 
 ## Bütün görünür değerler aynı kayıt anlık görüntüsünden yeniden yazılır.
 func refresh() -> void:
+	var resumable: bool = suspended.get("status", "none") == "ok"
+	suspended_card.visible = resumable
+	if resumable:
+		var card: Dictionary = SuspendedMission.describe(suspended["data"], catalog)
+		suspended_title.text = card["title"]
+		suspended_detail.text = card["detail"]
+	next_day_button.set_blocked(SuspendedMission.block_reason())
 	var limit := int(catalog.settings["fleet_settings"]["max_aircraft"])
 	var ready: Array = state.aircraft.filter(func(e): return int(e["repair_days"]) <= 0)
 	var repairing: Array = state.aircraft.filter(func(e): return int(e["repair_days"]) > 0)
@@ -324,6 +392,8 @@ func _clear(container: Node) -> void:
 
 ## Gün bir kez ilerler (düğme kilidi + kural komutu); bütün paneller aynı kayıttan yenilenir.
 func _on_next_day() -> void:
+	if SuspendedMission.block_reason() != "":
+		return
 	last_report = DayReport.advance(state, catalog)
 	refresh()
 	toast.show_message(last_report, Toast.Kind.INFO, 4.0)

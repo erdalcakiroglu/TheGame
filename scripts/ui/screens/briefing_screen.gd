@@ -10,6 +10,7 @@ extends Control
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const SuspendedMission := preload("res://scripts/core/suspended_mission.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
 const WindowControls := preload("res://scripts/core/window_controls.gd")
@@ -560,6 +561,8 @@ func _is_recon() -> bool:
 
 ## Başlatmayı engelleyen neden; boşsa görev başlatılabilir.
 func start_block_reason() -> String:
+	if SuspendedMission.block_reason() != "":   # askıda görev varken yeni görev başlamaz (SAVE-02)
+		return SuspendedMission.block_reason()
 	if aircraft_uid == "":
 		return Texts.t("briefing.blocked_no_aircraft")
 	if LoadoutRules.count(loadout) == 0 and not _is_recon():

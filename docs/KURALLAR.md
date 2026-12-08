@@ -717,3 +717,13 @@ Yalnızca arayüzdür; oyun kuralları ve sayıları değişmez.
 - **Sonuç ekranı:** iç boşluklu, başlık ortalı; "Tekrar Dene" veya "Hazırlığa Dön" kapalıysa nedeni düğmelerin üstünde yazar (uçak tamirde, kaybedildi veya aynı yükleme için kredi yetmiyor). Seed küçük ve sönük yazılır. Süre, kalan can ve kalan enerji tek satırdadır (kayıp listesi uzasa da panel ekrana sığar).
 - **Üs ekranı:** "Sonraki Gün" ve sipariş sonrası başlığın altında kısa rapor çıkar ("Gün 8 başladı: 1 uçak tamirden çıktı · 1 uçak teslim edildi.", "Bayraktar TB2 sipariş edildi: 5 gün sonra hangarda."). Dar sütundaki satırlar kesilmez, alt satıra geçer; bakım satırı "tamir N gün" yazar.
 - **Ana menü:** durum satırı krediyi de yazar; "Üsse Git" açılışta klavye odağındadır (Enter ile girilir).
+
+## 61. Görev kaydı (2.0 SAVE, kullanıcı kararı, 8 Aralık 2026)
+Oyun kuralları ve ekonomi değişmez; yalnız süren görev askıya alınıp sürdürülebilir.
+- **Tek yuva:** süren görev `user://mission_save.json` dosyasına yazılır (kariyer kaydından ayrı). Esc menüsünde "Kaydet ve Çık"; ana menüde ve Komuta Merkezi'nde "Göreve Devam Et". Görev duraklatılmış açılır.
+- **Otomatik kayıt:** her **120 oyun saniyesinde** bir aynı yuvaya (`game_settings.json` › `save_settings.autosave_seconds`; 10–3600). Oyun zorla kapanırsa görev son otomatik kayıttan sürer.
+- **Kayıt alınmayan anlar:** uçak düşmüşken ve görev bittikten sonra. Görev bitince (başarı, başarısızlık, bırakma) kayıt silinir.
+- **Askıdayken kapalı işlemler:** yeni görev, Sonraki Gün, uçak siparişi (ekranda nedeni yazar).
+- **Askıdaki görevi bırakma** (Komuta Merkezi): görev içindeki bırakmayla aynı kural (§27, §51): görev başarısız, uçak aldığı hasarla döner, harcanan mühimmat ödenir.
+- **Yeni Kariyer** askıdaki görevi de siler.
+- **Yüklenemeyen kayıt** (bozuk dosya, başka kayıt sürümü, değişmiş oyun verisi) yedeklenip kaldırılır; kredi ve filo etkilenmez.

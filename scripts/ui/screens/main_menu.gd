@@ -25,12 +25,15 @@ const ConfirmDialog := preload("res://scripts/ui/kit/components/confirm_dialog.g
 const OverlayPanel := preload("res://scripts/ui/kit/components/overlay_panel.gd")
 const SettingsPanel := preload("res://scripts/ui/screens/settings_panel.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
+const SuspendedMission := preload("res://scripts/core/suspended_mission.gd")
+const MissionSaveService := preload("res://scripts/core/mission_save_service.gd")
 
-const MENU_ITEMS := ["continue", "new_career", "settings", "controls", "quit"]
+const MENU_ITEMS := ["resume_mission", "continue", "new_career", "settings", "controls", "quit"]
 
 var catalog: RefCounted
 var state: RefCounted
 var save_status := ""            # loaded | new | corrupt (SaveService.load_or_create)
+var suspended := {}              # askıdaki görev: SuspendedMission.check()
 var menu_buttons := {}           # kimlik -> düğme
 var summary_values := {}         # day / fleet / credits -> Label
 var save_chip: PanelContainer
@@ -59,6 +62,7 @@ func _ready() -> void:
 	var loaded := SaveService.load_or_create(catalog)
 	state = loaded["state"]
 	save_status = loaded["status"]
+	suspended = SuspendedMission.check()
 	background_holder = Control.new()
 	background_holder.set_anchors_preset(Control.PRESET_FULL_RECT)
 	background_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -209,7 +213,7 @@ func _build_menu() -> void:
 		button.custom_minimum_size = Vector2(UiTokens.px(440), UiTokens.px(60))
 		button.add_theme_font_size_override("font_size", UiTokens.px(22))
 		button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		button.text = Texts.t("menu2." + id)
+		button.text = Texts.t("save.resume" if id == "resume_mission" else "menu2." + id)
 		button.mouse_entered.connect(button.grab_focus)   # fare ve klavye aynı satırı vurgular
 		button.pressed.connect(_on_item.bind(id))
 		items.add_child(button)
@@ -303,6 +307,15 @@ func _build_layers() -> void:
 ## Kayıt durumuna göre birincil eylem ve özet. Yeni veya yenilenmiş kayıtta sıfırlanacak bir şey yoktur.
 func _show_save(errors: PackedStringArray = PackedStringArray()) -> void:
 	var fresh := save_status != "loaded"
+	var resumable: bool = suspended.get("status", "none") == "ok"
+	menu_buttons["resume_mission"].visible = resumable
+	menu_buttons["resume_mission"].tooltip_text = ""
+	if resumable:
+		var card: Dictionary = SuspendedMission.describe(suspended["data"], catalog)
+		menu_buttons["resume_mission"].tooltip_text = "%s\n%s" % [card["title"], card["detail"]]
+	if str(suspended.get("notice", "")) != "":
+		toast.show_message(suspended["notice"], Toast.Kind.WARNING, 8.0, UiTokens.px(UiTokens.SCREEN_EDGE))
+		suspended["notice"] = ""
 	menu_buttons["continue"].text = Texts.t("menu2.start" if fresh else "menu2.continue")
 	menu_buttons["new_career"].visible = not fresh
 	summary_values["day"].text = str(state.day)
@@ -324,10 +337,13 @@ func _show_save(errors: PackedStringArray = PackedStringArray()) -> void:
 func _on_item(id: String) -> void:
 	_last_focus = menu_buttons[id]
 	match id:
+		"resume_mission":
+			SceneFlow.resume_mission(get_tree(), catalog, suspended["data"])
 		"continue":
 			SceneFlow.go_to_base(get_tree(), catalog)
 		"new_career":
-			new_career_dialog.ask(Texts.t("menu2.new_career"), Texts.t("menu2.new_career_body"), Texts.t("menu.new_game_ok"),
+			new_career_dialog.ask(Texts.t("menu2.new_career"), Texts.t("menu2.new_career_body")
+				+ (" " + Texts.t("save.new_career_note") if MissionSaveService.exists() else ""), Texts.t("menu.new_game_ok"),
 				Texts.t("menu.new_game_cancel"))
 		"settings":
 			settings_panel.open()
@@ -339,6 +355,8 @@ func _on_item(id: String) -> void:
 
 func _on_new_career_confirmed() -> void:
 	SaveService.reset(catalog)
+	MissionSaveService.delete()   # yeni kariyer askıdaki görevi de siler
+	suspended = SuspendedMission.check()
 	var loaded := SaveService.load_or_create(catalog)
 	state = loaded["state"]
 	save_status = loaded["status"]
@@ -354,7 +372,7 @@ func _restore_focus() -> void:
 
 
 func _first_item() -> Button:
-	return menu_buttons["continue"]
+	return menu_buttons["resume_mission"] if menu_buttons["resume_mission"].visible else menu_buttons["continue"]
 
 
 func _show_errors(messages: PackedStringArray) -> void:

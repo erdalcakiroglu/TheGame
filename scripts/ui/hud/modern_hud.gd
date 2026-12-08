@@ -112,6 +112,7 @@ func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_setting
 	pause_menu.controls_requested.connect(func():
 		pause_menu.close()
 		controls_help.visible = true)
+	pause_menu.save_exit_chosen.connect(func(): save_exit_requested.emit())   # oyun durmuş kalır
 	pause_menu.abandon_chosen.connect(func():
 		pause_menu.close()   # önce eski hız geri gelir; onay penceresi o hızı saklar
 		_on_abandon_pressed())
@@ -728,6 +729,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func open_menu() -> void:
 	_speed_before_menu = _clock.multiplier
 	_clock.set_speed(0.0)
+	pause_menu.set_save_blocked(Texts.t("save.blocked_down") if _aircraft.is_disabled else "")
 	pause_menu.open()
 
 

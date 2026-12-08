@@ -5,11 +5,13 @@ extends "res://scripts/ui/kit/components/overlay_panel.gd"
 
 signal controls_requested
 signal abandon_chosen
+signal save_exit_chosen
 
 const Texts := preload("res://scripts/core/texts.gd")
 
 var controls_button: Button
 var abandon_button: Button
+var save_button: Button
 var _settings: VBoxContainer
 
 
@@ -18,6 +20,9 @@ func build() -> void:
 	back_button.kind = ActionButton.Kind.PRIMARY
 	back_button.theme_type_variation = "KitPrimary"
 	back_button.set_icon_name("play")
+	save_button = ActionButton.make(Texts.t("save.save_exit"), ActionButton.Kind.SECONDARY, "back")
+	save_button.activated.connect(func(): save_exit_chosen.emit())
+	body.add_child(save_button)
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))
 	body.add_child(actions)
@@ -33,6 +38,11 @@ func build() -> void:
 	_settings = VBoxContainer.new()
 	_settings.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_L))
 	body.add_child(_settings)
+
+
+## Kaydedilemiyorsa (uçak düştü) düğme gerekçesiyle kapanır; boş gerekçe açar.
+func set_save_blocked(reason: String) -> void:
+	save_button.set_blocked(reason)
 
 
 ## Ayar bölümü ekler (ses, görüntü kalitesi); bölüm başlığı denetimin kendi başlığının yerine geçer.

@@ -582,5 +582,19 @@
   "error.munition_incompatible": "Bu araç '%s' mühimmatını taşıyamaz.",
   "error.loadout_over_capacity": "Yükleme maliyeti araç kapasitesini aşıyor.",
   "error.loadout_over_credits": "Yükleme bedeli eldeki krediyi aşıyor.",
-  "error.terrain_plugin": "3D arazi eklentisi (addons/terrain_3d) veya arazi dokuları bulunamadı."
+  "error.terrain_plugin": "3D arazi eklentisi (addons/terrain_3d) veya arazi dokuları bulunamadı.",
+  "save.save_exit": "Kaydet ve Çık",
+  "save.blocked_down": "Uçak düşmüşken görev kaydedilemez.",
+  "save.failed": "Görev kaydedilemedi.",
+  "save.resumed": "Görev kayıttan açıldı. Oyun duraklatıldı.",
+  "save.resume": "Göreve Devam Et",
+  "save.card_title": "ASKIDAKİ GÖREV",
+  "save.card_detail": "Süre %s / %s · %s · Gövde %d/%d · Enerji %%%d",
+  "save.card_targets": "Hedef %d/%d",
+  "save.card_recon": "Tespit %d/%d",
+  "save.blocked": "Askıda bir görev var. Önce göreve devam et ya da görevi bırak.",
+  "save.new_career_note": "Askıdaki görev de silinir.",
+  "save.discarded_corrupt": "Askıdaki görev okunamadı ve kaldırıldı. Kredi ve filo değişmedi.",
+  "save.discarded_version": "Askıdaki görev başka bir oyun sürümüyle kaydedilmişti ve kaldırıldı. Kredi ve filo değişmedi.",
+  "save.discarded_catalog": "Görev askıya alındıktan sonra oyun verisi değişti; görev kaldırıldı. Kredi ve filo değişmedi."
 }
