@@ -29,7 +29,7 @@ func _init() -> void:
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
 	Texts.load_locale("tr")
 	var missions: Array = catalog.get_all_missions()
-	_check("on görev", missions.size() == 10, missions.size())
+	_check("on bir görev", missions.size() == 11, missions.size())
 	for m in missions:
 		var spawn_point: Array = catalog.get_map(str(m["map_id"]))["spawn_points"][0]["position"]
 		var base := Vector2(spawn_point[0], spawn_point[1])

@@ -26,14 +26,14 @@ func _init() -> void:
 	await process_frame
 	var catalog: RefCounted = CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
-	_check("on görev var", catalog.get_all_missions().size() == 10, [])
+	_check("on bir görev var", catalog.get_all_missions().size() == 11, [])
 	# Oyuncunun yolu: hazırlık ekranı → seçili gelen görev → Başla düğmesi
 	Texts.load_locale(catalog.language)
 	SaveService.load_or_create(catalog)
 	SceneFlow.go_to_preparation(self, catalog, "first_sortie", "ac_1")
 	var prep: Node = await _wait_scene("BriefingScreen")
 	_check("hazırlıkta ilk görev seçili, dört hava seçeneği var", prep.mission_id == "first_sortie"
-		and prep.mission_picker.item_count == 10 and prep.weather_buttons.size() == 4, prep.mission_id)
+		and prep.mission_picker.item_count == 11 and prep.weather_buttons.size() == 4, prep.mission_id)
 	prep.change_count("light", 2)
 	prep._on_start()
 	var scene: Node = await _wait_scene("MissionScene")

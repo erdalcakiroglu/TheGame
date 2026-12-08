@@ -729,3 +729,14 @@ Oyun kuralları ve ekonomi değişmez; yalnız süren görev askıya alınıp s�
 - **Askıdaki görevi bırakma** (Komuta Merkezi): görev içindeki bırakmayla aynı kural (§27, §51): görev başarısız, uçak aldığı hasarla döner, harcanan mühimmat ödenir.
 - **Yeni Kariyer** askıdaki görevi de siler.
 - **Yüklenemeyen kayıt** (bozuk dosya, başka kayıt sürümü, değişmiş oyun verisi) yedeklenip kaldırılır; kredi ve filo etkilenmez.
+
+## 62. Dördüncü harita "Kıyı Cephesi" ve harita ölçeği (2.0 HARİTA-01, kullanıcı isteği, 8 Aralık 2026)
+Değerler `data/maps.json` (`coast_01`), `data/missions.json` (`coast_recon`), `data/view3d.json` › `maps` › `coast_01`.
+- **Harita:** 6000 × 6000 birim, hayali. Kuzeyde büyük bir kara kütlesi (batıda burun, kuzeybatıda geniş körfez, güneyde denize uzanan yarımada; kıyı hattı kullanıcının verdiği referans görselin genel biçimini izler), güneyinde boğazlarla ayrılan dokuz ada. Kara, haritanın kenarına taşmaz: dünya sınırında kesik arazi görünmesin diye kuzey ve doğu kıyısı da çizildi.
+- **Arazi:** ortada doğu-batı yönünde ana sıradağ (en yüksek), güneyinde ona koşut ikinci sıra (ortasında nehrin geçtiği boğaz); ikisinin arası vadi, güneyi kıyı ovası. Batıda, doğuda ve batı burnunda küçük sıralar; on bir orman; dört nehir (güneye, kuzey körfezine, batıya ve doğu kıyısına).
+- **Üs:** güneydeki üs adasında (2350, 3720), pist **kuzeye** bakar. Kalkış noktasından anakara kıyısına 415 birim: en yavaş uçakla (TB2, 40 birim/sn) kalkıştan sonra yaklaşık **10 sn**, en hızlıyla (KIZILELMA, 79 birim/sn) yaklaşık 5 sn (`tests/test_coast_map.gd` 8–12 sn aralığını denetler).
+- **Menzil:** haritanın köşeden köşeye gidiş dönüşü yaklaşık 17.000 birim; enerji uyarısına kadar en kısa menzil KIZILELMA'da yaklaşık 31.000 birimdir. Hiçbir uçak bu haritada menzil yüzünden görev yapamaz durumda kalmaz.
+- **"11. Kıyı Keşfi"** (kolay, keşif, 1200 sn): güney ovasında depo ve komuta tesisi, batı yamacında radar, batı adasında depo. KORKUT (komuta) ve SUNGUR (radar); ikisi de yüksek irtifaya ulaşamaz.
+- **Harita ölçeği:** haritada isteğe bağlı `scale` (0,1–20; yoksa 1). Katalog yüklenirken haritanın dünya boyutu, üs noktası, kıyı, ada, orman, sırt (genişliğiyle birlikte) ve nehir konumları ile o haritadaki görevlerin hedef, savunma, devriye konumları ve sis bölgeleri (yarıçapıyla) bu sayıyla çarpılır (`scripts/data/map_scale.gd`). Pist boyu, üs yarıçapı, savunma menzilleri, `activation_range`, devriye hızı ve uçak hızları değişmez: ölçek büyüdükçe uçuşlar uzar, "kalkıştan 10 sn" süresi de ölçekle uzar. Arazi örnek aralığı ölçekle büyür (örnek sayısı aynı kalır).
+- **Sınır:** ölçek arazi ayrıntısını seyreltir ve sis ızgarasını büyütür (hücre 24 birim; 6000'de 250 × 250, 60.000'de 2500 × 2500). 60.000 × 60.000 için parçalı arazi ve parçalı sis gerekir; bu ayrı bir iş paketidir, `scale` tek başına yetmez.
+- **Ölçüm (8 Aralık 2026, geliştirme bilgisayarı, 1600 × 900):** görev açılışı yaklaşık 7 sn, kalkış öncesi 60 kare/sn.

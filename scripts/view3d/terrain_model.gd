@@ -23,6 +23,7 @@ func build(map_data: Dictionary, settings: Dictionary) -> void:
 	var world: float = float(map_data["world_size"][0])
 	# Büyütülmüş haritada örnek aralığı açılır: yükleme süresi ve bellek aynı kalır.
 	cell = float((settings.get("maps", {}) as Dictionary).get(str(map_data["id"]), {}).get("cell_size", settings["cell_size"]))
+	cell *= float(map_data.get("scale", 1.0))   # ölçeklenen haritada (KURALLAR §62) örnek sayısı aynı kalır
 	size = int(world / cell)
 	var spawn: Array = map_data["spawn_points"][0]["position"]
 	base_position = Vector2(spawn[0], spawn[1])

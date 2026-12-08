@@ -109,6 +109,7 @@ Kesin Godot sürümü, test framework seçimi, hedef donanım, sprite kaynaklar�
 - Keşif (1.4): `FogSystem.sight` görev sahnesinde `SightRules`'a bağlanır. Örtü `fog_view_3d.gd` + `fog_3d.gdshader`: araziyi izleyen sabit ağ, sis karelerini tek kanallı resimden okur; derinlik yazmadığı için halkalar ve görüş örtüsü üstünde kalır.
 - Hava görünümü: `weather_3d.gd` (`world_3d.gd`'nin gökyüzü, ortam ve güneşini ayarlar; yağmur sabit seed'li GPU parçacığıdır). Kanat altı: uçak modellerindeki `Station*` düğümleri, `aircraft_view.gd` kalan mühimmata göre gösterir.
 - Büyütülmüş harita: `scripts/view3d/map_variant.gd` harita ve görev verisinin kaydırılmış kopyasını üretir (veri dosyaları değişmez). Savunma görünümü `defense_view.gd`, görüş örtüsü `coverage_view.gd`.
+- Harita ölçeği: `scripts/data/map_scale.gd`; `CatalogLoader.load_all` haritalar doğrulandıktan sonra `scale` verilen haritayı ve o haritadaki görevleri yerinde ölçekler (görev denetimi ölçeklenmiş değerlerle yapılır). `terrain_model.gd` örnek aralığını aynı ölçekle çarpar. Test: `tests/test_coast_map.gd`.
 - Başarım: ağaçlar 384 birimlik gruplara ayrılır (görünmeyen çizilmez); arazi hesabı yalnızca yakındaki sırt ve nehir parçalarını dener. 4 Aralık 2026 ölçümü (büyük harita, 2. görev): yükleme ~4 sn, 1280×720'de ~78 FPS, 1920×1080'de ~46 FPS.
 - Uçak modelleri: `scripts/view3d/aircraft/` (kodla üretilen ağlar). Ağaçlar MultiMesh, su özel gölgelendirici.
 - 3D deneme sahnesi 1.3 kabul edilince kaldırıldı.

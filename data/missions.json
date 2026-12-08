@@ -201,6 +201,29 @@
         { "position": [2800, 2490], "radius": 300 },
         { "position": [3360, 2600], "radius": 260 }
       ]
+    },
+    {
+      "id": "coast_recon",
+      "map_id": "coast_01",
+      "objective": "recon",
+      "grade": "easy",
+      "time_limit_seconds": 1200,
+      "object_spawns": [
+        { "id": "depot_01", "target_id": "depot", "position": [2520, 2880] },
+        { "id": "radar_01", "target_id": "radar", "position": [1720, 2620] },
+        { "id": "command_01", "target_id": "command_center", "position": [3600, 2800] },
+        { "id": "depot_02", "target_id": "depot", "position": [1450, 3350] }
+      ],
+      "air_defense_spawns": [
+        { "id": "defense_01", "defense_id": "korkut", "position": [3560, 2760] },
+        { "id": "defense_02", "defense_id": "sungur", "position": [1690, 2580] }
+      ],
+      "fog_zones": [
+        { "position": [2520, 2880], "radius": 320 },
+        { "position": [1720, 2620], "radius": 320 },
+        { "position": [3600, 2800], "radius": 320 },
+        { "position": [1450, 3350], "radius": 300 }
+      ]
     }
   ]
 }

@@ -77,7 +77,7 @@ func _new_clock() -> RefCounted:
 
 func _test_rules_values() -> void:
 	var s: Dictionary = _catalog.settings
-	_check("süre sınırı 15 dk (900 sn), Girit 20 dk", _catalog.get_all_missions().all(func(m): return float(m["time_limit_seconds"]) == (1200.0 if m["map_id"] == "crete_01" else 900.0)), [])
+	_check("süre sınırı 15 dk (900 sn), Girit ve Kıyı Cephesi 20 dk", _catalog.get_all_missions().all(func(m): return float(m["time_limit_seconds"]) == (1200.0 if m["map_id"] in ["crete_01", "coast_01"] else 900.0)), [])
 	_check("puan: hedef 100, hayatta kalma 50, enerji 1", int(s["scoring"]["points_per_target"]) == 100 and int(s["scoring"]["survival_bonus"]) == 50 and int(s["scoring"]["points_per_energy"]) == 1, s["scoring"])
 	var stats: Dictionary = _catalog.get_aircraft("uav_01")["game_stats"]
 	_check("enerji 100, TB2 1200 sn uçar, eşik 20, ikmal 10 sn", float(stats["energy"]) == 100.0 and absf(100.0 / float(stats["energy_per_second"]) - 1200.0) < 1.0 and float(stats["service_seconds"]) == 10.0 and float(stats["low_energy_threshold"]) == 20.0, stats)

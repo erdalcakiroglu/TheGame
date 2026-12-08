@@ -6,6 +6,7 @@ extends RefCounted
 ## yükler ve `display_name`, `description`, `info_card` alanlarını kimlikle anahtarlanmış metinlerden doldurur
 ## (ör. `data.mission.<id>.name`). Ekranlar bu alanları eskisi gibi okur.
 
+const MapScale := preload("res://scripts/data/map_scale.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
 
@@ -82,6 +83,12 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 		_ground_targets = _validate_list(targets_root, "ground_targets", paths["ground_targets"], _validate_ground_target)
 	if not maps_root.is_empty():
 		_maps = _validate_list(maps_root, "maps", paths["maps"], _validate_map)
+		# Harita ölçeği (KURALLAR §62): harita ve o haritadaki görevler, denetimden önce tek sayıyla büyütülür.
+		for map in _maps.values():
+			MapScale.apply_map(map)
+		for mission in (missions_root.get("missions", []) as Array if typeof(missions_root.get("missions")) == TYPE_ARRAY else []):
+			if typeof(mission) == TYPE_DICTIONARY and _maps.has(mission.get("map_id")):
+				MapScale.apply_mission(mission, MapScale.of(_maps[mission["map_id"]]))
 	if not missions_root.is_empty():
 		_missions = _validate_list(missions_root, "missions", paths["missions"], _validate_mission)
 	if not aircraft_root.is_empty():
@@ -368,6 +375,8 @@ func _validate_map(m: Dictionary, ctx: String) -> void:
 			_err(ctx, "asset_path not found: '%s'" % asset_path)
 	var size_ok := _check_number_array(m, "world_size", ctx, 2, 0.0, true)
 	_check_number(m, "seed", ctx, -INF, INF, true)
+	if m.has("scale"):   # isteğe bağlı harita ölçeği (KURALLAR §62)
+		_check_number(m, "scale", ctx, 0.1, 20.0)
 	_check_number(m, "base_radius", ctx, 0.0, INF, false, true)
 	_check_number(m, "runway_heading_deg", ctx, 0.0, 360.0)
 	_check_number(m, "runway_length", ctx, 0.0, INF, false, true)
