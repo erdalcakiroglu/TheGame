@@ -26,6 +26,7 @@
   "hud.detections": "Tespit: %d/%d",
   "objectives.recon_done": "Tüm noktalar tespit edildi — üsse dön!",
   "objectives.done": "Tüm hedefler devre dışı — üsse dön!",
+  "objectives.sortie_needed": "Hedefler tamam — görevi bitirmek için yedek uçakla kalkış yapıp üsse in.",
   "aircraft.returning": "Enerji düşük: araç otomatik olarak üsse dönüyor.",
   "aircraft.service_started": "Üse indi: ikmal başladı (%d sn).",
   "state.servicing": "İkmal (%d sn)",

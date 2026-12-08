@@ -26,6 +26,7 @@
   "hud.detections": "Detected: %d/%d",
   "objectives.recon_done": "All points detected — return to base!",
   "objectives.done": "All targets disabled — return to base!",
+  "objectives.sortie_needed": "Objectives complete — take off with the replacement aircraft and land to finish the mission.",
   "aircraft.returning": "Low energy: the aircraft is returning to base automatically.",
   "aircraft.service_started": "Landed at base: servicing started (%d s).",
   "state.servicing": "Servicing (%d s)",

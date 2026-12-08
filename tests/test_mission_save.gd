@@ -42,6 +42,7 @@ func _init() -> void:
 	await _finish_removes_save()
 	await _interface()
 	await _autosave()
+	await _sortie_message()
 	_clean()
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -502,5 +503,45 @@ func _autosave() -> void:
 	resumed._controller.abandon()
 	_check("görev bitince otomatik kayıt da silinir", not MissionSaveService.exists() and not resumed.autosave_if_due(), null)
 	await _wait_scene(SceneFlow.DEBRIEFING_PATH, resumed)
+	current_scene.queue_free()
+	await process_frame
+
+
+# --- Yedek uçak üsteyken hedefler tamam: kalkıp inme iletisi (KURALLAR §51) -----------------------------------
+
+func _sortie_message() -> void:
+	SaveService.save(FleetState.new_game(_catalog))
+	SceneFlow.start_mission(self, _catalog, {"light": 1}, "clear", "first_sortie", "ac_1", "easy")
+	var scene: Node = await _wait_mission(null)
+	scene.set_process(false)
+	scene._clock.set_speed(1.0)
+	var hud: Node = scene._hud
+	for obj in scene._ground_objects:
+		obj.apply_damage(obj.max_hp)
+	scene._aircraft.needs_sortie = true   # düşen uçağın yerine gelen yedek, üste hazır
+	hud._process(0.0)
+	_check("yedek üsteyken 'üsse dön' denmez, kalkıp inmesi söylenir", hud.get_message() == Texts.t("objectives.sortie_needed")
+		and scene._controller.status == scene._controller.Status.RUNNING, hud.get_message())
+	hud._set_message("")
+	hud._process(0.0)
+	_check("ileti bir kez gösterilir", hud.get_message() == "", hud.get_message())
+	scene._controller.abandon()
+	await _wait_scene(SceneFlow.DEBRIEFING_PATH, scene)
+	# Olağan durum: uçak havadayken hedefler biter
+	SaveService.save(FleetState.new_game(_catalog))
+	SceneFlow.start_mission(self, _catalog, {"light": 1}, "clear", "first_sortie", "ac_1", "easy")
+	var second: Node = await _wait_mission(null)
+	second.set_process(false)
+	second._clock.set_speed(1.0)
+	second._aircraft.command_move(second._find_ground_object("depot_01").position)
+	for i in 300:
+		_step(second)
+	for obj in second._ground_objects:
+		obj.apply_damage(obj.max_hp)
+	second._hud._process(0.0)
+	_check("uçak havadayken eski ileti: üsse dön", second._aircraft.is_airborne()
+		and second._hud.get_message() == Texts.t("objectives.done"), second._hud.get_message())
+	second._controller.abandon()
+	await _wait_scene(SceneFlow.DEBRIEFING_PATH, second)
 	current_scene.queue_free()
 	await process_frame

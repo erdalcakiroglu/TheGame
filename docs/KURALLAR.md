@@ -553,7 +553,7 @@ Uçuş yüksekliği ve hıza göre menziller kısa kalıyordu: daireler uçağı
 - **Süre:** uçağın `service_seconds` değeri (10 sn oyun zamanı). Görev süresi işlemeye devam eder; bu sırada hareket ve atış yoktur.
 - **Uçak değişimi:** sürenin ilk yarısında eski uçak hangara girer, ikinci yarısında yeni uçak hazır, tam enerjili ve seçilen yüklemeyle çıkar. Aynı uçak seçilirse yalnız mühimmat değişir.
 - **Eski uçak:** hasarlıysa tamire girer ve o görevde bir daha seçilemez (tamir ve bedeli görev sonunda, §28 ve §29). Hasarsızsa yeniden seçilebilir.
-- **Kayıp ve yedek:** uçak düşerse ve hangarda hazır uçak varsa görev bitmez; oyun durur, yedek seçilir (veya görev bırakılır). Düşen uçak kalıcı olarak silinir. Yedek hangardan çıkar (süre aynı). Yedekle uçulup inilmeden görev başarılı sayılmaz. Hazır uçak yoksa görev eskisi gibi biter.
+- **Kayıp ve yedek:** uçak düşerse ve hangarda hazır uçak varsa görev bitmez; oyun durur, yedek seçilir (veya görev bırakılır). Düşen uçak kalıcı olarak silinir. Yedek hangardan çıkar (süre aynı). Yedekle uçulup inilmeden görev başarılı sayılmaz; hedefler tamamlanmışken yedek üste bekliyorsa ekranda "üsse dön" yerine kalkıp inmesi gerektiği yazar. Hazır uçak yoksa görev eskisi gibi biter.
 - **Kredi:** yeni yüklemenin bedeli, görevde harcananlar düşüldükten sonra kalan krediyi aşamaz. Yalnız kullanılan mühimmat ödenir.
 - Uçak tipi değişince hız, enerji, sensör, tavan, kilitlenme çarpanı, ses ve model de değişir. Puan son uçulan uçağın değerleriyle hesaplanır.
 

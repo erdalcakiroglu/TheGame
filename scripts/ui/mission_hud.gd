@@ -38,6 +38,7 @@ var controls_help: PanelContainer
 var _time_column: VBoxContainer
 var _speed_row: HBoxContainer
 var _objectives_announced := false
+var _sortie_announced := false   # yedek uçakla kalkıp inme gereği bir kez söylenir
 var abandon_dialog: ConfirmationDialog
 var abandon_button: Button
 var _speed_before_dialog := 1.0
@@ -275,9 +276,16 @@ func _process(_delta: float) -> void:
 	var progress: Vector2i = _controller.get_objective_progress()
 	var recon: bool = _controller.is_recon()
 	_objectives_label.text = Texts.t("hud.detections" if recon else "hud.objectives", [progress.x, progress.y])
-	if not _objectives_announced and _controller.all_objectives_done():
-		_objectives_announced = true
-		_show_message(Texts.t("objectives.recon_done" if recon else "objectives.done"))
+	if _controller.all_objectives_done() and _controller.status == _controller.Status.RUNNING:
+		# Yedek uçak üsteyken "üsse dön" yanıltır: görev, yedekle kalkıp inince biter (KURALLAR §51).
+		if _aircraft.needs_sortie and _aircraft.is_docked():
+			if not _sortie_announced and _aircraft.state == _aircraft.State.READY:
+				_sortie_announced = true
+				_objectives_announced = true
+				_show_message(Texts.t("objectives.sortie_needed"))
+		elif not _objectives_announced and not _aircraft.is_disabled:
+			_objectives_announced = true
+			_show_message(Texts.t("objectives.recon_done" if recon else "objectives.done"))
 
 
 ## Esc: en üstteki açık paneli kapatır (yardım, hangar penceresi, hedef bilgisi). Yedek uçak seçimi
