@@ -289,6 +289,7 @@ Değerler `data/game_settings.json` (`difficulty_levels`, `start_difficulty_id`)
 
 - Zorluk yalnızca hava savunmasını ve kredi ödülünü değiştirir; puan değişmez.
 - Hava savunması olmayan görevde (1. İlk Sorti) zorluk etkisizdir, ödül ×1'dir.
+- **Görev ödül çarpanı (2.0, kullanıcı kararı, 8 Aralık 2026):** `missions.json` › `reward_multiplier` (isteğe bağlı, yoksa 1) zorluk çarpanıyla çarpılır. Derecesi **zor** olan dört görevde (Takımadalar saldırı ve keşif, Girit ova ve kalkan) **×2**: Normal'de ×2, Zor'da ×3, Kolay'da ×1,5. Neden: ölçümde (10 görev × 5 uçak × 10 seed) zor görevlerde TB2 ile görev başına 1,3–2,8 uçak kaybedilirken ödül orta görevlerle aynıydı (≈150–270 kredi; bir TB2 600 kredi). Puan değişmez.
 - Görev tanımlarındaki "görev derecesi" (kolay/orta/zor) zorluk seçiminden ayrıdır. 2.0 (UI-05) ile `missions.json` içinde ayrı `grade` alanında da tutulur (`easy` / `medium` / `hard`, açıklamadaki dereceyle aynı); yalnızca Görev Merkezi'nde etiket olarak gösterilir, oyun kurallarını değiştirmez.
 - **Yeni Oyun** (ana menü): onaydan sonra filo, kredi ve geçmiş sıfırlanır. Eski kayıt `save.json.old` olarak saklanır (yalnızca son bir tane).
 

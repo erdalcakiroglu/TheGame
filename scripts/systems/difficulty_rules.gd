@@ -15,9 +15,12 @@ static func defense_stats(game_stats: Dictionary, difficulty: Dictionary) -> Dic
 	return stats
 
 
-## Görevin ödül katsayısı: savunmasız görevde ve bilinmeyen zorlukta 1.
+## Görevin ödül katsayısı: görevin kendi çarpanı (`missions.json` › `reward_multiplier`, yoksa 1) × zorluk çarpanı.
+## Zorluk çarpanı savunmasız görevde ve bilinmeyen zorlukta 1'dir.
 static func reward_multiplier(catalog: RefCounted, mission_id: String, difficulty_id: String) -> float:
+	var mission: Dictionary = catalog.get_mission(mission_id)
+	var own := float(mission.get("reward_multiplier", 1.0))
 	var difficulty: Dictionary = catalog.get_difficulty(difficulty_id)
-	if difficulty.is_empty() or not mission_has_defense(catalog.get_mission(mission_id)):
-		return 1.0
-	return float(difficulty["reward_multiplier"])
+	if difficulty.is_empty() or not mission_has_defense(mission):
+		return own
+	return own * float(difficulty["reward_multiplier"])

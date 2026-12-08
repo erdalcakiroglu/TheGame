@@ -54,6 +54,7 @@
       "map_id": "island_02",
       "objective": "strike",
       "grade": "hard",
+      "reward_multiplier": 2.0,
       "time_limit_seconds": 900,
       "object_spawns": [
         { "id": "command_01", "target_id": "command_center", "position": [520, 560] },
@@ -77,6 +78,7 @@
       "map_id": "island_02",
       "objective": "recon",
       "grade": "hard",
+      "reward_multiplier": 2.0,
       "time_limit_seconds": 900,
       "object_spawns": [
         { "id": "depot_01", "target_id": "depot", "position": [430, 480] },
@@ -158,6 +160,7 @@
       "map_id": "crete_01",
       "objective": "strike",
       "grade": "hard",
+      "reward_multiplier": 2.0,
       "time_limit_seconds": 1200,
       "object_spawns": [
         { "id": "command_01", "target_id": "command_center", "position": [2000, 2560] },
@@ -180,6 +183,7 @@
       "map_id": "crete_01",
       "objective": "strike",
       "grade": "hard",
+      "reward_multiplier": 2.0,
       "time_limit_seconds": 1200,
       "object_spawns": [
         { "id": "radar_01", "target_id": "radar", "position": [2800, 2490] },

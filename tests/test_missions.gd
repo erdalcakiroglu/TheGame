@@ -134,6 +134,18 @@ func _test_mobile_visibility(catalog: RefCounted) -> void:
 
 ## İkinci harita: pist doğuya bakar, uçak oradan kalkar; ada listesi çizilir.
 func _test_second_map(catalog: RefCounted) -> void:
+	var rules := preload("res://scripts/systems/difficulty_rules.gd")
+	var fleet_rules := preload("res://scripts/systems/fleet_rules.gd")
+	_check("zor görev ödülü iki kat: Normal ×2, Zor ×3, Kolay ×1,5", is_equal_approx(rules.reward_multiplier(catalog, "archipelago_strike", "normal"), 2.0)
+		and is_equal_approx(rules.reward_multiplier(catalog, "archipelago_strike", "hard"), 3.0)
+		and is_equal_approx(rules.reward_multiplier(catalog, "crete_shield", "easy"), 1.5), rules.reward_multiplier(catalog, "archipelago_strike", "normal"))
+	_check("orta ve kolay görevlerde ödül çarpanı değişmedi", is_equal_approx(rules.reward_multiplier(catalog, "guarded_command", "normal"), 1.0)
+		and is_equal_approx(rules.reward_multiplier(catalog, "guarded_command", "hard"), 1.5)
+		and is_equal_approx(rules.reward_multiplier(catalog, "first_sortie", "hard"), 1.0), null)
+	var hard_missions: Array = catalog.get_all_missions().filter(func(m): return m.get("grade", "") == "hard")
+	_check("derecesi zor olan dört görevin hepsi ×2", hard_missions.size() == 4 and hard_missions.all(func(m): return float(m.get("reward_multiplier", 1.0)) == 2.0),
+		hard_missions.map(func(m): return m["id"]))
+	_check("442 puanlık zor görev Normal'de 884 kredi öder", fleet_rules.mission_reward(442, catalog, rules.reward_multiplier(catalog, "archipelago_strike", "normal")) == 884, null)
 	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "archipelago_strike")
 	for i in 3:
 		await process_frame

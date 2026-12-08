@@ -409,6 +409,9 @@ func _validate_mission(m: Dictionary, ctx: String) -> void:
 	# İsteğe bağlı görev derecesi (KURALLAR: zorluk seçiminden ayrıdır); Görev Merkezi'nde etiket olarak gösterilir.
 	if m.has("grade") and not MISSION_GRADES.has(m["grade"]):
 		_err(ctx, "'grade' must be 'easy', 'medium' or 'hard'")
+	# İsteğe bağlı görev ödül çarpanı (KURALLAR §30): zor görev, beklenen uçak kaybını karşılayacak kadar öder.
+	if m.has("reward_multiplier"):
+		_check_number(m, "reward_multiplier", ctx, 0.0, 10.0, false, true)
 	var placed := m.duplicate()   # yerleşim denetimi harita boyutunu da ister
 	var size_ok := false
 	if _check_string(m, "map_id", ctx):
