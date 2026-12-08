@@ -567,5 +567,20 @@
   "data.difficulty.hard.name": "Zor",
   "data.altitude.0.name": "Alçak",
   "data.altitude.1.name": "Orta",
-  "data.altitude.2.name": "Yüksek"
+  "data.altitude.2.name": "Yüksek",
+  "settings.language": "DİL",
+  "settings.language_hint": "Dil hemen değişir ve saklanır. Kayıtlı uçak adları (ör. İHA-01) verildikleri dilde kalır.",
+  "language.en": "English",
+  "language.tr": "Türkçe",
+  "compass.points": "K KD D GD G GB B KB",
+  "error.data_title": "VERİ HATASI — oyun başlatılamadı (data/ klasörünü kontrol et):",
+  "error.difficulty_not_found": "Zorluk bulunamadı: '%s'",
+  "error.mission_not_found": "Görev bulunamadı: '%s'",
+  "error.aircraft_not_found": "Hangarda uçak bulunamadı: '%s'",
+  "error.aircraft_in_repair": "Uçak tamirde: '%s'",
+  "error.weather_not_found": "Hava durumu bulunamadı: '%s'",
+  "error.munition_incompatible": "Bu araç '%s' mühimmatını taşıyamaz.",
+  "error.loadout_over_capacity": "Yükleme maliyeti araç kapasitesini aşıyor.",
+  "error.loadout_over_credits": "Yükleme bedeli eldeki krediyi aşıyor.",
+  "error.terrain_plugin": "3D arazi eklentisi (addons/terrain_3d) veya arazi dokuları bulunamadı."
 }

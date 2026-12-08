@@ -28,7 +28,7 @@ func _init() -> void:
 	await process_frame
 	var catalog: RefCounted = CatalogLoader.new()
 	catalog.load_all()
-	Texts.load_locale(str(catalog.settings["locale"]))
+	Texts.load_locale(catalog.language)
 	var results := []
 	for run in ["1", "2"]:
 		SaveService.load_or_create(catalog)

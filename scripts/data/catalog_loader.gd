@@ -221,15 +221,15 @@ func get_all_munitions() -> Array:
 func _read_root(path: String) -> Dictionary:
 	var file := path.get_file()
 	if not FileAccess.file_exists(path):
-		_err(file, "dosya bulunamadı: %s" % path)
+		_err(file, "file not found: %s" % path)
 		return {}
 	var json := JSON.new()
 	var parse_result := json.parse(FileAccess.get_file_as_string(path))
 	if parse_result != OK:
-		_err(file, "JSON sözdizimi hatası (satır %d): %s" % [json.get_error_line(), json.get_error_message()])
+		_err(file, "JSON syntax error (line %d): %s" % [json.get_error_line(), json.get_error_message()])
 		return {}
 	if typeof(json.data) != TYPE_DICTIONARY:
-		_err(file, "kök öğe bir nesne ({ }) olmalı")
+		_err(file, "root must be an object ({ })")
 		return {}
 	var root: Dictionary = json.data
 	if not _check_number(root, "schema_version", file, 1.0, INF, true):
@@ -245,13 +245,13 @@ func _validate_list(root: Dictionary, key: String, path: String, validator: Call
 	var result := {}
 	var file := path.get_file()
 	if typeof(root.get(key)) != TYPE_ARRAY or (root[key] as Array).is_empty():
-		_err(file, "'%s' en az bir öğeli liste olmalı" % key)
+		_err(file, "'%s' must be a list with at least one item" % key)
 		return result
 	var items: Array = root[key]
 	for i in items.size():
 		var ctx := "%s › %s[%d]" % [file, key, i]
 		if typeof(items[i]) != TYPE_DICTIONARY:
-			_err(ctx, "öğe bir nesne olmalı")
+			_err(ctx, "item must be an object")
 			continue
 		var item: Dictionary = items[i]
 		if not _check_string(item, "id", ctx):
@@ -259,7 +259,7 @@ func _validate_list(root: Dictionary, key: String, path: String, validator: Call
 		var id: String = item["id"]
 		ctx = "%s (%s)" % [ctx, id]
 		if result.has(id):
-			_err(ctx, "tekrarlı id: '%s'" % id)
+			_err(ctx, "duplicate id: '%s'" % id)
 			continue
 		validator.call(item, ctx)
 		result[id] = item
@@ -271,7 +271,7 @@ func _validate_list(root: Dictionary, key: String, path: String, validator: Call
 func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 	_check_string(a, "sprite_id", ctx, true)
 	if _check_string(a, "engine_sound", ctx) and not _engines.has(a["engine_sound"]):
-		_err(ctx, "engine_sound geçersiz referans: '%s' (sounds.json içinde yok)" % a["engine_sound"])
+		_err(ctx, "engine_sound invalid reference: '%s' (not in sounds.json)" % a["engine_sound"])
 	_check_number(a, "price", ctx, 0.0, INF, true)
 	var limits := _get_dict(a, "altitude", ctx)
 	if not limits.is_empty():
@@ -280,7 +280,7 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 		if _check_number(limits, "mid_height", actx, 0.0, INF, false, true) \
 				and _check_number(limits, "high_height", actx, 0.0, INF, false, true) \
 				and float(limits["high_height"]) <= float(limits["mid_height"]):
-			_err(actx, "high_height mid_height değerinden büyük olmalı")
+			_err(actx, "high_height must be greater than mid_height")
 	var stats := _get_dict(a, "game_stats", ctx)
 	if not stats.is_empty():
 		var sctx := ctx + " › game_stats"
@@ -294,7 +294,7 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 		_check_number(stats, "service_seconds", sctx, 0.0, INF)
 		if _check_number(stats, "low_energy_threshold", sctx, 0.0, INF) and energy_ok \
 				and float(stats["low_energy_threshold"]) >= float(stats["energy"]):
-			_err(sctx, "low_energy_threshold energy değerinden küçük olmalı")
+			_err(sctx, "low_energy_threshold must be less than energy")
 	var sensors := _get_dict(a, "sensors", ctx)
 	if not sensors.is_empty():
 		var ssctx := ctx + " › sensors"
@@ -318,30 +318,30 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 		for key in ["speed_scale", "cruise_altitude", "climb_rate", "energy_warning"]:
 			_check_number(instruments, key, ictx, 0.0, INF, false, true)
 	if typeof(a.get("equipment_ids")) != TYPE_ARRAY:
-		_err(ctx, "'equipment_ids' bir liste olmalı")
+		_err(ctx, "'equipment_ids' must be a list")
 	else:
 		var seen_equipment := {}
 		for e in a["equipment_ids"]:
 			if typeof(e) != TYPE_STRING or e == "":
-				_err(ctx, "'equipment_ids' yalnızca dolu string içermeli")
+				_err(ctx, "'equipment_ids' must contain only non-empty strings")
 			elif not _munitions.has(e):
-				_err(ctx, "equipment_ids geçersiz referans: '%s' (munitions.json içinde yok)" % e)
+				_err(ctx, "equipment_ids invalid reference: '%s' (not in munitions.json)" % e)
 			elif seen_equipment.has(e):
-				_err(ctx, "equipment_ids içinde tekrar: '%s'" % e)
+				_err(ctx, "equipment_ids duplicate: '%s'" % e)
 			seen_equipment[e] = true
 	var visual := _get_dict(a, "visual", ctx)
 	if not visual.is_empty():
 		var vctx := ctx + " › visual"
 		_check_number(visual, "size", vctx, 0.0, INF, false, true)
 		if _check_string(visual, "shape", vctx) and not AIRCRAFT_SHAPES.has(visual["shape"]):
-			_err(vctx, "'shape' geçersiz: '%s' (izinli: %s)" % [visual["shape"], ", ".join(AIRCRAFT_SHAPES)])
+			_err(vctx, "'shape' invalid: '%s' (allowed: %s)" % [visual["shape"], ", ".join(AIRCRAFT_SHAPES)])
 		for color_key in ["color", "outline_color", "selection_color", "target_color", "range_color", "sensor_color"]:
 			_check_color(visual, color_key, vctx)
 
 
 func _validate_munition(m: Dictionary, ctx: String) -> void:
 	if _check_string(m, "class", ctx) and not MUNITION_CLASSES.has(m["class"]):
-		_err(ctx, "'class' geçersiz: '%s' (izinli: %s)" % [m["class"], ", ".join(MUNITION_CLASSES)])
+		_err(ctx, "'class' invalid: '%s' (allowed: %s)" % [m["class"], ", ".join(MUNITION_CLASSES)])
 	_check_string(m, "effect_id", ctx, true)
 	var stats := _get_dict(m, "game_stats", ctx)
 	if not stats.is_empty():
@@ -352,11 +352,11 @@ func _validate_munition(m: Dictionary, ctx: String) -> void:
 		var has_minimum := _check_number(stats, "min_range", sctx, 0.0, INF)
 		_check_number(stats, "speed", sctx, 0.0, INF, false, true)
 		if _check_string(stats, "guidance", sctx) and not ["laser", "gps"].has(stats["guidance"]):
-			_err(sctx, "'guidance' laser veya gps olmalı")
+			_err(sctx, "'guidance' must be laser or gps")
 		var reach: Variant = stats.get("range")
 		if has_minimum and (reach is float or reach is int):
 			if float(stats["min_range"]) >= float(reach):
-				_err(sctx, "min_range, range değerinden küçük olmalı")
+				_err(sctx, "min_range must be less than range")
 		_check_number(stats, "capacity_cost", sctx, 0.0, INF, true, true)
 		_check_number(stats, "credit_cost", sctx, 0.0, INF, true)
 
@@ -365,7 +365,7 @@ func _validate_map(m: Dictionary, ctx: String) -> void:
 	if _check_string(m, "asset_path", ctx, true):
 		var asset_path: String = m["asset_path"]
 		if asset_path != "" and not ResourceLoader.exists(asset_path):
-			_err(ctx, "asset_path bulunamadı: '%s'" % asset_path)
+			_err(ctx, "asset_path not found: '%s'" % asset_path)
 	var size_ok := _check_number_array(m, "world_size", ctx, 2, 0.0, true)
 	_check_number(m, "seed", ctx, -INF, INF, true)
 	_check_number(m, "base_radius", ctx, 0.0, INF, false, true)
@@ -380,35 +380,35 @@ func _validate_map(m: Dictionary, ctx: String) -> void:
 
 func _validate_spawn_points(m: Dictionary, ctx: String, world_size_ok: bool) -> void:
 	if typeof(m.get("spawn_points")) != TYPE_ARRAY or (m["spawn_points"] as Array).is_empty():
-		_err(ctx, "'spawn_points' en az bir öğeli liste olmalı")
+		_err(ctx, "'spawn_points' must be a list with at least one item")
 		return
 	var seen := {}
 	var points: Array = m["spawn_points"]
 	for i in points.size():
 		var sctx := "%s › spawn_points[%d]" % [ctx, i]
 		if typeof(points[i]) != TYPE_DICTIONARY:
-			_err(sctx, "öğe bir nesne olmalı")
+			_err(sctx, "item must be an object")
 			continue
 		var sp: Dictionary = points[i]
 		if _check_string(sp, "id", sctx):
 			if seen.has(sp["id"]):
-				_err(sctx, "tekrarlı spawn id: '%s'" % sp["id"])
+				_err(sctx, "duplicate spawn id: '%s'" % sp["id"])
 			seen[sp["id"]] = true
 		if _check_number_array(sp, "position", sctx, 2) and world_size_ok:
 			var pos: Array = sp["position"]
 			var size: Array = m["world_size"]
 			if float(pos[0]) < 0.0 or float(pos[0]) > float(size[0]) or float(pos[1]) < 0.0 or float(pos[1]) > float(size[1]):
-				_err(sctx, "position harita sınırları dışında: %s" % [pos])
+				_err(sctx, "position outside map bounds: %s" % [pos])
 
 
 ## Görev: harita, süre sınırı, hedef ve savunma yerleşimi, sis bölgeleri.
 func _validate_mission(m: Dictionary, ctx: String) -> void:
 	_check_number(m, "time_limit_seconds", ctx, 0.0, INF, false, true)
 	if _check_string(m, "objective", ctx) and not ["strike", "recon"].has(m["objective"]):
-		_err(ctx, "'objective' 'strike' veya 'recon' olmalı")
+		_err(ctx, "'objective' must be 'strike' or 'recon'")
 	# İsteğe bağlı görev derecesi (KURALLAR: zorluk seçiminden ayrıdır); Görev Merkezi'nde etiket olarak gösterilir.
 	if m.has("grade") and not MISSION_GRADES.has(m["grade"]):
-		_err(ctx, "'grade' 'easy', 'medium' veya 'hard' olmalı")
+		_err(ctx, "'grade' must be 'easy', 'medium' or 'hard'")
 	var placed := m.duplicate()   # yerleşim denetimi harita boyutunu da ister
 	var size_ok := false
 	if _check_string(m, "map_id", ctx):
@@ -417,7 +417,7 @@ func _validate_mission(m: Dictionary, ctx: String) -> void:
 			size_ok = typeof(size) == TYPE_ARRAY and (size as Array).size() == 2
 			placed["world_size"] = size
 		else:
-			_err(ctx, "map_id geçersiz referans: '%s' (maps.json içinde yok)" % m["map_id"])
+			_err(ctx, "map_id invalid reference: '%s' (not in maps.json)" % m["map_id"])
 	# Nesne kimlikleri hedefler ve hava savunmaları arasında benzersiz olmalı (olay kaydı için).
 	var seen := {}
 	_validate_spawn_list(placed, ctx, size_ok, "object_spawns", "target_id", _ground_targets, "ground_targets.json", seen)
@@ -425,15 +425,15 @@ func _validate_mission(m: Dictionary, ctx: String) -> void:
 	_validate_activation_ranges(placed, ctx)
 	_validate_patrols(placed, ctx, size_ok)
 	if typeof(m.get("object_spawns")) == TYPE_ARRAY and (m["object_spawns"] as Array).is_empty():
-		_err(ctx, "'object_spawns' en az bir hedef içermeli")
+		_err(ctx, "'object_spawns' must contain at least one target")
 	if typeof(m.get("fog_zones")) != TYPE_ARRAY:
-		_err(ctx, "'fog_zones' bir liste olmalı")
+		_err(ctx, "'fog_zones' must be a list")
 		return
 	var zones: Array = m["fog_zones"]
 	for i in zones.size():
 		var zctx := "%s › fog_zones[%d]" % [ctx, i]
 		if typeof(zones[i]) != TYPE_DICTIONARY:
-			_err(zctx, "öğe bir nesne olmalı")
+			_err(zctx, "item must be an object")
 			continue
 		_check_number_array(zones[i], "position", zctx, 2)
 		_check_number(zones[i], "radius", zctx, 0.0, INF, false, true)
@@ -450,7 +450,7 @@ func _validate_activation_ranges(m: Dictionary, ctx: String) -> void:
 		var stats: Variant = _air_defense.get(str(spawn.get("defense_id", "")), {}).get("game_stats")
 		if _check_number(spawn, "activation_range", sctx, 0.0, INF, false, true) and typeof(stats) == TYPE_DICTIONARY \
 				and stats.has("range") and float(spawn["activation_range"]) < float(stats["range"]):
-			_err(sctx, "activation_range savunma menzilinden küçük olamaz")
+			_err(sctx, "activation_range cannot be less than the defense range")
 
 
 ## İsteğe bağlı `patrol`: savunma başlangıç konumu ile `to` arasında `speed` hızıyla gidip gelir.
@@ -463,57 +463,57 @@ func _validate_patrols(m: Dictionary, ctx: String, world_size_ok: bool) -> void:
 		var sctx := ctx + " › air_defense_spawns › " + str(spawn.get("id", "?")) + " › patrol"
 		var patrol: Variant = spawn["patrol"]
 		if typeof(patrol) != TYPE_DICTIONARY:
-			_err(sctx, "bir nesne olmalı")
+			_err(sctx, "must be an object")
 			continue
 		_check_number(patrol, "speed", sctx, 0.0, INF, false, true)
 		if _check_number_array(patrol, "to", sctx, 2) and world_size_ok:
 			var to: Array = patrol["to"]
 			var size: Array = m["world_size"]
 			if to[0] < 0 or to[1] < 0 or to[0] > size[0] or to[1] > size[1]:
-				_err(sctx, "'to' harita sınırları dışında")
+				_err(sctx, "'to' outside map bounds")
 
 
 func _validate_spawn_list(m: Dictionary, ctx: String, world_size_ok: bool, list_key: String, ref_key: String,
 		catalog: Dictionary, catalog_file: String, seen: Dictionary) -> void:
 	if typeof(m.get(list_key)) != TYPE_ARRAY:
-		_err(ctx, "'%s' bir liste olmalı" % list_key)
+		_err(ctx, "'%s' must be a list" % list_key)
 		return
 	var spawns: Array = m[list_key]
 	for i in spawns.size():
 		var octx := "%s › %s[%d]" % [ctx, list_key, i]
 		if typeof(spawns[i]) != TYPE_DICTIONARY:
-			_err(octx, "öğe bir nesne olmalı")
+			_err(octx, "item must be an object")
 			continue
 		var sp: Dictionary = spawns[i]
 		if _check_string(sp, "id", octx):
 			if seen.has(sp["id"]):
-				_err(octx, "tekrarlı nesne id: '%s'" % sp["id"])
+				_err(octx, "duplicate object id: '%s'" % sp["id"])
 			seen[sp["id"]] = true
 		if _check_string(sp, ref_key, octx) and not catalog.has(sp[ref_key]):
-			_err(octx, "%s geçersiz referans: '%s' (%s içinde yok)" % [ref_key, sp[ref_key], catalog_file])
+			_err(octx, "%s invalid reference: '%s' (not in %s)" % [ref_key, sp[ref_key], catalog_file])
 		if _check_number_array(sp, "position", octx, 2) and world_size_ok:
 			var pos: Array = sp["position"]
 			var size: Array = m["world_size"]
 			if float(pos[0]) < 0.0 or float(pos[0]) > float(size[0]) or float(pos[1]) < 0.0 or float(pos[1]) > float(size[1]):
-				_err(octx, "position harita sınırları dışında: %s" % [pos])
+				_err(octx, "position outside map bounds: %s" % [pos])
 
 
 ## Ses: art arda çalınan parçalar (dalga biçimi, frekans geçişi, süre, ses seviyesi).
 func _validate_sound(s: Dictionary, ctx: String) -> void:
 	if typeof(s.get("segments")) != TYPE_ARRAY or (s["segments"] as Array).is_empty():
-		_err(ctx, "'segments' en az bir öğeli liste olmalı")
+		_err(ctx, "'segments' must be a list with at least one item")
 		return
 	var segments: Array = s["segments"]
 	for i in segments.size():
 		var sctx := "%s › segments[%d]" % [ctx, i]
 		if typeof(segments[i]) != TYPE_DICTIONARY:
-			_err(sctx, "öğe bir nesne olmalı")
+			_err(sctx, "item must be an object")
 			continue
 		var seg: Dictionary = segments[i]
 		if _check_string(seg, "waveform", sctx) and not SOUND_WAVEFORMS.has(seg["waveform"]):
-			_err(sctx, "'waveform' geçersiz: '%s' (izinli: %s)" % [seg["waveform"], ", ".join(SOUND_WAVEFORMS)])
+			_err(sctx, "'waveform' invalid: '%s' (allowed: %s)" % [seg["waveform"], ", ".join(SOUND_WAVEFORMS)])
 		if _check_string(seg, "fade", sctx) and not SOUND_FADES.has(seg["fade"]):
-			_err(sctx, "'fade' geçersiz: '%s' (izinli: %s)" % [seg["fade"], ", ".join(SOUND_FADES)])
+			_err(sctx, "'fade' invalid: '%s' (allowed: %s)" % [seg["fade"], ", ".join(SOUND_FADES)])
 		_check_number(seg, "start_freq", sctx, 0.0, 20000.0)
 		_check_number(seg, "end_freq", sctx, 0.0, 20000.0)
 		_check_number(seg, "duration", sctx, 0.0, 10.0, false, true)
@@ -531,17 +531,17 @@ func _validate_engine(e: Dictionary, ctx: String) -> void:
 	if _check_number(e, "tremolo_freq", ctx, 0.0, 20000.0) and duration_ok:
 		_check_whole_cycles(float(e["tremolo_freq"]), float(e["duration"]), ctx)
 	if typeof(e.get("layers")) != TYPE_ARRAY or (e["layers"] as Array).is_empty():
-		_err(ctx, "'layers' en az bir öğeli liste olmalı")
+		_err(ctx, "'layers' must be a list with at least one item")
 		return
 	var layers: Array = e["layers"]
 	for i in layers.size():
 		var lctx := "%s › layers[%d]" % [ctx, i]
 		if typeof(layers[i]) != TYPE_DICTIONARY:
-			_err(lctx, "öğe bir nesne olmalı")
+			_err(lctx, "item must be an object")
 			continue
 		var layer: Dictionary = layers[i]
 		if _check_string(layer, "waveform", lctx) and not SOUND_WAVEFORMS.has(layer["waveform"]):
-			_err(lctx, "'waveform' geçersiz: '%s' (izinli: %s)" % [layer["waveform"], ", ".join(SOUND_WAVEFORMS)])
+			_err(lctx, "'waveform' invalid: '%s' (allowed: %s)" % [layer["waveform"], ", ".join(SOUND_WAVEFORMS)])
 		_check_number(layer, "volume", lctx, 0.0, 1.0)
 		_check_number(layer, "smoothing", lctx, 0.0, 0.99)
 		if _check_number(layer, "freq", lctx, 0.0, 20000.0) and duration_ok:
@@ -550,12 +550,12 @@ func _validate_engine(e: Dictionary, ctx: String) -> void:
 
 func _check_whole_cycles(freq: float, duration: float, ctx: String) -> void:
 	if not is_equal_approx(freq * duration, roundf(freq * duration)):
-		_err(ctx, "frekans × süre tam sayı olmalı (döngü): %s × %s" % [freq, duration])
+		_err(ctx, "frequency × duration must be an integer (loop): %s × %s" % [freq, duration])
 
 
 func _validate_weather(w: Dictionary, ctx: String) -> void:
 	if _check_string(w, "visual_effect", ctx) and not WEATHER_EFFECTS.has(w["visual_effect"]):
-		_err(ctx, "'visual_effect' geçersiz: '%s' (izinli: %s)" % [w["visual_effect"], ", ".join(WEATHER_EFFECTS)])
+		_err(ctx, "'visual_effect' invalid: '%s' (allowed: %s)" % [w["visual_effect"], ", ".join(WEATHER_EFFECTS)])
 	_check_number(w, "difficulty_level", ctx, 0.0, INF, true)
 	var wind := _get_dict(w, "wind", ctx)
 	if not wind.is_empty():
@@ -591,10 +591,10 @@ func _validate_air_defense(d: Dictionary, ctx: String) -> void:
 		_check_number(stats, "lock_seconds", sctx, 0.0, INF)
 		_check_number(stats, "ceiling_m", sctx, 0.0, INF, false, true)
 		if _check_string(stats, "sensor", sctx) and not ["radar", "infrared"].has(stats["sensor"]):
-			_err(sctx, "'sensor' 'radar' veya 'infrared' olmalı")
+			_err(sctx, "'sensor' must be 'radar' or 'infrared'")
 	var visual := _get_dict(d, "visual", ctx)
 	if not visual.is_empty() and _check_string(visual, "model", ctx + " › visual") and not DEFENSE_MODELS.has(visual["model"]):
-		_err(ctx + " › visual", "'model' geçersiz: '%s' (izinli: %s)" % [visual["model"], ", ".join(DEFENSE_MODELS)])
+		_err(ctx + " › visual", "'model' invalid: '%s' (allowed: %s)" % [visual["model"], ", ".join(DEFENSE_MODELS)])
 
 
 func _validate_ground_target(t: Dictionary, ctx: String) -> void:
@@ -604,14 +604,14 @@ func _validate_ground_target(t: Dictionary, ctx: String) -> void:
 	if not visual.is_empty():
 		var vctx := ctx + " › visual"
 		if _check_string(visual, "shape", vctx) and not GROUND_TARGET_SHAPES.has(visual["shape"]):
-			_err(vctx, "'shape' geçersiz: '%s' (izinli: %s)" % [visual["shape"], ", ".join(GROUND_TARGET_SHAPES)])
+			_err(vctx, "'shape' invalid: '%s' (allowed: %s)" % [visual["shape"], ", ".join(GROUND_TARGET_SHAPES)])
 		_check_number(visual, "size", vctx, 0.0, INF, false, true)
 		if visual.has("soldiers"):   # isteğe bağlı: çevresindeki asker sayısı (KURALLAR §58)
 			_check_number(visual, "soldiers", vctx, 0, 30, true)
 		if visual.has("buildings"):   # isteğe bağlı: çevresindeki kışla ve yatakhaneler (KURALLAR §58)
 			if not visual["buildings"] is Array or visual["buildings"].size() > 4 \
 					or not visual["buildings"].all(func(b): return CAMP_BUILDINGS.has(b)):
-				_err(vctx, "'buildings' en çok 4 öğeli dizi olmalı (izinli: %s)" % ", ".join(CAMP_BUILDINGS))
+				_err(vctx, "'buildings' must be an array of at most 4 items (allowed: %s)" % ", ".join(CAMP_BUILDINGS))
 		_check_color(visual, "color", vctx)
 		_check_color(visual, "outline_color", vctx)
 	_validate_visual_states(t, ctx)
@@ -620,7 +620,7 @@ func _validate_ground_target(t: Dictionary, ctx: String) -> void:
 ## Hasar durumları: sağlamdan başlayıp azalan eşikler; sonuncusu 0 (devre dışı) olmalı.
 func _validate_visual_states(t: Dictionary, ctx: String) -> void:
 	if typeof(t.get("visual_states")) != TYPE_ARRAY or (t["visual_states"] as Array).size() < 2:
-		_err(ctx, "'visual_states' en az iki öğeli liste olmalı")
+		_err(ctx, "'visual_states' must be a list with at least two items")
 		return
 	var states: Array = t["visual_states"]
 	var seen := {}
@@ -629,24 +629,24 @@ func _validate_visual_states(t: Dictionary, ctx: String) -> void:
 	for i in states.size():
 		var sctx := "%s › visual_states[%d]" % [ctx, i]
 		if typeof(states[i]) != TYPE_DICTIONARY:
-			_err(sctx, "öğe bir nesne olmalı")
+			_err(sctx, "item must be an object")
 			valid = false
 			continue
 		var st: Dictionary = states[i]
 		if _check_string(st, "id", sctx):
 			if seen.has(st["id"]):
-				_err(sctx, "tekrarlı durum id: '%s'" % st["id"])
+				_err(sctx, "duplicate state id: '%s'" % st["id"])
 			seen[st["id"]] = true
 		if _check_number(st, "min_hp_percent", sctx, 0.0, 100.0):
 			var v := float(st["min_hp_percent"])
 			if v >= previous:
-				_err(sctx, "min_hp_percent azalan sırada olmalı (değer: %s)" % v)
+				_err(sctx, "min_hp_percent must be in descending order (value: %s)" % v)
 				valid = false
 			previous = v
 		else:
 			valid = false
 	if valid and float(states[states.size() - 1]["min_hp_percent"]) != 0.0:
-		_err(ctx, "visual_states son öğesi min_hp_percent=0 (devre dışı) olmalı")
+		_err(ctx, "the last visual_states item must have min_hp_percent=0 (disabled)")
 
 
 func _validate_map_visual(v: Dictionary, ctx: String) -> void:
@@ -670,21 +670,21 @@ func _validate_map_visual(v: Dictionary, ctx: String) -> void:
 ## İsteğe bağlı çizilmiş kıyılar: her biri {points: en az 3 nokta, noise}.
 func _validate_coastlines(list: Variant, ctx: String) -> void:
 	if typeof(list) != TYPE_ARRAY:
-		_err(ctx, "'coastlines' bir liste olmalı")
+		_err(ctx, "'coastlines' must be a list")
 		return
 	for i in (list as Array).size():
 		var cctx := "%s › coastlines[%d]" % [ctx, i]
 		var coast: Variant = list[i]
 		if typeof(coast) != TYPE_DICTIONARY:
-			_err(cctx, "bir nesne olmalı")
+			_err(cctx, "must be an object")
 			continue
 		_check_number(coast, "noise", cctx, 0.0, INF)
 		if typeof(coast.get("points")) != TYPE_ARRAY or (coast["points"] as Array).size() < 3:
-			_err(cctx, "'points' en az 3 noktalı liste olmalı")
+			_err(cctx, "'points' must be a list of at least 3 points")
 			continue
 		for point in coast["points"]:
 			if typeof(point) != TYPE_ARRAY or (point as Array).size() != 2:
-				_err(cctx, "her nokta [x, y] olmalı")
+				_err(cctx, "each point must be [x, y]")
 				break
 
 
@@ -693,13 +693,13 @@ func _validate_coastlines(list: Variant, ctx: String) -> void:
 func _validate_terrain(v: Dictionary, ctx: String) -> void:
 	for key in ["ridges", "forests", "rivers"]:
 		if typeof(v.get(key)) != TYPE_ARRAY:
-			_err(ctx, "'%s' bir liste olmalı" % key)
+			_err(ctx, "'%s' must be a list" % key)
 			continue
 		var items: Array = v[key]
 		for i in items.size():
 			var ictx := "%s › %s[%d]" % [ctx, key, i]
 			if typeof(items[i]) != TYPE_DICTIONARY:
-				_err(ictx, "bir nesne olmalı")
+				_err(ictx, "must be an object")
 				continue
 			var item: Dictionary = items[i]
 			if key == "forests":
@@ -710,17 +710,17 @@ func _validate_terrain(v: Dictionary, ctx: String) -> void:
 			var points: Variant = item.get("points")
 			if typeof(points) != TYPE_ARRAY or (points as Array).size() < 2 \
 					or not (points as Array).all(func(p): return typeof(p) == TYPE_ARRAY and (p as Array).size() == 2):
-				_err(ictx, "'points' en az iki [x, y] noktası içermeli")
+				_err(ictx, "'points' must contain at least two [x, y] points")
 
 
 func _validate_islands(islands: Variant, ctx: String) -> void:
 	if typeof(islands) != TYPE_ARRAY or (islands as Array).is_empty():
-		_err(ctx, "'islands' boş olmayan bir liste olmalı")
+		_err(ctx, "'islands' must be a non-empty list")
 		return
 	for i in (islands as Array).size():
 		var ictx := ctx + " › islands[%d]" % i
 		if typeof(islands[i]) != TYPE_DICTIONARY:
-			_err(ictx, "bir nesne olmalı")
+			_err(ictx, "must be an object")
 			continue
 		_check_number_array(islands[i], "position", ictx, 2)
 		_check_number(islands[i], "radius", ictx, 0.0, INF, false, true)
@@ -744,18 +744,18 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 		_check_number(ui, "message_seconds", ctx + " › ui_settings", 0.0, INF, false, true)
 		_check_number(ui, "wreck_delay_seconds", ctx + " › ui_settings", 0.0, 10.0, false, true)
 	if _check_string(s, "start_mission_id", ctx) and not _missions.has(s["start_mission_id"]):
-		_err(ctx, "start_mission_id geçersiz referans: '%s' (missions.json içinde yok)" % s["start_mission_id"])
+		_err(ctx, "start_mission_id invalid reference: '%s' (not in missions.json)" % s["start_mission_id"])
 	_validate_difficulties(s, ctx)
 	var fleet := _get_dict(s, "fleet_settings", ctx)
 	if not fleet.is_empty():
 		var flctx := ctx + " › fleet_settings"
 		if _check_string(fleet, "aircraft_id", flctx) and not _aircraft.has(fleet["aircraft_id"]):
-			_err(flctx, "aircraft_id geçersiz referans: '%s' (aircraft.json içinde yok)" % fleet["aircraft_id"])
+			_err(flctx, "aircraft_id invalid reference: '%s' (not in aircraft.json)" % fleet["aircraft_id"])
 		for key in ["starting_aircraft", "repair_hp_per_day", "replacement_days"]:
 			_check_number(fleet, key, flctx, 0.0, INF, true, true)
 		if _check_number(fleet, "max_aircraft", flctx, 0.0, INF, true, true) and fleet.has("starting_aircraft") \
 				and float(fleet["max_aircraft"]) < float(fleet["starting_aircraft"]):
-			_err(flctx, "max_aircraft, starting_aircraft'tan küçük olamaz")
+			_err(flctx, "max_aircraft cannot be less than starting_aircraft")
 	var economy := _get_dict(s, "economy_settings", ctx)
 	if not economy.is_empty():
 		_check_number(economy, "starting_credits", ctx + " › economy_settings", 0.0, INF, true)
@@ -785,7 +785,7 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 		_check_number(fog, "cell_size", ctx + " › fog_settings", 8.0, 256.0)
 		_check_color(fog, "color", ctx + " › fog_settings")
 	if _check_string(s, "start_aircraft_id", ctx) and not _aircraft.has(s["start_aircraft_id"]):
-		_err(ctx, "start_aircraft_id geçersiz referans: '%s' (aircraft.json içinde yok)" % s["start_aircraft_id"])
+		_err(ctx, "start_aircraft_id invalid reference: '%s' (not in aircraft.json)" % s["start_aircraft_id"])
 	_validate_time_settings(s, ctx)
 	var audio := _get_dict(s, "audio_settings", ctx)
 	if not audio.is_empty():
@@ -802,7 +802,7 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 		_check_number(scoring, "survival_bonus", scx, 0.0, INF, true)
 		_check_number(scoring, "points_per_energy", scx, 0.0, INF, true)
 	if _check_string(s, "start_weather_id", ctx) and not _weather.has(s["start_weather_id"]):
-		_err(ctx, "start_weather_id geçersiz referans: '%s' (weather.json içinde yok)" % s["start_weather_id"])
+		_err(ctx, "start_weather_id invalid reference: '%s' (not in weather.json)" % s["start_weather_id"])
 	_validate_default_loadout(s, ctx)
 	var dbg := _get_dict(s, "debug_settings", ctx)
 	if not dbg.is_empty():
@@ -819,59 +819,59 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 	_check_number(inp, "select_min_screen_radius", ictx, 0.0, INF)
 	if min_ok and max_ok:
 		if float(inp["zoom_min"]) > float(inp["zoom_max"]):
-			_err(ictx, "zoom_min (%s) zoom_max (%s) değerinden büyük olamaz" % [inp["zoom_min"], inp["zoom_max"]])
+			_err(ictx, "zoom_min (%s) cannot be greater than zoom_max (%s)" % [inp["zoom_min"], inp["zoom_max"]])
 		elif start_ok and (float(inp["zoom_start"]) < float(inp["zoom_min"]) or float(inp["zoom_start"]) > float(inp["zoom_max"])):
-			_err(ictx, "zoom_start zoom_min ile zoom_max arasında olmalı")
+			_err(ictx, "zoom_start must be between zoom_min and zoom_max")
 
 
 ## time_modes: 0 (duraklat) ile başlayan, artan çarpanlar. time_settings: adım ve kare üst sınırları.
 func _validate_difficulties(s: Dictionary, ctx: String) -> void:
 	var levels: Variant = s.get("difficulty_levels")
 	if typeof(levels) != TYPE_ARRAY or (levels as Array).is_empty():
-		_err(ctx, "difficulty_levels boş olmayan bir liste olmalı")
+		_err(ctx, "difficulty_levels must be a non-empty list")
 		return
 	var ids := {}
 	for i in (levels as Array).size():
 		var lctx := ctx + " › difficulty_levels[%d]" % i
 		var level: Variant = levels[i]
 		if typeof(level) != TYPE_DICTIONARY:
-			_err(lctx, "bir nesne olmalı")
+			_err(lctx, "must be an object")
 			continue
 		if _check_string(level, "id", lctx):
 			if ids.has(level["id"]):
-				_err(lctx, "tekrarlı id: '%s'" % level["id"])
+				_err(lctx, "duplicate id: '%s'" % level["id"])
 			ids[level["id"]] = true
 		_check_number(level, "hit_chance_modifier", lctx, -100.0, 100.0)
 		_check_number(level, "fire_interval_multiplier", lctx, 0.0, INF, false, true)
 		_check_number(level, "reward_multiplier", lctx, 0.0, INF)
 	if _check_string(s, "start_difficulty_id", ctx) and not ids.has(s["start_difficulty_id"]):
-		_err(ctx, "start_difficulty_id geçersiz referans: '%s'" % s["start_difficulty_id"])
+		_err(ctx, "start_difficulty_id invalid reference: '%s'" % s["start_difficulty_id"])
 
 
 func _validate_time_settings(s: Dictionary, ctx: String) -> void:
 	if _check_number_array(s, "time_modes", ctx, 0, 0.0):
 		var modes: Array = s["time_modes"]
 		if modes.size() < 2 or float(modes[0]) != 0.0:
-			_err(ctx, "time_modes en az iki öğeli olmalı ve 0 (duraklat) ile başlamalı")
+			_err(ctx, "time_modes must have at least two items and start with 0 (pause)")
 		for i in range(1, modes.size()):
 			if float(modes[i]) <= float(modes[i - 1]):
-				_err(ctx, "time_modes artan sırada olmalı (değer: %s)" % modes[i])
+				_err(ctx, "time_modes must be in ascending order (value: %s)" % modes[i])
 	var ts := _get_dict(s, "time_settings", ctx)
 	if not ts.is_empty():
 		var tctx := ctx + " › time_settings"
 		var step_ok := _check_number(ts, "max_step_seconds", tctx, 0.0, INF, false, true)
 		var frame_ok := _check_number(ts, "max_frame_seconds", tctx, 0.0, INF, false, true)
 		if step_ok and frame_ok and float(ts["max_step_seconds"]) > float(ts["max_frame_seconds"]):
-			_err(tctx, "max_step_seconds max_frame_seconds değerinden büyük olamaz")
+			_err(tctx, "max_step_seconds cannot be greater than max_frame_seconds")
 		var start_ok := _check_number(ts, "start_multiplier", tctx, 0.0, INF, false, true)
 		var modes: Variant = s.get("time_modes")
 		if start_ok and modes is Array and not (modes as Array).has(ts["start_multiplier"]) \
 				and not (modes as Array).map(func(m): return float(m)).has(float(ts["start_multiplier"])):
-			_err(tctx, "start_multiplier time_modes içinde olmalı (değer: %s)" % ts["start_multiplier"])
+			_err(tctx, "start_multiplier must be one of time_modes (value: %s)" % ts["start_multiplier"])
 		var return_ok := _check_number(ts, "return_multiplier", tctx, 0.0, INF, false, true)
 		if return_ok and modes is Array \
 				and not (modes as Array).map(func(m): return float(m)).has(float(ts["return_multiplier"])):
-			_err(tctx, "return_multiplier time_modes içinde olmalı (değer: %s)" % ts["return_multiplier"])
+			_err(tctx, "return_multiplier must be one of time_modes (value: %s)" % ts["return_multiplier"])
 
 
 ## default_loadout: {mühimmat_id: adet}; kimlikler kayıtlı olmalı, toplam maliyet araç kapasitesini aşmamalı.
@@ -884,7 +884,7 @@ func _validate_default_loadout(s: Dictionary, ctx: String) -> void:
 	var valid := true
 	for munition_id in loadout:
 		if not _munitions.has(munition_id):
-			_err(lctx, "geçersiz referans: '%s' (munitions.json içinde yok)" % munition_id)
+			_err(lctx, "invalid reference: '%s' (not in munitions.json)" % munition_id)
 			valid = false
 		elif not _check_number(loadout, munition_id, lctx, 0.0, INF, true, true):
 			valid = false
@@ -895,7 +895,7 @@ func _validate_default_loadout(s: Dictionary, ctx: String) -> void:
 	if valid and typeof(stats) == TYPE_DICTIONARY and stats.has("equipment_slots"):
 		var slots := int(stats["equipment_slots"])
 		if total > slots:
-			_err(lctx, "toplam maliyet (%d) araç kapasitesini (%d) aşıyor" % [total, slots])
+			_err(lctx, "total cost (%d) exceeds the aircraft capacity (%d)" % [total, slots])
 
 
 # --- Küçük denetim yardımcıları -------------------------------------------
@@ -906,38 +906,38 @@ func _err(ctx: String, message: String) -> void:
 
 func _get_dict(d: Dictionary, key: String, ctx: String) -> Dictionary:
 	if typeof(d.get(key)) != TYPE_DICTIONARY or (d[key] as Dictionary).is_empty():
-		_err(ctx, "'%s' dolu bir nesne olmalı" % key)
+		_err(ctx, "'%s' must be a non-empty object" % key)
 		return {}
 	return d[key]
 
 
 func _check_string(d: Dictionary, key: String, ctx: String, allow_empty := false) -> bool:
 	if not d.has(key):
-		_err(ctx, "zorunlu alan eksik: '%s'" % key)
+		_err(ctx, "required field missing: '%s'" % key)
 		return false
 	if typeof(d[key]) != TYPE_STRING:
-		_err(ctx, "'%s' string olmalı" % key)
+		_err(ctx, "'%s' must be a string" % key)
 		return false
 	if not allow_empty and d[key] == "":
-		_err(ctx, "'%s' boş olamaz" % key)
+		_err(ctx, "'%s' cannot be empty" % key)
 		return false
 	return true
 
 
 func _check_number(d: Dictionary, key: String, ctx: String, min_value := -INF, max_value := INF, integer := false, exclusive_min := false) -> bool:
 	if not d.has(key):
-		_err(ctx, "zorunlu alan eksik: '%s'" % key)
+		_err(ctx, "required field missing: '%s'" % key)
 		return false
 	var t := typeof(d[key])
 	if t != TYPE_FLOAT and t != TYPE_INT:
-		_err(ctx, "'%s' sayı olmalı" % key)
+		_err(ctx, "'%s' must be a number" % key)
 		return false
 	var v := float(d[key])
 	if integer and not is_equal_approx(v, roundf(v)):
-		_err(ctx, "'%s' tam sayı olmalı (değer: %s)" % [key, v])
+		_err(ctx, "'%s' must be an integer (value: %s)" % [key, v])
 		return false
 	if v < min_value or v > max_value or (exclusive_min and v <= min_value):
-		_err(ctx, "'%s' aralık dışında (değer: %s)" % [key, v])
+		_err(ctx, "'%s' out of range (value: %s)" % [key, v])
 		return false
 	return true
 
@@ -946,7 +946,7 @@ func _check_color(d: Dictionary, key: String, ctx: String) -> bool:
 	if not _check_string(d, key, ctx):
 		return false
 	if not (d[key] as String).is_valid_html_color():
-		_err(ctx, "'%s' geçerli bir renk değil: '%s'" % [key, d[key]])
+		_err(ctx, "'%s' is not a valid color: '%s'" % [key, d[key]])
 		return false
 	return true
 
@@ -954,22 +954,22 @@ func _check_color(d: Dictionary, key: String, ctx: String) -> bool:
 ## Sayı listesi denetler. count 0 ise en az bir öğe yeterlidir.
 func _check_number_array(d: Dictionary, key: String, ctx: String, count: int, min_value := -INF, exclusive_min := false) -> bool:
 	if not d.has(key):
-		_err(ctx, "zorunlu alan eksik: '%s'" % key)
+		_err(ctx, "required field missing: '%s'" % key)
 		return false
 	if typeof(d[key]) != TYPE_ARRAY:
-		_err(ctx, "'%s' liste olmalı" % key)
+		_err(ctx, "'%s' must be a list" % key)
 		return false
 	var arr: Array = d[key]
 	if (count > 0 and arr.size() != count) or arr.is_empty():
-		_err(ctx, "'%s' %s öğeli olmalı" % [key, str(count) if count > 0 else "en az bir"])
+		_err(ctx, "'%s' must have %s item(s)" % [key, str(count) if count > 0 else "at least one"])
 		return false
 	for item in arr:
 		var t := typeof(item)
 		if t != TYPE_FLOAT and t != TYPE_INT:
-			_err(ctx, "'%s' yalnızca sayı içermeli" % key)
+			_err(ctx, "'%s' must contain only numbers" % key)
 			return false
 		if float(item) < min_value or (exclusive_min and float(item) <= min_value):
-			_err(ctx, "'%s' içinde aralık dışı değer: %s" % [key, item])
+			_err(ctx, "'%s' has an out-of-range value: %s" % [key, item])
 			return false
 	return true
 
@@ -979,6 +979,6 @@ func _check_range(d: Dictionary, key: String, ctx: String) -> bool:
 	if not _check_number_array(d, key, ctx, 2, 0.0, true):
 		return false
 	if float(d[key][0]) > float(d[key][1]):
-		_err(ctx, "'%s' [en az, en çok] sırasında olmalı" % key)
+		_err(ctx, "'%s' must be in [min, max] order" % key)
 		return false
 	return true

@@ -23,6 +23,7 @@ var _total := 0
 
 func _init() -> void:
 	OptionsService.path = TEST_OPTIONS
+	OptionsService.forced_language = "tr"   # beklenen metinler Türkçe (varsayılan dil İngilizce)
 	DirAccess.remove_absolute(TEST_OPTIONS)
 	SaveService.path = PATH
 	_clean()

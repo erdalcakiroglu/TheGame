@@ -35,7 +35,7 @@ func _init() -> void:
 	await process_frame
 	_catalog = CatalogLoader.new()
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
-	Texts.load_locale(str(_catalog.settings["locale"]))
+	Texts.load_locale(_catalog.language)
 	_missions = _catalog.get_all_missions().map(func(m): return str(m["id"]))
 	_contrast()
 	SaveService.save(_rich_state())

@@ -3,11 +3,13 @@ extends "res://scripts/ui/kit/components/overlay_panel.gd"
 ## - Ses ve görüntü kalitesi mevcut VolumeControl ve QualityControl ile (ayar kuralları ve kayıt yeri değişmez).
 ## - HUD modu, renk, ölçek ve mini harita görev HUD'unun okuduğu aynı seçeneklere yazılır (bir sonraki görevde geçerli;
 ##   görev sırasında Esc menüsü ve Tab / B / N ile de değişir).
+## - Dil (L10N-2): Görüntü sekmesinde; seçim kaydedilir ve `language_changed` ile ekran yeni dilde yeniden kurulur.
 ## - Kontroller salt okunur (tuş ataması değiştirilemez). Hareketi azalt hemen uygulanır (`motion_changed`).
 ## Her seçim hemen kaydedilir: "kaydedilmemiş ayar" durumu yoktur.
 
 signal quality_changed(id: String)
 signal motion_changed(reduced: bool)
+signal language_changed(id: String)
 
 const Texts := preload("res://scripts/core/texts.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
@@ -26,7 +28,12 @@ var hud_buttons := {}     # "mode" | "color" | "scale" | "minimap" -> {değer: d
 var motion_buttons := {}  # "full" | "reduced" -> düğme
 var tab_buttons := {}     # sekme -> düğme
 var pages := {}           # sekme -> sayfa
+var language_buttons := {}  # dil kimliği -> düğme
+var languages: Array = []  # seçilebilir diller (game_settings › languages); build() öncesinde verilir
 var tab_id := "audio"
+
+## Dil değişince ekran yeniden kurulur; yeni ekranın ayar katmanı bu sekmede açık başlar (bir kez).
+static var reopen_tab := ""
 
 
 ## Yeni arayüzün kontrol listesi (başlık satırları olmadan); Kontroller sekmesi ve ana menü aynı metni gösterir.
@@ -68,6 +75,10 @@ func build() -> void:
 	_build_controls(pages["controls"])
 	_build_access(pages["access"])
 	set_tab("audio")
+	if reopen_tab != "":
+		set_tab(reopen_tab)
+		reopen_tab = ""
+		open()
 
 
 ## Açılınca son sekmede kalır; odak seçili sekmenin düğmesindedir (klavyeyle sekmeler arasında gezilir).
@@ -105,6 +116,11 @@ func _build_display(page: Control) -> void:
 		_style_toggle(button)
 	quality_control.selected.connect(func(id: String): quality_changed.emit(id))
 	_section(page, Texts.t("settings.display"), quality_control)
+	if languages.size() > 1:
+		var choice := _choices(languages, Texts.current(), func(id): return Texts.t("language." + id), _on_language_pressed)
+		language_buttons = choice["buttons"]
+		_section(page, Texts.t("settings.language"), choice["row"])
+		_hint(page, Texts.t("settings.language_hint"))
 
 
 func _build_hud(page: Control) -> void:
@@ -194,6 +210,14 @@ func _style_toggle(button: Button) -> void:
 	button.theme_type_variation = "KitSecondary"
 	button.custom_minimum_size.y = UiTokens.px(UiTokens.BUTTON_HEIGHT)
 	button.focus_mode = Control.FOCUS_ALL   # ayar ekranında klavyeyle gezilebilir
+
+
+func _on_language_pressed(id: String) -> void:
+	if Texts.current() == id:
+		return
+	OptionsService.save_language(id)
+	reopen_tab = tab_id
+	language_changed.emit(id)
 
 
 func _on_motion_pressed(id: String) -> void:

@@ -1,6 +1,16 @@
 extends CanvasLayer
 ## Veri/başlatma hatalarını ekranda gösteren basit kaplama. Oyun durumuna dokunmaz.
 
+const Texts := preload("res://scripts/core/texts.gd")
+
+
+## Veri hatası başlığı: dil dosyası yüklenemediyse (hata tam da bu olabilir) İngilizce yedek kullanılır.
+static func data_title() -> String:
+	if Texts.has_key("error.data_title"):
+		return Texts.t("error.data_title")
+	return "DATA ERROR — the game could not start (check the data/ folder):"
+
+
 func setup(title: String, messages: PackedStringArray) -> void:
 	layer = 100
 	var background := ColorRect.new()

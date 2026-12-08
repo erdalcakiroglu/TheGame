@@ -20,6 +20,7 @@ var _failed := 0
 func _init() -> void:
 	SaveService.path = "user://test_save.json"
 	OptionsService.path = "user://test_options.json"
+	OptionsService.forced_language = "tr"   # beklenen metinler Türkçe (varsayılan dil İngilizce)
 	DirAccess.remove_absolute("user://test_options.json")
 	DirAccess.remove_absolute(SaveService.path)
 	await process_frame
@@ -27,7 +28,7 @@ func _init() -> void:
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
 	_check("on görev var", catalog.get_all_missions().size() == 10, [])
 	# Oyuncunun yolu: hazırlık ekranı → seçili gelen görev → Başla düğmesi
-	Texts.load_locale(str(catalog.settings["locale"]))
+	Texts.load_locale(catalog.language)
 	SaveService.load_or_create(catalog)
 	SceneFlow.go_to_preparation(self, catalog, "first_sortie", "ac_1")
 	var prep: Node = await _wait_scene("BriefingScreen")

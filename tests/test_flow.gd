@@ -20,6 +20,7 @@ func _init() -> void:
 	if FileAccess.file_exists(SaveService.path):
 		DirAccess.remove_absolute(SaveService.path)
 	OptionsService.path = TEST_OPTIONS
+	OptionsService.forced_language = "tr"   # beklenen metinler Türkçe (varsayılan dil İngilizce)
 	DirAccess.remove_absolute(TEST_OPTIONS)
 	OptionsService.save_reduced_motion(true)
 	var menu: Control = load(SceneFlow.MENU_PATH).instantiate()

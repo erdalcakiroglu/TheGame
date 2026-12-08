@@ -5,7 +5,6 @@ extends PanelContainer
 
 const Texts := preload("res://scripts/core/texts.gd")
 const FlightGauges := preload("res://scripts/ui/flight_gauges.gd")
-const WIND_NAMES := ["K", "KD", "D", "GD", "G", "GB", "B", "KB"]
 
 ## Araç etkin bir savunmanın menziline girdiğinde bir kez yayılır (ses için).
 signal threat_started
@@ -115,7 +114,7 @@ func _add_bar(parent: Control, label_key: String) -> ProgressBar:
 
 ## Pusula yönü adı (0° = kuzey, saat yönünde).
 static func wind_name(degrees: float) -> String:
-	return WIND_NAMES[int(round(fposmod(degrees, 360.0) / 45.0)) % 8]
+	return Texts.compass(degrees)
 
 
 ## Başka bir uçağa geçildi: ölçek ve uyarı eşiği değişir.

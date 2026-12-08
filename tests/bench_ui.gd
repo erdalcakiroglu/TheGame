@@ -32,7 +32,7 @@ func _init() -> void:
 	await process_frame
 	var catalog: RefCounted = CatalogLoader.new()
 	catalog.load_all()
-	Texts.load_locale(str(catalog.settings["locale"]))
+	Texts.load_locale(catalog.language)
 	SaveService.save(_state(catalog))
 	var missions: Array = catalog.get_all_missions().map(func(m): return str(m["id"]))
 	var result := {"success": true, "mission_id": missions[0], "difficulty_id": "", "reason": "objectives_done", "elapsed": 300,

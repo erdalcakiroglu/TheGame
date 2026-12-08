@@ -53,12 +53,12 @@ func _test_wrong_type() -> void:
 
 func _test_duplicate_id() -> void:
 	var errs := _run({"maps": func(d): d["maps"].append(d["maps"][0].duplicate(true))})
-	_expect_error("tekrarlı id", errs, "tekrarlı id")
+	_expect_error("tekrarlı id", errs, "duplicate id")
 
 
 func _test_invalid_reference() -> void:
 	var errs := _run({"settings": func(d): d["start_aircraft_id"] = "yok_01"})
-	_expect_error("geçersiz referans", errs, "geçersiz referans")
+	_expect_error("geçersiz referans", errs, "invalid reference")
 
 
 func _test_range_error() -> void:
@@ -68,7 +68,7 @@ func _test_range_error() -> void:
 
 func _test_world_bounds_spawn() -> void:
 	var errs := _run({"maps": func(d): d["maps"][0]["spawn_points"][0]["position"] = [5000, 10]})
-	_expect_error("spawn harita dışında", errs, "sınırları dışında")
+	_expect_error("spawn harita dışında", errs, "outside map bounds")
 
 
 func _test_syntax_error() -> void:
@@ -78,7 +78,7 @@ func _test_syntax_error() -> void:
 	f.close()
 	var loader := CatalogLoader.new()
 	_check("JSON sözdizimi hatası reddedilir", not loader.load_all(paths), [])
-	_expect_error("JSON sözdizimi mesajı", loader.errors, "sözdizimi")
+	_expect_error("JSON sözdizimi mesajı", loader.errors, "syntax error")
 
 
 func _test_missing_file() -> void:
@@ -86,7 +86,7 @@ func _test_missing_file() -> void:
 	paths["aircraft"] = TMP_DIR + "/yok.json"
 	var loader := CatalogLoader.new()
 	_check("eksik dosya reddedilir", not loader.load_all(paths), [])
-	_expect_error("eksik dosya mesajı", loader.errors, "bulunamadı")
+	_expect_error("eksik dosya mesajı", loader.errors, "file not found")
 
 
 func _test_multiple_errors_reported() -> void:
@@ -149,13 +149,13 @@ func _test_ground_target_data() -> void:
 	errs = _run({"ground_targets": func(d): d["ground_targets"][0]["visual"]["shape"] = "ucak"})
 	_expect_error("yer hedefi: geçersiz shape", errs, "shape")
 	errs = _run({"ground_targets": func(d): d["ground_targets"][0]["visual_states"][1]["min_hp_percent"] = 90})
-	_expect_error("yer hedefi: eşikler azalan değil", errs, "azalan")
+	_expect_error("yer hedefi: eşikler azalan değil", errs, "descending")
 	errs = _run({"ground_targets": func(d): d["ground_targets"][0]["visual_states"][4]["min_hp_percent"] = 0.5})
-	_expect_error("yer hedefi: son eşik 0 değil", errs, "son öğesi")
+	_expect_error("yer hedefi: son eşik 0 değil", errs, "min_hp_percent=0")
 	errs = _run({"missions": func(d): d["missions"][0]["object_spawns"][0]["target_id"] = "yok"})
 	_expect_error("harita: geçersiz target_id", errs, "target_id")
 	errs = _run({"missions": func(d): d["missions"][0]["object_spawns"][1]["id"] = "depot_01"})
-	_expect_error("harita: tekrarlı nesne id", errs, "tekrarlı nesne id")
+	_expect_error("harita: tekrarlı nesne id", errs, "duplicate object id")
 
 
 ## Hasar durumları KURALLAR.md §5 ile uyumlu mu: >=75 sağlam, 50-74 hafif, 25-49 orta, 1-24 ağır, 0 devre dışı.
@@ -206,9 +206,9 @@ func _test_munition_data() -> void:
 	errs = _run({"munitions": func(d): d["munitions"][2]["game_stats"]["base_hit_chance"] = 150})
 	_expect_error("mühimmat: isabet şansı %100 üstü", errs, "base_hit_chance")
 	errs = _run({"aircraft": func(d): d["aircraft"][0]["equipment_ids"] = ["light", "yok"]})
-	_expect_error("araç: geçersiz mühimmat referansı", errs, "geçersiz referans")
+	_expect_error("araç: geçersiz mühimmat referansı", errs, "invalid reference")
 	errs = _run({"settings": func(d): d["default_loadout"] = {"heavy": 1000}})
-	_expect_error("varsayılan yükleme kapasiteyi aşıyor", errs, "kapasitesini")
+	_expect_error("varsayılan yükleme kapasiteyi aşıyor", errs, "exceeds the aircraft capacity")
 	errs = _run({"settings": func(d): d["economy_settings"]["starting_credits"] = -5})
 	_expect_error("ayarlar: negatif başlangıç kredisi", errs, "starting_credits")
 	errs = _run({"munitions": func(d): d["munitions"][1]["game_stats"].erase("credit_cost")})
@@ -224,7 +224,7 @@ func _test_munition_data() -> void:
 	errs = _run({"missions": func(d): d["missions"][2]["air_defense_spawns"][0]["patrol"]["speed"] = 0})
 	_expect_error("görev: devriye hızı pozitif olmalı", errs, "speed")
 	errs = _run({"missions": func(d): d["missions"][2]["air_defense_spawns"][0]["patrol"]["to"] = [-50, 100]})
-	_expect_error("görev: devriye noktası harita içinde olmalı", errs, "sınırları")
+	_expect_error("görev: devriye noktası harita içinde olmalı", errs, "outside map bounds")
 	errs = _run({"aircraft": func(d): d["aircraft"][1].erase("price")})
 	_expect_error("araç: fiyat zorunlu", errs, "price")
 	errs = _run({"weather": func(d):
@@ -275,7 +275,7 @@ func _test_air_defense_data() -> void:
 	errs = _run({"missions": func(d): d["missions"][1]["air_defense_spawns"][0]["defense_id"] = "yok"})
 	_expect_error("harita: geçersiz defense_id", errs, "defense_id")
 	errs = _run({"missions": func(d): d["missions"][1]["air_defense_spawns"][0]["id"] = "depot_01"})
-	_expect_error("harita: savunma ve nesne id çakışması", errs, "tekrarlı nesne id")
+	_expect_error("harita: savunma ve nesne id çakışması", errs, "duplicate object id")
 	errs = _run({"missions": func(d): d["missions"][0].erase("air_defense_spawns")})
 	_expect_error("harita: air_defense_spawns zorunlu", errs, "air_defense_spawns")
 
@@ -292,7 +292,7 @@ func _test_time_weather_data() -> void:
 	errs = _run({"settings": func(d): d["time_modes"] = [1, 2, 5]})
 	_expect_error("time_modes 0 ile başlamalı", errs, "time_modes")
 	errs = _run({"settings": func(d): d["time_modes"] = [0, 2, 1]})
-	_expect_error("time_modes artan olmalı", errs, "artan")
+	_expect_error("time_modes artan olmalı", errs, "ascending")
 	errs = _run({"settings": func(d): d["time_settings"]["max_step_seconds"] = 0})
 	_expect_error("max_step_seconds 0 olamaz", errs, "max_step_seconds")
 	errs = _run({"settings": func(d): d["time_settings"]["max_step_seconds"] = 1.0})

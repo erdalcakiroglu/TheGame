@@ -364,5 +364,5 @@ func _show_errors(messages: PackedStringArray) -> void:
 	for message in messages:
 		push_error(message)
 	var overlay := ErrorOverlay.new()
-	overlay.setup("VERİ HATASI — oyun başlatılamadı (data/ klasörünü kontrol et):", messages)
+	overlay.setup(ErrorOverlay.data_title(), messages)
 	add_child(overlay)

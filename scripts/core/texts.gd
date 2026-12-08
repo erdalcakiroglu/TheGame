@@ -12,10 +12,10 @@ static func load_locale(locale: String) -> String:
 		return ""
 	var path := "res://data/locales/%s.json" % locale
 	if not FileAccess.file_exists(path):
-		return "Dil dosyası bulunamadı: %s" % path
+		return "Language file not found: %s" % path
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if typeof(parsed) != TYPE_DICTIONARY:
-		return "Dil dosyası geçersiz JSON: %s" % path
+		return "Language file is invalid JSON: %s" % path
 	_table = parsed
 	_loaded_locale = locale
 	return ""
@@ -29,6 +29,12 @@ static func current() -> String:
 ## Metin olmayan değerler (ör. bilgi kartı satırları: [[başlık, değer], ...]); yoksa null.
 static func value(key: String) -> Variant:
 	return _table.get(key)
+
+
+## Pusula yönü kısaltması (seçili dilde): açı 45°'lik dilimlere yuvarlanır (0 = kuzey, saat yönünde).
+static func compass(degrees: float) -> String:
+	var points := t("compass.points").split(" ")
+	return points[int(round(fposmod(degrees, 360.0) / 45.0)) % points.size()] if points.size() == 8 else "?"
 
 
 static func has_key(key: String) -> bool:

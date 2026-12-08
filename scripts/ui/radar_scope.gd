@@ -81,7 +81,7 @@ func _draw() -> void:
 		_draw_contact(center, object)
 	var north := Vector2.UP.rotated(-_aircraft.rotation) * (radius - 11.0)
 	var font := get_theme_default_font()
-	draw_string(font, center + north + Vector2(-4, 5), "K", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+	draw_string(font, center + north + Vector2(-4, 5), Texts.compass(0.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 	draw_colored_polygon(PackedVector2Array([center + Vector2(0, -7), center + Vector2(5, 5), center + Vector2(-5, 5)]), Color.WHITE)
 	# Mesafe yazısı altta durur; kuzey harfi alta denk gelirse üste geçer (üst üste binmesinler).
 	var range_y := -radius + 22.0 if north.y > radius * 0.5 and absf(north.x) < 40.0 else radius - 6.0

@@ -33,7 +33,7 @@ func _init() -> void:
 	root.size = Vector2i(1280, 720)
 	_catalog = CatalogLoader.new()
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
-	Texts.load_locale(str(_catalog.settings["locale"]))
+	Texts.load_locale(_catalog.language)
 	SaveService.save(FleetState.new_game(_catalog))
 	await _tabs()
 	await _hud_settings()

@@ -2,6 +2,7 @@ extends Control
 ## Pusula (yön iğnesi, üs işareti, rüzgar oku) ve küçük yapay ufuk. Yalnızca verilen değerleri çizer.
 ## Yapay ufuk süslemedir: tırmanış/alçalışta burun açısını, dönüşte yatışı gösterir.
 
+const Texts := preload("res://scripts/core/texts.gd")
 const RADIUS := 48.0      # çizim ölçüsü
 const SCALE := 0.65       # ekranda küçültme
 
@@ -33,7 +34,7 @@ func _draw_compass(c: Vector2) -> void:
 	for i in 8:
 		var d := direction(i * 45.0)
 		draw_line(c + d * (RADIUS - 6.0), c + d * RADIUS, Color(0.7, 0.8, 0.85), 1.0)
-	for mark in [["K", 0.0], ["D", 90.0], ["G", 180.0], ["B", 270.0]]:
+	for mark in [0.0, 90.0, 180.0, 270.0].map(func(angle): return [Texts.compass(angle), angle]):
 		var at: Vector2 = c + direction(mark[1]) * (RADIUS - 14.0)
 		draw_string(font, at + Vector2(-4.0, 4.0), mark[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color.WHITE)
 	# Rüzgar oku: geldiği kenardan merkeze doğru

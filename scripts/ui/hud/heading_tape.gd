@@ -1,14 +1,14 @@
 extends Control
 ## Yön şeridi (UI/UX v2.0 §5.2): üst ortada yatay ölçek, sabit merkez işaretçisi ve üç haneli derece.
-## 359° → 000° geçişi kesintisizdir (ölçek açı farkıyla çizilir). Ana yönler Türkçe kısaltmalarla (K, D, G, B).
+## 359° → 000° geçişi kesintisizdir (ölçek açı farkıyla çizilir). Ana ve ara yönler seçili dildeki kısaltmalarla (`compass.points`).
 ## Yalnızca gösterir; değer `set_heading` ile verilir.
 
+const Texts := preload("res://scripts/core/texts.gd")
 const HudStyle := preload("res://scripts/ui/hud/hud_style.gd")
 
 const WIDTH := 450.0           # 1080p referans (Standart HUD alanı ≤ %10, mini harita hariç)
 const HEIGHT := 72.0
 const VISIBLE_DEGREES := 90.0  # şeritte görünen açı
-const NAMES := {0: "K", 45: "KD", 90: "D", 135: "GD", 180: "G", 225: "GB", 270: "B", 315: "KB"}
 
 var heading := 0.0
 var color := HudStyle.primary
@@ -49,9 +49,10 @@ func _draw() -> void:
 		var major := wrapped % 15 == 0
 		draw_line(Vector2(x, scale_y), Vector2(x, scale_y - (HudStyle.px(10) if major else HudStyle.px(5))), tick_color, 1.0, true)
 		if major:
-			var text: String = NAMES.get(wrapped, "%03d" % wrapped)
+			var named := wrapped % 45 == 0
+			var text: String = Texts.compass(wrapped) if named else "%03d" % wrapped
 			var width := float(HudStyle.px(48))
-			_text(Vector2(x - width * 0.5, scale_y - HudStyle.px(14)), text, small, Color(color if NAMES.has(wrapped) else HudStyle.SECONDARY, 0.35 + 0.65 * fade), width)
+			_text(Vector2(x - width * 0.5, scale_y - HudStyle.px(14)), text, small, Color(color if named else HudStyle.SECONDARY, 0.35 + 0.65 * fade), width)
 	draw_line(Vector2(0, scale_y), Vector2(size.x, scale_y), Color(color, 0.18), 1.0)
 	# Merkez işaretçisi ve değer
 	var s := float(HudStyle.px(6))

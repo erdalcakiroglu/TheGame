@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "locale": "tr",
-  "languages": ["tr"],
+  "locale": "en",
+  "languages": ["en", "tr"],
   "start_mission_id": "three_targets",
   "start_aircraft_id": "uav_01",
   "start_weather_id": "clear",

@@ -86,7 +86,7 @@ func _ready() -> void:
 	if not ViewSettings.is_supported():
 		_clock.set_speed(0.0)
 		_clock = null
-		_show_errors(PackedStringArray(["3D arazi eklentisi (addons/terrain_3d) veya arazi dokuları bulunamadı."]))
+		_show_errors(PackedStringArray([Texts.t("error.terrain_plugin")]))
 		return
 	var errors := PackedStringArray()
 	var view_settings := ViewSettings.read(errors)

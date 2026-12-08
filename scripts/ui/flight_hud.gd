@@ -4,7 +4,7 @@ extends Control
 
 const COLOR := Color(0.55, 1.0, 0.7, 0.9)
 const SHADOW := Color(0.0, 0.0, 0.0, 0.55)
-const NAMES := {0: "K", 90: "D", 180: "G", 270: "B"}
+const Texts := preload("res://scripts/core/texts.gd")
 const TAPE_Y := 66.0
 const TAPE_HALF := 170.0
 const TAPE_DEGREES := 50.0
@@ -97,7 +97,7 @@ func _draw_heading() -> void:
 		var value := posmod(mark, 360)
 		_line(Vector2(x, TAPE_Y), Vector2(x, TAPE_Y - (9.0 if value % 30 == 0 else 5.0)), 1.2)
 		if value % 30 == 0:
-			var label: String = NAMES.get(value, str(value))
+			var label: String = Texts.compass(value) if int(value) % 90 == 0 else str(value)
 			_text(Vector2(x - 4.0 * label.length(), TAPE_Y - 12.0), label, 13)
 	_line(center + Vector2(0, 3), center + Vector2(-6, 12), 2.0)
 	_line(center + Vector2(0, 3), center + Vector2(6, 12), 2.0)

@@ -280,6 +280,8 @@ func _build_layers() -> void:
 	settings_panel.motion_changed.connect(func(reduced: bool):
 		if backdrop != null:
 			backdrop.moving = not reduced)
+	settings_panel.languages = catalog.settings["languages"]
+	settings_panel.language_changed.connect(func(_id: String): SceneFlow.go_to_menu(get_tree()))   # katalog yeni dilde yeniden yüklenir
 	settings_panel.closed.connect(_restore_focus)
 	add_child(settings_panel)
 	controls_panel = OverlayPanel.new()
@@ -313,7 +315,7 @@ func _show_save(errors: PackedStringArray = PackedStringArray()) -> void:
 		save_chip.setup(StatusChip.Kind.WARNING, Texts.t("menu2.corrupt_chip"))
 		save_chip.tooltip_text = "\n".join(errors)
 		for message in errors:
-			push_warning("Kayıt: %s" % message)
+			push_warning("Save: %s" % message)
 		toast.show_message(Texts.t("menu.save_corrupt"), Toast.Kind.WARNING, 8.0, UiTokens.px(UiTokens.SCREEN_EDGE))
 
 
@@ -359,5 +361,5 @@ func _show_errors(messages: PackedStringArray) -> void:
 	for message in messages:
 		push_error(message)
 	var overlay := ErrorOverlay.new()
-	overlay.setup("VERİ HATASI — oyun başlatılamadı (data/ klasörünü kontrol et):", messages)
+	overlay.setup(ErrorOverlay.data_title(), messages)
 	add_child(overlay)

@@ -7,9 +7,14 @@ const DEFAULT_PATH := "user://options.json"
 ## Testler gerçek seçeneklere dokunmamak için değiştirir.
 static var path := DEFAULT_PATH
 
+## Testler beklenen metinlerin dilini sabitlemek için verir (ör. "tr"); oyunda boştur ve kayıtlı seçim geçerlidir.
+static var forced_language := ""
+
 
 ## Oyun dili (L10N): seçilebilir diller arasında değilse veya hiç seçilmemişse varsayılan (game_settings › locale).
 static func load_language(languages: Array, default_id: String) -> String:
+	if forced_language != "" and languages.has(forced_language):
+		return forced_language
 	var value: Variant = _read().get("language")
 	return value if typeof(value) == TYPE_STRING and languages.has(value) else default_id
 
@@ -111,6 +116,6 @@ static func _write(key: String, value: Variant) -> void:
 	data[key] = value
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
-		push_warning("Seçenekler yazılamadı: %s" % path)
+		push_warning("Could not write options: %s" % path)
 		return
 	file.store_string(JSON.stringify(data))

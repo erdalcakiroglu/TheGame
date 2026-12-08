@@ -91,11 +91,11 @@ func _ready() -> void:
 	if difficulty_id == "":
 		difficulty_id = str(settings["start_difficulty_id"])
 	if catalog.get_difficulty(difficulty_id).is_empty():
-		_show_errors(PackedStringArray(["Zorluk bulunamadı: '%s'" % difficulty_id]))
+		_show_errors(PackedStringArray([Texts.t("error.difficulty_not_found", [difficulty_id])]))
 		return
 	var mission_data: Dictionary = _get_mission_data()
 	if mission_data.is_empty():
-		_show_errors(PackedStringArray(["Görev bulunamadı: '%s'" % mission_id]))
+		_show_errors(PackedStringArray([Texts.t("error.mission_not_found", [mission_id])]))
 		return
 	var map_data: Dictionary = _get_map_data(str(mission_data["map_id"]))
 	var type_id := str(settings["start_aircraft_id"])
@@ -109,10 +109,10 @@ func _ready() -> void:
 		credits = state.credits
 		hangar = state.aircraft
 		if entry.is_empty():
-			_show_errors(PackedStringArray(["Hangarda uçak bulunamadı: '%s'" % aircraft_uid]))
+			_show_errors(PackedStringArray([Texts.t("error.aircraft_not_found", [aircraft_uid])]))
 			return
 		if int(entry["repair_days"]) > 0:
-			_show_errors(PackedStringArray(["Uçak tamirde: '%s'" % entry["name"]]))
+			_show_errors(PackedStringArray([Texts.t("error.aircraft_in_repair", [entry["name"]])]))
 			return
 		type_id = str(entry["type_id"])
 		aircraft_hp = int(entry["hp"])
@@ -120,18 +120,18 @@ func _ready() -> void:
 	var aircraft_data: Dictionary = catalog.get_aircraft(type_id)
 	var weather_data: Dictionary = catalog.get_weather(weather_id)
 	if weather_data.is_empty():
-		_show_errors(PackedStringArray(["Hava durumu bulunamadı: '%s'" % weather_id]))
+		_show_errors(PackedStringArray([Texts.t("error.weather_not_found", [weather_id])]))
 		return
 	for munition_id in loadout:
 		if int(loadout[munition_id]) > 0 and not (aircraft_data["equipment_ids"] as Array).has(str(munition_id)):
-			_show_errors(PackedStringArray(["Bu araç '%s' mühimmatını taşıyamaz." % munition_id]))
+			_show_errors(PackedStringArray([Texts.t("error.munition_incompatible", [munition_id])]))
 			return
 	var slots := int(aircraft_data["game_stats"]["equipment_slots"])
 	if LoadoutRules.total_cost(loadout, catalog) > slots:
-		_show_errors(PackedStringArray(["Yükleme maliyeti araç kapasitesini aşıyor."]))
+		_show_errors(PackedStringArray([Texts.t("error.loadout_over_capacity")]))
 		return
 	if credits >= 0 and LoadoutRules.credit_cost(loadout, catalog) > credits:
-		_show_errors(PackedStringArray(["Yükleme bedeli eldeki krediyi aşıyor."]))
+		_show_errors(PackedStringArray([Texts.t("error.loadout_over_credits")]))
 		return
 	var world_size := Vector2(map_data["world_size"][0], map_data["world_size"][1])
 	var spawn: Array = map_data["spawn_points"][0]["position"]
@@ -443,7 +443,7 @@ func _show_errors(messages: PackedStringArray) -> void:
 		push_error(message)
 	_aircraft.visible = false
 	var overlay := ErrorOverlay.new()
-	overlay.setup("VERİ HATASI — oyun başlatılamadı (data/ klasörünü kontrol et):", messages)
+	overlay.setup(ErrorOverlay.data_title(), messages)
 	add_child(overlay)
 
 

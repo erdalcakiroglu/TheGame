@@ -29,12 +29,13 @@ var _failed := 0
 func _init() -> void:
 	SaveService.path = TEST_SAVE
 	OptionsService.path = TEST_OPTIONS
+	OptionsService.forced_language = "tr"   # beklenen metinler Türkçe (varsayılan dil İngilizce)
 	DirAccess.remove_absolute(TEST_SAVE)
 	DirAccess.remove_absolute(TEST_OPTIONS)
 	await process_frame
 	var catalog: RefCounted = CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
-	Texts.load_locale(str(catalog.settings["locale"]))
+	Texts.load_locale(catalog.language)
 	SaveService.load_or_create(catalog)
 
 	# Yön şeridi tek başına: 359 → 000 sarması

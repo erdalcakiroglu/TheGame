@@ -72,6 +72,10 @@ func _ready() -> void:
 	_build_shell()
 	_build_overview()
 	settings_panel = SettingsPanel.new()
+	settings_panel.languages = catalog.settings["languages"]
+	settings_panel.language_changed.connect(func(id: String):
+		catalog.localize(id)   # katalog adları yeni dilden
+		SceneFlow.go_to_base(get_tree(), catalog))
 	settings_panel.closed.connect(func():
 		shell.select_nav("overview")
 		shell.get_nav_button("settings").grab_focus())
@@ -355,5 +359,5 @@ func _show_errors(messages: PackedStringArray) -> void:
 	for message in messages:
 		push_error(message)
 	var overlay := ErrorOverlay.new()
-	overlay.setup("VERİ HATASI — oyun başlatılamadı (data/ klasörünü kontrol et):", messages)
+	overlay.setup(ErrorOverlay.data_title(), messages)
 	add_child(overlay)

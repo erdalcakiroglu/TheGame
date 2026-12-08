@@ -25,11 +25,12 @@ func _init() -> void:
 	SaveService.path = SAVE
 	OptionsService.path = OPTIONS
 	_clean()
+	OptionsService.forced_language = "tr"   # beklenen metinler Türkçe (varsayılan dil İngilizce)
 	await process_frame
 	root.size = Vector2i(1280, 720)
 	_catalog = CatalogLoader.new()
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
-	Texts.load_locale(str(_catalog.settings["locale"]))
+	Texts.load_locale(_catalog.language)
 	_missions = _catalog.get_all_missions().map(func(m): return str(m["id"]))
 	await _debrief_success()
 	await _debrief_failure()

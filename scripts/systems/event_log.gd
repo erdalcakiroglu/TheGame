@@ -27,7 +27,7 @@ func save(path: String) -> bool:
 	var tmp_path := path + ".tmp"
 	var file := FileAccess.open(tmp_path, FileAccess.WRITE)
 	if file == null:
-		push_error("Olay kaydı yazılamadı: %s" % tmp_path)
+		push_error("Could not write event log: %s" % tmp_path)
 		return false
 	file.store_string(to_json())
 	file.close()

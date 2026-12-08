@@ -27,7 +27,7 @@ func _init() -> void:
 	await process_frame
 	_catalog = CatalogLoader.new()
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
-	Texts.load_locale(str(_catalog.settings["locale"]))
+	Texts.load_locale(_catalog.language)
 	_stage()
 	await _selection()
 	await _filters()
