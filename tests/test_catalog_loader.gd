@@ -227,12 +227,17 @@ func _test_munition_data() -> void:
 	_expect_error("görev: devriye noktası harita içinde olmalı", errs, "sınırları")
 	errs = _run({"aircraft": func(d): d["aircraft"][1].erase("price")})
 	_expect_error("araç: fiyat zorunlu", errs, "price")
-	errs = _run({"munitions": func(d): d["munitions"][0]["info_card"]["rows"] = [["tek"]]})
-	_expect_error("mühimmat: bilgi kartı satırı iki metin olmalı", errs, "satır")
+	errs = _run({"weather": func(d):
+		var extra: Dictionary = d["weather"][0].duplicate(true)
+		extra["id"] = "storm"
+		d["weather"].append(extra)})
+	_expect_error("dil dosyasında adı olmayan kayıt hata verir (L10N)", errs, "data.weather.storm.name")
 	errs = _run({"maps": func(d): d["maps"][1]["visual"]["islands"][0]["radius"] = 0})
 	_expect_error("harita: ada yarıçapı pozitif olmalı", errs, "radius")
 	errs = _run({"settings": func(d): d["locale"] = "xx"})
-	_expect_error("locale dosyası yok", errs, "locale dosyası")
+	_expect_error("locale seçilebilir dillerden olmalı", errs, "'locale' must be one of")
+	errs = _run({"settings": func(d): d["languages"] = ["tr", "xx"]})
+	_expect_error("dil dosyası olmayan dil hata verir", errs, "language file not found")
 	errs = _run({"munitions": func(d): d["munitions"][0]["game_stats"]["range"] = 0})
 	_expect_error("menzil 0 olamaz", errs, "range")
 

@@ -3,7 +3,6 @@
   "weather": [
     {
       "id": "clear",
-      "display_name": "Açık",
       "visual_effect": "none",
       "difficulty_level": 0,
       "game_stats": { "hit_modifier": 0, "defense_hit_modifier": { "radar": 0, "infrared": 0 } },
@@ -18,7 +17,6 @@
     },
     {
       "id": "cloudy",
-      "display_name": "Bulutlu",
       "visual_effect": "clouds",
       "difficulty_level": 1,
       "game_stats": { "hit_modifier": -5, "defense_hit_modifier": { "radar": 0, "infrared": -10 } },
@@ -33,7 +31,6 @@
     },
     {
       "id": "rain",
-      "display_name": "Yağmurlu",
       "visual_effect": "rain",
       "difficulty_level": 2,
       "game_stats": { "hit_modifier": -10, "defense_hit_modifier": { "radar": -5, "infrared": -20 } },
@@ -48,7 +45,6 @@
     },
     {
       "id": "fog",
-      "display_name": "Sisli",
       "visual_effect": "fog",
       "difficulty_level": 2,
       "game_stats": { "hit_modifier": -8, "defense_hit_modifier": { "radar": 0, "infrared": -15 } },

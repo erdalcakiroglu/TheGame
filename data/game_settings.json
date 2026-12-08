@@ -1,15 +1,16 @@
 {
   "schema_version": 1,
   "locale": "tr",
+  "languages": ["tr"],
   "start_mission_id": "three_targets",
   "start_aircraft_id": "uav_01",
   "start_weather_id": "clear",
   "mission_seed": 0,
   "start_difficulty_id": "normal",
   "difficulty_levels": [
-    { "id": "easy", "display_name": "Kolay", "hit_chance_modifier": -15, "fire_interval_multiplier": 1.2, "reward_multiplier": 0.75 },
-    { "id": "normal", "display_name": "Normal", "hit_chance_modifier": 0, "fire_interval_multiplier": 1.0, "reward_multiplier": 1.0 },
-    { "id": "hard", "display_name": "Zor", "hit_chance_modifier": 10, "fire_interval_multiplier": 0.8, "reward_multiplier": 1.5 }
+    { "id": "easy", "hit_chance_modifier": -15, "fire_interval_multiplier": 1.2, "reward_multiplier": 0.75 },
+    { "id": "normal", "hit_chance_modifier": 0, "fire_interval_multiplier": 1.0, "reward_multiplier": 1.0 },
+    { "id": "hard", "hit_chance_modifier": 10, "fire_interval_multiplier": 0.8, "reward_multiplier": 1.5 }
   ],
   "default_loadout": { "standard": 1, "light": 1 },
   "debug_settings": { "damage_per_click": 10 },

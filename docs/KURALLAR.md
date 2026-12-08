@@ -349,7 +349,7 @@ Kaynaklar ve üretici sayfalarıyla farklar: `docs/TEKNIK_BILGILER.md` §4.
 - `lock_multiplier`: savunmanın kilitlenme süresi (§31) bununla çarpılır. ANKA-3'te 2 (6 sn), diğerlerinde 1.
 - Yeni oyun `starting_aircraft` adet `aircraft_id` tipiyle başlar. Teslimat kaydı tipi tutar; eski kayıttaki tipsiz teslimat başlangıç tipidir. Tamirde olmayan uçak yüklenirken tam canlı sayılır.
 - **Tıkanma önlemi (§29 güncellemesi):** sipariş yoksa, hangarda eldeki krediyle mühimmat yüklenebilen uçak yoksa **ve** kredi en ucuz tipe (600) yetmiyorsa 1 ücretsiz TB2 gönderilir. Bu, yalnızca ücretli mühimmat taşıyan ANKA-3 ile kalınması durumunu da kapsar.
-- **Bilgi kartı:** üste ve hazırlıkta "Bilgi" düğmesi; oyun değerleri ile `info_card` teknik bilgisini ayrı gösterir. Teknik bilgiler Aralık 2026'da açık kaynaklardan kontrol edildi; kaynaklar ve farklar `docs/TEKNIK_BILGILER.md` dosyasındadır. `*` işaretli satırlar üreticiden doğrulanmamıştır.
+- **Bilgi kartı:** üste ve hazırlıkta "Bilgi" düğmesi; oyun değerleri ile teknik bilgiyi ayrı gösterir (teknik bilgi L10N-1'den beri dil dosyasında: `data.aircraft.<id>.summary|rows`, `data.munition.<id>.summary|rows`). Teknik bilgiler Aralık 2026'da açık kaynaklardan kontrol edildi; kaynaklar ve farklar `docs/TEKNIK_BILGILER.md` dosyasındadır. `*` işaretli satırlar üreticiden doğrulanmamıştır.
 
 ## 35. İkinci harita (0.6, iş paketi 2)
 Değerler `data/maps.json` (`island_02`) ve `data/missions.json` (`archipelago_strike`).

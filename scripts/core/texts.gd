@@ -21,6 +21,16 @@ static func load_locale(locale: String) -> String:
 	return ""
 
 
+## Yüklü dil (ör. "tr"); yüklenmemişse boş.
+static func current() -> String:
+	return _loaded_locale
+
+
+## Metin olmayan değerler (ör. bilgi kartı satırları: [[başlık, değer], ...]); yoksa null.
+static func value(key: String) -> Variant:
+	return _table.get(key)
+
+
 static func has_key(key: String) -> bool:
 	return _table.has(key)
 

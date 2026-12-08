@@ -77,7 +77,7 @@ func _ready() -> void:
 			_show_errors(catalog.errors)
 			return
 	var settings: Dictionary = catalog.settings
-	var locale_error := Texts.load_locale(str(settings["locale"]))
+	var locale_error := Texts.load_locale(catalog.language)
 	if locale_error != "":
 		_show_errors(PackedStringArray([locale_error]))
 		return

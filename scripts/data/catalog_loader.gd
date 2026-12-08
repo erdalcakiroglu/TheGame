@@ -2,6 +2,12 @@ extends RefCounted
 ## Katalog yükleyici: JSON dosyalarını okur, doğrular ve kimlikle çözümler.
 ## Hatalar `errors` içinde toplanır (hepsi birden); sessiz varsayım yapılmaz.
 ## Kapsam (0.0.9): game_settings, maps, aircraft, ground_targets, munitions, air_defense, weather.
+## Adlar ve açıklamalar veri dosyalarında değil dil dosyasındadır (L10N): doğrulamadan sonra `localize()` seçili dili
+## yükler ve `display_name`, `description`, `info_card` alanlarını kimlikle anahtarlanmış metinlerden doldurur
+## (ör. `data.mission.<id>.name`). Ekranlar bu alanları eskisi gibi okur.
+
+const Texts := preload("res://scripts/core/texts.gd")
+const OptionsService := preload("res://scripts/core/options_service.gd")
 
 const SUPPORTED_SCHEMA_VERSION := 1
 const DEFAULT_PATHS := {
@@ -27,6 +33,7 @@ const MUNITION_CLASSES := ["light", "standard", "heavy", "bomb", "standoff"]
 const MISSION_GRADES := ["easy", "medium", "hard"]
 
 var errors: PackedStringArray = PackedStringArray()
+var language := ""   # yüklü oyun dili (localize sonrası)
 var settings: Dictionary = {}
 var _maps: Dictionary = {}
 var _aircraft: Dictionary = {}
@@ -83,7 +90,9 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 		_validate_settings(settings_root, str(paths["settings"]).get_file())
 	if errors.is_empty():
 		settings = settings_root
-	else:
+		localize()
+	if not errors.is_empty():
+		settings = {}
 		_maps = {}
 		_aircraft = {}
 		_ground_targets = {}
@@ -116,6 +125,39 @@ func get_difficulty(difficulty_id: String) -> Dictionary:
 ## Zorluk kayıtları, dosyadaki sırayla.
 func get_all_difficulties() -> Array:
 	return settings.get("difficulty_levels", [])
+
+
+## Oyun dilini yükler (verilmezse options.json › language, yoksa game_settings › locale) ve katalogdaki adları,
+## açıklamaları ve bilgi kartlarını dil dosyasından doldurur. Dil değişince yeniden çağrılabilir. Eksik ad hata sayılır.
+func localize(language_id := "") -> bool:
+	if language_id == "":
+		language_id = OptionsService.load_language(settings.get("languages", []), str(settings.get("locale", "")))
+	var locale_error := Texts.load_locale(language_id)
+	if locale_error != "":
+		errors.append(locale_error)
+		return false
+	language = language_id
+	var groups := [["aircraft", _aircraft.values()], ["munition", _munitions.values()], ["mission", _missions.values()],
+		["weather", _weather.values()], ["air_defense", _air_defense.values()], ["ground_target", _ground_targets.values()],
+		["map", _maps.values()], ["difficulty", get_all_difficulties()]]
+	var missing := PackedStringArray()
+	for group in groups:
+		for entry: Dictionary in group[1]:
+			var prefix := "data.%s.%s." % [group[0], entry["id"]]
+			if not Texts.has_key(prefix + "name"):
+				missing.append(prefix + "name")
+				continue
+			entry["display_name"] = Texts.t(prefix + "name")
+			if Texts.has_key(prefix + "description"):
+				entry["description"] = Texts.t(prefix + "description")
+			if Texts.has_key(prefix + "summary") and typeof(Texts.value(prefix + "rows")) == TYPE_ARRAY:
+				entry["info_card"] = {"summary": Texts.t(prefix + "summary"), "rows": Texts.value(prefix + "rows")}
+	for entry: Dictionary in _missions.values():
+		if not entry.has("description"):
+			missing.append("data.mission.%s.description" % entry["id"])
+	if not missing.is_empty():
+		errors.append("%s: missing texts: %s" % [language_id, ", ".join(missing)])
+	return missing.is_empty()
 
 
 func get_sound(sound_id: String) -> Dictionary:
@@ -227,12 +269,10 @@ func _validate_list(root: Dictionary, key: String, path: String, validator: Call
 # --- Katalog doğrulayıcıları ----------------------------------------------
 
 func _validate_aircraft(a: Dictionary, ctx: String) -> void:
-	_check_string(a, "display_name", ctx)
 	_check_string(a, "sprite_id", ctx, true)
 	if _check_string(a, "engine_sound", ctx) and not _engines.has(a["engine_sound"]):
 		_err(ctx, "engine_sound geçersiz referans: '%s' (sounds.json içinde yok)" % a["engine_sound"])
 	_check_number(a, "price", ctx, 0.0, INF, true)
-	_validate_info_card(a, ctx)
 	var limits := _get_dict(a, "altitude", ctx)
 	if not limits.is_empty():
 		var actx := ctx + " › altitude"
@@ -299,28 +339,10 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 			_check_color(visual, color_key, vctx)
 
 
-## Bilgi kartı: {summary, rows: [[başlık, değer], ...]}. Yalnızca gösterim metnidir.
-func _validate_info_card(d: Dictionary, ctx: String) -> void:
-	var card := _get_dict(d, "info_card", ctx)
-	if card.is_empty():
-		return
-	var cctx := ctx + " › info_card"
-	_check_string(card, "summary", cctx)
-	var rows: Variant = card.get("rows")
-	if typeof(rows) != TYPE_ARRAY or (rows as Array).is_empty():
-		_err(cctx, "'rows' boş olmayan bir liste olmalı")
-		return
-	for row in rows:
-		if typeof(row) != TYPE_ARRAY or (row as Array).size() != 2 or typeof(row[0]) != TYPE_STRING or typeof(row[1]) != TYPE_STRING:
-			_err(cctx, "her satır [başlık, değer] biçiminde iki metin olmalı: %s" % [row])
-
-
 func _validate_munition(m: Dictionary, ctx: String) -> void:
-	_check_string(m, "display_name", ctx)
 	if _check_string(m, "class", ctx) and not MUNITION_CLASSES.has(m["class"]):
 		_err(ctx, "'class' geçersiz: '%s' (izinli: %s)" % [m["class"], ", ".join(MUNITION_CLASSES)])
 	_check_string(m, "effect_id", ctx, true)
-	_validate_info_card(m, ctx)
 	var stats := _get_dict(m, "game_stats", ctx)
 	if not stats.is_empty():
 		var sctx := ctx + " › game_stats"
@@ -340,7 +362,6 @@ func _validate_munition(m: Dictionary, ctx: String) -> void:
 
 
 func _validate_map(m: Dictionary, ctx: String) -> void:
-	_check_string(m, "display_name", ctx)
 	if _check_string(m, "asset_path", ctx, true):
 		var asset_path: String = m["asset_path"]
 		if asset_path != "" and not ResourceLoader.exists(asset_path):
@@ -382,8 +403,6 @@ func _validate_spawn_points(m: Dictionary, ctx: String, world_size_ok: bool) -> 
 
 ## Görev: harita, süre sınırı, hedef ve savunma yerleşimi, sis bölgeleri.
 func _validate_mission(m: Dictionary, ctx: String) -> void:
-	_check_string(m, "display_name", ctx)
-	_check_string(m, "description", ctx)
 	_check_number(m, "time_limit_seconds", ctx, 0.0, INF, false, true)
 	if _check_string(m, "objective", ctx) and not ["strike", "recon"].has(m["objective"]):
 		_err(ctx, "'objective' 'strike' veya 'recon' olmalı")
@@ -535,7 +554,6 @@ func _check_whole_cycles(freq: float, duration: float, ctx: String) -> void:
 
 
 func _validate_weather(w: Dictionary, ctx: String) -> void:
-	_check_string(w, "display_name", ctx)
 	if _check_string(w, "visual_effect", ctx) and not WEATHER_EFFECTS.has(w["visual_effect"]):
 		_err(ctx, "'visual_effect' geçersiz: '%s' (izinli: %s)" % [w["visual_effect"], ", ".join(WEATHER_EFFECTS)])
 	_check_number(w, "difficulty_level", ctx, 0.0, INF, true)
@@ -580,7 +598,6 @@ func _validate_air_defense(d: Dictionary, ctx: String) -> void:
 
 
 func _validate_ground_target(t: Dictionary, ctx: String) -> void:
-	_check_string(t, "display_name", ctx)
 	_check_string(t, "sprite_id", ctx, true)
 	_check_number(t, "max_hp", ctx, 0.0, INF, true, true)
 	var visual := _get_dict(t, "visual", ctx)
@@ -712,8 +729,15 @@ func _validate_islands(islands: Variant, ctx: String) -> void:
 
 
 func _validate_settings(s: Dictionary, ctx: String) -> void:
-	if _check_string(s, "locale", ctx) and not FileAccess.file_exists(LOCALE_PATH_FORMAT % s["locale"]):
-		_err(ctx, "locale dosyası bulunamadı: %s" % (LOCALE_PATH_FORMAT % s["locale"]))
+	var languages: Variant = s.get("languages")
+	if typeof(languages) != TYPE_ARRAY or (languages as Array).is_empty():
+		_err(ctx, "'languages' must be a non-empty list of language ids")
+	else:
+		for id in languages:
+			if typeof(id) != TYPE_STRING or not FileAccess.file_exists(LOCALE_PATH_FORMAT % id):
+				_err(ctx, "language file not found: %s" % (LOCALE_PATH_FORMAT % str(id)))
+	if _check_string(s, "locale", ctx) and typeof(languages) == TYPE_ARRAY and not (languages as Array).has(s["locale"]):
+		_err(ctx, "'locale' must be one of 'languages': '%s'" % s["locale"])
 	_check_number(s, "mission_seed", ctx, 0.0, 2147483647.0, true)
 	var ui := _get_dict(s, "ui_settings", ctx)
 	if not ui.is_empty():
@@ -817,7 +841,6 @@ func _validate_difficulties(s: Dictionary, ctx: String) -> void:
 			if ids.has(level["id"]):
 				_err(lctx, "tekrarlı id: '%s'" % level["id"])
 			ids[level["id"]] = true
-		_check_string(level, "display_name", lctx)
 		_check_number(level, "hit_chance_modifier", lctx, -100.0, 100.0)
 		_check_number(level, "fire_interval_multiplier", lctx, 0.0, INF, false, true)
 		_check_number(level, "reward_multiplier", lctx, 0.0, INF)

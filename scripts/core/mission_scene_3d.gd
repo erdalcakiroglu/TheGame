@@ -305,7 +305,7 @@ func _setup_target_marker() -> void:
 
 func _connect_altitude() -> void:
 	altitude_control = AltitudeControl.new()
-	altitude_control.setup(_view_settings["altitudes"].map(func(entry): return entry["name"]), altitude.level)
+	altitude_control.setup(range(_view_settings["altitudes"].size()).map(func(i): return Texts.t("data.altitude.%d.name" % i)), altitude.level)
 	altitude_control.selected.connect(func(level: int):
 		if _controller.status == _controller.Status.RUNNING:
 			altitude.set_level(level))

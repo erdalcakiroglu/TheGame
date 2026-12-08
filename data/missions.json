@@ -3,8 +3,6 @@
   "missions": [
     {
       "id": "first_sortie",
-      "display_name": "1. İlk Sorti",
-      "description": "Savunmasız bölgede depo ve radarı bul, devre dışı bırak ve üsse dön. Görev derecesi: kolay.",
       "map_id": "island_01",
       "objective": "strike",
       "grade": "easy",
@@ -18,8 +16,6 @@
     },
     {
       "id": "three_targets",
-      "display_name": "2. Üç Hedef",
-      "description": "SUNGUR ve HİSAR A+'nın koruduğu bölgede üç hedefi bul, devre dışı bırak ve üsse dön. Görev derecesi: orta.",
       "map_id": "island_01",
       "objective": "strike",
       "grade": "medium",
@@ -37,8 +33,6 @@
     },
     {
       "id": "guarded_command",
-      "display_name": "3. Korunan Komuta",
-      "description": "Üç katmanlı hava savunmasının koruduğu bölgede komuta tesisi, radar ve depoyu devre dışı bırak. KORKUT devriye geziyor, SUNGUR nöbette, HİSAR A+ kapalı bekliyor. Görev derecesi: orta.",
       "map_id": "island_01",
       "objective": "strike",
       "grade": "medium",
@@ -57,8 +51,6 @@
     },
     {
       "id": "archipelago_strike",
-      "display_name": "4. Takımada Baskını",
-      "description": "Adalara dağılmış komuta tesisi, depo ve radarı bul, devre dışı bırak ve üsse dön. Pist doğuya bakıyor; hedefleri KORKUT, SUNGUR, HİSAR A+ ve HİSAR O+ koruyor. Görev derecesi: zor.",
       "map_id": "island_02",
       "objective": "strike",
       "grade": "hard",
@@ -82,8 +74,6 @@
     },
     {
       "id": "archipelago_recon",
-      "display_name": "5. Takımada Keşfi",
-      "description": "Adalardaki dört noktayı sensör veya kamerayla tespit et ve üsse dön. Atış gerekmez; mühimmatsız kalkabilirsin. Beş katmanlı savunma var (SİPER dahil); KORKUT kapalı bekliyor. ANKA ile uzaktan radar taraması veya düşük radar izli ANKA-3 önerilir. Görev derecesi: zor.",
       "map_id": "island_02",
       "objective": "recon",
       "grade": "hard",
@@ -109,8 +99,6 @@
     },
     {
       "id": "crete_recon",
-      "display_name": "6. Girit Keşfi",
-      "description": "Üs adasından denizi geç, adanın batı eteklerinden doğu ovasına dört noktayı tespit et ve üsse dön. Kalkanın dış halkasından yalnız KORKUT ve SUNGUR bölgede; yüksekten uçan araca ulaşamazlar. Görev derecesi: kolay.",
       "map_id": "crete_01",
       "objective": "recon",
       "grade": "easy",
@@ -134,8 +122,6 @@
     },
     {
       "id": "crete_port",
-      "display_name": "7. Liman Baskını",
-      "description": "Adanın kuzey kıyısındaki deniz üssünü ve yanındaki depoyu devre dışı bırak ve üsse dön. İskeleye iki savaş gemisi bağlı; limanı HİSAR A+ ve KORKUT koruyor. Görev derecesi: orta.",
       "map_id": "crete_01",
       "objective": "strike",
       "grade": "medium",
@@ -152,8 +138,6 @@
     },
     {
       "id": "crete_west",
-      "display_name": "8. Batı Dağları Baskını",
-      "description": "Batı dağlarının güney eteğine saklanmış komuta tesisi ile depoyu devre dışı bırak ve üsse dön. Vadiyi HİSAR A+, KORKUT ve SUNGUR koruyor; dağlar alçak uçuşu gizler. Görev derecesi: orta.",
       "map_id": "crete_01",
       "objective": "strike",
       "grade": "medium",
@@ -171,8 +155,6 @@
     },
     {
       "id": "crete_plain",
-      "display_name": "9. Ova Baskını",
-      "description": "Güney ovasındaki komuta tesisi, depo ve radarı devre dışı bırak ve üsse dön. Ovayı HİSAR O+ ve HİSAR A+ ile KORKUT ve SUNGUR koruyor; açık arazide saklanacak yer azdır. Görev derecesi: zor.",
       "map_id": "crete_01",
       "objective": "strike",
       "grade": "hard",
@@ -195,8 +177,6 @@
     },
     {
       "id": "crete_shield",
-      "display_name": "10. Kalkanı Del",
-      "description": "Doğu platosundaki dağ halkasının içinde kalkanın kalbi var: radar ve komuta tesisini devre dışı bırak ve üsse dön. Platoyu SİPER, HİSAR A+, iki KORKUT ve SUNGUR koruyor; doğuda bir HİSAR O+ nöbette. Görev derecesi: zor.",
       "map_id": "crete_01",
       "objective": "strike",
       "grade": "hard",

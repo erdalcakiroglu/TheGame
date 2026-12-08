@@ -1,11 +1,21 @@
 extends RefCounted
-## Oyuncu seçenekleri (ses seviyesi, görüntü kalitesi, gün saati, arayüz stili, yeni HUD ayarları). Oyun kaydından ayrıdır: "Yeni Oyun" seçenekleri sıfırlamaz.
+## Oyuncu seçenekleri (dil, ses seviyesi, görüntü kalitesi, gün saati, HUD ayarları, hareket). Oyun kaydından ayrıdır: "Yeni Oyun" seçenekleri sıfırlamaz.
 ## Dosya yoksa veya bozuksa verilen varsayılan kullanılır.
 
 const DEFAULT_PATH := "user://options.json"
 
 ## Testler gerçek seçeneklere dokunmamak için değiştirir.
 static var path := DEFAULT_PATH
+
+
+## Oyun dili (L10N): seçilebilir diller arasında değilse veya hiç seçilmemişse varsayılan (game_settings › locale).
+static func load_language(languages: Array, default_id: String) -> String:
+	var value: Variant = _read().get("language")
+	return value if typeof(value) == TYPE_STRING and languages.has(value) else default_id
+
+
+static func save_language(id: String) -> void:
+	_write("language", id)
 
 
 static func load_volume_percent(default_percent: int) -> int:

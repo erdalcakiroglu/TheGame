@@ -48,7 +48,7 @@ func _ready() -> void:
 	if catalog == null:
 		catalog = CatalogLoader.new()
 		catalog.load_all()
-	Texts.load_locale(str(catalog.settings["locale"]))
+	Texts.load_locale(catalog.language)
 	state = SaveService.load_or_create(catalog)["state"]   # yalnız okunur: gün, bakiye ve en iyi puan
 	_build()
 	var sfx := SfxPlayer.new()

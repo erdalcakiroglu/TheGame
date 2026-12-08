@@ -3,7 +3,6 @@
   "maps": [
     {
       "id": "island_01",
-      "display_name": "Island-01",
       "asset_path": "",
       "world_size": [2048, 2048],
       "seed": 1001,
@@ -61,7 +60,6 @@
     },
     {
       "id": "island_02",
-      "display_name": "Takımada-02",
       "asset_path": "",
       "world_size": [2048, 2048],
       "seed": 2002,
@@ -127,7 +125,6 @@
     },
     {
       "id": "crete_01",
-      "display_name": "Kurgusal Girit",
       "asset_path": "",
       "world_size": [
         4096,

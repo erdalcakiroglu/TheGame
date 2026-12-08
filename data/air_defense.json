@@ -3,7 +3,6 @@
   "air_defense": [
     {
       "id": "korkut",
-      "display_name": "KORKUT",
       "sprite_id": "",
       "max_hp": 60,
       "game_stats": {
@@ -26,7 +25,6 @@
     },
     {
       "id": "sungur",
-      "display_name": "SUNGUR",
       "sprite_id": "",
       "max_hp": 40,
       "game_stats": {
@@ -49,7 +47,6 @@
     },
     {
       "id": "hisar_a",
-      "display_name": "HİSAR A+",
       "sprite_id": "",
       "max_hp": 80,
       "game_stats": {
@@ -72,7 +69,6 @@
     },
     {
       "id": "hisar_o",
-      "display_name": "HİSAR O+",
       "sprite_id": "",
       "max_hp": 100,
       "game_stats": {
@@ -95,7 +91,6 @@
     },
     {
       "id": "siper",
-      "display_name": "SİPER",
       "sprite_id": "",
       "max_hp": 120,
       "game_stats": {

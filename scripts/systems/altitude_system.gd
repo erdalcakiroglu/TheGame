@@ -6,6 +6,7 @@ extends RefCounted
 signal level_changed(level: int)
 signal terrain_warning_changed(active: bool)
 
+const Texts := preload("res://scripts/core/texts.gd")
 const WARNING_DISTANCE := 120.0   # arazi uyarısı bu uzaklığa kadar bakar
 
 const SETTLE_SECONDS := 0.35
@@ -75,7 +76,7 @@ func level_count() -> int:
 
 
 func level_name() -> String:
-	return str(_settings["altitudes"][level]["name"])
+	return Texts.t("data.altitude.%d.name" % level)   # kademe adları dil dosyasında (L10N)
 
 
 func set_level(new_level: int) -> void:

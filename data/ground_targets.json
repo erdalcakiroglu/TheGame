@@ -3,7 +3,6 @@
   "ground_targets": [
     {
       "id": "depot",
-      "display_name": "Depo",
       "sprite_id": "",
       "max_hp": 100,
       "visual": { "shape": "depot", "size": 36, "color": "b08d57", "outline_color": "1b1b1b", "soldiers": 10, "buildings": ["barracks"] },
@@ -17,7 +16,6 @@
     },
     {
       "id": "command_center",
-      "display_name": "Komuta tesisi",
       "sprite_id": "",
       "max_hp": 150,
       "visual": { "shape": "command", "size": 40, "color": "8d99a6", "outline_color": "1b1b1b", "soldiers": 14, "buildings": ["barracks", "dormitory"] },
@@ -31,7 +29,6 @@
     },
     {
       "id": "radar",
-      "display_name": "Radar",
       "sprite_id": "",
       "max_hp": 60,
       "visual": { "shape": "radar", "size": 30, "color": "a9c4a0", "outline_color": "1b1b1b", "soldiers": 7, "buildings": ["dormitory"] },
@@ -45,7 +42,6 @@
     },
     {
       "id": "naval_base",
-      "display_name": "Deniz üssü",
       "sprite_id": "",
       "max_hp": 180,
       "visual": { "shape": "naval", "size": 44, "color": "7f8c96", "outline_color": "1b1b1b", "soldiers": 14, "buildings": ["barracks", "dormitory"] },

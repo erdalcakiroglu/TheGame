@@ -4,7 +4,6 @@
     {
       "id": "uav_01",
       "engine_sound": "engine_prop",
-      "display_name": "Bayraktar TB2",
       "altitude": { "ceiling_m": 6100, "mid_height": 140, "high_height": 360 },
       "price": 600,
       "sprite_id": "",
@@ -31,28 +30,11 @@
         "target_color": "ffd60a",
         "range_color": "7fe3ff",
         "sensor_color": "fff3a0"
-      },
-      "info_card": {
-        "summary": "Baykar'ın MALE sınıfı silahlı insansız hava aracı.",
-        "rows": [
-          ["Üretici", "Baykar"],
-          ["Sınıf", "MALE"],
-          ["Azami kalkış ağırlığı", "700 kg"],
-          ["Faydalı yük", "150 kg"],
-          ["Havada kalış", "18+ saat"],
-          ["Servis tavanı", "20.000 ft"],
-          ["Operasyonel irtifa", "16.000 ft"],
-          ["Motor", "100 bg içten yanmalı"],
-          ["Seyir – azami hız", "90–110 KTAS"],
-          ["Kanat açıklığı / uzunluk", "12 m / 6,4 m"],
-          ["Mühimmat *", "MAM-C, MAM-L, Cirit, hafif lazer güdümlü"]
-        ]
       }
     },
     {
       "id": "uav_scout",
       "engine_sound": "engine_prop",
-      "display_name": "TUSAŞ ANKA",
       "altitude": { "ceiling_m": 9100, "mid_height": 160, "high_height": 420 },
       "price": 700,
       "sprite_id": "",
@@ -79,28 +61,11 @@
         "target_color": "ffd60a",
         "range_color": "7fe3ff",
         "sensor_color": "fff3a0"
-      },
-      "info_card": {
-        "summary": "İstihbarat-gözetleme ve taarruz görevleri için MALE sınıfı İHA. Oyunda radar keşif uçağıdır: çevresindeki geniş alanı haritalar.",
-        "rows": [
-          ["Üretici", "TUSAŞ"],
-          ["Sınıf", "MALE"],
-          ["Azami kalkış ağırlığı", "1.700 kg"],
-          ["Faydalı yük", "350+ kg"],
-          ["Havada kalış", "30 saate kadar"],
-          ["Seyir hızı *", "yaklaşık 110 knot"],
-          ["Servis tavanı", "30.000 ft"],
-          ["Veri bağlantısı", "250+ km"],
-          ["SATCOM menzili", "2.500+ km"],
-          ["Kanat açıklığı / uzunluk", "17,5 m / 8,6 m"],
-          ["Mühimmat *", "MAM-C, MAM-L, Cirit, güdümlü hava-yer mühimmatları"]
-        ]
       }
     },
     {
       "id": "uav_heavy",
       "engine_sound": "engine_prop",
-      "display_name": "Bayraktar Akıncı",
       "altitude": { "ceiling_m": 12200, "mid_height": 180, "high_height": 480 },
       "price": 1100,
       "sprite_id": "",
@@ -127,29 +92,11 @@
         "target_color": "ffd60a",
         "range_color": "7fe3ff",
         "sensor_color": "fff3a0"
-      },
-      "info_card": {
-        "summary": "Yüksek faydalı yüklü, iki turboprop motorlu HALE sınıfı platform.",
-        "rows": [
-          ["Üretici", "Baykar"],
-          ["Sınıf *", "HALE"],
-          ["Azami kalkış ağırlığı", "6.000 kg"],
-          ["Faydalı yük", "1.500 kg"],
-          ["Havada kalış", "20+ saat"],
-          ["Servis tavanı", "40.000 ft"],
-          ["Operasyonel irtifa", "30.000 ft"],
-          ["Operasyon menzili", "6.000 km"],
-          ["Motor", "İki turboprop (2 × 450 / 750 / 850 bg)"],
-          ["Seyir – azami hız", "150–240 KTAS"],
-          ["Kanat açıklığı / uzunluk", "20 m / 12,2 m"],
-          ["Mühimmat *", "MAM-C/L/T, Cirit, UMTAS, Bozok, Teber-82, HGK, KGK, SOM, Çakır, TOLUN, Bozdoğan/Gökdoğan"]
-        ]
       }
     },
     {
       "id": "uav_anka3",
       "engine_sound": "engine_jet",
-      "display_name": "TUSAŞ ANKA-3",
       "altitude": { "ceiling_m": 12200, "mid_height": 180, "high_height": 480 },
       "price": 1500,
       "sprite_id": "",
@@ -176,28 +123,11 @@
         "target_color": "ffd60a",
         "range_color": "7fe3ff",
         "sensor_color": "fff3a0"
-      },
-      "info_card": {
-        "summary": "Düşük radar görünürlüklü, uçan kanat tasarımlı jet İHA.",
-        "rows": [
-          ["Üretici", "TUSAŞ"],
-          ["Sınıf", "Uçan kanat insansız savaş uçağı"],
-          ["Azami kalkış ağırlığı", "7.250 kg"],
-          ["Faydalı yük", "1.700 kg"],
-          ["Azami hız", "0,7 Mach (30.000 ft'te)"],
-          ["Seyir hızı (en verimli)", "250 knot"],
-          ["Servis tavanı", "40.000 ft"],
-          ["Havada kalış", "10 saat"],
-          ["Muharebe yarıçapı (hava-yer)", "750 km"],
-          ["Kanat açıklığı / uzunluk", "13,1 m / 8,9 m"],
-          ["Mühimmat *", "TOLUN, TOLUN-IIR, Teber, SOM, Çakır, Gökdoğan/Bozdoğan"]
-        ]
       }
     },
     {
       "id": "uav_kizilelma",
       "engine_sound": "engine_jet",
-      "display_name": "Bayraktar Kızılelma",
       "altitude": { "ceiling_m": 13700, "mid_height": 190, "high_height": 500 },
       "price": 1800,
       "sprite_id": "",
@@ -224,22 +154,6 @@
         "target_color": "ffd60a",
         "range_color": "7fe3ff",
         "sensor_color": "fff3a0"
-      },
-      "info_card": {
-        "summary": "Jet motorlu insansız savaş uçağı.",
-        "rows": [
-          ["Üretici", "Baykar"],
-          ["Sınıf", "İnsansız savaş uçağı"],
-          ["Azami kalkış ağırlığı", "8.500 kg"],
-          ["Faydalı yük", "1.500 kg"],
-          ["Seyir / azami hız", "0,6 / 0,9 Mach"],
-          ["Havada kalış", "3+ saat"],
-          ["Operasyonel irtifa", "25.000 ft"],
-          ["Servis tavanı", "45.000 ft"],
-          ["Motor", "Turbofan"],
-          ["Kanat açıklığı / uzunluk", "10 m / 14,5 m"],
-          ["Mühimmat *", "Bozdoğan, Gökdoğan, SOM/SOM-J, Çakır, TOLUN, Teber, MAM-C/L/T, Cirit, Kemankeş"]
-        ]
       }
     }
   ]
