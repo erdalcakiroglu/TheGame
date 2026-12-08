@@ -2,7 +2,8 @@ extends Control
 ## Komuta Merkezi (UI/UX v2.0 §18, UI-03): yeni arayüzde üs ekranı. Üst şeritte üs günü, kredi ve filo; dört özet
 ## göstergesi (göreve hazır, bakımda, tedarikte, hangar doluluğu), filo özeti, bakım/tedarik bildirimleri ve son görevler.
 ## Sayılar kayıttan (FleetState) okunur; kalıcı durumu yalnız "Sonraki Gün" komutu değiştirir (DayReport → FleetRules).
-## Hangar (bakım filtresiyle de) yeni ekrandır; görev, tedarik ve geçmiş yeni ekranları gelene kadar klasik üs ekranında açılır.
+## Hangar (bakım filtresiyle de), Görev Merkezi ve Kayıtlar (geçmiş, istatistik) yeni ekrandır; tedarik yeni ekranı
+## gelene kadar klasik üs ekranında açılır. İstatistik, geçmiş boşken menüde gizlenir (§24.3).
 
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const Texts := preload("res://scripts/core/texts.gd")
@@ -25,15 +26,16 @@ const Toast := preload("res://scripts/ui/kit/components/toast.gd")
 const SettingsPanel := preload("res://scripts/ui/screens/settings_panel.gd")
 
 const HISTORY_ROWS := 5
-## Menü: kimlik, ikon. "classic": bu sürümde klasik üs ekranında açılır; "hangar": Hangar'ı bu filtreyle açar.
+## Menü: kimlik, ikon. "classic": bu sürümde klasik üs ekranında açılır; "hangar": Hangar'ı bu filtreyle açar;
+## "records": Kayıtlar ekranını bu sekmeyle açar.
 const NAV := [
 	{"id": "overview", "icon": "overview"},
 	{"id": "hangar", "icon": "hangar", "hangar": "all"},
 	{"id": "missions", "icon": "mission"},
 	{"id": "maintenance", "icon": "maintenance", "hangar": "maintenance"},   # Bakım ekranı (UI-09) gelene kadar
 	{"id": "market", "icon": "market", "classic": true},
-	{"id": "history", "icon": "history", "classic": true},
-	{"id": "stats", "icon": "stats", "soon": true},
+	{"id": "history", "icon": "history", "records": "history"},
+	{"id": "stats", "icon": "stats", "records": "stats"},
 	{"id": "settings", "icon": "settings"},
 ]
 
@@ -98,9 +100,8 @@ func _build_shell() -> void:
 		var button: Button = shell.add_nav(item["id"], label, item["icon"])
 		if item.get("classic", false):
 			button.tooltip_text = Texts.t("cc.classic_hint", [label])
-		if item.get("soon", false):
-			button.disabled = true
-			button.tooltip_text = Texts.t("cc.stats_soon")
+	# Geçmiş yokken istatistik gösterecek veri yoktur: menüde gizlenir.
+	shell.get_nav_button("stats").visible = not state.history.is_empty()
 	shell.select_nav("overview")
 	shell.nav_selected.connect(_on_nav)
 	next_day_button = ActionButton.make(Texts.t("cc.next_day"), ActionButton.Kind.SECONDARY, "next_day")
@@ -339,6 +340,8 @@ func _on_nav(id: String) -> void:
 			SceneFlow.go_to_classic_base(get_tree(), catalog)
 		elif item.has("hangar"):
 			SceneFlow.go_to_hangar(get_tree(), catalog, "", item["hangar"])
+		elif item.has("records"):
+			SceneFlow.go_to_records(get_tree(), catalog, item["records"])
 		elif id == "missions":
 			SceneFlow.go_to_mission_center(get_tree(), catalog)
 		elif id == "settings":

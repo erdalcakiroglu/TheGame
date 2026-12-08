@@ -163,6 +163,7 @@ func _empty_save() -> void:
 	_check("bakım yoksa olumlu boş durum", cc.maintenance_list.get_child_count() == 1 and maintenance.has_method("get_title")
 		and maintenance.get_title() == Texts.t("cc.maint_empty_title"), null)
 	_check("görev yoksa boş durum ve eylem", history.has_method("get_action_button") and history.get_action_button().visible, null)
+	_check("geçmiş boşken İstatistik menüde gizli (§24.3)", not cc.shell.get_nav_button("stats").visible, null)
 	history.get_action_button().pressed.emit()
 	for i in 3:
 		await process_frame
@@ -174,8 +175,20 @@ func _empty_save() -> void:
 func _navigation() -> void:
 	SaveService.save(_sample_state())
 	var cc: Node = await _open_base()
-	_check("istatistik gerekçeyle devre dışı", cc.shell.get_nav_button("stats").disabled
-		and cc.shell.get_nav_button("stats").tooltip_text == Texts.t("cc.stats_soon"), null)
+	_check("geçmiş varken İstatistik menüde etkin", cc.shell.get_nav_button("stats").visible
+		and not cc.shell.get_nav_button("stats").disabled, null)
+	cc.shell.get_nav_button("stats").pressed.emit()
+	for i in 3:
+		await process_frame
+	_check("İstatistik Kayıtlar ekranını istatistik sekmesinde açar", current_scene.scene_file_path == SceneFlow.RECORDS_PATH
+		and current_scene.tab_id == "stats", current_scene.scene_file_path)
+	cc = await _open_base()
+	cc.shell.get_nav_button("history").pressed.emit()
+	for i in 3:
+		await process_frame
+	_check("Geçmiş Kayıtlar ekranını geçmiş sekmesinde açar", current_scene.scene_file_path == SceneFlow.RECORDS_PATH
+		and current_scene.tab_id == "history", current_scene.scene_file_path)
+	cc = await _open_base()
 	cc.shell.get_nav_button("settings").pressed.emit()
 	await process_frame
 	_check("Ayarlar katmanı açılır", cc.settings_panel.visible, null)

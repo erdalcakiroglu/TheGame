@@ -11,6 +11,7 @@ const BASE_PATH := "res://scenes/base/base_screen.tscn"
 const HANGAR_PATH := "res://scenes/base/hangar_screen.tscn"   # 2.0 yeni arayüz (UI-04)
 const COMMAND_CENTER_PATH := "res://scenes/base/command_center.tscn"   # 2.0 yeni arayüz (UI-03)
 const MISSION_CENTER_PATH := "res://scenes/base/mission_center.tscn"   # 2.0 yeni arayüz (UI-05)
+const RECORDS_PATH := "res://scenes/base/records_screen.tscn"   # 2.0 yeni arayüz (UI-08): geçmiş ve istatistik
 
 
 ## Mevcut sahneyi kaldırıp yenisini ekler ve geçerli sahne yapar (kare sonunda, güvenli biçimde).
@@ -57,6 +58,14 @@ static func go_to_mission_center(tree: SceneTree, catalog: RefCounted = null, mi
 	switch_to(tree, center)
 
 
+## Görev kayıtları (2.0, UI-08): tab_id "history" (geçmiş ve en iyi puanlar) | "stats" (geçmişten istatistik).
+static func go_to_records(tree: SceneTree, catalog: RefCounted = null, tab_id := "history") -> void:
+	var records: Node = (load(RECORDS_PATH) as PackedScene).instantiate()
+	records.catalog = catalog
+	records.tab_id = tab_id
+	switch_to(tree, records)
+
+
 ## Eski üs ekranı (hangar, sipariş, geçmiş). Yeni ekranları gelene kadar Komuta Merkezi bu ekranı açar.
 static func go_to_classic_base(tree: SceneTree, catalog: RefCounted = null) -> void:
 	_open_base(tree, BASE_PATH, catalog)
@@ -88,6 +97,7 @@ static func go_to_preparation(tree: SceneTree, catalog: RefCounted = null, missi
 
 const MISSION_PATH := "res://scenes/mission/mission_scene.tscn"
 const RESULTS_PATH := "res://scenes/results/results_screen.tscn"
+const DEBRIEFING_PATH := "res://scenes/results/debriefing_screen.tscn"   # 2.0 yeni arayüz (UI-08)
 
 
 ## Yeni görev başlatır (hazırlık ekranından veya "tekrar dene" ile). Her görev yeni bir sahne örneğidir.
@@ -103,8 +113,14 @@ static func start_mission(tree: SceneTree, catalog: RefCounted, loadout: Diction
 	switch_to(tree, mission)
 
 
+## Seçili arayüze göre sonuç ekranı: yeni arayüzde Görev Sonucu (UI-08), klasikte eski sonuç paneli.
+static func results_path() -> String:
+	return DEBRIEFING_PATH if OptionsService.load_ui_style() == "modern" else RESULTS_PATH
+
+
+## Sonuç ekranı yalnız sonucu gösterir; ödül ve kayıt görev sahnesinde bir kez işlenmiştir.
 static func go_to_results(tree: SceneTree, result: Dictionary, catalog: RefCounted, loadout: Dictionary, weather_id: String) -> void:
-	var screen: Node = (load(RESULTS_PATH) as PackedScene).instantiate()
+	var screen: Node = (load(results_path()) as PackedScene).instantiate()
 	screen.result = result
 	screen.catalog = catalog
 	screen.loadout = loadout.duplicate()
