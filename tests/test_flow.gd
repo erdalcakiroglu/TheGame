@@ -5,6 +5,10 @@ extends SceneTree
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const Texts := preload("res://scripts/core/texts.gd")
+const OptionsService := preload("res://scripts/core/options_service.gd")
+
+## Oyuncunun arayüz seçimi (yeni/klasik) testi etkilemesin diye ayrı ayar dosyası.
+const TEST_OPTIONS := "user://test_flow_options.json"
 
 var _failed := 0
 var _total := 0
@@ -14,6 +18,8 @@ func _init() -> void:
 	SaveService.path = "user://test_save.json"   # gerçek kayda dokunma
 	if FileAccess.file_exists(SaveService.path):
 		DirAccess.remove_absolute(SaveService.path)
+	OptionsService.path = TEST_OPTIONS
+	DirAccess.remove_absolute(TEST_OPTIONS)
 	var menu: Control = load(SceneFlow.MENU_PATH).instantiate()
 	root.add_child(menu)
 	current_scene = menu
@@ -53,6 +59,7 @@ func _init() -> void:
 		await process_frame
 	_check("sonuç ekranı uçak kimliğini taşır", current_scene.name == "ResultsScreen" and current_scene.result["aircraft_uid"] == "ac_2", current_scene.name)
 	print("\n%d test, %d başarısız" % [_total, _failed])
+	DirAccess.remove_absolute(TEST_OPTIONS)
 	quit(1 if _failed > 0 else 0)
 
 

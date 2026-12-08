@@ -1,5 +1,5 @@
 extends "res://scripts/ui/mission_hud.gd"
-## Yeni görev HUD'u (UI/UX v2.0 §1–9, UI-07 / HUD-02–04). Yeni arayüz seçiliyken görev sahnesi bunu kurar;
+## Yeni görev HUD'u (UI/UX v2.0 §1–9, UI-07 / HUD-02–05). Yeni arayüz seçiliyken görev sahnesi bunu kurar;
 ## klasikte eski MissionHud açılır. Bütün oyun bağlantıları (mesajlar, saldırı ve savunma olayları, mühimmat
 ## seçimi, zaman hızı, görev içi hangar, görevi bırakma) eski sınıftan aynen devralınır; burada yalnız
 ## görsel yerleşim yeniden kurulur. Eski gösterge paneli görünmez kalıp veri kaynağı olarak çalışır: hız,
@@ -7,13 +7,17 @@ extends "res://scripts/ui/mission_hud.gd"
 ##
 ## Yerleşim (kenarlara bağlı bağımsız göstergeler): sol üst görev ve hedefler; üst orta yön şeridi, uyarılar
 ## ve mesajlar; sağ üst süre, zaman hızı ve hava; sol ve sağ orta hız ve irtifa şeritleri; sol alt uçak
-## durumu; alt orta uçuş durumu; sağ alt ekipman ve Hangar. Ses ve görüntü ayarları Esc menüsündedir.
+## durumu; alt orta uçuş durumu; sağ alt ekipman ve Hangar. Ses, görüntü ve HUD ayarları Esc menüsündedir.
+##
+## Modlar (§6): Tab Minimal → Standart → Detaylı; B sinematik mod (HUD ve uyarılar gizli, Esc çalışır) ve
+## geri dönüş. Mod, renk teması ve ölçek `options.json`'da saklanır; sinematik mod saklanmaz.
 
 const HudStyle := preload("res://scripts/ui/hud/hud_style.gd")
 const ValueTape := preload("res://scripts/ui/hud/value_tape.gd")
 const HeadingTape := preload("res://scripts/ui/hud/heading_tape.gd")
 const PauseMenu := preload("res://scripts/ui/hud/pause_menu.gd")
 const RadarScope := preload("res://scripts/ui/radar_scope.gd")
+const OptionsService := preload("res://scripts/core/options_service.gd")
 const UiThemeV2 := preload("res://scripts/ui/kit/ui_theme_v2.gd")
 const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
 const UiIcons := preload("res://scripts/ui/kit/ui_icons.gd")
@@ -22,8 +26,15 @@ const StatBar := preload("res://scripts/ui/kit/components/stat_bar.gd")
 const StatusChip := preload("res://scripts/ui/kit/components/status_chip.gd")
 
 const MODERN_MESSAGE_WIDTH := 720.0   # 1080p referans
+const DEFAULT_MODE := "standard"
+const DEFAULT_COLOR := "green"
+const DEFAULT_SCALE := 100
+const CINEMATIC := "cinematic"
+const HINT_SECONDS := 3.0             # sinematik mod ipucunun ekranda kalma süresi (gerçek saniye)
+const STATUS_WIDTH := 250.0
+const STATUS_WIDTH_COMPACT := 190.0
 
-var root: Control                # bütün yeni göstergelerin kökü (tema burada)
+var root: Control                # bütün yeni göstergelerin kökü (tema ve ölçek burada)
 var heading_tape: Control
 var speed_tape: Control
 var altitude_tape: Control
@@ -38,29 +49,53 @@ var hull_bar: VBoxContainer
 var energy_bar: VBoxContainer
 var weather_label: Label
 var empty_munitions_label: Label
+var details_box: VBoxContainer   # Detaylı mod: üs mesafesi ve uçuş süresi
+var cinematic_hint: Label
 var pause_menu: Control
+var mode := DEFAULT_MODE         # minimal | standard | detailed | cinematic
+var color_id := DEFAULT_COLOR
+var hud_scale := DEFAULT_SCALE   # yüzde
+var mode_buttons := {}           # Esc menüsündeki HUD ayarı düğmeleri
+var color_buttons := {}
+var scale_buttons := {}
 
 var _right_column: VBoxContainer
 var _status_margin: MarginContainer
 var _munition_grid: GridContainer
-var _warning_chips := {}         # "lock" | "threat" | "energy" -> StatusChip
+var _warning_chips := {}         # "lock" | "terrain" | "threat" | "energy" -> StatusChip
+var _detail_values := {}         # "base" | "endurance" -> Label
 var _speed_before_menu := 1.0
 var _radar: Control
+var _mode_before_cinematic := DEFAULT_MODE
+var _hud_settings_box: Control
+var _hint_tween: Tween
 
 
 ## Eski sınıfın setup'ı aşağıdaki kurulum metotlarını çağırır (yeniden tanımlananlar burada).
 func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_settings: Dictionary,
 		defense_system: RefCounted, clock: RefCounted, weather_name: String, controller: RefCounted) -> void:
+	mode = OptionsService.load_hud_mode(HudStyle.MODES, DEFAULT_MODE)
+	color_id = OptionsService.load_hud_color(HudStyle.COLOR_IDS, DEFAULT_COLOR)
+	hud_scale = OptionsService.load_hud_scale(HudStyle.SCALES, DEFAULT_SCALE)
+	HudStyle.primary = HudStyle.color_of(color_id)
 	root = Control.new()
 	root.name = "ModernHudRoot"
 	root.theme = UiThemeV2.get_theme()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	_build_frame()
 	super.setup(aircraft, combat, catalog, ui_settings, defense_system, clock, weather_name, controller)
+	cinematic_hint = HudStyle.label(Texts.t("hud2.cinematic_hint"), HudStyle.TEXT_SIZE, HudStyle.SECONDARY)
+	cinematic_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	cinematic_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	cinematic_hint.offset_top = HudStyle.px(HudStyle.EDGE)
+	cinematic_hint.theme = UiThemeV2.get_theme()
+	cinematic_hint.visible = false
+	add_child(cinematic_hint)
+	# Esc menüsü ölçeklenmez (HUD ölçeği yalnız göstergeler içindir).
 	pause_menu = PauseMenu.new()
-	root.add_child(pause_menu)
+	pause_menu.theme = UiThemeV2.get_theme()
+	add_child(pause_menu)
 	pause_menu.build()
 	pause_menu.closed.connect(_on_menu_closed)
 	pause_menu.controls_requested.connect(func():
@@ -69,6 +104,9 @@ func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_setting
 	pause_menu.abandon_chosen.connect(func():
 		pause_menu.close()   # önce eski hız geri gelir; onay penceresi o hızı saklar
 		_on_abandon_pressed())
+	_build_hud_settings()
+	set_mode(mode)
+	_apply_scale()
 
 
 ## İçeriden görünümün eski uçuş göstergesi (hız/irtifa kutuları, yapay ufuk) yeni HUD'da kullanılmaz.
@@ -101,8 +139,8 @@ func _build_frame() -> void:
 	warnings_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	warnings_row.add_theme_constant_override("separation", HudStyle.px(8))
 	center_column.add_child(warnings_row)
-	for item in [["lock", StatusChip.Kind.FAILED, "danger"], ["threat", StatusChip.Kind.WARNING, "warning"],
-			["energy", StatusChip.Kind.WARNING, "warning"]]:
+	for item in [["lock", StatusChip.Kind.FAILED, "danger"], ["terrain", StatusChip.Kind.WARNING, "warning"],
+			["threat", StatusChip.Kind.WARNING, "warning"], ["energy", StatusChip.Kind.WARNING, "warning"]]:
 		var chip: PanelContainer = StatusChip.make(item[1], "", item[2])
 		chip.visible = false
 		warnings_row.add_child(chip)
@@ -133,12 +171,12 @@ func _build_frame() -> void:
 	altitude_tape.size_flags_horizontal = Control.SIZE_SHRINK_END
 	altitude_tape.setup(Texts.t("hud2.altitude"), Texts.t("hud2.altitude_unit"), 100.0, 5)
 	_right_column.add_child(altitude_tape)
-	# Sol alt: uçak durumu (mini harita açıkken onun sağına kayar)
+	# Sol alt: uçak durumu (radar açıkken onun sağına kayar)
 	_status_margin = HudStyle.anchored(Control.PRESET_BOTTOM_LEFT)
 	_status_margin.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	root.add_child(_status_margin)
 	status_box = _panel(_status_margin)
-	status_box.custom_minimum_size.x = HudStyle.px(250)
+	status_box.custom_minimum_size.x = HudStyle.px(STATUS_WIDTH)
 	# Alt orta: uçuş durumu
 	var bottom := HudStyle.anchored(Control.PRESET_CENTER_BOTTOM)
 	bottom.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -153,7 +191,7 @@ func _build_frame() -> void:
 	bottom_right.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	root.add_child(bottom_right)
 	equipment_box = _panel(bottom_right)
-	equipment_box.custom_minimum_size.x = HudStyle.px(250)
+	equipment_box.custom_minimum_size.x = HudStyle.px(STATUS_WIDTH)
 	equipment_box.resized.connect(_place_target_info)
 
 
@@ -181,7 +219,7 @@ func _build_message_label() -> void:
 	_message_panel.add_theme_stylebox_override("panel", HudStyle.panel_box(0.55))
 	_message_panel.visible = false
 	warnings_row.get_parent().add_child(_message_panel)
-	_message_label = HudStyle.label("", HudStyle.TEXT_SIZE, HudStyle.PRIMARY)
+	_message_label = HudStyle.label("", HudStyle.TEXT_SIZE)
 	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message_panel.add_child(_message_label)
 
@@ -215,6 +253,20 @@ func _build_bottom_panel() -> void:
 	energy_bar = StatBar.new()
 	energy_bar.setup(Texts.t("hud2.energy"))
 	status.add_child(energy_bar)
+	details_box = VBoxContainer.new()
+	details_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	details_box.add_theme_constant_override("separation", 0)
+	status.add_child(details_box)
+	for key in ["base", "endurance"]:
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(HudStyle.label(Texts.t("hud2." + key), HudStyle.SMALL_SIZE, HudStyle.SECONDARY))
+		var value := HudStyle.label("", HudStyle.SMALL_SIZE + 1)
+		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(value)
+		details_box.add_child(row)
+		_detail_values[key] = value
 	var equipment := _column(equipment_box)
 	equipment.add_child(HudStyle.label(Texts.t("hud2.equipment"), HudStyle.SMALL_SIZE, HudStyle.SECONDARY))
 	_munition_grid = GridContainer.new()
@@ -227,7 +279,7 @@ func _build_bottom_panel() -> void:
 	_button_row = HBoxContainer.new()   # eski sınıfın alanı; yeni yerleşimde kullanılmaz
 	hangar_button = Button.new()
 	hangar_button.text = Texts.t("hangar.button")
-	hangar_button.icon = UiIcons.texture("hangar", HudStyle.PRIMARY, 16)
+	hangar_button.icon = UiIcons.texture("hangar", HudStyle.SECONDARY, 16)
 	hangar_button.visible = false
 	HudStyle.style_button(hangar_button)
 	equipment.add_child(hangar_button)
@@ -286,15 +338,15 @@ func _build_time_panel(weather_name: String) -> void:
 	row.add_theme_constant_override("separation", HudStyle.px(4))
 	_speed_row = row
 	timer.add_child(row)
-	for mode in _clock.get_modes():
+	for speed in _clock.get_modes():
 		var button := Button.new()
 		button.toggle_mode = true
 		button.button_group = _speed_group
-		button.text = Texts.t("hud2.pause") if float(mode) == 0.0 else Texts.t("hud2.speed_mode", [int(mode)])
+		button.text = Texts.t("hud2.pause") if float(speed) == 0.0 else Texts.t("hud2.speed_mode", [int(speed)])
 		HudStyle.style_button(button)
-		button.pressed.connect(func(): _clock.set_speed(float(mode)))
+		button.pressed.connect(func(): _clock.set_speed(float(speed)))
 		row.add_child(button)
-		_speed_buttons[float(mode)] = button
+		_speed_buttons[float(speed)] = button
 	weather_label = HudStyle.label(weather_name, HudStyle.SMALL_SIZE + 2, HudStyle.SECONDARY)
 	weather_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	timer.add_child(weather_label)
@@ -336,23 +388,27 @@ func add_panels(clock: RefCounted, aircraft_data: Dictionary, weather: Dictionar
 	controls_help = ControlsHelp.new()
 	add_child(controls_help)
 	controls_help.setup()
+	controls_help.set_text_key("help.text_modern")
 
 
-## Hedef bilgisi sağ altta, ekipman kutusunun üstünde açılır.
+## Hedef bilgisi sağ altta, ekipman kutusunun üstünde açılır (HUD ölçeğiyle birlikte).
 func _place_target_info() -> void:
 	if target_info == null or equipment_box == null:
 		return
-	target_info.offset_right = -HudStyle.px(HudStyle.EDGE)
-	target_info.offset_bottom = -(equipment_box.size.y + HudStyle.px(HudStyle.EDGE) + HudStyle.px(10))
+	var s := hud_scale / 100.0
+	target_info.offset_right = -HudStyle.px(HudStyle.EDGE) * s
+	target_info.offset_bottom = -(equipment_box.size.y + HudStyle.px(HudStyle.EDGE) + HudStyle.px(10)) * s
 
 
 func add_volume_control(control: Control) -> void:
 	volume_control = control
 	pause_menu.add_setting(Texts.t("settings.audio"), control)
+	_keep_hud_settings_last()
 
 
 func add_quality_control(control: Control) -> void:
 	pause_menu.add_setting(Texts.t("settings.display"), control)
+	_keep_hud_settings_last()
 
 
 ## Yükseklik kademesi irtifa şeridinin altında (Q / E ile aynı komut).
@@ -366,11 +422,152 @@ func add_altitude_control(control: Control) -> void:
 	_right_column.add_child(control)
 
 
+# --- Modlar, renk ve ölçek (HUD-05) ------------------------------------------------------------------------------
+
+## minimal | standard | detailed | cinematic. Sinematikte HUD ve uyarılar gizlenir; Esc menüsü çalışır.
+func set_mode(new_mode: String) -> void:
+	if new_mode != CINEMATIC and not HudStyle.MODES.has(new_mode):
+		return
+	if new_mode == CINEMATIC and mode != CINEMATIC:
+		_mode_before_cinematic = mode
+	mode = new_mode
+	var cinematic := mode == CINEMATIC
+	var minimal := mode == "minimal"
+	root.visible = not cinematic
+	heading_tape.visible = not minimal
+	speed_tape.set_compact(minimal)
+	altitude_tape.set_compact(minimal)
+	aircraft_name_label.visible = not minimal
+	status_box.custom_minimum_size.x = HudStyle.px(STATUS_WIDTH_COMPACT if minimal else STATUS_WIDTH)
+	weather_label.visible = not minimal
+	details_box.visible = mode == "detailed"
+	_apply_extras()
+	_show_cinematic_hint(cinematic)
+	for id in mode_buttons:
+		mode_buttons[id].set_pressed_no_signal(id == mode)
+
+
+## Tab: Minimal → Standart → Detaylı → Minimal (sinematikten çıkarken sıradaki moda geçer). Seçim saklanır.
+func cycle_mode() -> void:
+	var current := _mode_before_cinematic if mode == CINEMATIC else mode
+	var next: String = HudStyle.MODES[(HudStyle.MODES.find(current) + 1) % HudStyle.MODES.size()]
+	choose_mode(next)
+	show_message(Texts.t("hud2.mode_changed", [Texts.t("hud2.mode_" + next)]))
+
+
+func choose_mode(id: String) -> void:
+	set_mode(id)
+	OptionsService.save_hud_mode(id)
+
+
+## B: sinematik mod ve önceki moda dönüş.
+func toggle_cinematic() -> void:
+	set_mode(_mode_before_cinematic if mode == CINEMATIC else CINEMATIC)
+
+
+func choose_color(id: String) -> void:
+	color_id = id
+	HudStyle.recolor(root, HudStyle.color_of(id))
+	OptionsService.save_hud_color(id)
+	for key in color_buttons:
+		color_buttons[key].set_pressed_no_signal(key == id)
+
+
+func choose_scale(percent: int) -> void:
+	hud_scale = percent
+	OptionsService.save_hud_scale(percent)
+	_apply_scale()
+	for key in scale_buttons:
+		scale_buttons[key].set_pressed_no_signal(key == percent)
+
+
+## Kök, ekranın 1/ölçek boyunda bir alana yerleşip ölçek kadar büyütülür: kenar bağları her ölçekte doğru kalır.
+func _apply_scale() -> void:
+	var s := hud_scale / 100.0
+	var target := get_viewport().get_visible_rect().size / s
+	if root.size != target or root.scale.x != s:
+		root.scale = Vector2(s, s)
+		root.position = Vector2.ZERO
+		root.size = target
+		_place_target_info()
+
+
+## Sahnenin HUD'a eklediği çizimler (radar, hedef işareti) sinematik modda görünmez.
+func _apply_extras() -> void:
+	var alpha := 0.0 if mode == CINEMATIC else 1.0
+	for child in get_children():
+		if child is CanvasItem and not [root, pause_menu, target_info, controls_help, hangar_panel, instrument_panel,
+				cinematic_hint].has(child):
+			(child as CanvasItem).modulate.a = alpha
+
+
+func _show_cinematic_hint(on: bool) -> void:
+	if cinematic_hint == null:
+		return
+	if _hint_tween != null:
+		_hint_tween.kill()
+	cinematic_hint.visible = on
+	cinematic_hint.modulate.a = 1.0
+	if on and is_inside_tree():
+		_hint_tween = create_tween()
+		_hint_tween.tween_interval(HINT_SECONDS)
+		_hint_tween.tween_property(cinematic_hint, "modulate:a", 0.0, 0.2)
+
+
+## Esc menüsündeki HUD bölümü: mod, renk ve ölçek (ses ve görüntü ayarlarının altında).
+func _build_hud_settings() -> void:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))
+	var rows := [
+		["hud2.setting_mode", HudStyle.MODES, mode_buttons, func(id): return Texts.t("hud2.mode_" + id), choose_mode],
+		["hud2.setting_color", HudStyle.COLOR_IDS, color_buttons, func(id): return Texts.t("hud2.color_" + id), choose_color],
+		["hud2.setting_scale", HudStyle.SCALES, scale_buttons, func(id): return Texts.t("hud2.scale", [id]), choose_scale],
+	]
+	for row_data in rows:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))
+		var caption := Label.new()
+		caption.theme_type_variation = "KitMuted"
+		caption.text = Texts.t(row_data[0])
+		caption.custom_minimum_size.x = UiTokens.px(110)
+		row.add_child(caption)
+		var group := ButtonGroup.new()
+		for id in row_data[1]:
+			var button := Button.new()
+			button.text = row_data[3].call(id)
+			button.toggle_mode = true
+			button.button_group = group
+			button.theme_type_variation = "KitSecondary"
+			button.custom_minimum_size.y = UiTokens.px(UiTokens.BUTTON_HEIGHT)
+			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			button.pressed.connect(row_data[4].bind(id))
+			row.add_child(button)
+			row_data[2][id] = button
+		box.add_child(row)
+	for id in color_buttons:
+		var tint := HudStyle.color_of(id)
+		for key in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+			color_buttons[id].add_theme_color_override(key, tint)
+	color_buttons[color_id].set_pressed_no_signal(true)
+	scale_buttons[hud_scale].set_pressed_no_signal(true)
+	pause_menu.add_setting(Texts.t("hud2.settings"), box)
+	_hud_settings_box = box.get_parent()
+
+
+func _keep_hud_settings_last() -> void:
+	if _hud_settings_box != null:
+		_hud_settings_box.get_parent().move_child(_hud_settings_box, -1)
+
+
 # --- Güncelleme --------------------------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
 	super._process(delta)
 	if _clock == null or instrument_panel == null:
+		return
+	_apply_scale()
+	if mode == CINEMATIC:
+		_apply_extras()
 		return
 	var total := int(_clock.elapsed)
 	var limit := int(_controller.get_time_limit())
@@ -388,32 +585,43 @@ func _process(delta: float) -> void:
 func _refresh_status() -> void:
 	aircraft_name_label.text = str(_aircraft.display_name)
 	var disabled: bool = _aircraft.is_disabled
-	hull_bar.fill_color = HudStyle.CRITICAL if disabled else HudStyle.PRIMARY
+	hull_bar.fill_color = HudStyle.CRITICAL if disabled else HudStyle.primary
 	hull_bar.set_values(_aircraft.hp, _aircraft.max_hp, "%d%%" % _percent(_aircraft.hp, _aircraft.max_hp))
-	energy_bar.fill_color = HudStyle.CAUTION if instrument_panel.energy_warning else HudStyle.PRIMARY
+	energy_bar.fill_color = HudStyle.CAUTION if instrument_panel.energy_warning else HudStyle.primary
 	energy_bar.set_values(_aircraft.energy, _aircraft.max_energy, "%d%%" % _percent(_aircraft.energy, _aircraft.max_energy))
-	flight_state_label.text = instrument_panel.get_value_text("state").to_upper()
-	flight_state_label.add_theme_color_override("font_color", HudStyle.CRITICAL if disabled else HudStyle.PRIMARY)
+	flight_state_label.text = instrument_panel.get_value_text("state")
+	flight_state_label.add_theme_color_override("font_color", HudStyle.CRITICAL if disabled else HudStyle.primary)
+	if details_box.visible:
+		for key in _detail_values:
+			_detail_values[key].text = instrument_panel.get_value_text(key)
 
 
 static func _percent(current: float, maximum: float) -> int:
 	return int(round(current / maximum * 100.0)) if maximum > 0.0 else 0
 
 
-## Kritik uyarılar durum sürdükçe kalır (kilitlenme > tehdit > enerji); metin ve ikonla.
+## Kritik uyarılar durum sürdükçe kalır (kilitlenme > arazi > tehdit > enerji); metin ve ikonla.
 func _refresh_warnings() -> void:
-	var lock: PanelContainer = _warning_chips["lock"]
-	lock.visible = instrument_panel.lock_warning
-	if lock.visible:
-		lock.setup(StatusChip.Kind.FAILED, Texts.t("hud2.warn_lock", [instrument_panel.lock_seconds]), "danger")
-	var threat: PanelContainer = _warning_chips["threat"]
-	threat.visible = instrument_panel.threat_warning and not instrument_panel.lock_warning
-	if threat.visible and threat.get_text() == "":
-		threat.setup(StatusChip.Kind.WARNING, Texts.t("hud2.warn_threat"), "warning")
-	var energy: PanelContainer = _warning_chips["energy"]
-	energy.visible = instrument_panel.energy_warning
-	if energy.visible and energy.get_text() == "":
-		energy.setup(StatusChip.Kind.WARNING, Texts.t("hud2.warn_energy"), "warning")
+	_show_chip("lock", instrument_panel.lock_warning, Texts.t("hud2.warn_lock", [instrument_panel.lock_seconds]))
+	var altitude_system: RefCounted = instrument_panel.altitude_system
+	_show_chip("terrain", altitude_system != null and altitude_system.terrain_warning, Texts.t("hud2.warn_terrain"))
+	_show_chip("threat", instrument_panel.threat_warning and not instrument_panel.lock_warning, Texts.t("hud2.warn_threat"))
+	_show_chip("energy", instrument_panel.energy_warning, Texts.t("hud2.warn_energy"))
+
+
+## Uyarı etiketi yalnız metni değişince yeniden kurulur; dünyanın üzerinde okunması için koyu zemin ve kontur alır.
+func _show_chip(key: String, on: bool, text: String) -> void:
+	var chip: PanelContainer = _warning_chips[key]
+	chip.visible = on
+	if not on or chip.get_text() == text:
+		return
+	chip.setup(chip.kind, text, "danger" if key == "lock" else "warning")
+	var box := chip.get_theme_stylebox("panel") as StyleBoxFlat
+	box.bg_color = Color(HudStyle.SURFACE, 0.78)
+	box.border_color = Color(chip.get_color(), 0.9)
+	var label: Label = chip._label
+	label.add_theme_color_override("font_outline_color", HudStyle.OUTLINE)
+	label.add_theme_constant_override("outline_size", maxi(2, HudStyle.px(4)))
 
 
 ## Sahnenin eklediği radar (iç görünümde) sol altta durur; açıkken uçak durumu onun sağına kayar.
@@ -429,15 +637,26 @@ func _place_radar() -> void:
 		_radar.offset_right = _radar.offset_left + radar_size.x
 		_radar.offset_bottom = -HudStyle.px(HudStyle.EDGE)
 		_radar.offset_top = _radar.offset_bottom - radar_size.y
-	var shift := int(_radar.offset_right) + HudStyle.px(12) - HudStyle.px(HudStyle.EDGE) if _radar.visible else 0
-	_status_margin.add_theme_constant_override("margin_left", HudStyle.px(HudStyle.EDGE) + shift)
+	var margin := float(HudStyle.px(HudStyle.EDGE))
+	if _radar.visible:
+		margin = maxf(margin, (_radar.offset_right + HudStyle.px(12)) / (hud_scale / 100.0))
+	_status_margin.add_theme_constant_override("margin_left", int(margin))
 
 
-# --- Esc menüsü --------------------------------------------------------------------------------------------------
+# --- Klavye ve Esc menüsü ----------------------------------------------------------------------------------------
 
 ## Esc: önce açık panel kapanır (yardım, hangar, hedef bilgisi; eski sıra); yoksa menü açılır ve oyun durur.
-## Zorunlu yedek uçak seçimi açıkken ve görev bittikten sonra menü açılmaz.
+## Zorunlu yedek uçak seçimi açıkken ve görev bittikten sonra menü açılmaz. Tab / B menü kapalıyken çalışır.
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"hud_cycle_mode") or event.is_action_pressed(&"hud_toggle_visibility"):
+		if pause_menu.visible:
+			return
+		get_viewport().set_input_as_handled()
+		if event.is_action_pressed(&"hud_cycle_mode"):
+			cycle_mode()
+		else:
+			toggle_cinematic()
+		return
 	if not event.is_action_pressed(&"ui_cancel"):
 		return
 	var panel_open: bool = (controls_help != null and controls_help.visible) or (target_info != null and target_info.visible) \

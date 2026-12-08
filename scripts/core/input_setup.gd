@@ -25,6 +25,9 @@ static func register_actions() -> void:
 	_add_key_action(&"camera_toggle", [KEY_V])
 	_add_key_action(&"camera_reset", [KEY_F])
 	_add_key_action(&"coverage_toggle", [KEY_C])
+	# Yeni HUD (UI-07): mod değiştir, HUD gizle/göster (sinematik)
+	_add_key_action(&"hud_cycle_mode", [KEY_TAB])
+	_add_key_action(&"hud_toggle_visibility", [KEY_B])
 
 
 static func _ensure_action(action: StringName) -> void:

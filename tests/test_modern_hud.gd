@@ -2,6 +2,8 @@ extends SceneTree
 ## UI-07 (HUD-02–04): yeni görev HUD'u. Yeni arayüz seçiliyken görev sahnesi ModernHud kurar; değerler eski
 ## gösterge paneliyle aynıdır; mühimmat, zaman hızı, Esc menüsü (duraklatma ve geri dönüş), görevi bırakma,
 ## 359→000 yön sarması ve 720p/1080p yerleşim (çakışma yok, ekrandan taşma yok).
+## HUD-05: Tab ile modlar, B ile sinematik mod, renk teması ve ölçek; ayarların yeniden açılışta korunması;
+## arazi uyarısı; bütün mod ve ölçeklerde 720p/1080p yerleşim.
 
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const Texts := preload("res://scripts/core/texts.gd")
@@ -10,6 +12,7 @@ const SaveService := preload("res://scripts/core/save_service.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
 const ModernHud := preload("res://scripts/ui/hud/modern_hud.gd")
 const HeadingTape := preload("res://scripts/ui/hud/heading_tape.gd")
+const HudStyle := preload("res://scripts/ui/hud/hud_style.gd")
 
 const TEST_SAVE := "user://test_modern_hud_save.json"
 const TEST_OPTIONS := "user://test_modern_hud_options.json"
@@ -49,6 +52,8 @@ func _init() -> void:
 	_check("yeni arayüzde ModernHud kurulur", hud.get_script() == ModernHud, hud.get_script())
 	_check("eski gösterge paneli gizli veri kaynağıdır", hud.instrument_panel != null and not hud.instrument_panel.visible, [])
 	_check("içeriden görünümün eski uçuş göstergesi açılmaz", not hud.shows_flight_hud(), [])
+	_check("ayar yokken Standart mod, yeşil, %100", hud.mode == "standard" and hud.color_id == "green" and hud.hud_scale == 100
+		and HudStyle.primary == HudStyle.COLORS["green"] and hud.heading_tape.visible and not hud.details_box.visible, [hud.mode, hud.color_id])
 	scene.set_process(false)
 	var aircraft: Node2D = scene._aircraft
 	var panel: PanelContainer = hud.instrument_panel
@@ -64,7 +69,7 @@ func _init() -> void:
 		and panel.altitude > 0.0, [hud.altitude_tape.value_text, panel.get_value_text("altitude")])
 	_check("yön şeridi panel yönünü gösterir", hud.heading_tape.get_text() == "%03d°" % panel.heading_deg,
 		[hud.heading_tape.get_text(), panel.heading_deg])
-	_check("uçuş durumu paneldeki durumla aynı", hud.flight_state_label.text == panel.get_value_text("state").to_upper(),
+	_check("uçuş durumu paneldeki durumla aynı", hud.flight_state_label.text == panel.get_value_text("state"),
 		[hud.flight_state_label.text, panel.get_value_text("state")])
 	_check("gövde ve enerji çubukları uçaktan", hud.hull_bar.current == aircraft.hp and is_equal_approx(hud.energy_bar.current, aircraft.energy),
 		[hud.hull_bar.current, hud.energy_bar.current])
@@ -109,8 +114,9 @@ func _init() -> void:
 	_check("Esc menüyü açar ve oyunu durdurur", hud.pause_menu.visible and scene._clock.multiplier == 0.0, scene._clock.multiplier)
 	hud.pause_menu._unhandled_input(_action(&"ui_cancel"))
 	_check("Esc ile kapanır, 2× hıza döner", not hud.pause_menu.visible and scene._clock.multiplier == 2.0, scene._clock.multiplier)
-	_check("ses ve görüntü ayarları menüde", hud.volume_control != null and hud.pause_menu.is_ancestor_of(hud.volume_control)
-		and hud.pause_menu._settings.get_child_count() == 2, hud.pause_menu._settings.get_child_count())
+	var sections: Node = hud.pause_menu._settings
+	_check("ses, görüntü ve HUD ayarları menüde (HUD en altta)", hud.volume_control != null and hud.pause_menu.is_ancestor_of(hud.volume_control)
+		and sections.get_child_count() == 3 and sections.get_child(2).is_ancestor_of(hud.mode_buttons["standard"]), sections.get_child_count())
 	# Açık hedef bilgisi önce kapanır; menü açılmaz
 	hud.target_info.visible = true
 	hud._unhandled_input(_action(&"ui_cancel"))
@@ -132,38 +138,146 @@ func _init() -> void:
 	hud.abandon_dialog.hide()
 	_check("vazgeçince 2× hıza döner", scene._clock.multiplier == 2.0, scene._clock.multiplier)
 
-	# Yerleşim: 720p ve 1080p'de göstergeler ekranda, birbirine binmez
+	# HUD-05: Tab ile modlar (kaydedilir)
+	hud._unhandled_input(_action(&"hud_cycle_mode"))
+	_check("Tab: Standart → Detaylı, üs mesafesi ve uçuş süresi görünür", hud.mode == "detailed" and hud.details_box.visible
+		and OptionsService.load_hud_mode(HudStyle.MODES, "") == "detailed" and hud.get_message() == Texts.t("hud2.mode_changed", [Texts.t("hud2.mode_detailed")]), hud.mode)
+	panel.refresh()
+	hud._process(0.0)
+	_check("Detaylı modda değerler panelden", hud._detail_values["base"].text == panel.get_value_text("base")
+		and hud._detail_values["endurance"].text == panel.get_value_text("endurance"), hud._detail_values["base"].text)
+	hud._unhandled_input(_action(&"hud_cycle_mode"))
+	_check("Tab: Detaylı → Minimal: pusula yok, şeritler ve durum kompakt, mühimmat ve süre var", hud.mode == "minimal"
+		and not hud.heading_tape.visible and hud.speed_tape.compact and hud.altitude_tape.compact and not hud.aircraft_name_label.visible
+		and hud.equipment_box.visible and hud.timer_box.visible and hud.mission_box.visible, hud.mode)
+	hud._unhandled_input(_action(&"hud_cycle_mode"))
+	_check("Tab: Minimal → Standart", hud.mode == "standard" and hud.heading_tape.visible and not hud.speed_tape.compact
+		and OptionsService.load_hud_mode(HudStyle.MODES, "") == "standard", hud.mode)
+	# B: sinematik mod; Esc yine çalışır; B ile önceki moda döner; sinematik kaydedilmez
+	hud._unhandled_input(_action(&"hud_toggle_visibility"))
+	hud._process(0.0)
+	var extras_hidden := true
+	for child in hud.get_children():
+		if child is CanvasItem and child.get_script() != null and str(child.get_script().resource_path).contains("radar_scope"):
+			extras_hidden = extras_hidden and child.modulate.a == 0.0
+	_check("B: sinematik modda HUD ve radar gizli, ipucu görünür", hud.mode == "cinematic" and not hud.root.visible and extras_hidden
+		and hud.cinematic_hint.visible and OptionsService.load_hud_mode(HudStyle.MODES, "") == "standard", hud.mode)
+	hud._unhandled_input(_action(&"ui_cancel"))
+	_check("sinematikte Esc menüyü açar", hud.pause_menu.visible and scene._clock.multiplier == 0.0, [])
+	hud._unhandled_input(_action(&"hud_toggle_visibility"))
+	_check("menü açıkken B işlemez", hud.mode == "cinematic", hud.mode)
+	hud.pause_menu.close()
+	hud._unhandled_input(_action(&"hud_toggle_visibility"))
+	hud._process(0.0)
+	_check("B: önceki moda döner, radar geri gelir", hud.mode == "standard" and hud.root.visible and not hud.cinematic_hint.visible, hud.mode)
+	# Menüdeki HUD ayarları: mod, renk, ölçek
+	hud.mode_buttons["detailed"].pressed.emit()
+	_check("menüden mod seçilir", hud.mode == "detailed" and hud.mode_buttons["detailed"].button_pressed, hud.mode)
+	hud.color_buttons["amber"].pressed.emit()
+	var amber: Color = HudStyle.COLORS["amber"]
+	var mission_color: Color = hud._mission_label.get_theme_color("font_color")
+	var speed_button: Button = hud._speed_buttons[1.0]
+	_check("renk teması: yazı, şerit ve düğmeler kehribar olur, kaydedilir", HudStyle.primary == amber and mission_color == amber
+		and hud.heading_tape.color == amber and hud.speed_tape.color == amber and speed_button.get_theme_color("font_pressed_color") == amber
+		and hud._objectives_label.get_theme_color("font_color") == HudStyle.SECONDARY
+		and OptionsService.load_hud_color(HudStyle.COLOR_IDS, "") == "amber", [mission_color, hud.heading_tape.color])
+	hud.scale_buttons[150].pressed.emit()
+	await process_frame
+	var view: Vector2 = hud.get_viewport().get_visible_rect().size
+	_check("ölçek %150: kök büyür, ekranı tam kaplar, kaydedilir", hud.root.scale == Vector2(1.5, 1.5)
+		and (hud.root.size * 1.5).is_equal_approx(view) and OptionsService.load_hud_scale(HudStyle.SCALES, 0) == 150, [hud.root.size, view])
+
+	# Arazi uyarısı (3D yükseklik sistemi)
+	panel.set_process(false)
+	var altitude_system: RefCounted = panel.altitude_system
+	altitude_system.terrain_warning = true
+	hud._refresh_warnings()
+	_check("arazi uyarısı metin ve ikonla görünür", hud._warning_chips["terrain"].visible
+		and hud._warning_chips["terrain"].get_text() == Texts.t("hud2.warn_terrain") and hud._warning_chips["terrain"].has_icon(), [])
+
+	# Yerleşim: bütün modlar ve ölçeklerde 720p ve 1080p'de göstergeler ekranda, birbirine binmez (uyarılar ve mesaj açık)
+	panel.lock_warning = true
+	panel.lock_seconds = 4
+	panel.energy_warning = true
+	hud.show_message("Uzun bir olay mesajı: hedef vuruldu, savunma ateş etti, uçak üsse dönüyor ve ikmal bekliyor.")
+	var layout_failures := []
 	for resolution in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		root.size = resolution
-		hud.show_message("Uzun bir olay mesajı: hedef vuruldu, savunma ateş etti, uçak üsse dönüyor ve ikmal bekliyor.")
-		for i in 3:
-			await process_frame
-		var boxes := {
-			"görev": hud.mission_box, "süre": hud.timer_box, "yön": hud.heading_tape, "hız": hud.speed_tape,
-			"irtifa": hud.altitude_tape, "durum": hud.status_box, "ekipman": hud.equipment_box, "mesaj": hud._message_panel,
-		}
-		var screen := Rect2(Vector2.ZERO, Vector2(resolution))
-		var outside := []
-		var overlaps := []
-		var names := boxes.keys()
-		for a in names.size():
-			var rect_a: Rect2 = boxes[names[a]].get_global_rect()
-			if not screen.encloses(rect_a):
-				outside.append(names[a])
-			for b in range(a + 1, names.size()):
-				if rect_a.intersects(boxes[names[b]].get_global_rect()):
-					overlaps.append("%s/%s" % [names[a], names[b]])
-		_check("%dx%d: göstergeler ekranda, çakışma yok" % [resolution.x, resolution.y], outside.is_empty() and overlaps.is_empty(),
-			[outside, overlaps])
+		for percent in HudStyle.SCALES:
+			hud.choose_scale(percent)
+			for hud_mode in HudStyle.MODES:
+				hud.set_mode(hud_mode)
+				for i in 3:
+					await process_frame
+				hud._refresh_warnings()
+				hud._apply_scale()
+				for i in 2:
+					await process_frame
+				var problem := _layout_problem(hud, resolution)
+				if problem != "":
+					layout_failures.append("%dx%d %%%d %s: %s" % [resolution.x, resolution.y, percent, hud_mode, problem])
+	_check("bütün mod ve ölçeklerde göstergeler ekranda, çakışma yok", layout_failures.is_empty(), layout_failures)
+	panel.lock_warning = false
+	panel.energy_warning = false
+	altitude_system.terrain_warning = false
+	panel.set_process(true)
+
+	# Yeniden açılış: mod, renk ve ölçek korunur
+	OptionsService.save_hud_mode("minimal")
+	OptionsService.save_hud_color("ice")
+	OptionsService.save_hud_scale(125)
+	var old_scene := scene
+	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "first_sortie", "ac_1", "normal")
+	scene = await _wait_new_scene(old_scene)
+	hud = scene._hud
+	_check("yeniden açılışta Minimal, buz mavisi, %125", hud.mode == "minimal" and hud.color_id == "ice" and hud.hud_scale == 125
+		and HudStyle.primary == HudStyle.COLORS["ice"] and hud.root.scale == Vector2(1.25, 1.25)
+		and hud.mode_buttons["minimal"].button_pressed and hud.color_buttons["ice"].button_pressed and hud.scale_buttons[125].button_pressed,
+		[hud.mode, hud.color_id, hud.hud_scale])
 	_finish()
 
 
 func _finish() -> void:
-	OptionsService.save_ui_style("classic")
 	DirAccess.remove_absolute(TEST_SAVE)
 	DirAccess.remove_absolute(TEST_OPTIONS)
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
+
+
+## Görünen göstergeler ekranın içinde mi, birbirine biniyor mu (ekran koordinatlarında). Boş: sorun yok.
+func _layout_problem(hud: CanvasLayer, resolution: Vector2i) -> String:
+	var boxes := {
+		"görev": hud.mission_box, "süre": hud.timer_box, "yön": hud.heading_tape, "uyarı": hud.warnings_row,
+		"hız": hud.speed_tape, "irtifa": hud._right_column, "durum": hud.status_box, "uçuş": hud.flight_state_label,
+		"ekipman": hud.equipment_box, "mesaj": hud._message_panel,
+	}
+	var screen := Rect2(Vector2.ZERO, Vector2(resolution)).grow(0.5)
+	var names := boxes.keys().filter(func(key): return boxes[key].is_visible_in_tree())
+	var problems := []
+	for a in names.size():
+		var rect_a := _screen_rect(boxes[names[a]])
+		if not screen.encloses(rect_a):
+			problems.append("%s ekran dışında %s" % [names[a], rect_a])
+		for b in range(a + 1, names.size()):
+			if rect_a.intersects(_screen_rect(boxes[names[b]])):
+				problems.append("%s/%s" % [names[a], names[b]])
+	return ", ".join(problems)
+
+
+func _screen_rect(control: Control) -> Rect2:
+	return control.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, control.size)
+
+
+## Aynı adlı sahne yeniden açılınca ad değişebilir; mevcut sahnenin değişmesini bekler.
+func _wait_new_scene(old_scene: Node) -> Node:
+	var deadline := Time.get_ticks_msec() + 20000
+	while Time.get_ticks_msec() < deadline:
+		await process_frame
+		if current_scene != null and current_scene != old_scene and current_scene.is_node_ready():
+			for j in 3:
+				await process_frame
+			return current_scene
+	return null
 
 
 func _wait_scene(scene_name: String) -> Node:

@@ -1,11 +1,12 @@
 extends Control
 ## Hız ve irtifa şeridi (UI/UX v2.0 §5.1): başlık, büyük sayı ve birim; yanında değerle kayan ince ölçek.
 ## Yalnızca gösterir; değer `set_value` ile verilir (oyun değerini değiştirmez). Değer yoksa "—".
-## mirrored: ölçek sayının solunda (sağ kenardaki irtifa şeridi için).
+## mirrored: ölçek sayının solunda (sağ kenardaki irtifa şeridi için). compact: ölçeksiz kısa görünüm (Minimal mod).
 
 const HudStyle := preload("res://scripts/ui/hud/hud_style.gd")
 
 const HEIGHT := 220.0          # 1080p referans
+const COMPACT_HEIGHT := 96.0
 const WIDTH := 140.0
 const SCALE_WIDTH := 26.0
 const MISSING := "—"
@@ -18,14 +19,22 @@ var span_steps := 14           # ölçekte görünen çentik sayısı
 var mirrored := false
 var value: float = NAN
 var value_text := MISSING
-var color := HudStyle.PRIMARY
+var color := HudStyle.primary
+var compact := false
 
 var _font: Font
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_meta(&"hud_tape", true)   # HudStyle.recolor ana rengi yeniler
 	custom_minimum_size = Vector2(HudStyle.px(WIDTH), HudStyle.px(HEIGHT))
+
+
+func set_compact(on: bool) -> void:
+	compact = on
+	custom_minimum_size.y = HudStyle.px(COMPACT_HEIGHT if on else HEIGHT)
+	queue_redraw()
 
 
 func setup(caption_text: String, unit_text: String, tick_step: float, major: int) -> void:
@@ -46,7 +55,7 @@ func set_value(new_value: float, shown := "") -> void:
 func _draw() -> void:
 	if _font == null:
 		_font = get_theme_default_font()
-	var scale_w := float(HudStyle.px(SCALE_WIDTH))
+	var scale_w := 0.0 if compact else float(HudStyle.px(SCALE_WIDTH))
 	var scale_x := 0.0 if mirrored else size.x - scale_w
 	var text_x := scale_w + HudStyle.px(10) if mirrored else 0.0
 	var text_w := size.x - scale_w - HudStyle.px(10)
@@ -56,6 +65,8 @@ func _draw() -> void:
 	_text(Vector2(text_x, middle - HudStyle.px(28)), caption, HudStyle.px(HudStyle.SMALL_SIZE), HudStyle.SECONDARY, text_w, align)
 	_text(Vector2(text_x, middle + HudStyle.px(14)), value_text, HudStyle.px(HudStyle.VALUE_SIZE), color, text_w, align)
 	_text(Vector2(text_x, middle + HudStyle.px(36)), unit, HudStyle.px(HudStyle.SMALL_SIZE), HudStyle.SECONDARY, text_w, align)
+	if compact:
+		return
 	# Kayan ölçek: ortadaki işaret güncel değerdir.
 	var gap := size.y / float(span_steps)
 	var base := 0.0 if is_nan(value) else value

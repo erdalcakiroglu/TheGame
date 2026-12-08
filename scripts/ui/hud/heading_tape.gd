@@ -11,12 +11,13 @@ const VISIBLE_DEGREES := 90.0  # şeritte görünen açı
 const NAMES := {0: "K", 45: "KD", 90: "D", 135: "GD", 180: "G", 225: "GB", 270: "B", 315: "KB"}
 
 var heading := 0.0
-var color := HudStyle.PRIMARY
+var color := HudStyle.primary
 var _font: Font
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_meta(&"hud_tape", true)   # HudStyle.recolor ana rengi yeniler
 	custom_minimum_size = Vector2(HudStyle.px(WIDTH), HudStyle.px(HEIGHT))
 
 

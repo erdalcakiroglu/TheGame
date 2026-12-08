@@ -11,6 +11,10 @@ const GameClock := preload("res://scripts/core/game_clock.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const Texts := preload("res://scripts/core/texts.gd")
+const OptionsService := preload("res://scripts/core/options_service.gd")
+
+## Oyuncunun arayüz seçimi (yeni/klasik) testi etkilemesin diye ayrı ayar dosyası.
+const TEST_OPTIONS := "user://test_mission_options.json"
 const AircraftScene := preload("res://scenes/entities/aircraft.tscn")
 const GroundObjectScene := preload("res://scenes/entities/ground_object.tscn")
 
@@ -22,6 +26,8 @@ var _last_result: Dictionary = {}
 
 func _init() -> void:
 	SaveService.path = "user://test_save.json"   # gerçek kayda dokunma
+	OptionsService.path = TEST_OPTIONS
+	DirAccess.remove_absolute(TEST_OPTIONS)
 	_catalog = CatalogLoader.new()
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
 	Texts.load_locale("tr")
@@ -38,6 +44,7 @@ func _init() -> void:
 	_test_texts()
 	await _test_results_screen_flow()
 	print("\n%d test, %d başarısız" % [_total, _failed])
+	DirAccess.remove_absolute(TEST_OPTIONS)
 	quit(1 if _failed > 0 else 0)
 
 
