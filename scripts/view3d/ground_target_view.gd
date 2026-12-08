@@ -20,6 +20,7 @@ var _dish: Node3D
 var _effects: Node3D      # Effects3D
 var soldiers: Node3D       # SoldierGroup; askersiz hedefte null
 var buildings: Array[Node3D] = []   # kışla ve yatakhaneler
+var _motion_terrain: RefCounted   # hareketli hedefte (gemi, konvoy) zemin yüksekliği; sabit hedefte null
 
 
 func setup(ground_object: Node2D, ground_point: Vector3, size: float, effects: Node3D) -> void:
@@ -45,6 +46,8 @@ func setup(ground_object: Node2D, ground_point: Vector3, size: float, effects: N
 ## Haritadaki keşif durumunu ve anten dönüşünü yansıtır.
 func update(game_delta: float) -> void:
 	visible = target.visible
+	if _motion_terrain != null:
+		_follow_target()
 	if _dish != null and shown_state < 4 and game_delta > 0.0:
 		_dish.rotate_y(minf(game_delta, 0.1) * DISH_SPEED)
 	if soldiers != null and visible:
@@ -109,6 +112,45 @@ func face_sea(terrain: RefCounted, size: float) -> void:
 			best = direction
 	_model.rotation.y = -best.angle()
 	afloat.position.y = -position.y
+
+
+## Hareketli hedef (KURALLAR §65): konum ve yön nesneden okunur; gemi deniz yüzeyinde, konvoy zeminde gider.
+func setup_motion(terrain: RefCounted) -> void:
+	_motion_terrain = terrain
+	_follow_target()
+
+
+func _follow_target() -> void:
+	var at: Vector2 = target.position
+	position = Vector3(at.x, _motion_terrain.get_surface(at), at.y)
+	var heading: Vector2 = target.get_heading()
+	if heading != Vector2.ZERO:
+		_model.rotation.y = atan2(-heading.y, heading.x)
+	if target.get_shape() == "ship":
+		_model.position.y = -3.0 if shown_state >= 4 else 0.0   # batan gemi
+	if shown_state >= 2:
+		_effects.set_smoke(target.instance_id, global_position + Vector3(0, 8, 0), shown_state - 1)
+
+
+## Köprü (KURALLAR §65): iki ucu en yüksek kıyıya denk gelen yöne döner, tabliye kıyı yüksekliğine çıkar.
+func span_gap(terrain: RefCounted, size: float) -> void:
+	if target.get_shape() != "bridge":
+		return
+	var at := Vector2(position.x, position.z)
+	var reach := size * 1.5
+	var best := Vector2.RIGHT
+	var best_low := -INF
+	var top := position.y
+	for i in 36:
+		var direction := Vector2.from_angle(PI * i / 36.0)
+		var a: float = terrain.get_surface(at + direction * reach)
+		var b: float = terrain.get_surface(at - direction * reach)
+		if minf(a, b) > best_low:
+			best_low = minf(a, b)
+			best = direction
+			top = maxf(a, b)
+	_model.rotation.y = -best.angle()
+	position.y = top
 
 
 ## Kameranın hedefi seçerken baktığı nokta.

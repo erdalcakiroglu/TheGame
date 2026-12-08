@@ -27,7 +27,7 @@ const WEATHER_EFFECTS := ["none", "clouds", "rain", "fog"]
 const SOUND_WAVEFORMS := ["sine", "square", "triangle", "noise"]
 const SOUND_FADES := ["linear", "none"]
 const LOCALE_PATH_FORMAT := "res://data/locales/%s.json"
-const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "naval", "air_defense"]
+const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "naval", "air_defense", "bridge", "airfield", "ship", "convoy"]
 const CAMP_BUILDINGS := ["barracks", "dormitory"]
 const DEFENSE_MODELS := ["gun", "manpads", "tracked", "vls", "long_range"]
 const MUNITION_CLASSES := ["light", "standard", "heavy", "bomb", "standoff"]
@@ -465,24 +465,26 @@ func _validate_activation_ranges(m: Dictionary, ctx: String) -> void:
 			_err(sctx, "activation_range cannot be less than the defense range")
 
 
-## İsteğe bağlı `patrol`: savunma başlangıç konumu ile `to` arasında `speed` hızıyla gidip gelir.
+## İsteğe bağlı `patrol`: savunma ya da yer hedefi (gemi, konvoy) başlangıç konumu ile `to` arasında `speed` hızıyla
+## gidip gelir (KURALLAR §33, §65).
 func _validate_patrols(m: Dictionary, ctx: String, world_size_ok: bool) -> void:
-	if typeof(m.get("air_defense_spawns")) != TYPE_ARRAY:
-		return
-	for spawn in m["air_defense_spawns"]:
-		if typeof(spawn) != TYPE_DICTIONARY or not spawn.has("patrol"):
+	for key in ["air_defense_spawns", "object_spawns"]:
+		if typeof(m.get(key)) != TYPE_ARRAY:
 			continue
-		var sctx := ctx + " › air_defense_spawns › " + str(spawn.get("id", "?")) + " › patrol"
-		var patrol: Variant = spawn["patrol"]
-		if typeof(patrol) != TYPE_DICTIONARY:
-			_err(sctx, "must be an object")
-			continue
-		_check_number(patrol, "speed", sctx, 0.0, INF, false, true)
-		if _check_number_array(patrol, "to", sctx, 2) and world_size_ok:
-			var to: Array = patrol["to"]
-			var size: Array = m["world_size"]
-			if to[0] < 0 or to[1] < 0 or to[0] > size[0] or to[1] > size[1]:
-				_err(sctx, "'to' outside map bounds")
+		for spawn in m[key]:
+			if typeof(spawn) != TYPE_DICTIONARY or not spawn.has("patrol"):
+				continue
+			var sctx := ctx + " › %s › %s › patrol" % [key, str(spawn.get("id", "?"))]
+			var patrol: Variant = spawn["patrol"]
+			if typeof(patrol) != TYPE_DICTIONARY:
+				_err(sctx, "must be an object")
+				continue
+			_check_number(patrol, "speed", sctx, 0.0, INF, false, true)
+			if _check_number_array(patrol, "to", sctx, 2) and world_size_ok:
+				var to: Array = patrol["to"]
+				var size: Array = m["world_size"]
+				if to[0] < 0 or to[1] < 0 or to[0] > size[0] or to[1] > size[1]:
+					_err(sctx, "'to' outside map bounds")
 
 
 func _validate_spawn_list(m: Dictionary, ctx: String, world_size_ok: bool, list_key: String, ref_key: String,

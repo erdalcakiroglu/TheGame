@@ -52,6 +52,58 @@
         { "id": "heavy_damage", "min_hp_percent": 1 },
         { "id": "disabled", "min_hp_percent": 0 }
       ]
+    },
+    {
+      "id": "bridge",
+      "sprite_id": "",
+      "max_hp": 140,
+      "visual": { "shape": "bridge", "size": 40, "color": "8a8780", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
+    },
+    {
+      "id": "airfield",
+      "sprite_id": "",
+      "max_hp": 150,
+      "visual": { "shape": "airfield", "size": 60, "color": "6f7570", "outline_color": "1b1b1b", "soldiers": 12, "buildings": ["barracks", "dormitory"] },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
+    },
+    {
+      "id": "patrol_ship",
+      "sprite_id": "",
+      "max_hp": 120,
+      "visual": { "shape": "ship", "size": 40, "color": "75808a", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
+    },
+    {
+      "id": "convoy",
+      "sprite_id": "",
+      "max_hp": 90,
+      "visual": { "shape": "convoy", "size": 30, "color": "4d5535", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
     }
   ]
 }

@@ -1,10 +1,12 @@
 extends RefCounted
-## Yer hedeflerinin kodla üretilen 3D modelleri (depo, komuta tesisi, radar, deniz üssü) ve hasar görünümü.
+## Yer hedeflerinin kodla üretilen 3D modelleri (depo, komuta tesisi, radar, deniz üssü, köprü, havaalanı, gemi, konvoy)
+## ve hasar görünümü.
 ## Hasar renk dışında biçimle de anlaşılır: parçalar yıkılır, moloz ve yanık izi çıkar (KURALLAR §42).
 
 const Models := preload("res://scripts/view3d/models.gd")
 
 const CHAR := Color(0.09, 0.07, 0.055)
+const PADDED := ["depot", "command", "radar", "airfield"]   # beton zemine oturan, yıkılınca moloz bırakan yapılar
 
 
 ## size: katalogdaki görsel boyut (yarı genişlik). Yıkılacak parçalar "fall" etiketi taşır (hasar sırası 1–4).
@@ -16,7 +18,7 @@ static func build(shape: String, size: float, model := "") -> Node3D:
 	# Temel zemine gömülür: eğimli arazide havada kalmaz.
 	if shape == "naval":   # rıhtım: kıyıda deniz dibine kadar inen beton blok
 		Models.part(root, Models.box(Vector3(size * 2.0, 44, size * 1.7)), Vector3(0, -21.2, 0), concrete)
-	elif shape != "air_defense":   # savunma bir araçtır: devriye gezer, beton zemini yoktur
+	elif PADDED.has(shape):   # savunma, gemi ve konvoy araçtır; köprü nehrin üstündedir: beton zemin yok
 		Models.part(root, Models.box(Vector3(size * 2.0, 16, size * 1.7)), Vector3(0, -7.2, 0), concrete)
 	match shape:
 		"air_defense":
@@ -39,8 +41,28 @@ static func build(shape: String, size: float, model := "") -> Node3D:
 			_radar(root, s)
 		"naval":
 			_naval(root, s)
+		"bridge":
+			_bridge(root, s)
+		"airfield":
+			_airfield(root, s)
+		"ship":
+			_ship(root, s, Vector3.ZERO, false)
+			Models.part(root, Models.box(Vector3(22, 0.12, 7) * s), Vector3(-34, 0.15, 0) * s,
+				Models.material(Color(0.88, 0.93, 0.95), 0.9))   # dümen suyu
+		"convoy":
+			_convoy(root, s)
 		_:
 			_depot(root, s)
+	if not PADDED.has(shape) and shape != "naval":
+		_finish(root)
+		return root
+	_add_wreckage(root, size, s)
+	_finish(root)
+	return root
+
+
+## Yanık izi ve moloz: yalnız zemine oturan yapılarda.
+static func _add_wreckage(root: Node3D, size: float, s: float) -> void:
 	var scorch := Node3D.new()
 	scorch.name = "Scorch"
 	var black := Models.material(CHAR, 1.0)
@@ -57,12 +79,14 @@ static func build(shape: String, size: float, model := "") -> Node3D:
 			Vector3(i * 0.7, i * 1.3, i * 0.4))
 		chunk.set_meta("from_state", 2 if i < 6 else 3 if i < 11 else 4)
 	root.add_child(rubble)
+
+
+static func _finish(root: Node3D) -> void:
 	for node in root.find_children("*", "Node3D", true, false):
 		node.set_meta("rest", node.transform)
 		if node is MeshInstance3D:
 			node.set_meta("color", node.material_override.albedo_color)
 	apply_state(root, 0)
-	return root
 
 
 ## index: 0 sağlam … 4 devre dışı.
@@ -82,7 +106,9 @@ static func apply_state(root: Node3D, index: int) -> void:
 				node.rotation += Vector3(0.38 * side, 0.12 * order, -0.3 * side)
 		if node.has_meta("from_state"):
 			node.visible = index >= int(node.get_meta("from_state"))
-	root.get_node("Scorch").visible = index >= 1
+	var scorch := root.get_node_or_null("Scorch")
+	if scorch != null:
+		scorch.visible = index >= 1
 
 
 static func _piece(parent: Node3D, mesh: Mesh, at: Vector3, mat: Material, fall := 0, rotation := Vector3.ZERO) -> MeshInstance3D:
@@ -423,6 +449,96 @@ static func _ship(parent: Node3D, s: float, at: Vector3, first: bool) -> void:
 	var gun := Models.part(ship, Models.box(Vector3(3.5, 2, 3.5) * s), Vector3(13, 5.2, 0) * s, hull)
 	Models.part(gun, Models.cylinder(0.35 * s, 0.35 * s, 6.0 * s, 6), Vector3(3.5, 0.2, 0) * s, hull, Vector3(0, 0, PI / 2.0))
 	Models.part(ship, Models.box(Vector3(6, 1.2, 5) * s), Vector3(-12, 4.9, 0) * s, Models.material(grey.darkened(0.15), 0.6))   # dikey atış hücreleri
+
+
+## Köprü (KURALLAR §65): +X boyunca uzanan üç açıklıklı yol köprüsü; orta açıklıkta çelik kafes. Kök, kıyı
+## yüksekliğine konur (görüntü `span_gap`); ayaklar ve kenar ayakları nehir yatağına iner. Açıklıklar yıkılınca çöker.
+static func _bridge(root: Node3D, s: float) -> void:
+	var concrete := Models.material(Color(0.52, 0.5, 0.46), 0.9)
+	var asphalt := Color(0.16, 0.16, 0.17)
+	var steel := Color(0.36, 0.4, 0.44)
+	for i in 3:
+		var x := (i - 1) * 37.0
+		var span := _piece(root, Models.box(Vector3(36.8, 2.2, 12) * s), Vector3(x, 2.0, 0) * s, concrete, [3, 2, 4][i])
+		_trim(span, Vector3(36.8, 0.3, 9.5) * s, Vector3(0, 1.2, 0) * s, asphalt, 0.95)
+		for k in 4:   # orta şerit çizgisi
+			_trim(span, Vector3(4, 0.32, 0.4) * s, Vector3(-13.5 + k * 9.0, 1.25, 0) * s, Color(0.9, 0.88, 0.8), 0.8)
+		for side in [-1.0, 1.0]:   # korkuluk
+			_trim(span, Vector3(36.8, 1.2, 0.5) * s, Vector3(0, 1.9, side * 5.7) * s, Color(0.62, 0.62, 0.6), 0.7, 0.3)
+		if i == 1:   # orta açıklıkta kafes kiriş
+			for side in [-1.0, 1.0]:
+				_trim(span, Vector3(36, 0.9, 0.7) * s, Vector3(0, 8.0, side * 6.2) * s, steel, 0.5, 0.6)
+				for k in 7:
+					_trim(span, Vector3(0.6, 7.0, 0.6) * s, Vector3(-15.0 + k * 5.0, 4.6, side * 6.2) * s, steel, 0.5, 0.6)
+					if k < 6:
+						var brace := Models.part(span, Models.box(Vector3(0.5, 8.4, 0.5) * s), Vector3(-12.5 + k * 5.0, 4.6, side * 6.2) * s,
+							Models.material(steel, 0.5, 0.6), Vector3(0, 0, 0.6 if k % 2 == 0 else -0.6))
+						brace.name = "Brace"
+	for x in [-18.5, 18.5]:   # nehir ayakları
+		Models.part(root, Models.box(Vector3(4.5, 44, 9) * s), Vector3(x, -20.5, 0) * s, concrete)
+		Models.part(root, Models.box(Vector3(6, 1.2, 13) * s), Vector3(x, 0.4, 0) * s, concrete)
+	for x in [-57.5, 57.5]:   # kenar ayakları kıyıya gömülür
+		Models.part(root, Models.box(Vector3(6, 30, 14) * s), Vector3(x, -14.0, 0) * s, concrete)
+
+
+## İleri havaalanı: pist, apron ve üç savaş uçağı, kemer çatılı hangar, kule ve yakıt tankları.
+static func _airfield(root: Node3D, s: float) -> void:
+	var asphalt := Models.material(Color(0.14, 0.14, 0.15), 0.95)
+	Models.part(root, Models.box(Vector3(70, 0.5, 11) * s), Vector3(0, 0.85, -18) * s, asphalt)
+	for k in 7:
+		_trim(root, Vector3(5, 0.55, 0.6) * s, Vector3(-30.0 + k * 10.0, 0.88, -18) * s, Color(0.9, 0.9, 0.85), 0.8)
+	Models.part(root, Models.box(Vector3(44, 0.45, 15) * s), Vector3(-10, 0.82, 2) * s, Models.material(Color(0.33, 0.33, 0.31), 0.95))
+	Models.part(root, Models.box(Vector3(8, 0.45, 8) * s), Vector3(-26, 0.82, -9) * s, Models.material(Color(0.33, 0.33, 0.31), 0.95))
+	for i in 3:
+		_jet(root, s, Vector3(-24.0 + i * 12.0, 1.1, 2), 1 + i)
+	var wall := Color(0.46, 0.44, 0.38)
+	var hangar := _piece(root, Models.box(Vector3(22, 6, 17) * s), Vector3(20, 4, 16) * s, Models.material(wall, 0.85), 4)
+	_trim(hangar, Vector3(0.6, 5, 13) * s, Vector3(-11.2, -0.4, 0) * s, Color(0.2, 0.22, 0.24), 0.6, 0.4)
+	var roof := _piece(root, Models.cylinder(8.7 * s, 8.7 * s, 22.4 * s, 20), Vector3(20, 7, 16) * s,
+		Models.material(Color(0.32, 0.36, 0.34), 0.55, 0.35), 3, Vector3(0, 0, PI / 2.0))
+	roof.scale = Vector3(0.6, 1.0, 1.0)
+	var tower := _piece(root, Models.box(Vector3(4.5, 12, 4.5) * s), Vector3(28, 7, -4) * s, Models.material(wall.lightened(0.1), 0.85), 2)
+	_trim(tower, Vector3(7, 3, 7) * s, Vector3(0, 7.2, 0) * s, Color(0.1, 0.17, 0.22), 0.2, 0.6)
+	_trim(tower, Vector3(7.6, 0.6, 7.6) * s, Vector3(0, 9.0, 0) * s, Color(0.3, 0.32, 0.34), 0.6)
+	for i in 2:
+		var tank := _piece(root, Models.cylinder(3.6 * s, 3.6 * s, 7.0 * s, 16), Vector3(-30.0 + i * 8.0, 4.4, 20) * s,
+			Models.material(Color(0.6, 0.6, 0.56), 0.45, 0.45), 2 + i)
+		Models.part(tank, Models.cylinder(3.7 * s, 3.7 * s, 0.7 * s, 16), Vector3(0, 2.0, 0) * s, Models.material(Color(0.55, 0.13, 0.08), 0.6))
+
+
+## Park etmiş savaş uçağı (burun +X).
+static func _jet(root: Node3D, s: float, at: Vector3, fall: int) -> void:
+	var paint := Models.material(Color(0.4, 0.44, 0.42), 0.55, 0.25)
+	var jet := _piece(root, Models.box(Vector3(13, 1.8, 2.0) * s), at * s + Vector3(0, 1.4, 0) * s, paint, fall)
+	Models.part(jet, Models.cylinder(0.0, 1.0 * s, 3.2 * s, 10), Vector3(8.0, 0, 0) * s, paint, Vector3(0, 0, -PI / 2.0))
+	Models.part(jet, Models.box(Vector3(5.5, 0.35, 11) * s), Vector3(-1.0, -0.2, 0) * s, paint)
+	Models.part(jet, Models.box(Vector3(2.6, 0.3, 4.6) * s), Vector3(-5.8, 0.1, 0) * s, paint)
+	Models.part(jet, Models.box(Vector3(2.8, 3.2, 0.35) * s), Vector3(-5.4, 2.2, 0) * s, paint)
+	Models.part(jet, Models.box(Vector3(2.6, 0.8, 1.2) * s), Vector3(3.6, 1.2, 0) * s, Models.material(Color(0.12, 0.2, 0.26), 0.15, 0.6))
+
+
+## Konvoy: önde zırhlı araç, arkasında üç kamyon (+X yönünde gider). Her araç ayrı yıkılır.
+static func _convoy(root: Node3D, s: float) -> void:
+	var olive := Color(0.3, 0.33, 0.2)
+	for i in 4:
+		var vehicle := Node3D.new()
+		vehicle.position = Vector3(18.0 - i * 14.0, 0, 0) * s
+		vehicle.set_meta("fall", [3, 1, 2, 4][i])
+		root.add_child(vehicle)
+		var body := Models.material(olive.darkened(0.05 * i), 0.85)
+		if i == 0:
+			Models.part(vehicle, Models.box(Vector3(9, 2.6, 4.2) * s), Vector3(0, 2.4, 0) * s, body)
+			Models.part(vehicle, Models.box(Vector3(3.6, 1.4, 3) * s), Vector3(-0.6, 4.4, 0) * s, body)
+			Models.part(vehicle, Models.cylinder(0.25 * s, 0.25 * s, 5.0 * s, 6), Vector3(2.4, 4.5, 0) * s, body, Vector3(0, 0, PI / 2.0))
+		else:
+			Models.part(vehicle, Models.box(Vector3(12, 0.8, 3.2) * s), Vector3(0, 1.4, 0) * s, Models.material(Color(0.12, 0.12, 0.11), 0.8))
+			Models.part(vehicle, Models.box(Vector3(3.6, 3.2, 3.6) * s), Vector3(4.0, 3.2, 0) * s, body)
+			Models.part(vehicle, Models.box(Vector3(0.2, 1.4, 3.2) * s), Vector3(5.85, 3.8, 0) * s, Models.material(Color(0.1, 0.16, 0.2), 0.2, 0.6))
+			Models.part(vehicle, Models.box(Vector3(7.8, 3.6, 3.9) * s), Vector3(-2.2, 3.6, 0) * s, Models.material(Color(0.36, 0.38, 0.25), 0.95))
+		for x in [3.5, -1.0, -4.0]:
+			for side in [-1.0, 1.0]:
+				Models.part(vehicle, Models.cylinder(1.05 * s, 1.05 * s, 0.7 * s, 10), Vector3(x, 1.05, side * 1.9) * s,
+					Models.material(Color(0.08, 0.08, 0.08), 0.9), Vector3(PI / 2.0, 0, 0))
 
 
 ## Hedefin çevresindeki kışla ("barracks") ve yatakhane ("dormitory"); yalnızca görüntü (KURALLAR §58).

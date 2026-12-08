@@ -51,6 +51,7 @@ var aircraft_uid := ""   # hangardan seçilen uçak; boşsa varsayılan tip
 
 var _ground_objects: Array = []   # oyuncunun ateş edebildiği tüm yer nesneleri (savunma dahil)
 var _air_defenses: Array = []
+var _moving_objects: Array = []   # devriye gezen yer hedefleri (gemi, konvoy); savunmaları AirDefenseSystem yürütür
 var _defense_system: RefCounted
 var _controller: RefCounted      # MissionController
 var _combat: RefCounted
@@ -351,6 +352,8 @@ func _advance(game_step: float) -> void:
 	_aircraft.tick(game_step)
 	_return_speed.update(_aircraft.is_returning_to_base())
 	_defense_system.tick(game_step)
+	for object in _moving_objects:
+		object.patrol_step(game_step)
 	_combat.tick(game_step)
 	_update_fog(true)
 	_controller.check()
@@ -404,6 +407,10 @@ func _spawn_ground_objects(mission_data: Dictionary) -> void:
 		_ground_objects_root.add_child(obj)
 		var pos: Array = spawn["position"]
 		obj.setup(str(spawn["id"]), catalog.get_ground_target(str(spawn["target_id"])), Vector2(pos[0], pos[1]))
+		if spawn.has("patrol"):   # gemi, konvoy (KURALLAR §65)
+			var to: Array = spawn["patrol"]["to"]
+			obj.set_patrol(Vector2(to[0], to[1]), float(spawn["patrol"]["speed"]))
+			_moving_objects.append(obj)
 		_ground_objects.append(obj)
 
 

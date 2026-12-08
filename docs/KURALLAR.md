@@ -772,3 +772,29 @@ Değerler `data/missions.json`. Dört görevin süresi 1200 sn; zor görevlerde 
 
 - İlk yerleşim ucuz uçaklar için fazla sertti (Vadi'de TB2 %16, Cephe'de %0): Vadi'deki gizli HİSAR A+ gizli KORKUT oldu, Cephe'de SİPER kuzey burnuna çekildi ve batıdaki HİSAR A+ KORKUT oldu. En uzun görev 923 sn sürdü (sınır 1200). Otomatik oyuncu dağların arkasından yaklaşmaz ve alçalmaz; insan oyuncu daha az kayıp verebilir.
 - "11. Kıyı Keşfi" ölçülmedi.
+
+## 65. Yeni hedef tipleri: köprü, havaalanı, gemi, konvoy (2.0 HARİTA-04, kullanıcı isteği, 9 Aralık 2026)
+Değerler `data/ground_targets.json` ve `data/missions.json`. Hasar, görünürlük ve vuruş kuralları öteki yer hedefleriyle aynıdır (§12, §58); yeni olan yapı biçimi ve hareket.
+
+| Hedef | Biçim | Can | Boyut | Asker | Yapı |
+|---|---|---|---|---|---|
+| Köprü | `bridge` | 140 | 40 | 0 | Üç açıklıklı yol köprüsü; nehrin iki yakasındaki en yüksek noktaları birleştirecek yönde kurulur. Hasarla açıklıklar sırayla çöker. |
+| Havaalanı | `airfield` | 150 | 60 | 12 (+ koğuş, yatakhane) | Beton zemin, pist, apron, üç uçak, hangar, kule, yakıt tankları. Hasarla uçaklar, kule, hangar çatısı ve hangar sırayla yıkılır. |
+| Karakol gemisi | `ship` | 120 | 40 | 0 | Denizde, dümen suyu izi bırakır. Yok edilince batar. |
+| Konvoy | `convoy` | 90 | 30 | 0 | Zırhlı öncü araç ve üç kamyon. Hasarla araçlar sırayla devrilir. |
+
+- **Hareketli hedef (yeni):** görevde bir hedefe `patrol` (`to`, `speed`) verilirse hedef başlangıç noktasıyla `to` arasında gidip gelir (savunma devriyesiyle aynı kural, §33). Hız birim/oyun saniyesidir; hedef yok edilince durur. Konum ve yolda alınan mesafe görev kaydına yazılır. Vuruş anındaki konum geçerlidir; 3D'de mermi hareket eden hedefi izler.
+- **Yerleşim kuralı:** gemi rotasının her noktası denizde, konvoy rotası ve öteki hedefler karada olmalı (`tests/test_coast_map.gd`).
+- **Görev değişiklikleri:**
+  - **12. Körfez Limanı:** limanın doğusunda karakol gemisi (3980, 3020) ↔ (4200, 3420), hız 6; yeni sis bölgesi (4090, 3220), yarıçap 300.
+  - **13. Vadi Baskını:** ikinci depo yerine nehir üstünde köprü (3299, 2296); SUNGUR köprünün yanına (3380, 2350) taşındı; doğudaki sis bölgesi köprüye (3300, 2300), yarıçap 260.
+  - **14. Cephe Harekâtı:** kuzey ovasındaki komuta yerine havaalanı (3600, 1100); doğudaki depo yerine konvoy (5000, 2420) ↔ (4960, 2000), hız 9 (doğudaki küçük sırtın batısında); sis bölgesi (4980, 2210), yarıçap 320.
+- **Denge ölçümü** (§64 ile aynı otomatik oyuncu ve koşullar; kazanma oranı / görev başına kaybedilen uçak; 14. görevde TB2 ve ANKA 12 seed, öteki hücreler 6 seed):
+
+| Görev | TB2 | ANKA | AKINCI | ANKA-3 | KIZILELMA |
+|---|---|---|---|---|---|
+| 12. Körfez Limanı | %100 / 1,0 | %83 / 1,7 | %100 / 0 | %100 / 0 | %100 / 0 |
+| 13. Vadi Baskını | %100 / 1,7 | %33 / 2,7 | %100 / 0,8 | %100 / 0 | %100 / 0,8 |
+| 14. Cephe Harekâtı | %41 / 2,5 | %16 / 2,8 | %100 / 1,3 | %100 / 0,5 | %100 / 0,5 |
+
+- Havaalanının canı önce 200'dü: Cephe'de TB2 %0'a düştü (kayıplar havaalanının çevresindeki devriye KORKUT bölgesinde). Can, yerini aldığı komutayla eşitlendi (150). 6 seed'lik ölçümde oynama büyük: TB2'de ilk altı seed 1/6, sonraki altı 4/6 kazandı. Gemi eklenince Körfez Limanı ucuz uçaklar için biraz zorlaştı.

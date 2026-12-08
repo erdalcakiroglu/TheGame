@@ -1,5 +1,6 @@
 extends Node2D
-## Yer nesnesi (depo, komuta tesisi, radar): can ve hasar durumu tutar.
+## Yer nesnesi (depo, komuta tesisi, radar, köprü, havaalanı, gemi, konvoy): can ve hasar durumu tutar.
+## İsteğe bağlı devriye (`set_patrol`): iki nokta arasında gidip gelir (gemi, konvoy, devriye savunması; KURALLAR §33, §65).
 ## Hasar durumu tam can yüzdesinden hesaplanır; eşikler ground_targets.json'dadır.
 ## Görünümü yoktur; 3D model (view3d/ground_target_view.gd) bu durumu okur.
 
@@ -22,6 +23,10 @@ var _model := ""     # hava savunmasında araç modeli (gun, manpads, tracked, v
 var _size := 0.0
 var _soldiers := 0   # çevresindeki asker sayısı (yalnız görüntü, KURALLAR §58)
 var _buildings: Array = []   # çevresindeki kışla ve yatakhaneler (yalnız görüntü, KURALLAR §58)
+var patrol_speed := 0.0   # 0 ise sabit
+var _patrol_from := Vector2.ZERO
+var _patrol_to := Vector2.ZERO
+var _patrol_travelled := 0.0
 
 
 func setup(spawn_id: String, target_data: Dictionary, world_position: Vector2) -> void:
@@ -71,6 +76,35 @@ func get_hp_percent() -> float:
 	return 100.0 * float(hp) / float(max_hp)
 
 
+## Devriye: başlangıç konumu ile `to` arasında `speed` (birim/sn, oyun zamanı) hızıyla gidip gelir.
+func set_patrol(to: Vector2, speed: float) -> void:
+	_patrol_from = position
+	_patrol_to = to
+	_patrol_travelled = 0.0
+	patrol_speed = speed
+
+
+## Devre dışı kalınca durur.
+func patrol_step(game_delta: float) -> void:
+	var length := _patrol_from.distance_to(_patrol_to)
+	if patrol_speed <= 0.0 or is_disabled or length <= 0.0:
+		return
+	_patrol_travelled = fposmod(_patrol_travelled + patrol_speed * game_delta, length * 2.0)
+	position = _patrol_from.lerp(_patrol_to, pingpong(_patrol_travelled, length) / length)
+
+
+func is_moving() -> bool:
+	return patrol_speed > 0.0 and _patrol_from != _patrol_to
+
+
+## Gidiş yönü (birim vektör); hareketsiz nesnede sıfır.
+func get_heading() -> Vector2:
+	if not is_moving():
+		return Vector2.ZERO
+	var outward := _patrol_travelled < _patrol_from.distance_to(_patrol_to)
+	return _patrol_from.direction_to(_patrol_to) if outward else _patrol_to.direction_to(_patrol_from)
+
+
 ## Hasar uygular (komut). Devre dışı nesne hasar almaz.
 func apply_damage(amount: int) -> void:
 	if amount <= 0 or is_disabled:
@@ -112,9 +146,9 @@ func _compute_state_index() -> int:
 	return _states.size() - 2
 
 
-## Görev kaydı (SAVE-01): yer hedefinin değişen tek durumu canıdır; görünüm durumu ondan türer.
+## Görev kaydı (SAVE-01): can, görünürlük ve (hareketli nesnede) konum; görünüm durumu candan türer.
 func to_save() -> Dictionary:
-	return {"hp": hp, "visible": visible}
+	return {"hp": hp, "visible": visible, "position": [position.x, position.y], "patrol_travelled": _patrol_travelled}
 
 
 ## Kayıttaki canı yazar. `disabled` sinyali yayılmaz: hedef bu oturumda vurulmadı, ses ve patlama yinelenmez.
@@ -122,6 +156,9 @@ func from_save(data: Dictionary) -> void:
 	hp = clampi(int(data["hp"]), 0, max_hp)
 	is_disabled = hp <= 0
 	visible = bool(data["visible"])
+	if data.has("position"):
+		position = Vector2(float(data["position"][0]), float(data["position"][1]))
+	_patrol_travelled = float(data.get("patrol_travelled", 0.0))
 	_state_index = _compute_state_index()
 	state_id = str(_states[_state_index]["id"])
 	hp_changed.emit(hp, max_hp)

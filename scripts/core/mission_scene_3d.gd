@@ -583,13 +583,16 @@ func _setup_targets() -> void:
 		var view: Node3D = DefenseView.new() if defense else GroundTargetView.new()
 		world.add_child(view)
 		# Deniz üssünün rıhtımı kıyıdaki noktaya oturur; diğer zeminler ayak izindeki en yüksek noktaya.
-		var flat: bool = defense or object.get_shape() == "naval"
+		var flat: bool = defense or ["naval", "bridge", "ship", "convoy"].has(object.get_shape())
 		view.setup(object, world.ground(object.position) if flat else _pad_point(object.position, object.get_visual_size()),
 			object.get_visual_size(), effects_3d)
 		if defense:
 			view.setup_defense(terrain, sight, aircraft_view)
 		else:
 			view.face_sea(terrain, object.get_visual_size())
+			view.span_gap(terrain, object.get_visual_size())
+			if object.is_moving():
+				view.setup_motion(terrain)
 			view.setup_buildings(camp_spots.filter(func(spot): return spot["target"] == object.instance_id),
 				float(_view_settings["model_scale"]))
 			view.setup_soldiers(terrain, object.get_soldier_count(), _view_settings["soldiers"],
@@ -695,7 +698,10 @@ func _on_attack_launched(result: Dictionary) -> void:
 	var arc := 0.0
 	if result["guidance"] == "gps":
 		arc = clampf(from.distance_to(to) * 0.18, 40.0, 220.0)
-	effects_3d.launch(from, to, seconds, func(): pass, Callable(), true, arc)
+	var follow := Callable()
+	if view.target.is_moving() and bool(result["hit"]):   # gemi ve konvoy: mühimmat hareketli hedefi izler
+		follow = func(): return _impact_point(view, true)
+	effects_3d.launch(from, to, seconds, func(): pass, follow, true, arc)
 
 
 ## Varış: hasar görüntüsü ve patlama (ıskada hedefin yanında toz).
@@ -711,7 +717,7 @@ func _on_attack_effect(result: Dictionary) -> void:
 			to = shot["to"]
 			_shot_points.erase(shot)
 			break
-	if to == Vector3.INF:
+	if to == Vector3.INF or (view.target.is_moving() and bool(result["hit"])):
 		to = _impact_point(view, bool(result["hit"]))
 	if not result["hit"]:
 		effects_3d.miss(to)

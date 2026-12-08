@@ -26,16 +26,29 @@ func _init() -> void:
 		and layout.is_on_land(base - heading * runway * 0.35), base)
 	var missions: Array = catalog.get_all_missions().filter(func(m): return m["map_id"] == MAP_ID)
 	_check("haritada en az bir görev var", missions.size() >= 1, missions.size())
-	var at_sea: Array = []
+	var misplaced: Array = []
 	var farthest := 0.0
+	var kinds := {}
 	for mission in missions:
 		for key in ["object_spawns", "air_defense_spawns"]:
 			for item in mission[key]:
 				var point := Vector2(item["position"][0], item["position"][1])
-				farthest = maxf(farthest, base.distance_to(point))
-				if not layout.is_on_land(point):
-					at_sea.append([mission["id"], item["id"]])
-	_check("hedefler ve savunmalar karada", at_sea.is_empty(), at_sea)
+				var shape := ""
+				if key == "object_spawns":
+					shape = str(catalog.get_ground_target(str(item["target_id"]))["visual"]["shape"])
+					kinds[shape] = true
+				# Rotası olan nesnede rotanın başı, ortası ve sonu denetlenir.
+				var route: Array = [point]
+				if item.has("patrol"):
+					var to := Vector2(item["patrol"]["to"][0], item["patrol"]["to"][1])
+					route = [point, point.lerp(to, 0.25), point.lerp(to, 0.5), point.lerp(to, 0.75), to]
+				for at in route:
+					farthest = maxf(farthest, base.distance_to(at))
+					if layout.is_on_land(at) == (shape == "ship"):
+						misplaced.append([mission["id"], item["id"], at])
+	_check("gemi rotası boyunca denizde; diğer hedefler, konvoy rotası ve savunmalar karada", misplaced.is_empty(), misplaced)
+	_check("dört yeni hedef tipi bu haritada kullanılır (köprü, havaalanı, gemi, konvoy)",
+		["bridge", "airfield", "ship", "convoy"].all(func(k): return kinds.has(k)), kinds.keys())
 	# Kalkıştan sonra hedef bölgeye (anakara kıyısına) en yavaş uçakla yaklaşık 10 sn.
 	var slowest := INF
 	var short_range := INF

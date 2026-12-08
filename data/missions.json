@@ -234,7 +234,8 @@
       "object_spawns": [
         { "id": "naval_01", "target_id": "naval_base", "position": [3740, 3230] },
         { "id": "depot_01", "target_id": "depot", "position": [3620, 3180] },
-        { "id": "radar_01", "target_id": "radar", "position": [3560, 3400] }
+        { "id": "radar_01", "target_id": "radar", "position": [3560, 3400] },
+        { "id": "ship_01", "target_id": "patrol_ship", "position": [3980, 3020], "patrol": { "to": [4200, 3420], "speed": 6 } }
       ],
       "air_defense_spawns": [
         { "id": "defense_01", "defense_id": "hisar_a", "position": [3600, 3080] },
@@ -242,7 +243,8 @@
         { "id": "defense_03", "defense_id": "sungur", "position": [3540, 3340] }
       ],
       "fog_zones": [
-        { "position": [3650, 3230], "radius": 400 }
+        { "position": [3650, 3230], "radius": 400 },
+        { "position": [4090, 3220], "radius": 300 }
       ]
     },
     {
@@ -256,19 +258,19 @@
         { "id": "command_01", "target_id": "command_center", "position": [3000, 2100] },
         { "id": "radar_01", "target_id": "radar", "position": [3500, 2150] },
         { "id": "depot_01", "target_id": "depot", "position": [2600, 2050] },
-        { "id": "depot_02", "target_id": "depot", "position": [3900, 2150] }
+        { "id": "bridge_01", "target_id": "bridge", "position": [3299, 2296] }
       ],
       "air_defense_spawns": [
         { "id": "defense_01", "defense_id": "hisar_o", "position": [3250, 2120] },
         { "id": "defense_02", "defense_id": "korkut", "position": [2700, 2100], "activation_range": 320 },
         { "id": "defense_03", "defense_id": "korkut", "position": [3020, 2140] },
         { "id": "defense_04", "defense_id": "korkut", "position": [3480, 2180] },
-        { "id": "defense_05", "defense_id": "sungur", "position": [3880, 2120] }
+        { "id": "defense_05", "defense_id": "sungur", "position": [3380, 2350] }
       ],
       "fog_zones": [
         { "position": [2800, 2080], "radius": 380 },
         { "position": [3450, 2140], "radius": 380 },
-        { "position": [3900, 2150], "radius": 300 }
+        { "position": [3300, 2300], "radius": 260 }
       ]
     },
     {
@@ -281,9 +283,9 @@
       "object_spawns": [
         { "id": "depot_01", "target_id": "depot", "position": [1800, 2250] },
         { "id": "radar_01", "target_id": "radar", "position": [1260, 1620] },
-        { "id": "command_01", "target_id": "command_center", "position": [3600, 1100] },
+        { "id": "airfield_01", "target_id": "airfield", "position": [3600, 1100] },
         { "id": "radar_02", "target_id": "radar", "position": [4200, 650] },
-        { "id": "depot_02", "target_id": "depot", "position": [5100, 2400] },
+        { "id": "convoy_01", "target_id": "convoy", "position": [5000, 2420], "patrol": { "to": [4960, 2000], "speed": 9 } },
         { "id": "command_02", "target_id": "command_center", "position": [5150, 3350] }
       ],
       "air_defense_spawns": [
@@ -301,7 +303,7 @@
         { "position": [1260, 1620], "radius": 300 },
         { "position": [3600, 1100], "radius": 320 },
         { "position": [4200, 650], "radius": 300 },
-        { "position": [5100, 2400], "radius": 300 },
+        { "position": [4980, 2210], "radius": 320 },
         { "position": [5150, 3350], "radius": 280 }
       ]
     }

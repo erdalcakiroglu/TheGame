@@ -15,7 +15,6 @@ var lock_left := 0.0      # kilide kalan süre (yalnızca araç menzildeyken aza
 var is_tracking := false  # araç menzilde ve izleniyor
 var is_dormant := false   # kapalı: halka, uyarı ve ateş yok
 var activation_range := 0.0
-var patrol_speed := 0.0   # 0 ise sabit
 var sensor_damage := 0    # sensöre (radar ya da kızılötesi kamera) gelen hasar (KURALLAR §55)
 var launcher_damage := 0  # rampaya (fırlatıcı) gelen hasar
 
@@ -24,9 +23,6 @@ var _base_interval := 0.0
 var _base_lock := 0.0
 var _degrade: Dictionary = {}   # game_settings › defense_degrade; boşsa hasar kabiliyeti düşürmez
 
-var _patrol_from := Vector2.ZERO
-var _patrol_to := Vector2.ZERO
-var _patrol_travelled := 0.0
 
 
 func configure(game_stats: Dictionary, degrade := {}) -> void:
@@ -94,23 +90,6 @@ func _apply_degrade() -> void:
 	lock_left += lock_seconds - lock_before   # süren kilit de uzar
 
 
-## Bulunduğu konum ile `to` arasında devriye başlatır (konum ayarlandıktan sonra çağrılır).
-func set_patrol(to: Vector2, speed: float) -> void:
-	_patrol_from = position
-	_patrol_to = to
-	_patrol_travelled = 0.0
-	patrol_speed = speed
-
-
-## Devriyeyi oyun zamanıyla ilerletir: uçlarda geri döner. Devre dışı savunma durur.
-func patrol_step(game_delta: float) -> void:
-	var length := _patrol_from.distance_to(_patrol_to)
-	if patrol_speed <= 0.0 or is_disabled or length <= 0.0:
-		return
-	_patrol_travelled = fposmod(_patrol_travelled + patrol_speed * game_delta, length * 2.0)
-	position = _patrol_from.lerp(_patrol_to, pingpong(_patrol_travelled, length) / length)
-
-
 ## Savunmayı kapalı başlatır; araç `radius` içine girince AirDefenseSystem açar.
 func set_dormant(radius: float) -> void:
 	is_dormant = true
@@ -157,7 +136,6 @@ func reset_cooldown() -> void:
 func to_save() -> Dictionary:
 	var data := super()
 	data.merge({
-		"position": [position.x, position.y], "patrol_travelled": _patrol_travelled,
 		"cooldown": cooldown, "lock_left": lock_left, "is_tracking": is_tracking, "is_dormant": is_dormant,
 		"sensor_damage": sensor_damage, "launcher_damage": launcher_damage,
 	})
@@ -166,8 +144,6 @@ func to_save() -> Dictionary:
 
 func from_save(data: Dictionary) -> void:
 	super(data)
-	position = Vector2(float(data["position"][0]), float(data["position"][1]))
-	_patrol_travelled = float(data["patrol_travelled"])
 	sensor_damage = int(data["sensor_damage"])
 	launcher_damage = int(data["launcher_damage"])
 	_apply_degrade()   # menzil, atış aralığı ve kilit süresi parça hasarından yeniden hesaplanır

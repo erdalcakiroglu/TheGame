@@ -780,7 +780,10 @@ func _content(catalog: RefCounted) -> void:
 		scene.set_process(false)
 		var bad: Array = []
 		for object in scene._ground_objects:
-			if scene.terrain.get_height(object.position) < 1.0 or not _attackable(scene, object):
+			# Gemi denizde gider (KURALLAR §65); diğer her nesne karadadır.
+			var at_sea: bool = scene.terrain.get_height(object.position) < 0.0
+			var placed: bool = at_sea if object.get_shape() == "ship" else scene.terrain.get_height(object.position) >= 1.0
+			if not placed or not _attackable(scene, object):
 				bad.append([object.instance_id, object.position, scene.terrain.get_height(object.position)])
 		_check("%s: nesneler karada, bir yerden görülüp vurulabilir" % id, scene.get("world") != null and bad.is_empty(), bad)
 		for object in scene._ground_objects:
