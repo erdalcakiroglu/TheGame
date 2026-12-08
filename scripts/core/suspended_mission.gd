@@ -76,4 +76,5 @@ static func abandon(catalog: RefCounted) -> Dictionary:
 		result["fleet"] = FleetRules.apply_mission_result(state, result, catalog)
 		SaveService.save(state)
 	MissionSaveService.delete()
-	return {"result": result, "loadout": MissionSaveService.int_map(setup["loadout"]), "weather_id": str(setup["weather_id"])}
+	return {"result": result, "loadout": MissionSaveService.int_map(setup["loadout"]),
+		"weather_id": str(setup.get("weather_choice", setup["weather_id"]))}

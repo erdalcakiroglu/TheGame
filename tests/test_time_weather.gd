@@ -36,6 +36,7 @@ func _init() -> void:
 	_test_return_speed()
 	_test_defense_time_independence()
 	_test_weather_hit_modifier()
+	_test_random_conditions()
 	_test_texts()
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -299,6 +300,27 @@ func _test_weather_hit_modifier() -> void:
 	_check("bulutlu: hafif şansı %75, zar 77 = ıska", cloudy["hit_chance"] == 75.0 and not cloudy["hit"], cloudy)
 	var edge := _attack_with_weather("cloudy", 74.99)
 	_check("bulutlu: zar 74.99 = isabet", edge["hit"], edge)
+
+
+## Rastgele hava ve gün saati (KURALLAR §63): seed'den, ağırlıklı, tekrarlanabilir.
+func _test_random_conditions() -> void:
+	var Conditions := preload("res://scripts/systems/mission_conditions.gd")
+	var ids := ["a", "b", "c"]
+	var counts := {"a": 0, "b": 0, "c": 0}
+	for seed_value in range(1, 3001):
+		counts[Conditions.pick(ids, {"a": 3, "b": 1, "c": 0}, seed_value)] += 1
+	_check("ağırlıklı seçim: sıfır ağırlık seçilmez, 3:1 oranı yaklaşık tutar", counts["c"] == 0
+		and counts["a"] > counts["b"] * 2.4 and counts["a"] < counts["b"] * 3.8, counts)
+	_check("aynı seed aynı seçim; ağırlık yoksa hepsi 1; boş liste boş metin", Conditions.pick(ids, {}, 42) == Conditions.pick(ids, {}, 42)
+		and Conditions.pick([], {}, 1) == "" and Conditions.pick(ids, {"a": 0, "b": 0, "c": 0}, 5) == "a", null)
+	var weather_ids: Array = _catalog.get_all_weather().map(func(w): return str(w["id"]))
+	var seen := {}
+	for seed_value in range(1, 200):
+		seen[Conditions.pick_weather(_catalog, seed_value)] = true
+	_check("rastgele hava: yalnızca katalogdaki havalar, hepsi çıkabilir", seen.keys().all(func(id): return weather_ids.has(id))
+		and seen.size() == weather_ids.size(), seen.keys())
+	_check("hazırlıkta hava rastgele gelir; ağırlıklar katalogdaki havalara aittir", _catalog.settings["briefing_weather_id"] == "random"
+		and (_catalog.settings["weather_random_weights"] as Dictionary).keys().all(func(id): return weather_ids.has(id)), null)
 
 
 func _test_texts() -> void:

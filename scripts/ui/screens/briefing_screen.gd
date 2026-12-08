@@ -21,6 +21,7 @@ const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
 const InfoCard := preload("res://scripts/ui/info_card.gd")
 const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
 const Daytime := preload("res://scripts/view3d/daytime.gd")
+const MissionConditions := preload("res://scripts/systems/mission_conditions.gd")
 const MissionMaps := preload("res://scripts/view3d/mission_maps.gd")
 const AircraftThumbnails := preload("res://scripts/view3d/aircraft_thumbnails.gd")
 const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
@@ -140,7 +141,7 @@ func _resolve_initial() -> void:
 			mission_id = str(catalog.get_all_missions()[0]["id"])
 	if catalog.get_difficulty(difficulty_id).is_empty():
 		difficulty_id = str(catalog.settings["start_difficulty_id"])
-	weather_id = str(catalog.settings["start_weather_id"])
+	weather_id = str(catalog.settings.get("briefing_weather_id", catalog.settings["start_weather_id"]))
 	var requested := aircraft_uid
 	if not _ready_aircraft.any(func(e): return e["uid"] == requested):
 		aircraft_uid = str(_ready_aircraft[0]["uid"]) if not _ready_aircraft.is_empty() else ""
@@ -247,8 +248,8 @@ func _build_mission_column(parent: Control) -> void:
 	column.add_child(description_label)
 
 	_caption(column, "briefing.weather")
-	var weather_ids: Array = []
-	var weather_names: Array = []
+	var weather_ids: Array = [MissionConditions.RANDOM]
+	var weather_names: Array = [Texts.t("weather.random")]
 	for weather in catalog.get_all_weather():
 		weather_ids.append(str(weather["id"]))
 		weather_names.append(str(weather["display_name"]))
@@ -259,6 +260,8 @@ func _build_mission_column(parent: Control) -> void:
 	var daytime: Dictionary = ViewSettings.read().get("daytime", {})
 	daytime_id = Daytime.current_id(daytime) if not daytime.is_empty() else ""
 	var daytime_ids: Array = (daytime.get("levels", []) as Array).map(func(l): return str(l["id"]))
+	if not daytime_ids.is_empty():
+		daytime_ids.push_front(Daytime.RANDOM)
 	_choices(column, daytime_ids, daytime_ids.map(func(id): return Texts.t("daytime." + id)), daytime_id, daytime_buttons,
 		func(id: String):
 			daytime_id = id
@@ -625,7 +628,8 @@ func _update_summary() -> void:
 		if item["id"] == weather_id:
 			weather = item
 	summary_label.text = Texts.t("briefing.summary", [str(catalog.get_mission(mission_id)["display_name"]),
-		str(entry.get("name", "—")), LoadoutRules.count(loadout), str(weather.get("display_name", weather_id)),
+		str(entry.get("name", "—")), LoadoutRules.count(loadout),
+		Texts.t("weather.random") if weather_id == MissionConditions.RANDOM else str(weather.get("display_name", weather_id)),
 		Texts.t("daytime." + daytime_id) if daytime_id != "" else "—",
 		str(catalog.get_difficulty(difficulty_id).get("display_name", difficulty_id))])
 

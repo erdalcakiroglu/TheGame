@@ -29,6 +29,7 @@ func _init() -> void:
 	_clean()
 	var catalog := CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
+	catalog.settings["briefing_weather_id"] = "clear"   # testler rastgele havaya bağlı kalmasın (KURALLAR §63)
 	Texts.load_locale("tr")
 
 	var first := SaveService.load_or_create(catalog)

@@ -19,11 +19,13 @@
     "bush_draw_distance": 1100, "bank_margin": 1.55, "base_clearance": 250
   },
   "daytime": {
-    "default": "noon",
+    "default": "random",
+    "random_weights": { "morning": 2, "noon": 4, "evening": 2, "night": 2 },
     "levels": [
       { "id": "morning", "cover_scale": 0.82, "sun_pitch": -13, "sun_yaw": 78, "sun_scale": 0.95, "ambient_scale": 1.05, "sun_tint": "ffd9ae", "sky_tint": "c9d2f0", "horizon_tint": "ffd8c4" },
       { "id": "noon", "cover_scale": 1.0, "sun_pitch": -34, "sun_yaw": -48, "sun_scale": 1.0, "ambient_scale": 1.0, "sun_tint": "ffffff", "sky_tint": "ffffff", "horizon_tint": "ffffff" },
-      { "id": "evening", "cover_scale": 0.5, "sun_pitch": -13, "sun_yaw": -82, "sun_scale": 0.9, "ambient_scale": 1.25, "sun_tint": "ffa86a", "sky_tint": "9a9cd0", "horizon_tint": "ffa57a" }
+      { "id": "evening", "cover_scale": 0.5, "sun_pitch": -13, "sun_yaw": -82, "sun_scale": 0.9, "ambient_scale": 1.25, "sun_tint": "ffa86a", "sky_tint": "9a9cd0", "horizon_tint": "ffa57a" },
+      { "id": "night", "cover_scale": 0.3, "sun_pitch": -42, "sun_yaw": 35, "sun_scale": 0.22, "ambient_scale": 0.45, "sun_tint": "a9bfff", "sky_tint": "141c3a", "horizon_tint": "26304f" }
     ]
   },
   "aircraft_damage": { "smoke_below": 0.75, "dark_below": 0.5, "fire_below": 0.35, "puff_seconds": 0.07,

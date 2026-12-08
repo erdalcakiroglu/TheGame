@@ -17,6 +17,7 @@ const ModernHud := preload("res://scripts/ui/hud/modern_hud.gd")
 const CombatSystem := preload("res://scripts/systems/combat_system.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const RandomService := preload("res://scripts/systems/random_service.gd")
+const MissionConditions := preload("res://scripts/systems/mission_conditions.gd")
 const EventLog := preload("res://scripts/systems/event_log.gd")
 const AirDefenseSystem := preload("res://scripts/systems/air_defense_system.gd")
 const GameClock := preload("res://scripts/core/game_clock.gd")
@@ -40,6 +41,7 @@ const PART_STREAM_SALT := 0x85EBCA77      # savunmada isabet alan parçanın zar
 var catalog: RefCounted = null
 var loadout: Dictionary = {}
 var weather_id := ""
+var weather_choice := ""   # oyuncunun seçimi ("random" olabilir); "Tekrar Dene" bununla açılır (KURALLAR §63)
 var mission_id := ""
 var difficulty_id := ""
 var aircraft_uid := ""   # hangardan seçilen uçak; boşsa varsayılan tip
@@ -94,6 +96,18 @@ func _ready() -> void:
 		loadout = settings["default_loadout"]
 	if weather_id == "":
 		weather_id = str(settings["start_weather_id"])
+	var mission_seed := int(settings["mission_seed"])
+	if mission_seed == 0:
+		mission_seed = RandomService.make_seed_from_clock()
+	if not resume_data.is_empty():
+		mission_seed = str(resume_data["setup"]["seed"]).to_int()
+		weather_choice = str(resume_data["setup"].get("weather_choice", weather_id))
+	else:
+		weather_choice = weather_id
+	_mission_seed = mission_seed
+	# Rastgele hava (KURALLAR §63): görev seed'inden; kayıttan dönen görev kaydedilen havayla açılır.
+	if weather_id == MissionConditions.RANDOM:
+		weather_id = MissionConditions.pick_weather(catalog, mission_seed)
 	if mission_id == "":
 		mission_id = str(settings["start_mission_id"])
 	if difficulty_id == "":
@@ -173,12 +187,6 @@ func _ready() -> void:
 	_clock = GameClock.new(settings["time_modes"], settings["time_settings"], float(settings["time_settings"]["start_multiplier"]))
 	_setup_speed_keys(settings["time_modes"])
 	_return_speed = ReturnSpeed.new(_clock, float(settings["time_settings"]["return_multiplier"]))
-	var mission_seed := int(settings["mission_seed"])
-	if mission_seed == 0:
-		mission_seed = RandomService.make_seed_from_clock()
-	if not resume_data.is_empty():
-		mission_seed = str(resume_data["setup"]["seed"]).to_int()
-	_mission_seed = mission_seed
 	_combat_random = RandomService.new(mission_seed)
 	_defense_random = RandomService.new(mission_seed ^ DEFENSE_STREAM_SALT)
 	var combat := CombatSystem.new(catalog, _combat_random, _clock)
@@ -481,7 +489,7 @@ func _on_mission_finished(result: Dictionary) -> void:
 	if FleetRules.LOSS_REASONS.has(str(result["reason"])) and _cues != null:
 		_cues.run_while_paused = true
 		await get_tree().create_timer(float(catalog.settings["ui_settings"]["wreck_delay_seconds"])).timeout
-	SceneFlow.go_to_results(get_tree(), result, catalog, loadout, weather_id)
+	SceneFlow.go_to_results(get_tree(), result, catalog, loadout, weather_choice)
 
 
 ## Ses geri bildirimi: oyun olaylarını sinyallerden dinler, oyun durumunu değiştirmez.
@@ -622,7 +630,7 @@ func capture() -> Dictionary:
 			"saved_at": Time.get_datetime_string_from_system(true),
 		},
 		"setup": {
-			"mission_id": mission_id, "weather_id": weather_id, "difficulty_id": difficulty_id,
+			"mission_id": mission_id, "weather_id": weather_id, "weather_choice": weather_choice, "difficulty_id": difficulty_id,
 			"aircraft_uid": aircraft_uid, "loadout": loadout.duplicate(), "seed": str(_mission_seed), "credits": _credits,
 		},
 		"state": {

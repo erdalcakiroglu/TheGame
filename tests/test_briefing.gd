@@ -168,8 +168,9 @@ func _aircraft_change() -> void:
 func _environment() -> void:
 	SaveService.save(_state())
 	var screen: Node = await _open("three_targets", "ac_1")
-	_check("hava seçenekleri katalogdan", screen.weather_buttons.size() == _catalog.get_all_weather().size()
-		and screen.weather_buttons[str(_catalog.settings["start_weather_id"])].button_pressed, null)
+	_check("hava seçenekleri katalogdan ve rastgele; rastgele seçili gelir", screen.weather_buttons.size() == _catalog.get_all_weather().size() + 1
+		and screen.weather_buttons["random"].button_pressed and screen.weather_id == "random"
+		and screen.summary_label.text.contains("Rastgele"), screen.summary_label.text)
 	screen.weather_buttons["fog"].pressed.emit()
 	_check("hava seçilir", screen.weather_id == "fog" and screen.summary_label.text.contains("Sisli"), screen.summary_label.text)
 	screen.daytime_buttons["evening"].pressed.emit()

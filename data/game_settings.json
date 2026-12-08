@@ -5,6 +5,8 @@
   "start_mission_id": "three_targets",
   "start_aircraft_id": "uav_01",
   "start_weather_id": "clear",
+  "briefing_weather_id": "random",
+  "weather_random_weights": { "clear": 4, "cloudy": 3, "rain": 2, "fog": 1 },
   "mission_seed": 0,
   "start_difficulty_id": "normal",
   "difficulty_levels": [

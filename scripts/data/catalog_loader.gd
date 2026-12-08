@@ -816,6 +816,19 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 		_check_number(scoring, "points_per_target", scx, 0.0, INF, true)
 		_check_number(scoring, "survival_bonus", scx, 0.0, INF, true)
 		_check_number(scoring, "points_per_energy", scx, 0.0, INF, true)
+	# İsteğe bağlı (KURALLAR §63): hazırlık ekranında seçili gelen hava ("random" ya da bir hava) ve rastgele seçimin ağırlıkları.
+	if s.has("briefing_weather_id") and (typeof(s["briefing_weather_id"]) != TYPE_STRING
+			or (s["briefing_weather_id"] != "random" and not _weather.has(s["briefing_weather_id"]))):
+		_err(ctx, "briefing_weather_id must be 'random' or a weather id: '%s'" % s["briefing_weather_id"])
+	if s.has("weather_random_weights"):
+		var weights: Variant = s["weather_random_weights"]
+		if typeof(weights) != TYPE_DICTIONARY:
+			_err(ctx, "'weather_random_weights' must be an object")
+		else:
+			for id in weights:
+				if not _weather.has(id):
+					_err(ctx, "weather_random_weights invalid reference: '%s' (not in weather.json)" % id)
+				_check_number(weights, id, ctx + " › weather_random_weights", 0.0, INF)
 	if _check_string(s, "start_weather_id", ctx) and not _weather.has(s["start_weather_id"]):
 		_err(ctx, "start_weather_id invalid reference: '%s' (not in weather.json)" % s["start_weather_id"])
 	_validate_default_loadout(s, ctx)

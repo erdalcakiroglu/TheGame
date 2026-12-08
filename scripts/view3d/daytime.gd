@@ -4,12 +4,14 @@ extends RefCounted
 
 const OptionsService := preload("res://scripts/core/options_service.gd")
 
+const RANDOM := "random"   # seçenek: gün saati her görevde seed'den belirlenir (KURALLAR §63)
 
-## Seçili saat; kayıt yoksa veya tanınmıyorsa varsayılan.
+
+## Seçili saat ("random" olabilir); kayıt yoksa veya tanınmıyorsa varsayılan.
 static func current_id(settings: Dictionary) -> String:
 	var fallback := str(settings["default"])
 	var saved := OptionsService.load_daytime(fallback)
-	return saved if settings["levels"].any(func(level): return level["id"] == saved) else fallback
+	return saved if saved == RANDOM or settings["levels"].any(func(level): return level["id"] == saved) else fallback
 
 
 ## Keşif örtüsü ışıktan etkilenmez; gün saatine göre elle koyulaştırılır.

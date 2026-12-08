@@ -75,6 +75,7 @@ var _view_elapsed := 0.0
 var _view_settings: Dictionary
 var _base_view_settings: Dictionary   # uçağın tavanı uygulanmamış ayarlar
 var _in_hangar_visit := false
+var daytime_id := ""   # bu görevin gün saati (görünüm); ilk kullanımda belirlenir
 var _shot_points: Array = []   # yoldaki mühimmatların çizildiği varış noktaları
 var _press_at := Vector2.INF
 
@@ -143,7 +144,7 @@ func _ready() -> void:
 	_connect_crash()
 	if fog_3d != null:
 		var daytime: Dictionary = _view_settings["daytime"]
-		Daytime.shade_cover(daytime, Daytime.current_id(daytime), fog_3d.material_override)
+		Daytime.shade_cover(daytime, _resolve_daytime(), fog_3d.material_override)
 	_hud.instrument_panel.altitude_system = altitude
 	_hud.instrument_panel.sight = sight
 	_setup_inside_view()
@@ -208,7 +209,20 @@ func _setup_weather_3d(map_seed: int) -> void:
 		map_seed ^ WEATHER_VISUAL_SALT, camera_rig.camera, _clock)
 	weather_3d.thunder.connect(func(): _sfx.play("thunder"))
 	var daytime: Dictionary = _view_settings["daytime"]
-	Daytime.apply(daytime, Daytime.current_id(daytime), world, float(look["cloud_cover"]))
+	Daytime.apply(daytime, _resolve_daytime(), world, float(look["cloud_cover"]))
+
+
+## Görevin gün saati: seçenek "random" ise görev seed'inden (kayıttan dönen görevde kaydedilen saat); yalnız görünümdür.
+func _resolve_daytime() -> String:
+	if daytime_id != "":
+		return daytime_id
+	var daytime: Dictionary = _view_settings["daytime"]
+	daytime_id = Daytime.current_id(daytime)
+	if daytime_id == Daytime.RANDOM:
+		var saved := str(((resume_data.get("state", {}) as Dictionary).get("view", {}) as Dictionary).get("daytime", ""))
+		var known: bool = daytime["levels"].any(func(level): return level["id"] == saved)
+		daytime_id = saved if known else MissionConditions.pick_daytime(daytime, _mission_seed)
+	return daytime_id
 
 
 ## V ile içeriden görünüm: gövde gizlenir, uçuş göstergesi ve radar ekranı açılır.
@@ -809,6 +823,7 @@ func capture() -> Dictionary:
 	data["state"]["altitude"] = altitude.to_save()
 	data["state"]["attack"] = {"target_id": attack_id, "pending": attack_pending, "wait": _attack_wait}
 	data["state"]["view"] = camera_rig.to_save()
+	data["state"]["view"]["daytime"] = _resolve_daytime()
 	return data
 
 

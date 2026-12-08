@@ -26,6 +26,7 @@ func _init() -> void:
 	await process_frame
 	var catalog: RefCounted = CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
+	catalog.settings["briefing_weather_id"] = "clear"   # testler rastgele havaya bağlı kalmasın (KURALLAR §63)
 	_check("on bir görev var", catalog.get_all_missions().size() == 11, [])
 	# Oyuncunun yolu: hazırlık ekranı → seçili gelen görev → Başla düğmesi
 	Texts.load_locale(catalog.language)
@@ -33,7 +34,7 @@ func _init() -> void:
 	SceneFlow.go_to_preparation(self, catalog, "first_sortie", "ac_1")
 	var prep: Node = await _wait_scene("BriefingScreen")
 	_check("hazırlıkta ilk görev seçili, dört hava seçeneği var", prep.mission_id == "first_sortie"
-		and prep.mission_picker.item_count == 11 and prep.weather_buttons.size() == 4, prep.mission_id)
+		and prep.mission_picker.item_count == 11 and prep.weather_buttons.size() == 5, prep.mission_id)
 	prep.change_count("light", 2)
 	prep._on_start()
 	var scene: Node = await _wait_scene("MissionScene")
@@ -844,24 +845,61 @@ func _content(catalog: RefCounted) -> void:
 	# Gün saati: hazırlık ekranından seçilir, yalnızca ışığı değiştirir
 	SceneFlow.go_to_preparation(self, catalog, "archipelago_strike")
 	var prep: Node = await _wait_scene("BriefingScreen")
-	_check("hazırlıkta üç gün saati, varsayılan öğle", prep.daytime_buttons.size() == 3 and prep.daytime_id == "noon"
-		and prep.daytime_buttons["noon"].button_pressed, [prep.daytime_buttons.keys(), prep.daytime_id])
+	_check("hazırlıkta dört gün saati ve rastgele; varsayılan rastgele", prep.daytime_buttons.size() == 5 and prep.daytime_id == "random"
+		and prep.daytime_buttons["random"].button_pressed, [prep.daytime_buttons.keys(), prep.daytime_id])
 	var lights := {}
-	for id in ["noon", "morning", "evening"]:
+	for id in ["noon", "morning", "night", "evening"]:
 		prep.daytime_buttons[id].pressed.emit()
 		SceneFlow.start_mission(self, catalog, {"light": 3}, "clear", "archipelago_strike", "ac_1")
 		await process_frame
 		var lit: Node = await _wait_scene("MissionScene")
 		var sun: DirectionalLight3D = lit.world.sun
-		lights[id] = [rad_to_deg(sun.rotation.x), sun.light_color, lit._combat.hit_modifier, sun.shadow_enabled]
+		lights[id] = [rad_to_deg(sun.rotation.x), sun.light_color, lit._combat.hit_modifier, sun.shadow_enabled, sun.light_energy]
 		SceneFlow.go_to_preparation(self, catalog, "archipelago_strike")
 		await process_frame
 		prep = await _wait_scene("BriefingScreen")
 	_check("öğle bugünkü ışıktır", is_equal_approx(lights["noon"][0], -34.0) and lights["noon"][1].is_equal_approx(Color.html("fff0d6")), lights["noon"])
 	_check("sabah ve akşam güneş alçak ve sıcak renkli", lights["morning"][0] > -20.0 and lights["evening"][0] > -20.0
 		and lights["evening"][1].b < lights["morning"][1].b and lights["morning"][1].b < lights["noon"][1].b, lights)
-	_check("gün saati atış kurallarını değiştirmez", lights["morning"][2] == lights["noon"][2] and lights["evening"][2] == lights["noon"][2], lights)
+	_check("gece: ışık zayıf ve soğuk renkli", lights["night"][1].r < lights["night"][1].b and lights["night"][4] < lights["noon"][4] * 0.5, lights["night"])
+	_check("gün saati atış kurallarını değiştirmez", lights["morning"][2] == lights["noon"][2] and lights["evening"][2] == lights["noon"][2]
+		and lights["night"][2] == lights["noon"][2], lights)
 	_check("seçim kaydedilir", prep.daytime_id == "evening" and prep.daytime_buttons["evening"].button_pressed, prep.daytime_id)
+	# Rastgele hava: görev seed'inden; oyuncunun seçimi ("random") ayrıca saklanır.
+	var weathers: Array = []
+	for seed_value in [21, 21, 22, 23, 24, 25, 26, 27, 28]:
+		catalog.settings["mission_seed"] = seed_value
+		SceneFlow.start_mission(self, catalog, {"light": 3}, "random", "archipelago_strike", "ac_1")
+		await process_frame
+		var windy: Node = await _wait_scene("MissionScene")
+		var setup: Dictionary = windy.capture()["setup"]
+		weathers.append([windy.weather_id, windy.weather_choice, setup["weather_id"], setup["weather_choice"],
+			is_equal_approx(windy._combat.hit_modifier, float(catalog.get_weather(windy.weather_id)["game_stats"]["hit_modifier"]))])
+		SceneFlow.go_to_preparation(self, catalog, "archipelago_strike")
+		await process_frame
+		await _wait_scene("BriefingScreen")
+	catalog.settings["mission_seed"] = 0
+	_check("rastgele hava: katalogdan bir hava, seçim 'random' kalır, kayıt ikisini de yazar, kurallar o havanınkidir",
+		weathers.all(func(w): return not catalog.get_weather(w[0]).is_empty() and w[1] == "random" and w[2] == w[0] and w[3] == "random" and w[4]),
+		weathers)
+	_check("rastgele hava: aynı seed aynı hava, seed'e göre değişir", weathers[0][0] == weathers[1][0]
+		and weathers.any(func(w): return w[0] != weathers[0][0]), weathers.map(func(w): return w[0]))
+	# Rastgele: gün saati görev seed'inden; aynı seed aynı saat, kurallar değişmez.
+	OptionsService.save_daytime("random")
+	var rolled: Array = []
+	for seed_value in [11, 11, 12, 13, 14, 15, 16, 17]:
+		catalog.settings["mission_seed"] = seed_value
+		SceneFlow.start_mission(self, catalog, {"light": 3}, "clear", "archipelago_strike", "ac_1")
+		await process_frame
+		var lit: Node = await _wait_scene("MissionScene")
+		rolled.append(lit.daytime_id)
+		SceneFlow.go_to_preparation(self, catalog, "archipelago_strike")
+		await process_frame
+		await _wait_scene("BriefingScreen")
+	catalog.settings["mission_seed"] = 0
+	var daytime_ids := ["morning", "noon", "evening", "night"]
+	_check("rastgele gün saati: geçerli bir saat, aynı seed aynı saat, seed'e göre değişir", rolled.all(func(id): return daytime_ids.has(id))
+		and rolled[0] == rolled[1] and rolled.any(func(id): return id != rolled[0]), rolled)
 	OptionsService.save_daytime("noon")
 
 	var energy := {}
