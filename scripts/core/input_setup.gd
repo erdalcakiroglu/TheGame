@@ -28,6 +28,7 @@ static func register_actions() -> void:
 	# Yeni HUD (UI-07): mod değiştir, HUD gizle/göster (sinematik)
 	_add_key_action(&"hud_cycle_mode", [KEY_TAB])
 	_add_key_action(&"hud_toggle_visibility", [KEY_B])
+	_add_key_action(&"hud_toggle_minimap", [KEY_N])
 
 
 static func _ensure_action(action: StringName) -> void:

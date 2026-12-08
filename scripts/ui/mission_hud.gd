@@ -118,6 +118,11 @@ func shows_flight_hud() -> bool:
 	return true
 
 
+## Hedeflerin üstündeki 3D yazıların düzeni. Eski HUD yazılara dokunmaz (yeni HUD üst üste binenleri gizler).
+func arrange_world_labels(_camera: Camera3D, _views: Array, _focus: Node2D) -> void:
+	pass
+
+
 func get_message() -> String:
 	return _message_label.text
 

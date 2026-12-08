@@ -18,6 +18,9 @@ const COLOR_IDS := ["green", "ice", "amber", "white"]
 ## Tab ile dönen modlar; "cinematic" (B) bunların dışında geçici bir durumdur, kaydedilmez (§6).
 const MODES := ["minimal", "standard", "detailed"]
 const SCALES := [75, 100, 125, 150]   # yüzde (§4: %75–150)
+## Mini harita (§5.6): kapalı, normal, büyük; değer radarın yarıçapı (tuval birimi). N kapat/aç.
+const MINIMAP_IDS := ["off", "normal", "large"]
+const MINIMAP_RADIUS := {"normal": 92.0, "large": 124.0}
 
 const EDGE := 28                     # ekran kenar boşluğu
 const VALUE_SIZE := 34               # ana sayılar

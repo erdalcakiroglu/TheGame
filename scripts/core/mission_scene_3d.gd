@@ -409,6 +409,7 @@ func refresh_view() -> void:
 		focus = target_views[attack_target.instance_id].get_aim_point()
 	camera_rig.set_target_focus(focus)
 	_update_reticle()
+	_hud.arrange_world_labels(camera_rig.camera, target_views.values(), attack_target)
 	fog_3d.update()
 	coverage.update()
 

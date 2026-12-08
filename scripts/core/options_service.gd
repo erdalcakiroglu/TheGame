@@ -82,6 +82,15 @@ static func save_hud_scale(percent: int) -> void:
 	_write("hud_scale", percent)
 
 
+static func load_hud_minimap(choices: Array, default_id: String) -> String:
+	var value: Variant = _read().get("hud_minimap")
+	return value if typeof(value) == TYPE_STRING and choices.has(value) else default_id
+
+
+static func save_hud_minimap(id: String) -> void:
+	_write("hud_minimap", id)
+
+
 static func _read() -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}

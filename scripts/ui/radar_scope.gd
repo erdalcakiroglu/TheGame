@@ -5,7 +5,7 @@ extends Control
 
 const Texts := preload("res://scripts/core/texts.gd")
 
-const RADIUS := 92.0
+const RADIUS := 92.0   # varsayılan yarıçap (klasik HUD)
 const MARGIN := 1.15   # en uzak çizginin çevresindeki boşluk
 const SENSOR_COLOR := Color(0.45, 0.85, 1.0, 0.8)
 const ACTIVE_COLOR := Color(0.4, 1.0, 0.55, 0.95)
@@ -14,6 +14,7 @@ const TARGET_COLOR := Color(1.0, 0.82, 0.2)
 const DEFENSE_COLOR := Color(1.0, 0.32, 0.25)
 const WRECK_COLOR := Color(0.55, 0.55, 0.55)
 
+var radius := RADIUS   # yeni HUD mini haritası boyunu değiştirir
 var scale_range := 1.0   # ekranın kenarına denk gelen mesafe (birim)
 
 var _aircraft: Node2D
@@ -31,9 +32,9 @@ func setup(aircraft: Node2D, objects: Array, defenses: Array, sight: RefCounted)
 	anchor_top = 1.0
 	anchor_bottom = 1.0
 	offset_left = 8.0
-	offset_right = 8.0 + RADIUS * 2.0 + 8.0
+	offset_right = 8.0 + radius * 2.0 + 8.0
 	offset_bottom = -56.0
-	offset_top = offset_bottom - RADIUS * 2.0 - 8.0
+	offset_top = offset_bottom - radius * 2.0 - 8.0
 	visible = false
 
 
@@ -44,7 +45,7 @@ func _process(_delta: float) -> void:
 
 ## Dünyadaki noktanın radar ekranındaki yeri (merkeze göre).
 func to_scope(point: Vector2) -> Vector2:
-	return (point - _aircraft.position).rotated(-_aircraft.rotation) * (RADIUS / scale_range)
+	return (point - _aircraft.position).rotated(-_aircraft.rotation) * (radius / scale_range)
 
 
 ## Radarda çizilen nesneler: yalnızca oyuncunun gördükleri.
@@ -65,31 +66,31 @@ func _draw() -> void:
 		return
 	refresh_range()
 	var center := size / 2.0
-	draw_circle(center, RADIUS, Color(0.02, 0.08, 0.09, 0.72))
-	draw_arc(center, RADIUS, 0.0, TAU, 64, ACTIVE_COLOR, 1.5, true)
+	draw_circle(center, radius, Color(0.02, 0.08, 0.09, 0.72))
+	draw_arc(center, radius, 0.0, TAU, 64, ACTIVE_COLOR, 1.5, true)
 	if _aircraft.is_airborne() and not _aircraft.is_disabled:
 		_draw_sensors(center)
 		for ring in _aircraft.get_range_rings():
-			_circle(center, Vector2.ZERO, float(ring["radius"]) * RADIUS / scale_range,
+			_circle(center, Vector2.ZERO, float(ring["radius"]) * radius / scale_range,
 				ACTIVE_COLOR if ring["active"] else IDLE_COLOR, 1.5 if ring["active"] else 1.0)
 			if ring["active"] and float(ring["min"]) > 0.0:
-				_circle(center, Vector2.ZERO, float(ring["min"]) * RADIUS / scale_range, Color(1.0, 0.55, 0.25, 0.9), 1.0)
-	var base := to_scope(_aircraft.get_base_position()).limit_length(RADIUS - 6.0)
+				_circle(center, Vector2.ZERO, float(ring["min"]) * radius / scale_range, Color(1.0, 0.55, 0.25, 0.9), 1.0)
+	var base := to_scope(_aircraft.get_base_position()).limit_length(radius - 6.0)
 	draw_rect(Rect2(center + base - Vector2(4, 4), Vector2(8, 8)), ACTIVE_COLOR, false, 1.5)
 	for object in get_contacts():
 		_draw_contact(center, object)
-	var north := Vector2.UP.rotated(-_aircraft.rotation) * (RADIUS - 11.0)
+	var north := Vector2.UP.rotated(-_aircraft.rotation) * (radius - 11.0)
 	var font := get_theme_default_font()
 	draw_string(font, center + north + Vector2(-4, 5), "K", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 	draw_colored_polygon(PackedVector2Array([center + Vector2(0, -7), center + Vector2(5, 5), center + Vector2(-5, 5)]), Color.WHITE)
-	draw_string(font, center + Vector2(-26, RADIUS - 6.0), Texts.t("radar.range", [int(scale_range)]),
+	draw_string(font, center + Vector2(-26, radius - 6.0), Texts.t("radar.range", [int(scale_range)]),
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.7, 0.85, 0.85))
 
 
 func _draw_sensors(center: Vector2) -> void:
 	var factor: float = _sight.sensor_factor()
 	var sensors: Dictionary = _aircraft.sensors
-	var unit := RADIUS / scale_range
+	var unit := radius / scale_range
 	_circle(center, Vector2.ZERO, float(sensors["scan_radius"]) * factor * unit, SENSOR_COLOR, 1.0)
 	var reach := float(sensors["camera_range"]) * factor * unit
 	var half := deg_to_rad(float(sensors["camera_angle_deg"])) / 2.0
@@ -107,9 +108,9 @@ func _draw_contact(center: Vector2, object: Node2D) -> void:
 	if defense and not object.is_disabled and not object.is_dormant:
 		var reach: float = _sight.effective_range(object, object.weapon_range)
 		if reach > 0.0:
-			_circle(center, at, reach * RADIUS / scale_range, Color(DEFENSE_COLOR, 0.5), 1.0)
-	var outside := at.length() > RADIUS - 6.0
-	var spot := center + at.limit_length(RADIUS - 6.0)
+			_circle(center, at, reach * radius / scale_range, Color(DEFENSE_COLOR, 0.5), 1.0)
+	var outside := at.length() > radius - 6.0
+	var spot := center + at.limit_length(radius - 6.0)
 	var half := 2.5 if outside else 4.0
 	if defense:
 		draw_rect(Rect2(spot - Vector2(half, half), Vector2(half, half) * 2.0), color)
@@ -118,10 +119,10 @@ func _draw_contact(center: Vector2, object: Node2D) -> void:
 
 
 ## Yalnızca radar ekranının içinde kalan yayları çizer. offset: dairenin merkeze göre yeri.
-func _circle(center: Vector2, offset: Vector2, radius: float, color: Color, width: float) -> void:
-	var previous := offset + Vector2(radius, 0)
+func _circle(center: Vector2, offset: Vector2, circle_radius: float, color: Color, width: float) -> void:
+	var previous := offset + Vector2(circle_radius, 0)
 	for i in range(1, 73):
-		var point := offset + Vector2.from_angle(TAU * i / 72.0) * radius
-		if previous.length() <= RADIUS and point.length() <= RADIUS:
+		var point := offset + Vector2.from_angle(TAU * i / 72.0) * circle_radius
+		if previous.length() <= radius and point.length() <= radius:
 			draw_line(center + previous, center + point, color, width, true)
 		previous = point

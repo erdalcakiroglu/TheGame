@@ -10,7 +10,9 @@ extends "res://scripts/ui/mission_hud.gd"
 ## durumu; alt orta uçuş durumu; sağ alt ekipman ve Hangar. Ses, görüntü ve HUD ayarları Esc menüsündedir.
 ##
 ## Modlar (§6): Tab Minimal → Standart → Detaylı; B sinematik mod (HUD ve uyarılar gizli, Esc çalışır) ve
-## geri dönüş. Mod, renk teması ve ölçek `options.json`'da saklanır; sinematik mod saklanmaz.
+## geri dönüş. Mod, renk teması, ölçek ve mini harita `options.json`'da saklanır; sinematik mod saklanmaz.
+## Mini harita (HUD-06): sahnenin radar ekranı her kamera görünümünde sol altta (Standart ve Detaylı); N ile
+## kapanır/açılır. Dünya etiketleri: üst üste binen hedef yazılarından önemli olan kalır (WorldLabels).
 
 const HudStyle := preload("res://scripts/ui/hud/hud_style.gd")
 const ValueTape := preload("res://scripts/ui/hud/value_tape.gd")
@@ -24,11 +26,14 @@ const UiIcons := preload("res://scripts/ui/kit/ui_icons.gd")
 const UiFormat := preload("res://scripts/ui/kit/ui_format.gd")
 const StatBar := preload("res://scripts/ui/kit/components/stat_bar.gd")
 const StatusChip := preload("res://scripts/ui/kit/components/status_chip.gd")
+const WorldLabels := preload("res://scripts/ui/hud/world_labels.gd")
 
 const MODERN_MESSAGE_WIDTH := 720.0   # 1080p referans
 const DEFAULT_MODE := "standard"
 const DEFAULT_COLOR := "green"
 const DEFAULT_SCALE := 100
+const DEFAULT_MINIMAP := "normal"
+const MINIMAP_MIN_RADIUS := 48.0   # yer darsa mini harita bu kadar küçülebilir
 const CINEMATIC := "cinematic"
 const HINT_SECONDS := 3.0             # sinematik mod ipucunun ekranda kalma süresi (gerçek saniye)
 const STATUS_WIDTH := 250.0
@@ -55,9 +60,12 @@ var pause_menu: Control
 var mode := DEFAULT_MODE         # minimal | standard | detailed | cinematic
 var color_id := DEFAULT_COLOR
 var hud_scale := DEFAULT_SCALE   # yüzde
+var minimap := DEFAULT_MINIMAP   # off | normal | large
+var hidden_labels := 0           # son karede üst üste bindiği için gizlenen dünya etiketi
 var mode_buttons := {}           # Esc menüsündeki HUD ayarı düğmeleri
 var color_buttons := {}
 var scale_buttons := {}
+var minimap_buttons := {}
 
 var _right_column: VBoxContainer
 var _status_margin: MarginContainer
@@ -69,6 +77,7 @@ var _radar: Control
 var _mode_before_cinematic := DEFAULT_MODE
 var _hud_settings_box: Control
 var _hint_tween: Tween
+var _minimap_last := DEFAULT_MINIMAP   # N ile yeniden açılınca dönülecek boy
 
 
 ## Eski sınıfın setup'ı aşağıdaki kurulum metotlarını çağırır (yeniden tanımlananlar burada).
@@ -77,6 +86,8 @@ func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_setting
 	mode = OptionsService.load_hud_mode(HudStyle.MODES, DEFAULT_MODE)
 	color_id = OptionsService.load_hud_color(HudStyle.COLOR_IDS, DEFAULT_COLOR)
 	hud_scale = OptionsService.load_hud_scale(HudStyle.SCALES, DEFAULT_SCALE)
+	minimap = OptionsService.load_hud_minimap(HudStyle.MINIMAP_IDS, DEFAULT_MINIMAP)
+	_minimap_last = minimap if minimap != "off" else DEFAULT_MINIMAP
 	HudStyle.primary = HudStyle.color_of(color_id)
 	root = Control.new()
 	root.name = "ModernHudRoot"
@@ -442,6 +453,8 @@ func set_mode(new_mode: String) -> void:
 	weather_label.visible = not minimal
 	details_box.visible = mode == "detailed"
 	_apply_extras()
+	if not cinematic:
+		_place_radar()
 	_show_cinematic_hint(cinematic)
 	for id in mode_buttons:
 		mode_buttons[id].set_pressed_no_signal(id == mode)
@@ -479,6 +492,27 @@ func choose_scale(percent: int) -> void:
 	_apply_scale()
 	for key in scale_buttons:
 		scale_buttons[key].set_pressed_no_signal(key == percent)
+
+
+func choose_minimap(id: String) -> void:
+	minimap = id
+	if id != "off":
+		_minimap_last = id
+	OptionsService.save_hud_minimap(id)
+	for key in minimap_buttons:
+		minimap_buttons[key].set_pressed_no_signal(key == id)
+	_place_radar()
+
+
+## N: mini haritayı kapatır / son boyuyla açar. Seçim saklanır.
+func toggle_minimap() -> void:
+	choose_minimap(_minimap_last if minimap == "off" else "off")
+	show_message(Texts.t("hud2.minimap_changed", [Texts.t("hud2.minimap_" + minimap)]))
+
+
+## Üst üste binen hedef yazılarından önemli olan kalır; sinematik modda hepsi gizlenir.
+func arrange_world_labels(camera: Camera3D, views: Array, focus: Node2D) -> void:
+	hidden_labels = WorldLabels.arrange(camera, views, focus, _aircraft.position, mode == CINEMATIC)
 
 
 ## Kök, ekranın 1/ölçek boyunda bir alana yerleşip ölçek kadar büyütülür: kenar bağları her ölçekte doğru kalır.
@@ -522,6 +556,7 @@ func _build_hud_settings() -> void:
 		["hud2.setting_mode", HudStyle.MODES, mode_buttons, func(id): return Texts.t("hud2.mode_" + id), choose_mode],
 		["hud2.setting_color", HudStyle.COLOR_IDS, color_buttons, func(id): return Texts.t("hud2.color_" + id), choose_color],
 		["hud2.setting_scale", HudStyle.SCALES, scale_buttons, func(id): return Texts.t("hud2.scale", [id]), choose_scale],
+		["hud2.setting_minimap", HudStyle.MINIMAP_IDS, minimap_buttons, func(id): return Texts.t("hud2.minimap_" + id), choose_minimap],
 	]
 	for row_data in rows:
 		var row := HBoxContainer.new()
@@ -550,6 +585,7 @@ func _build_hud_settings() -> void:
 			color_buttons[id].add_theme_color_override(key, tint)
 	color_buttons[color_id].set_pressed_no_signal(true)
 	scale_buttons[hud_scale].set_pressed_no_signal(true)
+	minimap_buttons[minimap].set_pressed_no_signal(true)
 	pause_menu.add_setting(Texts.t("hud2.settings"), box)
 	_hud_settings_box = box.get_parent()
 
@@ -624,7 +660,8 @@ func _show_chip(key: String, on: bool, text: String) -> void:
 	label.add_theme_constant_override("outline_size", maxi(2, HudStyle.px(4)))
 
 
-## Sahnenin eklediği radar (iç görünümde) sol altta durur; açıkken uçak durumu onun sağına kayar.
+## Mini harita: sahnenin radar ekranı her kamera görünümünde sol altta durur (Standart ve Detaylı modda, açıksa).
+## Hız şeridinin altına sığmazsa küçülür; açıkken uçak durumu onun sağına kayar.
 func _place_radar() -> void:
 	if _radar == null:
 		for child in get_children():
@@ -632,31 +669,40 @@ func _place_radar() -> void:
 				_radar = child
 		if _radar == null:
 			return
-		var radar_size := Vector2(_radar.offset_right - _radar.offset_left, _radar.offset_bottom - _radar.offset_top)
-		_radar.offset_left = HudStyle.px(HudStyle.EDGE)
-		_radar.offset_right = _radar.offset_left + radar_size.x
-		_radar.offset_bottom = -HudStyle.px(HudStyle.EDGE)
-		_radar.offset_top = _radar.offset_bottom - radar_size.y
+	_radar.visible = minimap != "off" and (mode == "standard" or mode == "detailed")
+	var s := hud_scale / 100.0
+	var edge := HudStyle.px(HudStyle.EDGE) * s
 	var margin := float(HudStyle.px(HudStyle.EDGE))
 	if _radar.visible:
-		margin = maxf(margin, (_radar.offset_right + HudStyle.px(12)) / (hud_scale / 100.0))
+		var screen := get_viewport().get_visible_rect().size
+		var tape_bottom := (speed_tape.get_global_transform() * Vector2(0.0, speed_tape.size.y)).y
+		var room := screen.y - edge - tape_bottom - HudStyle.px(12) * s
+		var radius := minf(float(HudStyle.MINIMAP_RADIUS[minimap]), (room - 8.0) / 2.0)
+		_radar.radius = maxf(radius, MINIMAP_MIN_RADIUS)
+		var side: float = _radar.radius * 2.0 + 8.0
+		_radar.offset_left = edge
+		_radar.offset_right = edge + side
+		_radar.offset_bottom = -edge
+		_radar.offset_top = -edge - side
+		margin = maxf(margin, (_radar.offset_right + HudStyle.px(12) * s) / s)
 	_status_margin.add_theme_constant_override("margin_left", int(margin))
 
 
 # --- Klavye ve Esc menüsü ----------------------------------------------------------------------------------------
 
 ## Esc: önce açık panel kapanır (yardım, hangar, hedef bilgisi; eski sıra); yoksa menü açılır ve oyun durur.
-## Zorunlu yedek uçak seçimi açıkken ve görev bittikten sonra menü açılmaz. Tab / B menü kapalıyken çalışır.
+## Zorunlu yedek uçak seçimi açıkken ve görev bittikten sonra menü açılmaz. Tab / B / N menü kapalıyken çalışır.
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"hud_cycle_mode") or event.is_action_pressed(&"hud_toggle_visibility"):
-		if pause_menu.visible:
+	for action in [&"hud_cycle_mode", &"hud_toggle_visibility", &"hud_toggle_minimap"]:
+		if event.is_action_pressed(action):
+			if pause_menu.visible:
+				return
+			get_viewport().set_input_as_handled()
+			match action:
+				&"hud_cycle_mode": cycle_mode()
+				&"hud_toggle_visibility": toggle_cinematic()
+				_: toggle_minimap()
 			return
-		get_viewport().set_input_as_handled()
-		if event.is_action_pressed(&"hud_cycle_mode"):
-			cycle_mode()
-		else:
-			toggle_cinematic()
-		return
 	if not event.is_action_pressed(&"ui_cancel"):
 		return
 	var panel_open: bool = (controls_help != null and controls_help.visible) or (target_info != null and target_info.visible) \

@@ -5,7 +5,7 @@
 | Tarih | 8 Aralık 2026 |
 | Kaynak | `docs/NewDesign/UI_UX_DESIGN_v2.0.md` |
 | Geri dönüş noktası | Commit `a0bd209` (1.9 işleri; dal `3d-deneme`) |
-| Durum | UI-01…UI-06 ve UI-07 HUD-02–04 commit edildi; HUD-05 uygulandı, kullanıcı testi bekliyor |
+| Durum | UI-01…UI-06 ve UI-07 HUD-02–04 commit edildi; HUD-05 commit edildi; HUD-06 uygulandı, kullanıcı testi bekliyor |
 
 ## Kullanıcı kararları (8 Aralık 2026)
 

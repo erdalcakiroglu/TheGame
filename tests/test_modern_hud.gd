@@ -4,6 +4,8 @@ extends SceneTree
 ## 359→000 yön sarması ve 720p/1080p yerleşim (çakışma yok, ekrandan taşma yok).
 ## HUD-05: Tab ile modlar, B ile sinematik mod, renk teması ve ölçek; ayarların yeniden açılışta korunması;
 ## arazi uyarısı; bütün mod ve ölçeklerde 720p/1080p yerleşim.
+## HUD-06: mini harita (her kamera görünümünde, N ile aç/kapat, boy ayarı, kalıcı) ve dünya etiketlerinin
+## sadeleştirilmesi (üst üste binen yazılardan önemli olan kalır, sinematikte hepsi gizli).
 
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const Texts := preload("res://scripts/core/texts.gd")
@@ -13,6 +15,7 @@ const OptionsService := preload("res://scripts/core/options_service.gd")
 const ModernHud := preload("res://scripts/ui/hud/modern_hud.gd")
 const HeadingTape := preload("res://scripts/ui/hud/heading_tape.gd")
 const HudStyle := preload("res://scripts/ui/hud/hud_style.gd")
+const WorldLabels := preload("res://scripts/ui/hud/world_labels.gd")
 
 const TEST_SAVE := "user://test_modern_hud_save.json"
 const TEST_OPTIONS := "user://test_modern_hud_options.json"
@@ -40,6 +43,15 @@ func _init() -> void:
 	tape.set_heading(-1.0)
 	_check("yön 359.6 → 000°, -1 → 359°", wrapped == "000°" and tape.get_text() == "359°", [wrapped, tape.get_text()])
 	tape.queue_free()
+
+	# Etiket seçimi: öncelikli olan kalır, çakışan gizlenir, boş kutu (kamera arkası) gizlenir
+	var picked: Array = WorldLabels.pick([
+		{"rect": Rect2(0, 0, 100, 20), "priority": 1.2},
+		{"rect": Rect2(50, 10, 100, 20), "priority": 0.0},
+		{"rect": Rect2(300, 0, 100, 20), "priority": 2.0},
+		{"rect": Rect2(), "priority": 1.0},
+	])
+	_check("etiket seçimi: saldırılan hedef kalır, çakışan gizlenir", picked == [false, true, true, false], picked)
 
 	OptionsService.save_ui_style("modern")
 	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "first_sortie", "ac_1", "normal")
@@ -183,9 +195,9 @@ func _init() -> void:
 		and OptionsService.load_hud_color(HudStyle.COLOR_IDS, "") == "amber", [mission_color, hud.heading_tape.color])
 	hud.scale_buttons[150].pressed.emit()
 	await process_frame
-	var view: Vector2 = hud.get_viewport().get_visible_rect().size
+	var screen_size: Vector2 = hud.get_viewport().get_visible_rect().size
 	_check("ölçek %150: kök büyür, ekranı tam kaplar, kaydedilir", hud.root.scale == Vector2(1.5, 1.5)
-		and (hud.root.size * 1.5).is_equal_approx(view) and OptionsService.load_hud_scale(HudStyle.SCALES, 0) == 150, [hud.root.size, view])
+		and (hud.root.size * 1.5).is_equal_approx(screen_size) and OptionsService.load_hud_scale(HudStyle.SCALES, 0) == 150, [hud.root.size, screen_size])
 
 	# Arazi uyarısı (3D yükseklik sistemi)
 	panel.set_process(false)
@@ -194,6 +206,63 @@ func _init() -> void:
 	hud._refresh_warnings()
 	_check("arazi uyarısı metin ve ikonla görünür", hud._warning_chips["terrain"].visible
 		and hud._warning_chips["terrain"].get_text() == Texts.t("hud2.warn_terrain") and hud._warning_chips["terrain"].has_icon(), [])
+
+	# Mini harita: dış görünümde de görünür, N ile kapanır/açılır, Minimal ve sinematikte yok
+	hud.set_mode("standard")
+	hud._process(0.0)
+	var radar: Control = hud._radar
+	_check("mini harita dış (takip) görünümünde de sol altta görünür", radar != null and radar.visible
+		and not scene.camera_rig.inside and hud.minimap == "normal", [radar != null, scene.camera_rig.inside])
+	hud._unhandled_input(_action(&"hud_toggle_minimap"))
+	hud._process(0.0)
+	_check("N: mini harita kapanır, kaydedilir", not radar.visible and hud.minimap == "off"
+		and OptionsService.load_hud_minimap(HudStyle.MINIMAP_IDS, "") == "off"
+		and hud.get_message() == Texts.t("hud2.minimap_changed", [Texts.t("hud2.minimap_off")]), hud.minimap)
+	hud._unhandled_input(_action(&"hud_toggle_minimap"))
+	hud._process(0.0)
+	_check("N: son boyuyla geri açılır", radar.visible and hud.minimap == "normal", hud.minimap)
+	hud.minimap_buttons["large"].pressed.emit()
+	hud._process(0.0)
+	_check("menüden büyük mini harita", hud.minimap == "large" and radar.radius > 92.0 and hud.minimap_buttons["large"].button_pressed,
+		radar.radius)
+	hud.set_mode("minimal")
+	hud._process(0.0)
+	_check("Minimal modda mini harita yok", not radar.visible, [])
+	hud.set_mode("standard")
+
+	# Dünya etiketleri: görünen yazılar birbirine binmez; sinematikte hepsi gizli. Bütün hedefler (yalnız
+	# bu test için) keşfedilmiş sayılır ve kamera hepsini görecek kadar yukarı alınır.
+	var discovered := {}
+	for view in scene.target_views.values():
+		discovered[view] = view.target.visible
+		view.target.visible = true
+	scene.camera_rig.set_chase(false)
+	scene.camera_rig._apply()
+	scene.refresh_view()
+	var camera: Camera3D = scene.camera_rig.camera
+	var label_rects: Array[Rect2] = []
+	var labels_total := 0
+	for view in scene.target_views.values():
+		if view.visible:
+			labels_total += 1
+			if view.label.visible:
+				label_rects.append(WorldLabels.screen_rect(camera, view.label))
+	var label_overlap := false
+	for a in label_rects.size():
+		for b in range(a + 1, label_rects.size()):
+			label_overlap = label_overlap or label_rects[a].intersects(label_rects[b])
+	_check("görünen dünya etiketleri birbirine binmez", labels_total >= 2 and label_rects.size() >= 1 and not label_overlap
+		and label_rects.size() + hud.hidden_labels == labels_total, [label_rects.size(), hud.hidden_labels, labels_total])
+	hud.toggle_cinematic()
+	scene.refresh_view()
+	var any_label := false
+	for view in scene.target_views.values():
+		any_label = any_label or (view.visible and view.label.visible)
+	_check("sinematik modda dünya etiketleri gizli", not any_label and hud.hidden_labels == labels_total, hud.hidden_labels)
+	hud.toggle_cinematic()
+	for view in discovered:
+		view.target.visible = discovered[view]
+	scene.camera_rig.set_chase(true)
 
 	# Yerleşim: bütün modlar ve ölçeklerde 720p ve 1080p'de göstergeler ekranda, birbirine binmez (uyarılar ve mesaj açık)
 	panel.lock_warning = true
@@ -230,6 +299,7 @@ func _init() -> void:
 	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "first_sortie", "ac_1", "normal")
 	scene = await _wait_new_scene(old_scene)
 	hud = scene._hud
+	_check("yeniden açılışta mini harita büyük", hud.minimap == "large" and hud.minimap_buttons["large"].button_pressed, hud.minimap)
 	_check("yeniden açılışta Minimal, buz mavisi, %125", hud.mode == "minimal" and hud.color_id == "ice" and hud.hud_scale == 125
 		and HudStyle.primary == HudStyle.COLORS["ice"] and hud.root.scale == Vector2(1.25, 1.25)
 		and hud.mode_buttons["minimal"].button_pressed and hud.color_buttons["ice"].button_pressed and hud.scale_buttons[125].button_pressed,
@@ -249,7 +319,7 @@ func _layout_problem(hud: CanvasLayer, resolution: Vector2i) -> String:
 	var boxes := {
 		"görev": hud.mission_box, "süre": hud.timer_box, "yön": hud.heading_tape, "uyarı": hud.warnings_row,
 		"hız": hud.speed_tape, "irtifa": hud._right_column, "durum": hud.status_box, "uçuş": hud.flight_state_label,
-		"ekipman": hud.equipment_box, "mesaj": hud._message_panel,
+		"ekipman": hud.equipment_box, "mesaj": hud._message_panel, "harita": hud._radar,
 	}
 	var screen := Rect2(Vector2.ZERO, Vector2(resolution)).grow(0.5)
 	var names := boxes.keys().filter(func(key): return boxes[key].is_visible_in_tree())
