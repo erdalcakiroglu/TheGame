@@ -295,7 +295,7 @@ func _test_difficulty(catalog: RefCounted) -> void:
 	for i in 3:
 		await process_frame
 	var defense: Node2D = current_scene._air_defenses[0]
-	_check("görevdeki savunma zorluğa göre kurulur", defense.hit_chance == 55.0 and is_equal_approx(defense.fire_interval, 3.2), [defense.hit_chance, defense.fire_interval])
+	_check("görevdeki savunma zorluğa göre kurulur", defense.hit_chance == 75.0 and is_equal_approx(defense.fire_interval, 8.0), [defense.hit_chance, defense.fire_interval])
 	current_scene._controller.abandon()
 	for i in 3:
 		await process_frame

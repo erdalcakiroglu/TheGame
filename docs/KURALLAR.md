@@ -305,14 +305,14 @@ Değer `data/missions.json` (`air_defense_spawns` içinde isteğe bağlı `activ
 - `activation_range` verilen savunma **kapalı** başlar: menzil halkası, tehdit uyarısı, kilit ve ateş yoktur. Sis açıldıysa "Kapalı" yazısıyla görünür ve vurulabilir.
 - Araç yarıçapa girince açılır (mesaj, uyarı sesi) ve bir daha kapanmaz. Silahı dolu açılır; ilk atışı yalnızca kilit süresi (§31) geciktirir.
 - Yarıçap savunma menzilinden küçük olamaz.
-- Şu an yalnızca "3. Korunan Komuta" görevinde ikinci savunma gizlidir (660).
+- Şu an yalnızca "3. Korunan Komuta" görevinde ikinci savunma gizlidir (560).
 
 ## 33. Devriye gezen savunma (0.5, iş paketi 4)
 Değer `data/missions.json` (`air_defense_spawns` içinde isteğe bağlı `patrol`: `to`, `speed`).
 - Savunma başlangıç konumu ile `to` arasında `speed` (birim/sn, oyun zamanı) hızıyla gidip gelir. Menzil halkası onunla taşınır; hareket ederken kilitlenir ve ateş eder.
 - Devre dışı kalınca durur. Zorluk seçimi hızı değiştirmez.
 - Sis: bir kez görülen savunma sonradan nereye giderse gitsin görünür kalır. Görülmemiş savunma açılmış bölgeye girince görünür. Görülmüş devriye savunması sisin üstünde çizilir.
-- Şu an yalnızca "3. Korunan Komuta" görevinde ilk savunma devriyededir: (1000, 950) ↔ (800, 950), 8 birim/sn.
+- Şu an yalnızca "3. Korunan Komuta" görevinde ilk savunma (HİSAR A+) devriyededir: (760, 900) ↔ (560, 900), 8 birim/sn.
 
 ## 34. Uçak tipleri ve mühimmat (0.6, iş paketi 1 ve 1b)
 Değerler `data/aircraft.json` ve `data/munitions.json` içindedir. Can, hasar, sensör ve fiyat gibi **oyun değerleri soyuttur** (GDD §2); hız, havada kalış ve tavan ise gerçek değerlerin sıralamasını izler (aşağıdaki "Uçuş değerleri"). Adlar gerçek platform adlarıdır (kullanıcı kararı); dağıtımdan önce kullanım hakları doğrulanmalıdır.
@@ -623,13 +623,14 @@ Değerler `data/air_defense.json`, `data/aircraft.json` (`radar_signature`) ve `
 |---|---|
 | 1. İlk Sorti | yok |
 | 2. Üç Hedef | SUNGUR (1000, 1000), HİSAR A+ (1250, 720) |
-| 3. Korunan Komuta | KORKUT devriye (1000, 950) ↔ (800, 950), HİSAR A+ gizli (1300, 650; 560), SUNGUR (1300, 940) |
+| 3. Korunan Komuta | HİSAR A+ devriye (760, 900) ↔ (560, 900), HİSAR A+ gizli (1300, 650; 560), SUNGUR (1300, 940) |
 | 4. Takımada Baskını | HİSAR A+ (1180, 760), KORKUT (1320, 1430), SUNGUR (600, 620), HİSAR O+ (1330, 900) |
 | 5. Takımada Keşfi | HİSAR A+ (1150, 760), KORKUT gizli (1300, 1440; 320), SUNGUR (560, 640), HİSAR O+ (1330, 900), SİPER (1280, 700) |
 
 - **Görünüm** (`visual.model`, yalnız görünümdür): KORKUT paletli araçta iki namlulu kule ve arama radarı; SUNGUR hafif 4x4 araçta dört atımlı kule; HİSAR A+ paletli araçta dört kanisterli kule; HİSAR O+ 6x6 kamyonda dikey kanisterler ve radar; SİPER 8x8 kamyonda dört büyük kanister ve yanında römorkta büyük radar paneli. Kule uçağa döner, radar döner; hasarda parçalar devrilir.
 - Görüş örtüsü (C): uzun menzilde kare boyu büyür ve hesap birkaç kareye yayılır; örtü bir iki saniye gecikmeyle güncellenebilir.
 - **Denge (1.0-A, kullanıcı kararı, 6 Aralık 2026):** hedef zorluk eğrisi TB2 için 1. görev risksiz, 2. hafif, 3. orta, 4. ve 5. zor. "2. Üç Hedef"te KORKUT yerine HİSAR A+ kondu (yüksekten uçmak artık riskten muaf değil); "3. Korunan Komuta"nın derecesi "orta" yazıldı; "5. Takımada Keşfi" açıklaması ANKA veya ANKA-3 önerir. Ölçüm: üsten hedefe düz uçuşta hedef başına beklenen can kaybı (kaba hesap, uçuş oynatılmadı). Her görevde arazi arkası veya uzaktan atışla risksiz yol bulunur; bu bilinçli bırakıldı. ANKA-3'ün gücü fiyatıyla dengelenir. Ekonomi ve mühimmat hasarı bu adımda değişmedi.
+- **Denge (2.0, kullanıcı kararı, 8 Aralık 2026):** "3. Korunan Komuta" fazla kolaydı (otomatik ölçümde beş uçak tipiyle de kayıp 0): devriye KORKUT yüksekten uçan uçağa ulaşamıyordu. Devriye savunması HİSAR A+ yapıldı ve batıya, depo tarafına alındı; üs menzil dışındadır (en yakın 610, menzil 500). Ölçüm (10 seed, yüksek irtifa): TB2 ve ANKA görev başına ortalama 0,8 uçak kaybeder, Akıncı, ANKA-3 ve KIZILELMA 0; başarı %100.
 - **İsabet şansı (1.9, kullanıcı kararı, 7 Aralık 2026; önce yalnızca savunmanın oranı ve zorluk):** her atışta şans yeniden hesaplanır ve zar bu şansa göre atılır. Hesap `air_defense_system.gd` › `hit_chance`, değerler `data/game_settings.json` › `defense_hit` ve `data/weather.json` › `game_stats` › `defense_hit_modifier`.
   - **Başlangıç:** savunmanın oranı (tablodaki) + zorluk payı (§30).
   - **Hava (sensöre göre puan):** Açık 0 / 0; Bulutlu radar 0, kızılötesi −10; Yağmurlu radar −5, kızılötesi −20; Sisli radar 0, kızılötesi −15. (Oyuncunun atışındaki hava payı ayrıdır: §16.)
