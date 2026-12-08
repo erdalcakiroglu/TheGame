@@ -213,8 +213,19 @@ func _navigation() -> void:
 	cc.shell.get_nav_button("market").pressed.emit()
 	for i in 3:
 		await process_frame
+	_check("Tedarik yeni Tedarik ve Bakım ekranını açar", current_scene.scene_file_path == SceneFlow.LOGISTICS_PATH
+		and current_scene.tab_id == "market", current_scene.scene_file_path)
+	cc = await _open_base()
+	cc.kpis["supply"]._gui_input(_click())
+	for i in 3:
+		await process_frame
+	_check("Tedarikte göstergesi tedarik sekmesini açar", current_scene.scene_file_path == SceneFlow.LOGISTICS_PATH
+		and current_scene.tab_id == "market", current_scene.scene_file_path)
+	SceneFlow.go_to_classic_base(self, _catalog)   # klasik üs ekranı yeni arayüzde de geri Komuta Merkezi'ne döner
+	for i in 3:
+		await process_frame
 	var old: Node = current_scene
-	_check("Tedarik klasik üs ekranını açar", old.scene_file_path == SceneFlow.BASE_PATH, old.scene_file_path)
+	_check("klasik üs ekranı açılabilir", old.scene_file_path == SceneFlow.BASE_PATH, old.scene_file_path)
 	_check("klasik ekranda geri Komuta Merkezi'ne döner", old._back_button.text == Texts.t("cc.back_to_cc"), old._back_button.text)
 	old._back_button.pressed.emit()
 	for i in 3:
@@ -224,8 +235,14 @@ func _navigation() -> void:
 	cc.kpis["maintenance"]._gui_input(_click())
 	for i in 3:
 		await process_frame
-	_check("Bakım göstergesi hangarı bakım filtresiyle açar", current_scene.scene_file_path == SceneFlow.HANGAR_PATH
-		and current_scene.filter_id == "maintenance", current_scene.scene_file_path)
+	_check("Bakım göstergesi bakım sekmesini açar", current_scene.scene_file_path == SceneFlow.LOGISTICS_PATH
+		and current_scene.tab_id == "maintenance", current_scene.scene_file_path)
+	cc = await _open_base()
+	cc.shell.get_nav_button("maintenance").pressed.emit()
+	for i in 3:
+		await process_frame
+	_check("Bakım menüsü bakım sekmesini açar", current_scene.scene_file_path == SceneFlow.LOGISTICS_PATH
+		and current_scene.tab_id == "maintenance", current_scene.scene_file_path)
 	cc = await _open_base()
 	cc.kpis["ready"]._gui_input(_click())
 	for i in 3:

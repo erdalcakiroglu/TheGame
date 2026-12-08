@@ -12,6 +12,7 @@ const HANGAR_PATH := "res://scenes/base/hangar_screen.tscn"   # 2.0 yeni arayüz
 const COMMAND_CENTER_PATH := "res://scenes/base/command_center.tscn"   # 2.0 yeni arayüz (UI-03)
 const MISSION_CENTER_PATH := "res://scenes/base/mission_center.tscn"   # 2.0 yeni arayüz (UI-05)
 const RECORDS_PATH := "res://scenes/base/records_screen.tscn"   # 2.0 yeni arayüz (UI-08): geçmiş ve istatistik
+const LOGISTICS_PATH := "res://scenes/base/logistics_screen.tscn"   # 2.0 yeni arayüz (UI-09): tedarik ve bakım
 
 
 ## Mevcut sahneyi kaldırıp yenisini ekler ve geçerli sahne yapar (kare sonunda, güvenli biçimde).
@@ -66,7 +67,17 @@ static func go_to_records(tree: SceneTree, catalog: RefCounted = null, tab_id :=
 	switch_to(tree, records)
 
 
-## Eski üs ekranı (hangar, sipariş, geçmiş). Yeni ekranları gelene kadar Komuta Merkezi bu ekranı açar.
+## Tedarik ve Bakım (2.0, UI-09): tab_id "market" (uçak siparişi) | "maintenance" (bakımdaki uçaklar);
+## type_id: tedarikte seçili gelen uçak tipi (boşsa başlangıç tipi).
+static func go_to_logistics(tree: SceneTree, catalog: RefCounted = null, tab_id := "market", type_id := "") -> void:
+	var screen: Node = (load(LOGISTICS_PATH) as PackedScene).instantiate()
+	screen.catalog = catalog
+	screen.tab_id = tab_id
+	screen.type_id = type_id
+	switch_to(tree, screen)
+
+
+## Eski üs ekranı (hangar, sipariş, geçmiş): klasik arayüzün üssü. Yeni arayüz artık bu ekranı açmaz.
 static func go_to_classic_base(tree: SceneTree, catalog: RefCounted = null) -> void:
 	_open_base(tree, BASE_PATH, catalog)
 

@@ -2,8 +2,8 @@ extends Control
 ## Komuta Merkezi (UI/UX v2.0 §18, UI-03): yeni arayüzde üs ekranı. Üst şeritte üs günü, kredi ve filo; dört özet
 ## göstergesi (göreve hazır, bakımda, tedarikte, hangar doluluğu), filo özeti, bakım/tedarik bildirimleri ve son görevler.
 ## Sayılar kayıttan (FleetState) okunur; kalıcı durumu yalnız "Sonraki Gün" komutu değiştirir (DayReport → FleetRules).
-## Hangar (bakım filtresiyle de), Görev Merkezi ve Kayıtlar (geçmiş, istatistik) yeni ekrandır; tedarik yeni ekranı
-## gelene kadar klasik üs ekranında açılır. İstatistik, geçmiş boşken menüde gizlenir (§24.3).
+## Hangar, Görev Merkezi, Tedarik ve Bakım, Kayıtlar (geçmiş, istatistik) yeni ekranlardır. İstatistik, geçmiş boşken
+## menüde gizlenir (§24.3).
 
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const Texts := preload("res://scripts/core/texts.gd")
@@ -26,14 +26,14 @@ const Toast := preload("res://scripts/ui/kit/components/toast.gd")
 const SettingsPanel := preload("res://scripts/ui/screens/settings_panel.gd")
 
 const HISTORY_ROWS := 5
-## Menü: kimlik, ikon. "classic": bu sürümde klasik üs ekranında açılır; "hangar": Hangar'ı bu filtreyle açar;
-## "records": Kayıtlar ekranını bu sekmeyle açar.
+## Menü: kimlik, ikon. "hangar": Hangar'ı bu filtreyle açar; "logistics": Tedarik ve Bakım ekranını, "records":
+## Kayıtlar ekranını bu sekmeyle açar. ("classic": klasik üs ekranında açılır; şu an böyle bir öğe yok.)
 const NAV := [
 	{"id": "overview", "icon": "overview"},
 	{"id": "hangar", "icon": "hangar", "hangar": "all"},
 	{"id": "missions", "icon": "mission"},
-	{"id": "maintenance", "icon": "maintenance", "hangar": "maintenance"},   # Bakım ekranı (UI-09) gelene kadar
-	{"id": "market", "icon": "market", "classic": true},
+	{"id": "maintenance", "icon": "maintenance", "logistics": "maintenance"},
+	{"id": "market", "icon": "market", "logistics": "market"},
 	{"id": "history", "icon": "history", "records": "history"},
 	{"id": "stats", "icon": "stats", "records": "stats"},
 	{"id": "settings", "icon": "settings"},
@@ -137,7 +137,7 @@ func _build_overview() -> void:
 	side.size_flags_stretch_ratio = 1.15
 	side.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_L))
 	panels.add_child(side)
-	maintenance_list = _panel(side, Texts.t("cc.maint_title"), "", "", 1.0)
+	maintenance_list = _panel(side, Texts.t("cc.maint_title"), Texts.t("logistics.cc_link"), "maintenance", 1.0)
 	history_list = _panel(side, Texts.t("cc.history_title"), Texts.t("cc.history_all"), "history", 1.0)
 
 
@@ -340,6 +340,8 @@ func _on_nav(id: String) -> void:
 			SceneFlow.go_to_classic_base(get_tree(), catalog)
 		elif item.has("hangar"):
 			SceneFlow.go_to_hangar(get_tree(), catalog, "", item["hangar"])
+		elif item.has("logistics"):
+			SceneFlow.go_to_logistics(get_tree(), catalog, item["logistics"])
 		elif item.has("records"):
 			SceneFlow.go_to_records(get_tree(), catalog, item["records"])
 		elif id == "missions":
