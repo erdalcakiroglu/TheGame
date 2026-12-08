@@ -29,7 +29,7 @@ func _init() -> void:
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
 	Texts.load_locale("tr")
 	var missions: Array = catalog.get_all_missions()
-	_check("on bir görev", missions.size() == 11, missions.size())
+	_check("on dört görev", missions.size() == 14, missions.size())
 	for m in missions:
 		var spawn_point: Array = catalog.get_map(str(m["map_id"]))["spawn_points"][0]["position"]
 		var base := Vector2(spawn_point[0], spawn_point[1])
@@ -143,7 +143,7 @@ func _test_second_map(catalog: RefCounted) -> void:
 		and is_equal_approx(rules.reward_multiplier(catalog, "guarded_command", "hard"), 1.5)
 		and is_equal_approx(rules.reward_multiplier(catalog, "first_sortie", "hard"), 1.0), null)
 	var hard_missions: Array = catalog.get_all_missions().filter(func(m): return m.get("grade", "") == "hard")
-	_check("derecesi zor olan dört görevin hepsi ×2", hard_missions.size() == 4 and hard_missions.all(func(m): return float(m.get("reward_multiplier", 1.0)) == 2.0),
+	_check("derecesi zor olan altı görevin hepsi ×2", hard_missions.size() == 6 and hard_missions.all(func(m): return float(m.get("reward_multiplier", 1.0)) == 2.0),
 		hard_missions.map(func(m): return m["id"]))
 	_check("442 puanlık zor görev Normal'de 884 kredi öder", fleet_rules.mission_reward(442, catalog, rules.reward_multiplier(catalog, "archipelago_strike", "normal")) == 884, null)
 	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "archipelago_strike")

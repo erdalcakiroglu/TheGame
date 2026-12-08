@@ -224,6 +224,86 @@
         { "position": [3600, 2800], "radius": 320 },
         { "position": [1450, 3350], "radius": 300 }
       ]
+    },
+    {
+      "id": "coast_port",
+      "map_id": "coast_01",
+      "objective": "strike",
+      "grade": "medium",
+      "time_limit_seconds": 1200,
+      "object_spawns": [
+        { "id": "naval_01", "target_id": "naval_base", "position": [3740, 3230] },
+        { "id": "depot_01", "target_id": "depot", "position": [3620, 3180] },
+        { "id": "radar_01", "target_id": "radar", "position": [3560, 3400] }
+      ],
+      "air_defense_spawns": [
+        { "id": "defense_01", "defense_id": "hisar_a", "position": [3600, 3080] },
+        { "id": "defense_02", "defense_id": "korkut", "position": [3700, 3160] },
+        { "id": "defense_03", "defense_id": "sungur", "position": [3540, 3340] }
+      ],
+      "fog_zones": [
+        { "position": [3650, 3230], "radius": 400 }
+      ]
+    },
+    {
+      "id": "coast_valley",
+      "map_id": "coast_01",
+      "objective": "strike",
+      "grade": "hard",
+      "reward_multiplier": 2.0,
+      "time_limit_seconds": 1200,
+      "object_spawns": [
+        { "id": "command_01", "target_id": "command_center", "position": [3000, 2100] },
+        { "id": "radar_01", "target_id": "radar", "position": [3500, 2150] },
+        { "id": "depot_01", "target_id": "depot", "position": [2600, 2050] },
+        { "id": "depot_02", "target_id": "depot", "position": [3900, 2150] }
+      ],
+      "air_defense_spawns": [
+        { "id": "defense_01", "defense_id": "hisar_o", "position": [3250, 2120] },
+        { "id": "defense_02", "defense_id": "korkut", "position": [2700, 2100], "activation_range": 320 },
+        { "id": "defense_03", "defense_id": "korkut", "position": [3020, 2140] },
+        { "id": "defense_04", "defense_id": "korkut", "position": [3480, 2180] },
+        { "id": "defense_05", "defense_id": "sungur", "position": [3880, 2120] }
+      ],
+      "fog_zones": [
+        { "position": [2800, 2080], "radius": 380 },
+        { "position": [3450, 2140], "radius": 380 },
+        { "position": [3900, 2150], "radius": 300 }
+      ]
+    },
+    {
+      "id": "coast_front",
+      "map_id": "coast_01",
+      "objective": "strike",
+      "grade": "hard",
+      "reward_multiplier": 2.0,
+      "time_limit_seconds": 1200,
+      "object_spawns": [
+        { "id": "depot_01", "target_id": "depot", "position": [1800, 2250] },
+        { "id": "radar_01", "target_id": "radar", "position": [1260, 1620] },
+        { "id": "command_01", "target_id": "command_center", "position": [3600, 1100] },
+        { "id": "radar_02", "target_id": "radar", "position": [4200, 650] },
+        { "id": "depot_02", "target_id": "depot", "position": [5100, 2400] },
+        { "id": "command_02", "target_id": "command_center", "position": [5150, 3350] }
+      ],
+      "air_defense_spawns": [
+        { "id": "defense_01", "defense_id": "siper", "position": [4300, 720] },
+        { "id": "defense_02", "defense_id": "hisar_o", "position": [4900, 2300] },
+        { "id": "defense_03", "defense_id": "korkut", "position": [1200, 1700] },
+        { "id": "defense_04", "defense_id": "hisar_a", "position": [4100, 800] },
+        { "id": "defense_05", "defense_id": "korkut", "position": [3550, 1150], "patrol": { "to": [3750, 1050], "speed": 8 } },
+        { "id": "defense_06", "defense_id": "sungur", "position": [1750, 2200] },
+        { "id": "defense_07", "defense_id": "sungur", "position": [5120, 3300] },
+        { "id": "defense_08", "defense_id": "korkut", "position": [5050, 2450] }
+      ],
+      "fog_zones": [
+        { "position": [1800, 2250], "radius": 300 },
+        { "position": [1260, 1620], "radius": 300 },
+        { "position": [3600, 1100], "radius": 320 },
+        { "position": [4200, 650], "radius": 300 },
+        { "position": [5100, 2400], "radius": 300 },
+        { "position": [5150, 3350], "radius": 280 }
+      ]
     }
   ]
 }

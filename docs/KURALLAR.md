@@ -750,3 +750,25 @@ Değerler `data/game_settings.json` (`briefing_weather_id`, `weather_random_weig
 - **Tekrar Dene:** oyuncunun seçimiyle açılır; seçim "Rastgele" ise hava yeniden belirlenir. Askıya alınan görev kaydedilen hava ve saatle açılır (kayıtta `weather_id` belirlenen hava, `weather_choice` oyuncunun seçimi, `state.view.daytime` gün saati).
 - Daha önce gün saati seçmiş oyuncunun seçimi `options.json` içinde durur; rastgeleye dönmek için hazırlıkta "Rastgele" seçilir.
 - Doğrudan açılışta (hazırlık ekranı olmadan, testler) hava verilmezse eskisi gibi `start_weather_id` kullanılır.
+
+## 64. Kıyı Cephesi görevleri (2.0 HARİTA-03, 9 Aralık 2026)
+Değerler `data/missions.json`. Dört görevin süresi 1200 sn; zor görevlerde ödül çarpanı 2 (§30).
+
+| Görev | Derece | Hedefler | Savunmalar (2D koordinatı) |
+|---|---|---|---|
+| 11. Kıyı Keşfi | kolay, keşif | 2 depo, radar, komuta | KORKUT (3560, 2760), SUNGUR (1690, 2580) |
+| 12. Körfez Limanı | orta | deniz üssü, depo, radar (güney yarımadası) | HİSAR A+ (3600, 3080), KORKUT (3700, 3160), SUNGUR (3540, 3340) |
+| 13. Vadi Baskını | zor | komuta, radar, 2 depo (iki sıradağın arası) | HİSAR O+ (3250, 2120), KORKUT gizli (2700, 2100; 320), KORKUT (3020, 2140), KORKUT (3480, 2180), SUNGUR (3880, 2120) |
+| 14. Cephe Harekâtı | zor | 2 depo, 2 radar, 2 komuta (batı, kuzey ovası, kuzey burnu, doğu, doğu adası) | SİPER (4300, 720), HİSAR O+ (4900, 2300), HİSAR A+ (4100, 800), KORKUT devriye (3550, 1150) ↔ (3750, 1050), KORKUT (1200, 1700), KORKUT (5050, 2450), SUNGUR (1750, 2200), SUNGUR (5120, 3300) |
+
+- Hiçbir savunmanın menzili üsse ulaşmaz (en yakını üsten 1400 birim).
+- **Denge ölçümü** (otomatik oyuncu, 6 seed, hep yüksek irtifa, açık hava, 3 uçaklık filo; kazanma oranı / görev başına kaybedilen uçak):
+
+| Görev | TB2 | ANKA | AKINCI | ANKA-3 | KIZILELMA |
+|---|---|---|---|---|---|
+| 12. Körfez Limanı | %100 / 0,5 | %100 / 0,7 | %100 / 0 | %100 / 0 | %100 / 0 |
+| 13. Vadi Baskını | %100 / 1,8 | %33 / 2,7 | %100 / 1,0 | %100 / 0,2 | %100 / 0,8 |
+| 14. Cephe Harekâtı | %50 / 2,5 | %16 / 2,8 | %100 / 1,2 | %100 / 0,5 | %100 / 0,7 |
+
+- İlk yerleşim ucuz uçaklar için fazla sertti (Vadi'de TB2 %16, Cephe'de %0): Vadi'deki gizli HİSAR A+ gizli KORKUT oldu, Cephe'de SİPER kuzey burnuna çekildi ve batıdaki HİSAR A+ KORKUT oldu. En uzun görev 923 sn sürdü (sınır 1200). Otomatik oyuncu dağların arkasından yaklaşmaz ve alçalmaz; insan oyuncu daha az kayıp verebilir.
+- "11. Kıyı Keşfi" ölçülmedi.
