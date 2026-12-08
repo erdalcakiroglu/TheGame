@@ -110,3 +110,19 @@ func _compute_state_index() -> int:
 		if percent >= float(_states[i]["min_hp_percent"]):
 			return i
 	return _states.size() - 2
+
+
+## Görev kaydı (SAVE-01): yer hedefinin değişen tek durumu canıdır; görünüm durumu ondan türer.
+func to_save() -> Dictionary:
+	return {"hp": hp, "visible": visible}
+
+
+## Kayıttaki canı yazar. `disabled` sinyali yayılmaz: hedef bu oturumda vurulmadı, ses ve patlama yinelenmez.
+func from_save(data: Dictionary) -> void:
+	hp = clampi(int(data["hp"]), 0, max_hp)
+	is_disabled = hp <= 0
+	visible = bool(data["visible"])
+	_state_index = _compute_state_index()
+	state_id = str(_states[_state_index]["id"])
+	hp_changed.emit(hp, max_hp)
+	state_changed.emit(state_id)

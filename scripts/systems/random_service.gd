@@ -20,3 +20,14 @@ func roll_percent() -> float:
 ## Seed ayarı 0 ise görev başında bir kez saat zamanından seed üretir. Üretilen seed kayda yazılır, böylece görev tekrarlanabilir.
 static func make_seed_from_clock() -> int:
 	return maxi(1, int(Time.get_unix_time_from_system() * 1000.0) & 0x7FFFFFFF)
+
+
+## Görev kaydı (SAVE-01): üretecin durumu 64 bit tam sayıdır; JSON sayısı bozacağı için metin olarak yazılır.
+func to_save() -> Dictionary:
+	return {"seed": str(seed_value), "state": str(_rng.state)}
+
+
+func from_save(data: Dictionary) -> void:
+	seed_value = str(data["seed"]).to_int()
+	_rng.seed = seed_value
+	_rng.state = str(data["state"]).to_int()

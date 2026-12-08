@@ -151,3 +151,27 @@ func is_locking() -> bool:
 
 func reset_cooldown() -> void:
 	cooldown = fire_interval
+
+
+## Görev kaydı (SAVE-01): can ve görünürlüğe ek olarak konum (devriye), sayaçlar ve parça hasarı.
+func to_save() -> Dictionary:
+	var data := super()
+	data.merge({
+		"position": [position.x, position.y], "patrol_travelled": _patrol_travelled,
+		"cooldown": cooldown, "lock_left": lock_left, "is_tracking": is_tracking, "is_dormant": is_dormant,
+		"sensor_damage": sensor_damage, "launcher_damage": launcher_damage,
+	})
+	return data
+
+
+func from_save(data: Dictionary) -> void:
+	super(data)
+	position = Vector2(float(data["position"][0]), float(data["position"][1]))
+	_patrol_travelled = float(data["patrol_travelled"])
+	sensor_damage = int(data["sensor_damage"])
+	launcher_damage = int(data["launcher_damage"])
+	_apply_degrade()   # menzil, atış aralığı ve kilit süresi parça hasarından yeniden hesaplanır
+	cooldown = float(data["cooldown"])
+	lock_left = float(data["lock_left"])
+	is_tracking = bool(data["is_tracking"])
+	is_dormant = bool(data["is_dormant"])

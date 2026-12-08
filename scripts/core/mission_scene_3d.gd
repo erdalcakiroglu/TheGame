@@ -148,6 +148,8 @@ func _ready() -> void:
 	_hud.instrument_panel.sight = sight
 	_setup_inside_view()
 	_aircraft.select()   # 3D'de tek araç hep seçilidir
+	if not resume_data.is_empty():
+		restore_state(resume_data["state"])
 
 
 ## Yeni uçak: model, yükseklik değerleri, görüş kuralları ve menzil halkaları yenilenir.
@@ -795,3 +797,37 @@ func _on_mission_finished(result: Dictionary) -> void:
 	if effects_3d != null:
 		effects_3d.run_while_paused = true   # enkaz patlaması görülsün
 	super(result)
+
+
+# --- Görev kaydı (SAVE-01) ----------------------------------------------------------------------------------------
+
+func capture() -> Dictionary:
+	var data := super()
+	var attack_id := ""
+	if attack_target != null and is_instance_valid(attack_target):
+		attack_id = attack_target.instance_id
+	data["state"]["altitude"] = altitude.to_save()
+	data["state"]["attack"] = {"target_id": attack_id, "pending": attack_pending, "wait": _attack_wait}
+	data["state"]["view"] = {"inside": camera_rig.inside}
+	return data
+
+
+func restore_state(state: Dictionary) -> void:
+	super(state)
+	altitude.from_save(state["altitude"])
+	altitude_control.show_level(altitude.level)
+	var attack: Dictionary = state["attack"]
+	attack_target = _find_ground_object(str(attack["target_id"])) if str(attack["target_id"]) != "" else null
+	attack_pending = bool(attack["pending"]) and attack_target != null
+	_attack_wait = float(attack["wait"])
+	# Görüntü kayıttaki durumdan yeniden kurulur: hasar, duman ve uçağın konumu.
+	shown_health = float(_aircraft.hp) / float(_aircraft.max_hp)
+	for view in target_views.values():
+		view.show_damage(view.target.get_state_index(), view.target.hp)
+	_view_elapsed = _clock.elapsed
+	camera_rig.set_inside(bool(state["view"]["inside"]))
+	refresh_view()
+
+
+func _restores_after_view() -> bool:
+	return true

@@ -91,3 +91,24 @@ func reveal(origin: Vector2, forward: Vector2, sensors: Dictionary) -> bool:
 
 func _cell_center(x: int, y: int) -> Vector2:
 	return Vector2(x + 0.5, y + 0.5) * cell_size
+
+
+## Görev kaydı (SAVE-01): açılmış kareler (base64) ve son tarama noktası.
+func to_save() -> Dictionary:
+	var scanned: Variant = null if _scanned_from == Vector2.INF else [_scanned_from.x, _scanned_from.y]
+	return {"columns": columns, "rows": rows, "cells": Marshalls.raw_to_base64(_fogged),
+		"scanned_from": scanned, "scanned_angle": _scanned_angle, "scanned_height": _scanned_height}
+
+
+## Izgara boyutu uymuyorsa (harita değişmiş) false döner ve sis olduğu gibi kalır.
+func from_save(data: Dictionary) -> bool:
+	var cells := Marshalls.base64_to_raw(str(data["cells"]))
+	if int(data["columns"]) != columns or int(data["rows"]) != rows or cells.size() != _fogged.size():
+		return false
+	_fogged = cells
+	var scanned: Variant = data.get("scanned_from")
+	_scanned_from = Vector2(float(scanned[0]), float(scanned[1])) if typeof(scanned) == TYPE_ARRAY else Vector2.INF
+	_scanned_angle = float(data["scanned_angle"])
+	_scanned_height = float(data["scanned_height"])
+	changed.emit()
+	return true

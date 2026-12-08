@@ -868,3 +868,73 @@ func _set_state(new_state: State) -> void:
 		return
 	state = new_state
 	state_changed.emit(new_state)
+
+
+# --- Görev kaydı (SAVE-01) ----------------------------------------------------------------------------------------
+
+## Görev sırasında değişen bütün durum. Katalogdan gelen değerler (hız, dönüş, kapasite…) yazılmaz: yüklemede
+## sahne aynı uçak tipiyle kurulur, sonra `from_save` bu durumu üstüne yazar.
+func to_save() -> Dictionary:
+	return {
+		"aircraft_id": aircraft_id, "display_name": display_name,
+		"position": [position.x, position.y], "rotation": rotation,
+		"state": int(state), "phase": int(phase), "is_selected": is_selected,
+		"selected_munition_id": selected_munition_id,
+		"hp": hp, "is_disabled": is_disabled, "disabled_reason": disabled_reason,
+		"energy": energy, "landing_energy": landing_energy,
+		"ammo": _ammo.duplicate(), "loadout": _loadout.duplicate(), "used": _used.duplicate(),
+		"service_left": _service_left, "needs_sortie": needs_sortie,
+		"hangar_total": _hangar_total, "hangar_from": _hangar_from, "change_pending": _change_pending,
+		"manual_turn": manual_turn, "landing": _landing, "approach_stage": int(_approach_stage),
+		"side": _side, "turn_sign": _turn_sign, "runway_height": runway_height, "flight_time": _flight_time,
+		"target": [_target.x, _target.y], "orbit_center": [_orbit_center.x, _orbit_center.y], "orbit_radius": _orbit_radius,
+	}
+
+
+func from_save(data: Dictionary) -> void:
+	display_name = str(data["display_name"])
+	position = Vector2(float(data["position"][0]), float(data["position"][1]))
+	rotation = float(data["rotation"])
+	phase = int(data["phase"]) as Phase
+	is_selected = bool(data["is_selected"])
+	hp = clampi(int(data["hp"]), 0, max_hp)
+	is_disabled = bool(data["is_disabled"])
+	disabled_reason = str(data["disabled_reason"])
+	energy = clampf(float(data["energy"]), 0.0, max_energy)
+	landing_energy = float(data["landing_energy"])
+	_ammo = _int_map(data["ammo"])
+	_loadout = _int_map(data["loadout"])
+	_used = _int_map(data["used"])
+	selected_munition_id = str(data["selected_munition_id"])
+	_service_left = float(data["service_left"])
+	needs_sortie = bool(data["needs_sortie"])
+	_hangar_total = float(data["hangar_total"])
+	_hangar_from = float(data["hangar_from"])
+	_change_pending = bool(data["change_pending"])
+	manual_turn = float(data["manual_turn"])
+	_landing = bool(data["landing"])
+	_approach_stage = int(data["approach_stage"]) as ApproachStage
+	_side = float(data["side"])
+	_turn_sign = float(data["turn_sign"])
+	runway_height = float(data["runway_height"])
+	_flight_time = float(data["flight_time"])
+	_target = Vector2(float(data["target"][0]), float(data["target"][1]))
+	_orbit_center = Vector2(float(data["orbit_center"][0]), float(data["orbit_center"][1]))
+	_orbit_radius = float(data["orbit_radius"])
+	state = int(data["state"]) as State
+	# Arayüz kayıttaki duruma göre yenilenir (yeni bir oyun olayı duyurulmaz).
+	loadout_changed.emit()
+	ammo_changed.emit()
+	munition_selected.emit(selected_munition_id)
+	hp_changed.emit(hp, max_hp)
+	energy_changed.emit(energy, max_energy)
+	state_changed.emit(state)
+	selected_changed.emit(is_selected)
+
+
+func _int_map(value: Variant) -> Dictionary:
+	var result := {}
+	if typeof(value) == TYPE_DICTIONARY:
+		for key in value:
+			result[str(key)] = int(value[key])
+	return result

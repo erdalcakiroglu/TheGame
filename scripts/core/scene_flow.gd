@@ -106,6 +106,22 @@ static func start_mission(tree: SceneTree, catalog: RefCounted, loadout: Diction
 	switch_to(tree, mission)
 
 
+## Askıya alınmış görevi kaldığı yerden açar (SAVE-01). save: MissionSaveService.read()["data"].
+static func resume_mission(tree: SceneTree, catalog: RefCounted, save: Dictionary) -> void:
+	var setup: Dictionary = save["setup"]
+	var mission: Node = (load(MISSION_PATH) as PackedScene).instantiate()
+	mission.catalog = catalog
+	mission.loadout = {}
+	for munition_id in setup["loadout"]:
+		mission.loadout[str(munition_id)] = int(setup["loadout"][munition_id])
+	mission.weather_id = str(setup["weather_id"])
+	mission.mission_id = str(setup["mission_id"])
+	mission.aircraft_uid = str(setup["aircraft_uid"])
+	mission.difficulty_id = str(setup["difficulty_id"])
+	mission.resume_data = save
+	switch_to(tree, mission)
+
+
 ## Sonuç ekranı yalnız sonucu gösterir; ödül ve kayıt görev sahnesinde bir kez işlenmiştir.
 static func go_to_results(tree: SceneTree, result: Dictionary, catalog: RefCounted, loadout: Dictionary, weather_id: String) -> void:
 	var screen: Node = (load(DEBRIEFING_PATH) as PackedScene).instantiate()

@@ -1,0 +1,112 @@
+extends RefCounted
+## Askıya alınmış görevin kaydı (SAVE-01): tek dosya, tek yuva. Kariyer kaydından (SaveService) ayrıdır; kariyere
+## yalnız görev bitince yazıldığı için bu dosyayı atmak krediyi ve filoyu etkilemez.
+## Yazma önce geçici dosyaya yapılır (yarım kayıt kalmaz). Okunamayan veya başka veriyle alınmış kayıt yüklenmez.
+## Dosya: {save_version, game_version, catalog_hash, summary, setup, state} — ayrıntı docs/SAVE-00_RAPOR.md.
+
+const SAVE_VERSION := 1
+const SaveService := preload("res://scripts/core/save_service.gd")
+
+## Kaydın dayandığı oyun verisi: bunlardan biri değişirse kayıt eski değerlere göre alınmıştır ve yüklenmez.
+const DATA_PATHS := ["res://data/game_settings.json", "res://data/maps.json", "res://data/missions.json",
+	"res://data/aircraft.json", "res://data/ground_targets.json", "res://data/munitions.json",
+	"res://data/air_defense.json", "res://data/weather.json", "res://data/view3d.json"]
+
+## Boşsa kariyer kaydının yanındadır (user://save.json → user://mission_save.json): kariyer kaydını ayıran test,
+## görev kaydını da ayırmış olur. Testler doğrudan da verebilir.
+static var path := ""
+## Testler veri değişikliğini taklit etmek için verir; oyunda boştur.
+static var forced_catalog_hash := ""
+
+
+static func file_path() -> String:
+	if path != "":
+		return path
+	return SaveService.path.get_base_dir().path_join("mission_" + SaveService.path.get_file())
+
+
+static func exists() -> bool:
+	return FileAccess.file_exists(file_path())
+
+
+## Görev durumunu yazar. payload: {summary, setup, state}.
+static func write(payload: Dictionary) -> bool:
+	var data := payload.duplicate()
+	data["save_version"] = SAVE_VERSION
+	data["game_version"] = str(ProjectSettings.get_setting("application/config/version", ""))
+	data["catalog_hash"] = catalog_hash()
+	var target := file_path()
+	var temporary := target + ".tmp"
+	var file := FileAccess.open(temporary, FileAccess.WRITE)
+	if file == null:
+		push_error("Could not write mission save: %s" % temporary)
+		return false
+	file.store_string(JSON.stringify(data, "", false, true))   # tam duyarlık: sayılar birebir geri okunur
+	file.close()
+	if DirAccess.rename_absolute(temporary, target) != OK:
+		push_error("Could not replace mission save: %s" % target)
+		return false
+	return true
+
+
+## Dönen sözlük: {status, data, error}. status: "none" (kayıt yok) | "ok" | "corrupt" (okunamıyor) |
+## "version" (daha yeni/eski kayıt biçimi) | "catalog" (oyun verisi değişmiş). Yalnız "ok" yüklenebilir.
+static func read() -> Dictionary:
+	if not exists():
+		return {"status": "none", "data": {}, "error": ""}
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(file_path())) != OK:
+		return {"status": "corrupt", "data": {}, "error": "JSON syntax error (line %d): %s" % [json.get_error_line(), json.get_error_message()]}
+	var data: Variant = json.data
+	if typeof(data) != TYPE_DICTIONARY:
+		return {"status": "corrupt", "data": {}, "error": "mission save root must be an object"}
+	for key in ["summary", "setup", "state"]:
+		if typeof(data.get(key)) != TYPE_DICTIONARY:
+			return {"status": "corrupt", "data": {}, "error": "mission save: '%s' must be an object" % key}
+	if int(data.get("save_version", 0)) != SAVE_VERSION:
+		return {"status": "version", "data": data, "error": "unsupported mission save version: %s" % data.get("save_version")}
+	if str(data.get("catalog_hash", "")) != catalog_hash():
+		return {"status": "catalog", "data": data, "error": "game data changed since the mission was saved"}
+	return {"status": "ok", "data": data, "error": ""}
+
+
+## Görev bitti, bırakıldı ya da kayıt yüklenemez: dosya kaldırılır. Okunamayan kayıt `.bak` olarak saklanır.
+static func delete(keep_backup := false) -> void:
+	if not exists():
+		return
+	if keep_backup:
+		DirAccess.copy_absolute(file_path(), file_path() + ".bak")
+	DirAccess.remove_absolute(file_path())
+
+
+## Oyun verisi dosyalarının özeti (SHA-256).
+static func catalog_hash() -> String:
+	if forced_catalog_hash != "":
+		return forced_catalog_hash
+	var context := HashingContext.new()
+	context.start(HashingContext.HASH_SHA256)
+	for data_path in DATA_PATHS:
+		context.update(data_path.to_utf8_buffer())
+		context.update(FileAccess.get_file_as_bytes(data_path))
+	return context.finish().hex_encode()
+
+
+# --- Dönüştürme yardımcıları (JSON'da vektör ve 64 bit tam sayı yoktur) ---------------------------------------
+
+static func vec(value: Vector2) -> Array:
+	return [value.x, value.y]
+
+
+static func to_vec(value: Variant, fallback := Vector2.ZERO) -> Vector2:
+	if typeof(value) != TYPE_ARRAY or (value as Array).size() != 2:
+		return fallback
+	return Vector2(float(value[0]), float(value[1]))
+
+
+## {anahtar: sayı} sözlüğünü tam sayı değerlerle geri kurar (JSON sayıları ondalıklı okunur).
+static func int_map(value: Variant) -> Dictionary:
+	var result := {}
+	if typeof(value) == TYPE_DICTIONARY:
+		for key in value:
+			result[str(key)] = int(value[key])
+	return result

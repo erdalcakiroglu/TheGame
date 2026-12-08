@@ -56,3 +56,21 @@ func get_previous_results() -> Array:
 		var entry := get_entry(uid)
 		results.append({"uid": uid, "hp": int(entry["hp"]), "lost": entry["status"] == "lost"})
 	return results
+
+
+## Görev kaydı (SAVE-01).
+func to_save() -> Dictionary:
+	return {"entries": entries.duplicate(true), "current_uid": current_uid, "flown": _flown.keys()}
+
+
+func from_save(data: Dictionary) -> void:
+	entries = []
+	for item in data["entries"]:
+		var entry: Dictionary = (item as Dictionary).duplicate()
+		entry["hp"] = int(entry["hp"])
+		entry["repair_days"] = int(entry["repair_days"])
+		entries.append(entry)
+	current_uid = str(data["current_uid"])
+	_flown = {}
+	for uid in data["flown"]:
+		_flown[str(uid)] = true

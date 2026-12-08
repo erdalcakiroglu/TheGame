@@ -238,3 +238,19 @@ func _plan() -> Dictionary:
 	if _aircraft.is_approaching():   # üsse dönerken dalmadan, sınırlı açıyla alçalır
 		result["descend_limit"] = speed * float(_settings["landing"]["max_descent_slope"])
 	return result
+
+
+## Görev kaydı (SAVE-01).
+func to_save() -> Dictionary:
+	return {"level": level, "manual_height": manual_height, "altitude": altitude, "vertical_speed": vertical_speed,
+		"terrain_warning": terrain_warning, "ground_level": _ground_level, "was_airborne": _was_airborne}
+
+
+func from_save(data: Dictionary) -> void:
+	level = clampi(int(data["level"]), 0, level_count() - 1)
+	manual_height = float(data["manual_height"])
+	altitude = float(data["altitude"])
+	vertical_speed = float(data["vertical_speed"])
+	terrain_warning = bool(data["terrain_warning"])
+	_ground_level = float(data["ground_level"])
+	_was_airborne = bool(data["was_airborne"])

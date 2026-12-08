@@ -61,3 +61,17 @@ func steps(real_delta: float) -> Array[float]:
 		result.append(step)
 		remaining -= step
 	return result
+
+
+## Görev kaydı (SAVE-01). Yüklenen görev duraklatılmış açılır; oyuncu devam edince son çalışan hıza döner.
+func to_save() -> Dictionary:
+	return {"elapsed": elapsed, "last_running": _last_running}
+
+
+func from_save(data: Dictionary) -> void:
+	elapsed = float(data["elapsed"])
+	var running := float(data["last_running"])
+	_last_running = running if _modes.has(running) and running > 0.0 else _last_running
+	if multiplier != 0.0:
+		multiplier = 0.0
+		speed_changed.emit(multiplier)

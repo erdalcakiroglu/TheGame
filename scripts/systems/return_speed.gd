@@ -34,3 +34,13 @@ func update(returning: bool) -> void:
 
 func is_active() -> bool:
 	return _active
+
+
+## Görev kaydı (SAVE-01).
+func to_save() -> Dictionary:
+	return {"active": _active, "previous": _previous}
+
+
+func from_save(data: Dictionary) -> void:
+	_active = bool(data["active"])
+	_previous = float(data["previous"])

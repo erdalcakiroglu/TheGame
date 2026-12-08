@@ -8,6 +8,7 @@ const InputSetup := preload("res://scripts/core/input_setup.gd")
 const DifficultyRules := preload("res://scripts/systems/difficulty_rules.gd")
 const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
 const SortieRoster := preload("res://scripts/systems/sortie_roster.gd")
+const MissionSaveService := preload("res://scripts/core/mission_save_service.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
@@ -66,6 +67,12 @@ var _credits := -1                 # görev başındaki kredi; -1 sınırsız
 var _pending_swap := {}            # hangara girerken seçilmiş yeni uçak: {uid, loadout}
 var _speed_before_replacement := 1.0
 var _event_log := EventLog.new()
+## Askıya alınmış görev (MissionSaveService kaydı): doluysa sahne `setup` ile kurulur ve `state` üstüne yazılır.
+var resume_data: Dictionary = {}
+var _restoring := false
+var _mission_seed := 0
+var _combat_random: RefCounted    # atış zarları
+var _defense_random: RefCounted   # savunma zarları
 
 
 func _ready() -> void:
@@ -126,6 +133,8 @@ func _ready() -> void:
 		if int(loadout[munition_id]) > 0 and not (aircraft_data["equipment_ids"] as Array).has(str(munition_id)):
 			_show_errors(PackedStringArray([Texts.t("error.munition_incompatible", [munition_id])]))
 			return
+	if not resume_data.is_empty():
+		credits = int(resume_data["setup"]["credits"])   # görev başındaki kredi
 	var slots := int(aircraft_data["game_stats"]["equipment_slots"])
 	if LoadoutRules.total_cost(loadout, catalog) > slots:
 		_show_errors(PackedStringArray([Texts.t("error.loadout_over_capacity")]))
@@ -166,12 +175,17 @@ func _ready() -> void:
 	var mission_seed := int(settings["mission_seed"])
 	if mission_seed == 0:
 		mission_seed = RandomService.make_seed_from_clock()
-	var combat := CombatSystem.new(catalog, RandomService.new(mission_seed), _clock)
+	if not resume_data.is_empty():
+		mission_seed = str(resume_data["setup"]["seed"]).to_int()
+	_mission_seed = mission_seed
+	_combat_random = RandomService.new(mission_seed)
+	_defense_random = RandomService.new(mission_seed ^ DEFENSE_STREAM_SALT)
+	var combat := CombatSystem.new(catalog, _combat_random, _clock)
 	combat.hit_modifier = float(weather_data["game_stats"]["hit_modifier"])
 	combat.part_random = RandomService.new(mission_seed ^ PART_STREAM_SALT)
 	_combat = combat
 	combat.timed_flight = true
-	_defense_system = AirDefenseSystem.new(_air_defenses, _aircraft, RandomService.new(mission_seed ^ DEFENSE_STREAM_SALT))
+	_defense_system = AirDefenseSystem.new(_air_defenses, _aircraft, _defense_random)
 	_defense_system.hit_rules = settings.get("defense_hit", {})
 	_defense_system.weather_modifiers = weather_data["game_stats"].get("defense_hit_modifier", {})
 	# Görev hedefleri: savunma hariç tüm yer nesneleri. Savunma hedef sayılmaz (KURALLAR §15).
@@ -211,6 +225,8 @@ func _ready() -> void:
 		_hud.show_message(Texts.t("defense.activated"))
 		_event_log.record(_clock.elapsed, defense_id, "defense_activated", {}))
 	_connect_event_log(combat, aircraft_data, mission_seed, weather_id)
+	if not resume_data.is_empty() and not _restores_after_view():
+		restore_state(resume_data["state"])
 
 
 func _setup_engine_sound(aircraft_data: Dictionary) -> void:
@@ -457,6 +473,7 @@ func _on_mission_finished(result: Dictionary) -> void:
 	result["previous_aircraft"] = _roster.get_previous_results()
 	_event_log.record(_clock.elapsed, "mission", "mission_finished", result.duplicate(true))
 	_apply_to_fleet(result)
+	MissionSaveService.delete()   # biten görevin askı kaydı kalmaz
 	# Uçak düştüyse enkaz patlaması görülsün diye sonuç ekranı kısa süre bekler (kayıt hemen yazılır).
 	if FleetRules.LOSS_REASONS.has(str(result["reason"])) and _cues != null:
 		_cues.run_while_paused = true
@@ -546,3 +563,79 @@ func _apply_to_fleet(result: Dictionary) -> void:
 	var state: RefCounted = SaveService.load_or_create(catalog)["state"]
 	result["fleet"] = FleetRules.apply_mission_result(state, result, catalog)
 	SaveService.save(state)
+
+
+# --- Görev kaydı (SAVE-01) ----------------------------------------------------------------------------------------
+
+## Şu an kaydedilebilir mi? Görev bittiyse ya da uçak düştüyse (yedek seçimi ve enkaz beklemesi gerçek süreyle
+## işler) kayıt alınmaz.
+func can_save() -> bool:
+	return _clock != null and _controller != null and _controller.status == _controller.Status.RUNNING \
+		and not _aircraft.is_disabled
+
+
+## Görevi askıya alınabilir biçimde diske yazar. Kariyer kaydına dokunmaz.
+func save_mission() -> bool:
+	return can_save() and MissionSaveService.write(capture())
+
+
+## Kayıt içeriği: {summary, setup, state}. setup ile sahne baştan kurulur, state üstüne yazılır.
+func capture() -> Dictionary:
+	var progress: Vector2i = _controller.get_objective_progress()
+	var targets := {}
+	for obj in _ground_objects:
+		targets[obj.instance_id] = obj.to_save()
+	return {
+		"summary": {
+			"mission_id": mission_id, "aircraft_name": _aircraft.display_name, "recon": _controller.is_recon(),
+			"elapsed": _clock.elapsed, "time_limit": _controller.get_time_limit(),
+			"targets_done": progress.x, "targets_total": progress.y,
+			"hp": _aircraft.hp, "max_hp": _aircraft.max_hp, "energy": _aircraft.energy, "max_energy": _aircraft.max_energy,
+			"saved_at": Time.get_datetime_string_from_system(true),
+		},
+		"setup": {
+			"mission_id": mission_id, "weather_id": weather_id, "difficulty_id": difficulty_id,
+			"aircraft_uid": aircraft_uid, "loadout": loadout.duplicate(), "seed": str(_mission_seed), "credits": _credits,
+		},
+		"state": {
+			"clock": _clock.to_save(), "return_speed": _return_speed.to_save(),
+			"random": {"combat": _combat_random.to_save(), "part": _combat.part_random.to_save(), "defense": _defense_random.to_save()},
+			"aircraft": _aircraft.to_save(), "targets": targets, "fog": _fog.to_save(), "combat": _combat.to_save(),
+			"roster": _roster.to_save(), "pending_swap": _pending_swap.duplicate(true), "shot_count": _shot_count, "log": _event_log.entries.duplicate(true),
+			"speed_before_replacement": _speed_before_replacement,
+		},
+	}
+
+
+## Kurulmuş sahnenin üstüne kayıttaki durumu yazar. Ses ve yeni oyun olayı üretmez; görev duraklatılmış açılır.
+func restore_state(state: Dictionary) -> void:
+	_restoring = true
+	if _sfx != null:
+		_sfx.silent = true
+	_combat_random.from_save(state["random"]["combat"])
+	_combat.part_random.from_save(state["random"]["part"])
+	_defense_random.from_save(state["random"]["defense"])
+	_roster.from_save(state["roster"])
+	_aircraft.from_save(state["aircraft"])
+	for obj in _ground_objects:
+		if (state["targets"] as Dictionary).has(obj.instance_id):
+			obj.from_save(state["targets"][obj.instance_id])
+	_fog.from_save(state["fog"])
+	_combat.from_save(state["combat"], _find_ground_object)
+	_pending_swap = {}
+	if not (state["pending_swap"] as Dictionary).is_empty():
+		_pending_swap = {"uid": str(state["pending_swap"]["uid"]), "loadout": MissionSaveService.int_map(state["pending_swap"]["loadout"])}
+	_shot_count = int(state["shot_count"])
+	_event_log.entries = (state.get("log", []) as Array).duplicate(true)
+	_speed_before_replacement = float(state["speed_before_replacement"])
+	_return_speed.from_save(state["return_speed"])
+	_clock.from_save(state["clock"])
+	_event_log.record(_clock.elapsed, "mission", "mission_resumed", {})
+	if _sfx != null:
+		_sfx.silent = false
+	_restoring = false
+
+
+## 3D sahne kurulumunu bitirdikten sonra kendisi geri yükler (yükseklik ve görüntü de kayıttan gelir).
+func _restores_after_view() -> bool:
+	return false

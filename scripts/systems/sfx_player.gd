@@ -11,6 +11,7 @@ signal played(sound_id: String)
 static var muted := false
 static var volume_percent := -1   # -1: henüz seçeneklerden okunmadı
 
+var silent := false   # görev kaydı yüklenirken: durum geri kurulur, ses çalmaz
 var _base_db := 0.0
 
 var _catalog: RefCounted
@@ -35,7 +36,7 @@ func setup(catalog: RefCounted) -> void:
 
 ## Sesi çalar. Bilinmeyen ses veya kapalı ses false döner.
 func play(sound_id: String) -> bool:
-	if muted or volume_percent == 0 or _players.is_empty():
+	if silent or muted or volume_percent == 0 or _players.is_empty():
 		return false
 	var sound: Dictionary = _catalog.get_sound(sound_id)
 	if sound.is_empty():

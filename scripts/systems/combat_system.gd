@@ -143,3 +143,21 @@ func _reject(result: Dictionary, reason: String) -> Dictionary:
 	result["reason"] = reason
 	attack_resolved.emit(result)
 	return result
+
+
+## Görev kaydı (SAVE-01): yoldaki mühimmat. Zar atış anında atıldığı için sonuç sözlüğü de saklanır.
+func to_save() -> Dictionary:
+	return {"in_flight": _in_flight.map(func(shot: Dictionary) -> Dictionary:
+		return {"left": shot["left"], "damage": shot["damage"], "target_id": shot["target"].instance_id,
+			"result": (shot["result"] as Dictionary).duplicate(true)})}
+
+
+## find_target: instance_id -> düğüm. Hedefi bulunamayan mühimmat atlanır.
+func from_save(data: Dictionary, find_target: Callable) -> void:
+	_in_flight = []
+	for item in data["in_flight"]:
+		var target: Node2D = find_target.call(str(item["target_id"]))
+		if target == null:
+			continue
+		_in_flight.append({"left": float(item["left"]), "damage": int(item["damage"]), "target": target,
+			"result": (item["result"] as Dictionary).duplicate(true)})
