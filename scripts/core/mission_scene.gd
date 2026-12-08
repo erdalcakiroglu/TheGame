@@ -12,6 +12,8 @@ const SaveService := preload("res://scripts/core/save_service.gd")
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
 const MissionHud := preload("res://scripts/ui/mission_hud.gd")
+const ModernHud := preload("res://scripts/ui/hud/modern_hud.gd")
+const OptionsService := preload("res://scripts/core/options_service.gd")
 const CombatSystem := preload("res://scripts/systems/combat_system.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const RandomService := preload("res://scripts/systems/random_service.gd")
@@ -186,7 +188,10 @@ func _ready() -> void:
 	_controller.has_spare = func(): return not _roster.spares().is_empty()
 	_aircraft.hangar_change.connect(_on_hangar_change)
 	_aircraft.disabled.connect(_on_aircraft_disabled)
-	var hud := MissionHud.new()
+	# Yeni arayüz seçiliyse yeni HUD (aynı veri ve komutlar); klasikte eski HUD.
+	var hud: MissionHud = MissionHud.new()
+	if OptionsService.load_ui_style() == "modern":
+		hud = ModernHud.new()
 	add_child(hud)
 	hud.setup(_aircraft, combat, catalog, settings["ui_settings"], _defense_system, _clock, str(weather_data["display_name"]), _controller)
 	_hud = hud

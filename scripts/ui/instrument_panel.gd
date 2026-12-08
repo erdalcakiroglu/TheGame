@@ -21,6 +21,9 @@ var altitude := 0.0   # gösterilen yükseklik (m); yerde 0
 var energy_warning := false
 var threat_warning := false
 var lock_warning := false   # en az bir savunma kilitleniyor
+var lock_seconds := 0       # kilitlenmede ilk ateşe kalan süre (sn, yukarı yuvarlanmış); yoksa 0
+var speed_kmh := 0.0        # gösterilen hız (yeni HUD sayısal okur)
+var heading_deg := 0        # gösterilen yön (0 = kuzey, saat yönünde)
 var gauges: Control
 var sight: RefCounted = null             # tehdit: savunma gerçekten görüyorsa (boşsa yalnız menzil)
 var altitude_system: RefCounted = null
@@ -151,11 +154,13 @@ func refresh() -> void:
 	if game_delta > 0.0:
 		_pitch = signf(altitude - before) * 0.6 if flying and absf(altitude - before) > 0.05 else 0.0
 	var speed: float = _aircraft.get_current_speed() * float(_display["speed_scale"])
+	speed_kmh = speed
 	_values["state"].text = Texts.t("panel.state_" + _state_key())
 	_values["speed"].text = Texts.t("panel.speed_value", [int(round(speed))])
 	var level: String = altitude_system.level_name() if altitude_system != null else "-"
 	_values["altitude"].text = Texts.t("panel.altitude_level", [group_digits(int(round(altitude / 10.0)) * 10), level])
 	var heading := int(round(fposmod(rad_to_deg(_aircraft.rotation), 360.0))) % 360
+	heading_deg = heading
 	_values["heading"].text = Texts.t("panel.heading_value", [heading, wind_name(heading)])
 	_values["base"].text = Texts.t("panel.base_value", [int(_aircraft.position.distance_to(_aircraft.get_base_position()))])
 	_values["endurance"].text = Texts.t("panel.endurance_value", [int(_aircraft.get_endurance_seconds())])
@@ -200,6 +205,7 @@ func _refresh_warnings() -> void:
 		threat_started.emit()
 	threat_warning = threatened
 	lock_warning = locking
+	lock_seconds = ceili(lock_left) if locking else 0
 	_threat_lamp.text = Texts.t("panel.warn_lock", [ceili(lock_left)]) if locking else Texts.t("panel.warn_threat")
 	var bright := (Time.get_ticks_msec() / BLINK_MS) % 2 == 0
 	_energy_lamp.modulate.a = (1.0 if bright else 0.45) if energy_warning else LAMP_OFF

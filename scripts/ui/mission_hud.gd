@@ -113,6 +113,11 @@ func _build_message_label() -> void:
 	_message_panel.add_child(_message_label)
 
 
+## İçeriden görünümün uçuş göstergesi (hız/irtifa kutuları, yapay ufuk) bu HUD ile gösterilir mi.
+func shows_flight_hud() -> bool:
+	return true
+
+
 func get_message() -> String:
 	return _message_label.text
 

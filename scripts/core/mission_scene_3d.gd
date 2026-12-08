@@ -225,7 +225,7 @@ func _setup_inside_view() -> void:
 	_hud.move_child(radar_scope, 1)
 	radar_scope.setup(_aircraft, _ground_objects, _air_defenses, sight)
 	camera_rig.view_changed.connect(func(inside: bool):
-		flight_hud.visible = inside
+		flight_hud.visible = inside and _hud.shows_flight_hud()
 		radar_scope.visible = inside
 		aircraft_view.set_body_visible(not inside))
 
