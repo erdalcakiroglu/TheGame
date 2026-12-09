@@ -3,6 +3,7 @@ extends RefCounted
 ## çekik kanat, dışa eğik çift dikey kuyruk, yan hava girişleri, tek jet çıkışı (art yakıcısız).
 ## Gövde, tools/blender/kizilelma_model.py ile üretilen modelden gelir (2.0 KIZILELMA); model yoksa eski kod
 ## çizimi kullanılır. Mühimmat istasyonları, seyir ışıkları, jet izi ve kuyruk yazısı koddan eklenir.
+## Kumanda yüzeyi, teker, ışık ve katlanır iniş takımı hareketi yalnızca Blender modelinde vardır (KIZILELMA-3).
 
 const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 const Models := preload("res://scripts/view3d/models.gd")
@@ -16,6 +17,29 @@ const STORE_SIZE := 1.5
 const FIN_ROOT := Vector2(1.14, 0.20)
 const FIN_CANT := 30.0
 const FIN_TEXT := Vector3(0.80, 6.05, 0.035)   # kökten uzaklık, z, yüzeyden çıkış
+# Hareket (KIZILELMA-3): kumanda yüzeyleri menteşe ekseninde, tekerler dingilde döner; takım kalkıştan sonra katlanır.
+# Sahne (aircraft_view.gd) bunları gövdenin "controls", "wheels", "lights", "retract" bilgilerinden okur.
+# İç flaperon ve dış kanatçık yatışta birlikte çalışır; ön kanatçıklar tümüyle döner (yunuslama), iki dümen dönüş
+# yönüne birlikte açılır.
+const CONTROLS := {"AileronL": ["aileron", -1.0], "AileronR": ["aileron", 1.0], "FlapL": ["aileron", -1.0],
+	"FlapR": ["aileron", 1.0], "CanardL": ["canard", -1.0], "CanardR": ["canard", 1.0], "RudderL": ["rudder", -1.0],
+	"RudderR": ["rudder", 1.0]}   # ad → tür, taraf
+const WHEELS := ["Nose", "MainL", "MainR"]
+const STROBES := ["StrobeL", "StrobeR"]        # kanat ucunda beyaz çakar (modeldeki nokta)
+const BEACONS := ["BeaconTop", "BeaconBelly"]  # sırtta ve karında kırmızı döner ışık
+# Katlanır takım: menteşe adı ("<ad>HingeA" → "<ad>HingeB") → [parçalar, katlanma açısı (derece), tür].
+# Burun bacağı öne, ana bacaklar ileri ve biraz içe, alt gövdedeki yuvalara katlanır (ana eksen ve açı
+# kizilelma_model.py › MAIN_FOLD_AXIS notunda). Burun kapakları içe, ana kapaklar dışa kapanır; kapak açıları
+# betiğin yazdırdığı "<ad> close" değerleridir.
+const RETRACT := {
+	"NoseLeg": [["NoseLeg", "NoseStrut", "NoseFork0", "NoseFork2", "NoseAxle", "WheelNose"], 105.0, "leg"],
+	"MainLegL": [["MainLegL", "MainBraceL", "MainAxleL", "BrakeL", "WheelMainL"], 125.0, "leg"],
+	"MainLegR": [["MainLegR", "MainBraceR", "MainAxleR", "BrakeR", "WheelMainR"], 125.0, "leg"],
+	"NoseDoorL": [["NoseDoorL"], 92.7, "door"],
+	"NoseDoorR": [["NoseDoorR"], -92.7, "door"],
+	"MainDoorL": [["MainDoorL"], -115.1, "door"],
+	"MainDoorR": [["MainDoorR"], 115.1, "door"],
+}
 
 
 static func build(title: String) -> Node3D:
@@ -37,6 +61,7 @@ static func _build_model(title: String) -> Node3D:
 		"glass": Models.material(Color(0.03, 0.06, 0.08), 0.05, 0.9),
 		"red": Models.material(Color(0.72, 0.06, 0.07), 0.5, 0.0),
 		"white": Models.material(Color(0.93, 0.93, 0.92), 0.5, 0.0),
+		"gear": Models.material(Color(0.82, 0.83, 0.82), 0.45, 0.15),   # fotoğraflardaki açık renk bacak ve jantlar
 	}
 	var model: Node3D = (load(MODEL_PATH) as PackedScene).instantiate()
 	model.name = "Model"
@@ -67,7 +92,60 @@ static func _build_model(title: String) -> Node3D:
 	Kit.lamps(root, LAMP_TIP)
 	var nozzle: Vector3 = (model.get_node("NozzleEnd") as Node3D).position
 	Kit.exhaust(root, nozzle, NOZZLE_RADIUS, false)   # art yakıcı yok: fotoğraflarda alev görünmez
+	root.set_meta("controls", _controls(model))
+	root.set_meta("wheels", Kit.wheels(gear, WHEELS))   # önce tekerler: bacak döndürücüsü teker döndürücüsünü taşır
+	root.set_meta("retract", _retract(gear))
+	root.set_meta("lights", _lights(root, model))
+	root.set_meta("smooth_motion", true)
 	return root
+
+
+## Kumanda yüzeylerini menteşe noktasındaki döndürücüye taşır. Her kayıt: pivot, axis, sign (+ açı firar
+## kenarını "up" yönüne götürür; dümende "up" sağdır), kind, side.
+static func _controls(model: Node3D) -> Array:
+	var result := []
+	for name: String in CONTROLS:
+		var part: Node3D = model.get_node_or_null(name)
+		if part == null:
+			continue
+		var a: Vector3 = model.get_node(name + "HingeA").position
+		var b: Vector3 = model.get_node(name + "HingeB").position
+		var axis := (b - a).normalized()
+		var up := Vector3.RIGHT if CONTROLS[name][0] == "rudder" else Vector3.UP
+		result.append({"pivot": Kit.pivot(model, [part], a, name + "Pivot"), "axis": axis,
+			"sign": signf(axis.cross(Vector3.BACK).dot(up)), "kind": CONTROLS[name][0], "side": CONTROLS[name][1]})
+	return result
+
+
+## Bacak ve kapakları menteşedeki döndürücüye taşır. Her kayıt: pivot, axis, angle (radyan, tam katlı), kind.
+static func _retract(gear: Node3D) -> Array:
+	var result := []
+	for name: String in RETRACT:
+		var a := gear.get_node_or_null(name + "HingeA") as Node3D
+		if a == null:
+			continue
+		var b: Vector3 = gear.get_node(name + "HingeB").position
+		var parts: Array = []
+		for part_name: String in RETRACT[name][0]:
+			var part := gear.get_node_or_null(part_name)
+			if part != null:
+				parts.append(part)
+		result.append({"pivot": Kit.pivot(gear, parts, a.position, name + "Fold"), "axis": (b - a.position).normalized(),
+			"angle": deg_to_rad(float(RETRACT[name][1])), "kind": RETRACT[name][2]})
+	return result
+
+
+## Çakar ve döner ışıklar modeldeki noktalarda. Her kayıt: node, kind ("strobe" | "beacon").
+static func _lights(root: Node3D, model: Node3D) -> Array:
+	var result := []
+	for name: String in STROBES + BEACONS:
+		var marker := model.get_node_or_null(name) as Node3D
+		if marker == null:
+			continue
+		var strobe := STROBES.has(name)
+		result.append({"node": Kit.flash(root, marker.position, Color(1.0, 0.97, 0.9) if strobe else Color(1.0, 0.12, 0.08),
+			1.1 if strobe else 0.8), "kind": "strobe" if strobe else "beacon"})
+	return result
 
 
 ## Kızılelma boyası: orta koyu gri, yarı mat (fotoğraflarda hafif parlar), seyrek panel çizgisi, ortam kapanması.

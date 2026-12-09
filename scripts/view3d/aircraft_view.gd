@@ -206,7 +206,7 @@ func _smooth_pose(airborne: bool, turn: float, climb: float, dt: float) -> void:
 
 ## Kanatçıklar yatışa geçerken ters yönde açılır (sola yatış: sol kanatçık yukarı), dönüşte biraz açık kalır.
 ## Ters V dümenler tırmanışta ikisi birden dışa-yukarı, dönüşte zıt yönde açılır (KURALLAR §39). Klasik kuyrukta
-## irtifa dümeni tırmanışta yukarı, istikamet dümeni dönüş yönüne açılır.
+## irtifa dümeni tırmanışta yukarı, istikamet dümeni dönüş yönüne açılır; ön kanatçık tırmanışta hücum kenarını kaldırır.
 func _steer_surfaces(bank_target: float, pitch_target: float, airborne: bool, dt: float) -> void:
 	if _controls.is_empty():
 		return
@@ -233,6 +233,8 @@ func _steer_surfaces(bank_target: float, pitch_target: float, airborne: bool, dt
 				amount = pitch
 			"rudder":   # istikamet dümeni dönüş yönüne açılır (sağa dönüşte firar kenarı sağa)
 				amount = yaw
+			"canard":   # tümü dönen ön kanatçık: burun kalkarken hücum kenarı yukarı (firar kenarı aşağı)
+				amount = -pitch
 			_:
 				amount = clampf(pitch + side * yaw, -1.0, 1.0)
 		var limit := deg_to_rad(float(motion[str(control["kind"]) + "_deg"]))

@@ -100,13 +100,27 @@ STATIONS = (2.35, 3.45)
 STORE_DROP = 0.34
 STORE_TOP = 0.10
 
-NOSE_WHEEL = (Vector((0.0, -GROUND + 0.20, -3.75)), 0.20, 0.12)   # merkez, yarıçap, genişlik
-MAIN_WHEEL = (Vector((1.30, -GROUND + 0.26, 1.15)), 0.26, 0.16)
+# Teker boyu uçuş fotoğrafından (gövde boyuna oranla): ana lastik ~0,6 m, burun ~0,44 m çap. Bacak ve jantlar
+# fotoğraflardaki gibi açık renk ("gear").
+NOSE_WHEEL = (Vector((0.0, -GROUND + 0.22, -3.75)), 0.22, 0.13)   # merkez, yarıçap, genişlik
+MAIN_WHEEL = (Vector((1.30, -GROUND + 0.30, 1.15)), 0.30, 0.18)
+# Katlanır takım (fotoğraflar: bacaklar karındaki yuvalara girer). Burun bacağı öne katlanır; ana bacaklar ileri ve
+# içe dönerek hava kanallarının altındaki yuvalara girer. Eksen, tekerin tümüyle gövdeye gireceği biçimde sayısal
+# aramayla seçildi (sağ bacak; solda y ve z işareti ters). Açılar kizilelma.gd RETRACT ile aynı tutulur.
+NOSE_BAY = (-4.90, -3.60)
+NOSE_DOOR_X = 0.16             # burun kapakları dış kenarından menteşeli, ortada birleşir
+MAIN_ROOT_X = 0.80             # ana bacak kökü (gövde altı yüzeyinde)
+MAIN_BAY = (-0.16, 1.21)
+MAIN_DOOR = (0.67, 1.06)       # ana kapak: iç kenar (menteşe) ve dış kenar x'i
+# Ana bacak ekseni gövde ağına karşı sayısal aramayla bulundu: katlı takım gövdenin alt yarısında, yüzeyin en az
+# 0,5 cm içinde kalır; iki teker ortada çakışmaz; teker yuvaya yalnız alttaki ağızdan (MAIN_BAY, MAIN_DOOR) girer.
+MAIN_FOLD_AXIS = (0.917, 0.391, -0.080)   # sağ bacak; sol aynalanır (y, z işareti döner); açı kizilelma.gd RETRACT'ta (125°)
 
 # İşaretler (fotoğraflardan; firma yazısı, logosu ve kuyruk amblemi konmaz).
 FLAG = (1.25, 0.20, 0.30)              # iki dikey kuyruğun dış yüzü: kökten uzaklık, hücum kenarından geri, yükseklik
 WING_ROUNDEL = (-4.00, 2.55, 0.32)     # yalnız sol kanadın üstü: x, z, yarıçap (düşük görünürlüklü beyaz)
 NOSE_ROUNDEL = (-5.85, -0.20, 0.17)    # burnun iki yanı: z, y, yarıçap
+SEAM = 0.05   # kumanda yüzeyi ek yeri: sabit yüzeyde menteşenin önünde ve iki yanında koyu çizgi genişliği
 CHINE_STRIPE = (-5.70, -1.50, 0.07, 0.035)   # kenar çizgisi üstünde ince beyaz şerit: z başı, z sonu, kenardan içe, genişlik
 
 COLORS = {
@@ -119,6 +133,7 @@ COLORS = {
     "glass": (0.03, 0.06, 0.08, 1.0),
     "red": (0.72, 0.06, 0.07, 1.0),
     "white": (0.93, 0.93, 0.92, 1.0),
+    "gear": (0.82, 0.83, 0.82, 1.0),
 }
 model_kit.COLORS.update(COLORS)
 model_kit.AO_DISTANCE = 0.8
@@ -126,6 +141,22 @@ model_kit.AO_DISTANCE = 0.8
 
 def body_rows():
     return smooth_rows(FUSELAGE, 6)
+
+
+def lower_y(z, x):
+    """Gövdenin alt yüzeyinin z kesitinde, |x| genişliğindeki y'si (chine_ring alt yarısıyla aynı eğri)."""
+    cw, cy, top, bottom, lw = fuselage_at(z)
+    x = min(abs(x), cw)
+    lo, hi = 0.0, math.pi / 2   # th büyüdükçe x küçülür
+    for _ in range(40):
+        th = (lo + hi) / 2
+        v = th / (math.pi / 2)
+        xs = lw * math.cos(th) ** (2 / LOWER_P) + (cw - lw) * (1 - v) ** 3
+        if xs > x:
+            lo = th
+        else:
+            hi = th
+    return cy - (cy - bottom) * math.sin((lo + hi) / 2) ** (2 / LOWER_P)
 
 
 def fuselage_at(z):
@@ -323,33 +354,77 @@ def build_pylons():
             index += 1
 
 
+def door(name, parent, hinge_a, hinge_b, down, mat="skin"):
+    """İnce kapak: menteşe çizgisinden down kadar sarkar (açık takım kapağı)."""
+    a, b, d = Vector(hinge_a), Vector(hinge_b), Vector(down)
+    side = (b - a).cross(d).normalized() * 0.012
+    rings = [[a - side, b - side, b + d - side, a + d - side], [a + side, b + side, b + d + side, a + d + side]]
+    return loft(name, rings, mat, parent, sharp_deg=30.0)
+
+
+def flap_door(name, parent, a, b, closed, hang):
+    """Gövde yüzeyine oturan kapak: a→b menteşesi, kapalıyken closed yönünde yatar, açıkken hang yönüne sarkar.
+    Kapanma açısı yazdırılır (kizilelma.gd RETRACT)."""
+    a, b, closed, hang = Vector(a), Vector(b), Vector(closed), Vector(hang)
+    axis = (b - a).normalized()
+    c = closed - axis * axis.dot(closed)
+    o = (hang - axis * axis.dot(hang)).normalized() * c.length
+    door(name, parent, a, b, o)
+    hinge(name, a, b, parent)
+    print("%s close %.1f deg" % (name, math.degrees(math.atan2(axis.dot(o.cross(c)), o.dot(c)))))
+
+
+def hinge(name, a, b, parent):
+    """Takım menteşesi: oyun "<ad>HingeA" → "<ad>HingeB" ekseninde katlar (kizilelma.gd RETRACT)."""
+    marker(name + "HingeA", a, parent)
+    marker(name + "HingeB", b, parent)
+
+
 def build_gear():
+    """Model açık (yerdeki) duruştadır; oyun menteşelerde kizilelma.gd RETRACT açılarıyla katlar."""
     gear = empty("Gear")
     # Burun: dik bacak, öne çapraz destek, çatal, tek teker
     c, r, w = NOSE_WHEEL
     bottom = fuselage_at(c.z)[3]
     top = Vector((0, bottom + 0.06, c.z + 0.05))
     knee = Vector((0, c.y + 0.40, c.z + 0.06))
-    tube("NoseLeg", [(top, 0.06), (knee, 0.055), (knee + Vector((0, -0.10, 0)), 0.045)], "metal", gear, 14)
-    tube("NoseStrut", [(top + Vector((0, -0.02, -0.45)), 0.028), (knee + Vector((0, 0.28, -0.02)), 0.028)], "metal", gear, 10)
+    tube("NoseLeg", [(top, 0.06), (knee, 0.055), (knee + Vector((0, -0.10, 0)), 0.045)], "gear", gear, 14)
+    tube("NoseStrut", [(top + Vector((0, -0.02, -0.45)), 0.028), (knee + Vector((0, 0.28, -0.02)), 0.028)], "gear", gear, 10)
     for s in (-1, 1):
         tube("NoseFork%d" % (s + 1), [(knee + Vector((s * 0.085, -0.08, 0)), 0.028), (c + Vector((s * 0.085, 0, 0)), 0.026)],
-             "metal", gear, 10)
-    tube("NoseAxle", [(c + Vector((-0.095, 0, 0)), 0.02), (c + Vector((0.095, 0, 0)), 0.02)], "metal", gear, 8)
-    wheel("Nose", gear, c, r, w)
+             "gear", gear, 10)
+    tube("NoseAxle", [(c + Vector((-0.095, 0, 0)), 0.02), (c + Vector((0.095, 0, 0)), 0.02)], "gear", gear, 8)
+    wheel("Nose", gear, c, r, w, "gear")
+    hinge("NoseLeg", top + Vector((-0.1, 0, 0)), top + Vector((0.1, 0, 0)), gear)
+    za, zb = NOSE_BAY
+    zm = (za + zb) / 2
+    for side, tag in ((-1, "L"), (1, "R")):
+        a = (side * NOSE_DOOR_X, lower_y(za, NOSE_DOOR_X) - 0.014, za)
+        b = (side * NOSE_DOOR_X, lower_y(zb, NOSE_DOOR_X) - 0.014, zb)
+        closed = (-side * (NOSE_DOOR_X - 0.005), lower_y(zm, 0.0) - lower_y(zm, NOSE_DOOR_X), 0)
+        flap_door("NoseDoor" + tag, gear, a, b, closed, (side * 0.06, -1.0, 0))
     # Ana takım: hava kanalının altından inen dik bacak, öne çapraz destek, tek teker
     c, r, w = MAIN_WHEEL
     for side, tag in ((-1, "L"), (1, "R")):
         hub = Vector((side * c.x, c.y, c.z))
-        bottom = fuselage_at(c.z)[3]
-        root = Vector((side * (c.x - 0.22), bottom + 0.06, c.z - 0.05))
+        root = Vector((side * MAIN_ROOT_X, lower_y(c.z - 0.05, MAIN_ROOT_X) + 0.12, c.z - 0.05))   # menteşe yuvanın içinde
         foot = hub - Vector((side * (w * 0.5 + 0.06), -0.05, 0))
-        tube("MainLeg" + tag, [(root, 0.075), (root.lerp(foot, 0.5), 0.068), (foot, 0.055)], "metal", gear, 14)
-        tube("MainBrace" + tag, [(Vector((side * (c.x - 0.30), bottom + 0.04, c.z - 0.75)), 0.035), (root.lerp(foot, 0.55), 0.035)],
-             "metal", gear, 10)
-        tube("MainAxle" + tag, [(foot, 0.035), (hub, 0.035)], "metal", gear, 10)
-        wheel("Main" + tag, gear, hub, r, w)
+        tube("MainLeg" + tag, [(root, 0.075), (root.lerp(foot, 0.5), 0.068), (foot, 0.055)], "gear", gear, 14)
+        brace = Vector((side * (MAIN_ROOT_X - 0.05), lower_y(c.z - 0.75, MAIN_ROOT_X - 0.05) + 0.06, c.z - 0.75))
+        tube("MainBrace" + tag, [(brace, 0.035), (root.lerp(foot, 0.55), 0.035)], "gear", gear, 10)
+        tube("MainAxle" + tag, [(foot, 0.035), (hub, 0.035)], "gear", gear, 10)
+        wheel("Main" + tag, gear, hub, r, w, "gear")
         cylinder("Brake" + tag, hub - Vector((side * w * 0.55, 0, 0)), hub - Vector((side * w * 0.42, 0, 0)), r * 0.45, "dark", gear)
+        axis = Vector((MAIN_FOLD_AXIS[0], MAIN_FOLD_AXIS[1] * side, MAIN_FOLD_AXIS[2] * side)).normalized()
+        hinge("MainLeg" + tag, root, root + axis * 0.2, gear)
+        # Kapak: iç kenarından menteşeli, açıkken aşağı sarkar, kapanırken dışa yatıp yuvayı örter.
+        za, zb = MAIN_BAY
+        zm = (za + zb) / 2
+        inner, outer = MAIN_DOOR
+        a = (side * inner, lower_y(za, inner) - 0.014, za)
+        b = (side * inner, lower_y(zb, inner) - 0.014, zb)
+        closed = (side * (outer - inner), lower_y(zm, outer) - lower_y(zm, inner), 0)
+        flap_door("MainDoor" + tag, gear, a, b, closed, (side * 0.06, -1.0, 0))
 
 
 def strip_tris(points, width):
@@ -396,6 +471,51 @@ def build_markings():
               0, "white")
 
 
+def build_seams():
+    """Kumanda yüzeylerinin ek yerleri (üst ve alt / iki yüz): çizgi sabit parçadadır, yüzey sapınca aralık açılır.
+    Çizgi kesik kenarından EDGE kadar öndedir (kenarda ışın yüzeyi ıskalar); ıskalanan nokta sayısı yazdırılır."""
+    import bpy
+    edge = SEAM * 0.6
+    misses = [0]
+    def checked(mapping, inward):
+        def wrapped(s, w, layer):
+            p, n = mapping(s, w, layer)
+            if (n + Vector(inward)).length < 1e-6:
+                misses[0] += 1
+            return p, n
+        return wrapped
+    rows = smooth_rows(WING, 3)
+    def nearest(x):
+        return min(range(len(rows)), key=lambda i: abs(rows[i][0] - x))
+    spans = (("Flap", nearest(FLAP_SPAN[0]), nearest(FLAP_SPAN[1]), FLAP_CUT[0]),
+             ("Aileron", nearest(AILERON_SPAN[0]), nearest(AILERON_SPAN[1]), AILERON_CUT[0]))
+    for side, tag in ((-1, "L"), (1, "R")):
+        tree = surface_tree(*[bpy.data.objects[n + tag] for n in ("WingRoot", "WingInner", "WingMid", "WingOuter", "WingTip")])
+        for part, i0, i1, cut in spans:
+            hinge = [(side * x, le + chord * cut - edge) for x, le, chord in (r[:3] for r in rows[i0:i1 + 1])]
+            tris = strip_tris(hinge, SEAM)
+            for row, dx in ((rows[i0], -SEAM * 0.6), (rows[i1], SEAM * 0.6)):
+                x, le, chord = row[:3]
+                tris += strip_tris([(side * (x + dx), le + chord * cut - edge - SEAM / 2), (side * (x + dx), le + chord * 0.98)], SEAM)
+            for face, (y, inward) in (("Top", (2.0, (0, -1, 0))), ("Bottom", (-2.0, (0, 1, 0)))):
+                decal(part + "Seam" + face + tag, tris, checked(projector(tree, (0, y, 0), (1, 0, 0), (0, 0, 1), inward), inward),
+                      0, "dark")
+    rows = smooth_rows(FIN, 3)
+    r0 = min(range(len(rows)), key=lambda i: abs(rows[i][0] - RUDDER_SPAN[0]))
+    r1 = min(range(len(rows)), key=lambda i: abs(rows[i][0] - RUDDER_SPAN[1]))
+    for side, tag in ((-1, "L"), (1, "R")):
+        base, up, normal = fin_frame(side)
+        tree = surface_tree(*[bpy.data.objects[n + tag] for n in ("Fin", "FinMid", "FinTop")])
+        hinge = [(le + chord * RUDDER_CUT[0] - edge, s) for s, le, chord in (r[:3] for r in rows[r0:r1 + 1])]
+        tris = strip_tris(hinge, SEAM)
+        for row, ds in ((rows[r0], -SEAM * 0.6), (rows[r1], SEAM * 0.6)):
+            s, le, chord = row[:3]
+            tris += strip_tris([(le + chord * RUDDER_CUT[0] - edge - SEAM / 2, s + ds), (le + chord * 0.98, s + ds)], SEAM)
+        for face, inward in (("Out", -normal), ("In", normal)):
+            decal("RudderSeam" + face + tag, tris, checked(projector(tree, base, (0, 0, 1), up, inward), inward), 0, "dark")
+    print("seam misses", misses[0])
+
+
 def main():
     out = sys.argv[sys.argv.index("--") + 1]
     import bpy
@@ -406,6 +526,7 @@ def main():
     build_pylons()
     build_gear()
     build_markings()
+    build_seams()
     bake_ao()
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     print("KIZILELMA parts:", len(meshes), "faces:", sum(len(o.data.polygons) for o in meshes))

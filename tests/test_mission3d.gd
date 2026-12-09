@@ -1044,6 +1044,41 @@ func _content(catalog: RefCounted) -> void:
 				view.update(view.position.y, 0.5)
 			var akinci_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
 			_check("Akıncı yerde takım tam açılır", view.get_gear_state() == 0.0 and akinci_down and view._gear.visible, view.get_gear_state())
+			# Kızılelma (KIZILELMA-3): iki kanatçık, iki flaperon, iki ön kanatçık, iki dümen; üç teker, dört ışık, yedi katlanır parça
+			view.rebuild("uav_kizilelma", "X", view._scale_factor)
+			var kz_kinds: Array = view._controls.map(func(c: Dictionary) -> String: return str(c["kind"]))
+			kz_kinds.sort()
+			_check("Kızılelma modelinde kanatçık, flaperon, ön kanatçık ve dümenler, üç teker, dört ışık, katlanır takım",
+				view._smooth and kz_kinds == ["aileron", "aileron", "aileron", "aileron", "canard", "canard", "rudder", "rudder"]
+				and view._wheels.size() == 3 and view._lights.size() == 4 and view._retract.size() == 7,
+				[kz_kinds, view._wheels.size(), view._lights.size(), view._retract.size()])
+			var kz_right := true
+			for control: Dictionary in view._controls:
+				var moved: Vector3 = Basis(control["axis"], 0.3 * float(control["sign"])) * Vector3(0, 0, 0.5)
+				kz_right = kz_right and (moved.x > 0.0 if control["kind"] == "rudder" else moved.y > 0.0)
+			_check("Kızılelma kumanda yüzeylerinde artı sapma firar kenarını yukarı / sağa götürür", kz_right, view._controls.size())
+			view._steer_surfaces(deg_to_rad(30.0), 0.0, true, 1.0)   # sola yatış ve dönüş
+			var kz_turn := true
+			for i in view._controls.size():
+				var c: Dictionary = view._controls[i]
+				var d: float = view._deflections[i]
+				if c["kind"] == "aileron":
+					kz_turn = kz_turn and (d > 0.0 if float(c["side"]) < 0.0 else d < 0.0)
+				elif c["kind"] == "rudder":
+					kz_turn = kz_turn and d < 0.0
+			_check("Kızılelma sola dönüşte sol kanatçık ve flaperon yukarı, sağdakiler aşağı, iki dümen sola", kz_turn, view._deflections)
+			view._steer_surfaces(0.0, deg_to_rad(8.0), true, 1.0)   # tırmanış
+			_check("Kızılelma tırmanışta ön kanatçıkların hücum kenarı kalkar (firar kenarı aşağı)", view._controls.all(
+				func(c: Dictionary) -> bool: return c["kind"] != "canard" or view._deflections[view._controls.find(c)] < 0.0), view._deflections)
+			aircraft.phase = aircraft.Phase.ENROUTE
+			for i in 30:
+				view.update(view.position.y, 0.2)
+			_check("Kızılelma seyirde takım katlanır ve gizlenir", view.get_gear_state() == 1.0 and not view._gear.visible, view.get_gear_state())
+			aircraft.phase = aircraft.Phase.PARKED
+			for i in 12:
+				view.update(view.position.y, 0.5)
+			var kz_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
+			_check("Kızılelma yerde takım tam açılır", view.get_gear_state() == 0.0 and kz_down and view._gear.visible, view.get_gear_state())
 		scene.queue_free()
 		await process_frame
 	_check("yağmurda deniz kabarır ve köpürür, açık ve sisli havada sakindir", sea_states["rain"][0] > sea_states["cloudy"][0]

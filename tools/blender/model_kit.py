@@ -228,12 +228,12 @@ def superellipse_ring(cx, cy, z, hw, top, bottom, n=RING, p_top=2.3, p_bottom=2.
         ring.append(Vector((cx + px, cy + py, z)))
     return ring
 
-def wheel(name, parent, centre, radius, width):
+def wheel(name, parent, centre, radius, width, hub_mat="metal"):
     """Lastik, jant ve jant yüzünde koyu cıvatalar (dönüş görünsün diye). "Spin<ad>" dönme merkezidir."""
     centre = Vector(centre)
     torus(name + "Tire", centre, (1, 0, 0), radius - width * 0.42, width * 0.5, "rubber", parent, flat=1.0)
     cylinder(name + "Hub", centre - Vector((width * 0.46, 0, 0)), centre + Vector((width * 0.46, 0, 0)),
-             radius * 0.58, "metal", parent)
+             radius * 0.58, hub_mat, parent)
     for face in (-1, 1):
         def on_hub(s, w, layer, face=face):
             return centre + Vector((face * (width * 0.46 + 0.002), w, s)), Vector((face, 0, 0))
