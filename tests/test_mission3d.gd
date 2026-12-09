@@ -983,6 +983,32 @@ func _content(catalog: RefCounted) -> void:
 				and turns["tail-1"] * turns["tail1"] < 0.0, turns)
 			view._steer_surfaces(0.0, 0.0, false, 1.0)
 			_check("yerde kumanda yüzeyleri düzdür", Array(view._deflections).all(func(d: float) -> bool: return is_zero_approx(d)), view._deflections)
+			# ANKA-3 (ANKA3-3): dört elevon, dört teker, dört ışık, yedi katlanır parça (üç bacak, dört kapak)
+			view.rebuild("uav_anka3", "X", view._scale_factor)
+			_check("ANKA-3 modelinde dört elevon, dört teker, dört ışık, katlanır takım", view._smooth and view._controls.size() == 4
+				and view._wheels.size() == 4 and view._lights.size() == 4 and view._retract.size() == 7
+				and view._controls.all(func(c: Dictionary) -> bool: return c["kind"] == "elevon"),
+				[view._controls.size(), view._wheels.size(), view._lights.size(), view._retract.size()])
+			view._steer_surfaces(deg_to_rad(30.0), 0.0, true, 1.0)   # sola yatışa geçiş
+			var banked_left := true   # sol yukarı (+), sağ aşağı (-)
+			for i in view._controls.size():
+				banked_left = banked_left and view._deflections[i] * -float(view._controls[i]["side"]) > 0.0
+			_check("ANKA-3 sola yatışta sol elevonlar yukarı, sağlar aşağı", banked_left, view._deflections)
+			view._steer_surfaces(0.0, deg_to_rad(8.0), true, 1.0)   # tırmanış
+			_check("ANKA-3 tırmanışta dört elevon birlikte yukarı", Array(view._deflections).all(func(d: float) -> bool: return d > 0.0), view._deflections)
+			_check("ANKA-3 yerde takım açık ve görünür", view.get_gear_state() == 0.0 and view._gear.visible, view.get_gear_state())
+			aircraft.phase = aircraft.Phase.ENROUTE   # yalnız görüntü denemesi: seyirde takım toplanır
+			for i in 30:
+				view.update(view.position.y, 0.2)
+			_check("ANKA-3 seyirde takım katlanır ve gizlenir", view.get_gear_state() == 1.0 and not view._gear.visible, view.get_gear_state())
+			aircraft.phase = aircraft.Phase.PARKED
+			view.update(view.position.y, 1.0)
+			_check("ANKA-3 takım açılırken görünür, yarı yolda", view._gear.visible and view.get_gear_state() > 0.0
+				and view.get_gear_state() < 1.0, view.get_gear_state())
+			for i in 10:
+				view.update(view.position.y, 0.5)
+			var legs_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
+			_check("ANKA-3 yerde takım tam açılır", view.get_gear_state() == 0.0 and legs_down, view.get_gear_state())
 		scene.queue_free()
 		await process_frame
 	_check("yağmurda deniz kabarır ve köpürür, açık ve sisli havada sakindir", sea_states["rain"][0] > sea_states["cloudy"][0]

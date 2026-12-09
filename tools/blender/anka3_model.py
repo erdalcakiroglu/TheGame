@@ -50,15 +50,15 @@ ELEVONS = (("ElevonIn", 1.95, 3.90), ("ElevonOut", 3.90, 5.75))
 ELEVON_CUT = (0.855, 0.87)   # sabit kanadın bittiği / elevonun başladığı veter payı
 
 # Sırt kamburu: önü hava girişi, arkası lüle kaportası; altı gövdeye gömülür. z, yarı genişlik, üst y, alt y
-SPINE = [   # ... ve son sütun: aşağı doğru genişleme (yanların eğimi). Fotoğraflarda kambur arkaya dek geniş ve
-    (-2.80, 0.46, 0.76, 0.0, 0.45),   # yüksek kalır, yanları dik düz yüzlüdür; lüle kamburun arka yüzüne gömülüdür.
-    (-2.40, 0.66, 0.81, 0.0, 0.75),
-    (-1.40, 0.88, 0.84, 0.0, 0.95),
-    (0.00, 0.94, 0.81, 0.0, 0.95),
-    (1.50, 0.88, 0.76, 0.0, 0.85),
-    (2.70, 0.76, 0.70, 0.0, 0.7),
-    (3.50, 0.62, 0.66, 0.02, 0.5),
-    (4.02, 0.52, 0.63, 0.06, 0.35),
+SPINE = [   # ... ve son sütun: aşağı doğru genişleme. Kambur geniş, yuvarlak kubbedir ve kanada yumuşak iner (yukarıdan
+    (-2.80, 0.46, 0.76, 0.0, 0.45),   # fotoğraf); arkaya dek geniş ve yüksek kalır, lüle arka yüzüne gömülüdür.
+    (-2.40, 0.70, 0.81, 0.0, 0.8),
+    (-1.40, 1.02, 0.83, 0.0, 1.05),
+    (0.00, 1.12, 0.80, 0.0, 1.1),
+    (1.50, 1.04, 0.74, 0.0, 1.05),
+    (2.70, 0.84, 0.68, 0.0, 0.95),
+    (3.50, 0.64, 0.64, 0.02, 0.8),
+    (4.02, 0.50, 0.62, 0.06, 0.6),
 ]
 # Ön gövde sırtı: burundan hava girişinin alt dudağına yükselen kırımlı sırt. z, yarı genişlik, üst y, genişleme
 FOREBODY = [
@@ -67,8 +67,8 @@ FOREBODY = [
     (-3.30, 0.36, 0.28, 1.0),
     (-2.84, 0.44, 0.31, 1.0),
 ]
-SPINE_SLOPE = 1.3   # yan yüzün biçimi: 1 düz eğik yüz (fotoğraftaki köşeli kambur), 2 içe kavisli
-SPINE_ROUND = (4.6, 8.0)   # süperelips üsleri: üst düz güverte, yanlarda belirgin kırım; alt düz
+SPINE_SLOPE = 2.0   # yan yüzün biçimi: 1 düz eğik yüz, 2 içe kavisli (kanada yumuşak geçiş)
+SPINE_ROUND = (2.2, 8.0)   # süperelips üsleri: üst yuvarlak kubbe, alt düz
 INTAKE_LIP = (0.07, 0.07)   # dudak payı: yandan, üstten (m)
 NOZZLE = (Vector((0.0, 0.31, 3.80)), Vector((0.0, 0.31, 4.34)), 0.31)   # lüle başı, ucu, yarıçap (koyu, kısa)
 
@@ -194,7 +194,7 @@ def build_spine():
     z, hw, top, bottom, flare = SPINE[0]
     side, over = INTAKE_LIP
     lip = spine_ring(z, hw - side, top - over, bottom, flare)
-    loft("Spine", [lip] + [spine_ring(*row) for row in smooth_rows(SPINE, 5)], "skin", caps=(False, True), sharp_deg=32.0)
+    loft("Spine", [lip] + [spine_ring(*row) for row in smooth_rows(SPINE, 5)], "skin", caps=(False, True), sharp_deg=60.0)
     duct = [lip] + [spine_ring(z + 0.3 * k, hw - side - 0.05 * k, top - over - 0.06 * k, bottom, flare) for k in (1, 2)]
     inside = loft("IntakeDuct", duct, "dark", caps=(False, True))
     inside.data.flip_normals()   # kanal içeriden görünür: yüzler içe bakar

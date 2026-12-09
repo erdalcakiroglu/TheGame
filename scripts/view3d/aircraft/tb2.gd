@@ -77,7 +77,7 @@ static func _build_model(title: String) -> Node3D:
 	Kit.lamps(root, Vector3(5.99, 0.538, 0.03))
 	Kit.propeller(root, Vector3(0, 0.175, 1.30), 0.8, 2, true, materials["metal"])
 	root.set_meta("controls", _controls(model))
-	root.set_meta("wheels", _wheels(gear))
+	root.set_meta("wheels", Kit.wheels(gear, WHEELS))
 	root.set_meta("lights", _lights(root))
 	root.set_meta("smooth_motion", true)
 	return root
@@ -101,42 +101,10 @@ static func _controls(model: Node3D) -> Array:
 			up = axis.cross(Vector3.BACK).normalized()
 			if up.x * side < 0.0:
 				up = -up
-		var pivot := _pivot(model, [part], a, name + "Pivot")
+		var pivot := Kit.pivot(model, [part], a, name + "Pivot")
 		result.append({"pivot": pivot, "axis": axis, "sign": signf(axis.cross(Vector3.BACK).dot(up)),
 			"kind": CONTROLS[name][0], "side": side})
 	return result
-
-
-## Teker parçalarını dingil merkezindeki döndürücüye taşır. Her kayıt: pivot, radius (m, gövde ölçeği).
-static func _wheels(gear: Node3D) -> Array:
-	var result := []
-	for name: String in WHEELS:
-		var marker: Node3D = gear.get_node_or_null("Spin" + name)
-		if marker == null:
-			continue
-		var parts: Array = []
-		for suffix in ["Tire", "Hub", "BoltsA", "BoltsB"]:
-			var part := gear.get_node_or_null(name + suffix)
-			if part != null:
-				parts.append(part)
-		var tire: MeshInstance3D = gear.get_node(name + "Tire")
-		result.append({"pivot": _pivot(gear, parts, marker.position, "Wheel" + name),
-			"radius": tire.get_aabb().size.y / 2.0})
-	return result
-
-
-static func _pivot(parent: Node3D, parts: Array, at: Vector3, name: String) -> Node3D:
-	var pivot := Node3D.new()
-	pivot.name = name
-	pivot.position = at
-	parent.add_child(pivot)
-	for part: Node3D in parts:
-		for node in [part] + part.find_children("*", "", true, false):
-			node.owner = null
-		part.get_parent().remove_child(part)
-		pivot.add_child(part)
-		part.position -= at
-	return pivot
 
 
 ## Kanat ucu beyaz çakarlar ve kırmızı döner ışıklar: kendi ışığı yok, parlayan nokta ve hale.
@@ -144,43 +112,10 @@ static func _pivot(parent: Node3D, parts: Array, at: Vector3, name: String) -> N
 static func _lights(root: Node3D) -> Array:
 	var result := []
 	for at: Vector3 in STROBES:
-		result.append({"node": _flash(root, at, Color(1.0, 0.97, 0.9), 1.1), "kind": "strobe"})
+		result.append({"node": Kit.flash(root, at, Color(1.0, 0.97, 0.9), 1.1), "kind": "strobe"})
 	for at: Vector3 in BEACONS:
-		result.append({"node": _flash(root, at, Color(1.0, 0.12, 0.08), 0.8), "kind": "beacon"})
+		result.append({"node": Kit.flash(root, at, Color(1.0, 0.12, 0.08), 0.8), "kind": "beacon"})
 	return result
-
-
-static func _flash(parent: Node3D, at: Vector3, color: Color, size: float) -> Node3D:
-	var node := Node3D.new()
-	node.name = "Flash%d" % parent.get_child_count()
-	node.position = at
-	node.visible = false
-	parent.add_child(node)
-	var core := Models.material(color, 0.3)
-	core.emission_enabled = true
-	core.emission = color
-	core.emission_energy_multiplier = 6.0
-	Kit.ball(node, Vector3.ZERO, 0.035, core)
-	var gradient := Gradient.new()
-	gradient.set_color(0, Color(1, 1, 1, 1))
-	gradient.set_color(1, Color(1, 1, 1, 0))
-	var texture := GradientTexture2D.new()
-	texture.gradient = gradient
-	texture.fill = GradientTexture2D.FILL_RADIAL
-	texture.fill_from = Vector2(0.5, 0.5)
-	texture.fill_to = Vector2(1.0, 0.5)
-	var halo := StandardMaterial3D.new()
-	halo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	halo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	halo.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	halo.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	halo.albedo_texture = texture
-	halo.albedo_color = color
-	var quad := QuadMesh.new()
-	quad.size = Vector2(size, size)
-	var glow := Models.part(node, quad, Vector3.ZERO, halo)
-	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return node
 
 
 ## TB2 boyası: açık gri, seyrek panel çizgisi (kompozit gövde), pişmiş ortam kapanması.

@@ -36,7 +36,7 @@ var _wobble := 0.0         # ağır hasarlı uçağın yalpalaması (radyan)
 var _wobble_time := 0.0
 var _falling := false      # vurulan uçak yere düşüyor (KURALLAR §48)
 var _fall := {}            # velocity, gravity, roll, yaw, time, settings, ground
-# Yumuşak hareket (modeli bunu bildiren uçaklar; şimdilik TB2): kumanda yüzeyleri, teker, çakarlar.
+# Yumuşak hareket (modeli bunu bildiren uçaklar: TB2, ANKA-3): kumanda yüzeyleri, teker, çakarlar, katlanır takım.
 var _smooth := false
 var _controls: Array = []          # model: pivot, axis, sign, kind, side
 var _deflections := PackedFloat32Array()   # yüzeylerin şimdiki açısı (radyan, + firar kenarı "up" yönüne)
@@ -44,6 +44,8 @@ var _wheels: Array = []            # model: pivot, radius
 var _wheel_turn := 0.0
 var _scale_factor := 1.0
 var _lights: Array = []            # model: node, kind
+var _retract: Array = []           # katlanır takım (model: pivot, axis, angle, kind); boşsa takım havada gizlenir
+var _gear_state := 0.0             # 0 açık (aşağıda), 1 tam katlı
 
 
 func setup(aircraft: Node2D, type_id: String, title: String, scale_factor: float, store_scale := {}) -> void:
@@ -82,6 +84,7 @@ func _load_body(type_id: String, title: String, scale_factor: float) -> void:
 	_wheels = body.get_meta("wheels", []) if _smooth else []
 	_wheel_turn = 0.0
 	_lights = body.get_meta("lights", []) if _smooth else []
+	_retract = body.get_meta("retract", []) if _smooth else []
 	_exhaust = body.get_node_or_null("Exhaust")
 	rest = float(body.get_meta("ground_height")) * scale_factor + 0.5
 	_last_rotation = _aircraft.rotation
@@ -92,6 +95,8 @@ func _load_body(type_id: String, title: String, scale_factor: float) -> void:
 	_body_length = bounds.size.z
 	_span = bounds.size.x
 	_collect_skins(body)
+	_gear_state = 1.0 if not _retract.is_empty() and _gear_up_wanted() else 0.0
+	_apply_gear()
 	_stations = body.find_children("Station*", "Node3D", false, false)
 	_stations.sort_custom(func(a, b): return absf(a.position.x) < absf(b.position.x) - 0.01 \
 		or (is_equal_approx(absf(a.position.x), absf(b.position.x)) and a.position.x < b.position.x))
@@ -162,7 +167,11 @@ func update(altitude: float, game_delta: float) -> void:
 	if _aircraft.is_airborne():
 		sway = _wobble * (sin(_wobble_time * 2.3) * 0.7 + sin(_wobble_time * 5.1) * 0.3)
 	rotation = Vector3(_pitch, -_aircraft.rotation, _bank + sway)
-	_gear.visible = _aircraft.get_visual_lift() < 0.6
+	if _retract.is_empty():
+		_gear.visible = _aircraft.get_visual_lift() < 0.6
+	elif game_delta > 0.0 and not _aircraft.is_disabled:
+		_gear_state = move_toward(_gear_state, 1.0 if _gear_up_wanted() else 0.0, game_delta / float(motion["gear_seconds"]))
+		_apply_gear()
 	for propeller in _propellers:
 		propeller.get_node("Blur").visible = _aircraft.is_airborne()
 	if _exhaust != null:
@@ -211,10 +220,47 @@ func _steer_surfaces(bank_target: float, pitch_target: float, airborne: bool, dt
 	for i in _controls.size():
 		var control: Dictionary = _controls[i]
 		var side: float = control["side"]
-		var amount := -side * roll if control["kind"] == "aileron" else clampf(pitch + side * yaw, -1.0, 1.0)
-		var limit := deg_to_rad(float(motion["aileron_deg"] if control["kind"] == "aileron" else motion["tail_deg"]))
+		var amount := 0.0
+		match control["kind"]:
+			"aileron":
+				amount = -side * roll
+			"elevon":   # kuyruksuz kanat: yatış ve yunuslama aynı yüzeyde
+				amount = clampf(pitch - side * roll, -1.0, 1.0)
+			_:
+				amount = clampf(pitch + side * yaw, -1.0, 1.0)
+		var limit := deg_to_rad(float(motion[str(control["kind"]) + "_deg"]))
 		_deflections[i] = move_toward(_deflections[i], amount * limit, rate)
 		(control["pivot"] as Node3D).basis = Basis(control["axis"], _deflections[i] * float(control["sign"]))
+
+
+## Katlanır takım (KURALLAR §39): kalkışta pistten `gear_up_height` yükselince toplanır; inişte yavaşlama
+## alanına girince ya da son yaklaşmada açılır. Yerde ve pistte yavaşlarken hep açıktır.
+func _gear_up_wanted() -> bool:
+	if not _aircraft.is_airborne() or _aircraft.phase == _aircraft.Phase.ROLLOUT:
+		return false
+	if _aircraft.phase == _aircraft.Phase.TAKEOFF:
+		return _aircraft.runway_height > float(motion["gear_up_height"])
+	return _aircraft.get_visual_lift() >= 1.0 and _aircraft.get_glide_distance() < 0.0
+
+
+## Toplanırken önce bacaklar katlanır, kapaklar sonda kapanır; açılırken tersi. Tam katlıyken takım gizlenir
+## (kapaklar karnın içinde kalır).
+func _apply_gear() -> void:
+	if _retract.is_empty():
+		return
+	var leg_share := float(motion["gear_leg_share"])
+	var door_share := float(motion["gear_door_share"])
+	var legs := smoothstep(0.0, 1.0, clampf(_gear_state / leg_share, 0.0, 1.0))
+	var doors := smoothstep(0.0, 1.0, clampf((_gear_state - (1.0 - door_share)) / door_share, 0.0, 1.0))
+	for part: Dictionary in _retract:
+		var amount := legs if part["kind"] == "leg" else doors
+		(part["pivot"] as Node3D).basis = Basis(part["axis"], float(part["angle"]) * amount)
+	_gear.visible = _gear_state < 1.0
+
+
+## Takım ne kadar toplandı: 0 açık, 1 tam katlı (test ve hata ayıklama için).
+func get_gear_state() -> float:
+	return _gear_state
 
 
 ## Yerde giderken tekerler yol boyunca döner (havada durur).
@@ -290,6 +336,8 @@ func set_ground_pose(at: Vector3, yaw: float) -> void:
 	position = at
 	rotation = Vector3(0, yaw, 0)
 	_gear.visible = true
+	_gear_state = 0.0
+	_apply_gear()
 
 
 ## İçeriden görünümde gövde çizilmez.
@@ -314,7 +362,7 @@ func _collect_skins(body: Node3D) -> void:
 		var material := mesh.material_override as ShaderMaterial
 		if material == null or material.shader != SKIN_SHADER or mesh.mesh == null:
 			continue
-		if not _to_body(body, mesh).is_equal_approx(Transform3D()):
+		if not _to_body(body, mesh).is_equal_approx(Transform3D()) or _gear.is_ancestor_of(mesh):   # takım: iz çıkmaz
 			mesh.material_override = material.duplicate()
 			continue
 		if not _skins.has(material):

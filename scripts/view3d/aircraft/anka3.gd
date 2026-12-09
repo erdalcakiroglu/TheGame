@@ -1,6 +1,7 @@
 extends RefCounted
 ## TUSAŞ ANKA-3 görünümü: kanat 13,1 m, boy 8,9 m, yükseklik 2,5 m; kuyruksuz uçan kanat, sırtta hava girişi, jet.
 ## Gövde, tools/blender/anka3_model.py ile üretilen modelden gelir (2.0 ANKA3); model yoksa eski kod çizimi kullanılır.
+## Elevon, teker, ışık ve katlanır iniş takımı hareketi yalnızca Blender modelinde vardır.
 
 const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 const Models := preload("res://scripts/view3d/models.gd")
@@ -10,6 +11,24 @@ const MODEL_GROUND := 1.74             # gövde merkezinden tekerlek altına (an
 const NOZZLE_END := Vector3(0, 0.31, 4.345)
 const NOZZLE_RADIUS := 0.25
 const LAMP_TIP := Vector3(6.53, -0.12, 3.70)
+# Hareket (ANKA3-3): elevonlar menteşe ekseninde, tekerler dingilde döner; takım kalkıştan sonra katlanır.
+# Sahne (aircraft_view.gd) bunları gövdenin "controls", "wheels", "lights", "retract" bilgilerinden okur.
+const ELEVONS := {"ElevonInL": -1.0, "ElevonInR": 1.0, "ElevonOutL": -1.0, "ElevonOutR": 1.0}   # ad → taraf
+const WHEELS := ["NoseL", "NoseR", "MainL", "MainR"]
+const STROBES := ["StrobeL", "StrobeR"]        # dik plaka tepesinde beyaz çakar (modeldeki nokta)
+const BEACONS := ["BeaconTop", "BeaconBelly"]  # sırt ve karında kırmızı döner ışık
+# Katlanır takım: menteşe adı ("<ad>HingeA" → "<ad>HingeB") → [parçalar, katlanma açısı (derece), tür].
+# Burun bacağı geriye, ana bacaklar içe (gövdeye doğru) katlanır; 90°'yi biraz aşar ki teker gövdenin içinde
+# kalsın. Kapaklar içe kapanıp karına yatar.
+const RETRACT := {
+	"NoseLeg": [["NoseLeg", "NoseStrut", "NoseAxle", "NoseFork", "WheelNoseL", "WheelNoseR"], -100.0, "leg"],
+	"MainLegL": [["MainLegL", "MainBraceL", "MainAxleL", "BrakeL", "WheelMainL"], 100.0, "leg"],
+	"MainLegR": [["MainLegR", "MainBraceR", "MainAxleR", "BrakeR", "WheelMainR"], -100.0, "leg"],
+	"NoseDoorL": [["NoseDoorL"], 103.4, "door"],
+	"NoseDoorR": [["NoseDoorR"], -103.4, "door"],
+	"MainDoorL": [["MainDoorL"], 101.0, "door"],
+	"MainDoorR": [["MainDoorR"], -101.0, "door"],
+}
 
 ## Eski kod çizimi: sağ yarının kesitleri [x, hücum kenarı z, firar kenarı z, yükseklik, kalınlık (m)]
 const PLAN := [
@@ -57,7 +76,59 @@ static func _build_model(title: String) -> Node3D:
 		Color(0.62, 0.65, 0.70))
 	Kit.exhaust(root, NOZZLE_END, NOZZLE_RADIUS, false)   # art yakıcı yok: fotoğraflarda alev görünmez
 	Kit.lamps(root, LAMP_TIP)
+	root.set_meta("controls", _controls(model))
+	root.set_meta("wheels", Kit.wheels(gear, WHEELS))   # önce tekerler: bacak döndürücüsü teker döndürücüsünü taşır
+	root.set_meta("retract", _retract(gear))
+	root.set_meta("lights", _lights(root, model))
+	root.set_meta("smooth_motion", true)
 	return root
+
+
+## Elevonları menteşe noktasındaki döndürücüye taşır. Her kayıt: pivot, axis, sign (+ açı firar kenarını
+## yukarı götürür), kind "elevon", side.
+static func _controls(model: Node3D) -> Array:
+	var result := []
+	for name: String in ELEVONS:
+		var part: Node3D = model.get_node_or_null(name)
+		if part == null:
+			continue
+		var a: Vector3 = model.get_node(name + "HingeA").position
+		var b: Vector3 = model.get_node(name + "HingeB").position
+		var axis := (b - a).normalized()
+		result.append({"pivot": Kit.pivot(model, [part], a, name + "Pivot"), "axis": axis,
+			"sign": signf(axis.cross(Vector3.BACK).dot(Vector3.UP)), "kind": "elevon", "side": ELEVONS[name]})
+	return result
+
+
+## Bacak ve kapakları menteşedeki döndürücüye taşır. Her kayıt: pivot, axis, angle (radyan, tam katlı), kind.
+static func _retract(gear: Node3D) -> Array:
+	var result := []
+	for name: String in RETRACT:
+		var a := gear.get_node_or_null(name + "HingeA") as Node3D
+		if a == null:
+			continue
+		var b: Vector3 = gear.get_node(name + "HingeB").position
+		var parts: Array = []
+		for part_name: String in RETRACT[name][0]:
+			var part := gear.get_node_or_null(part_name)
+			if part != null:
+				parts.append(part)
+		result.append({"pivot": Kit.pivot(gear, parts, a.position, name + "Fold"), "axis": (b - a.position).normalized(),
+			"angle": deg_to_rad(float(RETRACT[name][1])), "kind": RETRACT[name][2]})
+	return result
+
+
+## Çakar ve döner ışıklar modeldeki noktalarda. Her kayıt: node, kind ("strobe" | "beacon").
+static func _lights(root: Node3D, model: Node3D) -> Array:
+	var result := []
+	for name: String in STROBES + BEACONS:
+		var marker := model.get_node_or_null(name) as Node3D
+		if marker == null:
+			continue
+		var strobe := STROBES.has(name)
+		result.append({"node": Kit.flash(root, marker.position, Color(1.0, 0.97, 0.9) if strobe else Color(1.0, 0.12, 0.08),
+			1.1 if strobe else 0.8), "kind": "strobe" if strobe else "beacon"})
+	return result
 
 
 ## ANKA-3 boyası: nötr koyu gri, mat (güneşte beyaz parlamaz), seyrek panel çizgisi, pişmiş ortam kapanması.

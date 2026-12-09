@@ -418,3 +418,72 @@ static func ball(parent: Node3D, at: Vector3, radius: float, material: Material)
 
 static func disc(radius: float) -> CylinderMesh:
 	return Models.cylinder(radius, radius, 0.012, 24)
+
+
+## Parçaları `at` noktasındaki döndürücüye taşır. Parça yerinde kalır (döndürücü × parça = eski konum):
+## boya ve isabet izi gövdeyle aynı koordinatta çalışmaya devam eder.
+static func pivot(parent: Node3D, parts: Array, at: Vector3, name: String) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = name
+	holder.position = at
+	parent.add_child(holder)
+	for part: Node3D in parts:
+		for node in [part] + part.find_children("*", "", true, false):
+			node.owner = null
+		part.get_parent().remove_child(part)
+		holder.add_child(part)
+		part.position -= at
+	return holder
+
+
+## Teker parçalarını ("<ad>Tire/Hub/BoltsA/BoltsB") dingil merkezindeki ("Spin<ad>") döndürücüye taşır.
+## Her kayıt: pivot, radius (m, gövde ölçeği).
+static func wheels(gear: Node3D, names: Array) -> Array:
+	var result := []
+	for name: String in names:
+		var marker: Node3D = gear.get_node_or_null("Spin" + name)
+		if marker == null:
+			continue
+		var parts: Array = []
+		for suffix in ["Tire", "Hub", "BoltsA", "BoltsB"]:
+			var part := gear.get_node_or_null(name + suffix)
+			if part != null:
+				parts.append(part)
+		var tire: MeshInstance3D = gear.get_node(name + "Tire")
+		result.append({"pivot": pivot(gear, parts, marker.position, "Wheel" + name),
+			"radius": tire.get_aabb().size.y / 2.0})
+	return result
+
+
+## Parlayan nokta ve hale (çakar, döner ışık): kendi ışığı yok. Başlangıçta sönüktür; sahne yakıp söndürür.
+static func flash(parent: Node3D, at: Vector3, color: Color, size: float) -> Node3D:
+	var node := Node3D.new()
+	node.name = "Flash%d" % parent.get_child_count()
+	node.position = at
+	node.visible = false
+	parent.add_child(node)
+	var core := Models.material(color, 0.3)
+	core.emission_enabled = true
+	core.emission = color
+	core.emission_energy_multiplier = 6.0
+	ball(node, Vector3.ZERO, 0.035, core)
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color(1, 1, 1, 1))
+	gradient.set_color(1, Color(1, 1, 1, 0))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	var halo := StandardMaterial3D.new()
+	halo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	halo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	halo.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	halo.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	halo.albedo_texture = texture
+	halo.albedo_color = color
+	var quad := QuadMesh.new()
+	quad.size = Vector2(size, size)
+	var glow := Models.part(node, quad, Vector3.ZERO, halo)
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
