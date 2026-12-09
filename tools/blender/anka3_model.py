@@ -77,6 +77,8 @@ MAIN_GEAR = (Vector((1.85, -GROUND + 0.34, 0.62)), 0.34, 0.20)
 COLORS = {
     "skin": (0.30, 0.33, 0.37, 1.0),
     "skin_light": (0.40, 0.43, 0.47, 1.0),
+    "skin_dark": (0.24, 0.25, 0.27, 1.0),
+    "stripe": (0.62, 0.64, 0.66, 1.0),
     "dark": (0.04, 0.04, 0.05, 1.0),
     "metal": (0.40, 0.41, 0.43, 1.0),
     "rubber": (0.03, 0.03, 0.035, 1.0),
@@ -259,6 +261,39 @@ def build_gear():
              (side * 0.12, -0.62, 0))
 
 
+# İşaretler: kamburun arka yanlarında bayrak (direk tarafı öne), kanat üstünde kokart, dış kanatta hücum
+# kenarına paralel açık şerit, kamburun üstünde koyu panel. Hepsi yüzeye ışınla oturtulan ince ağlardır.
+FLAG = (2.18, 0.40, 0.24)         # bayrağın direk tarafı z, merkez y, yükseklik (m)
+ROUNDEL = (4.55, 2.80, 0.20)      # x, z, dış yarıçap
+LE_STRIPE = (2.6, 6.05, 0.42, 0.05)   # x başı, x sonu, hücum kenarından geriye (z), genişlik
+SPINE_PANEL = (-1.85, 0.75, 0.68)     # z başı, z sonu, yarı genişlik
+
+
+def build_markings():
+    import bpy
+    names = ["Body", "Spine", "Forebody"] + ["%s%s" % (n, t) for n in ("WingMid", "WingTip", "ElevonIn", "ElevonOut") for t in "LR"]
+    tree = surface_tree(*[bpy.data.objects[n] for n in names])
+    z0, yc, g = FLAG
+    for side, tag in ((-1, "L"), (1, "R")):
+        turkish_flag("Flag" + tag, projector(tree, (0, yc, z0), (0, 0, 1), (0, 1, 0), (-side, 0, 0)), g)
+    x, z, r = ROUNDEL
+    for side, tag in ((-1, "L"), (1, "R")):
+        on_wing = projector(tree, (side * x, 2.0, z), (1, 0, 0), (0, 0, -1), (0, -1, 0))
+        decal("Roundel%sOuter" % tag, disc_tris(0.0, 0.0, r), on_wing, 0, "red")
+        decal("Roundel%sRing" % tag, disc_tris(0.0, 0.0, r * 0.7), on_wing, 1, "white")
+        decal("Roundel%sCore" % tag, disc_tris(0.0, 0.0, r * 0.36), on_wing, 2, "red")
+    x0, x1, back, width = LE_STRIPE
+    along = Vector((1.0, 0.0, SWEEP)).normalized()
+    length = (x1 - x0) / along.x
+    for side, tag in ((-1, "L"), (1, "R")):
+        start = (side * x0, 2.0, leading(x0) + back)
+        line = projector(tree, start, Vector((side * along.x, 0, along.z)), (0, 0, 1), (0, -1, 0))
+        decal("Stripe" + tag, rect_tris(0.0, length, -width / 2, width / 2, 32, 1), line, 0, "stripe")
+    za, zb, hw = SPINE_PANEL
+    top = projector(tree, (0, 2.0, za), (1, 0, 0), (0, 0, 1), (0, -1, 0), lift=0.006)
+    decal("SpinePanel", rect_tris(-hw, hw, 0.0, zb - za, 32, 48), top, 0, "skin_dark")
+
+
 def main():
     out = sys.argv[sys.argv.index("--") + 1]
     import bpy
@@ -268,6 +303,7 @@ def main():
     build_exhaust()
     build_details()
     build_gear()
+    build_markings()
     bake_ao()
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     print("ANKA3 parts:", len(meshes), "faces:", sum(len(o.data.polygons) for o in meshes))

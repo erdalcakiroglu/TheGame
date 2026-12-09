@@ -26,12 +26,14 @@ static func build(title: String) -> Node3D:
 
 static func _build_model(title: String) -> Node3D:
 	var root := Kit.root(MODEL_GROUND)
-	var skin := _paint(Color(0.32, 0.33, 0.35))
+	var skin := _paint(Color(0.34, 0.34, 0.35))
 	var materials := {
 		"skin": skin,
-		"skin_light": _paint(Color(0.40, 0.41, 0.43)),
+		"skin_light": _paint(Color(0.42, 0.42, 0.43)),
+		"skin_dark": _paint(Color(0.23, 0.23, 0.24)),
+		"stripe": Models.material(Color(0.62, 0.64, 0.66), 0.6, 0.0),
 		"dark": Kit.dark(),
-		"metal": Models.material(Color(0.36, 0.37, 0.39), 0.38, 0.8),
+		"metal": Models.material(Color(0.55, 0.56, 0.58), 0.4, 0.7),
 		"rubber": Models.material(Color(0.03, 0.03, 0.035), 0.85, 0.0),
 		"glass": Models.material(Color(0.03, 0.06, 0.08), 0.05, 0.9),
 		"red": Models.material(Color(0.72, 0.06, 0.07), 0.5, 0.0),
@@ -57,11 +59,11 @@ static func _build_model(title: String) -> Node3D:
 	return root
 
 
-## ANKA-3 boyası: koyu mavi-gri, mat (güneşte beyaz parlamaz), seyrek panel çizgisi, pişmiş ortam kapanması.
+## ANKA-3 boyası: nötr koyu gri, mat (güneşte beyaz parlamaz), seyrek panel çizgisi, pişmiş ortam kapanması.
 static func _paint(color: Color) -> ShaderMaterial:
 	var paint := Kit.matte(color)
-	paint.set_shader_parameter("panel_size", Vector2(1.6, 1.1))
-	paint.set_shader_parameter("line_dark", 0.18)
+	paint.set_shader_parameter("panel_size", Vector2(2.2, 1.5))
+	paint.set_shader_parameter("line_dark", 0.12)
 	paint.set_shader_parameter("ao_strength", 1.0)
 	return paint
 

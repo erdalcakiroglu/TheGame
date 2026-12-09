@@ -9,6 +9,7 @@ import math
 import bmesh
 import bpy
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 RING = 40
 COLORS = {}
@@ -324,3 +325,35 @@ def bake_ao():
             v = BURIED_AO if v < 0.12 else v
             v = 0.35 + 0.65 * v
             item.color = (v, v, v, 1.0)
+
+
+def from_blender(v):
+    return Vector((v[0], v[2], -v[1]))
+
+
+def surface_tree(*objs):
+    """Çıkartma oturtmak için parçaların yüzey ağacı (Blender koordinatı; dönüşümler birim)."""
+    verts, polys = [], []
+    for obj in objs:
+        base = len(verts)
+        verts += [v.co.copy() for v in obj.data.vertices]
+        polys += [[base + i for i in poly.vertices] for poly in obj.data.polygons]
+    return BVHTree.FromPolygons(verts, polys)
+
+
+def projector(tree, origin, right, up, inward, lift=0.004, step=0.0015):
+    """Eğri yüzeye çıkartma eşlemesi: (s, w) düzlem noktasından inward yönünde ışın atılır; ilk değdiği yüzey
+    noktası, dış normal yönünde lift (+ katman başına step) kadar kaldırılır. decal(..., mapping) ile kullanılır."""
+    origin, right, up, inward = (Vector(v) for v in (origin, right, up, inward))
+    inward.normalize()
+
+    def mapping(s, w, layer):
+        p = origin + right * s + up * w - inward * 4.0
+        hit, normal, _, _ = tree.ray_cast(Vector(to_blender(p)), Vector(to_blender(inward)))
+        if hit is None:
+            return p + inward * 4.0, -inward
+        n = from_blender(normal).normalized()
+        if n.dot(inward) > 0:
+            n = -n
+        return from_blender(hit) + n * (lift + step * layer), n
+    return mapping
