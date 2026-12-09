@@ -24,6 +24,7 @@ var model: Node3D
 var environment: Environment
 var spinning := true          # kullanıcı sürüklemiyorken yavaş döner
 var fit_any_yaw := true       # true: her dönüş açısında sığar (dönen önizleme); false: yalnız bu açıda sığar (kart)
+var fit_aspect := 0.0         # > 0: görsel en çok bu en/boy oranına kırpılır (kart); uçak dikeyde o banda sığdırılır
 var yaw := START_YAW
 var pitch := START_PITCH
 var zoom := DEFAULT_ZOOM
@@ -139,6 +140,8 @@ func fit_distance(direction: Vector3) -> float:
 	var aspect := size.x / maxf(size.y, 1.0)
 	var tan_y := tan(deg_to_rad(FOV) * 0.5) / FIT_MARGIN
 	var tan_x := tan_y * aspect
+	if fit_aspect > aspect:   # görsel daha geniş bir alana kırpılarak konacak: uçak ortadaki bantta kalsın
+		tan_y = tan_x / fit_aspect
 	var right := Vector3.UP.cross(direction).normalized()
 	var up := direction.cross(right)
 	var distance := 0.0

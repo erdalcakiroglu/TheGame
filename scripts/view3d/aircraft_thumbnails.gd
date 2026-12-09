@@ -10,6 +10,7 @@ const AircraftStage := preload("res://scripts/view3d/aircraft_stage.gd")
 const SIZE := Vector2i(384, 224)
 const THUMB_ZOOM := 1.0     # 1 = uçak bu açıda kart görseline tam sığar (AircraftStage.FIT_MARGIN payıyla)
 const THUMB_PITCH := 24.0
+const CARD_ASPECT := 2.7     # en geniş kart görsel alanı (tedarik kartı ~288×108); kırpılınca da uçak görünür
 
 static var cache := {}   # tip -> Texture2D
 
@@ -36,6 +37,7 @@ func render(type_ids: Array, model_scale: float) -> void:
 		stage.fit_any_yaw = false   # kart dönmez: yalnız bu bakış açısında sığdırılır
 		stage.zoom = THUMB_ZOOM
 		stage.pitch = THUMB_PITCH
+		stage.fit_aspect = CARD_ASPECT
 		viewport.add_child(stage)
 		stage.build(false, false, true)
 		if not stage.show_aircraft(str(type_id), "", model_scale):

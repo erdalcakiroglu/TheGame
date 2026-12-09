@@ -224,7 +224,7 @@ def build_details():
     cylinder("Probe", (0.0, 0.0, NOSE_Z + 0.08), (0.0, 0.0, NOSE_Z - 0.62), 0.012, "metal", sides=8)
     # Burun altında elektro-optik hedefleme penceresi
     sphere("SensorWindow", (0.0, surface_y(0.0, -3.35, False) + 0.02, -3.35), 1.0, "glass", scale=(0.16, 0.07, 0.24))
-    # Sırt antenleri: girişin üstünde öne yatık açık renkli bıçak, arkada koyu kaporta üstünde ince dik anten
+    # Sırt antenleri: girişin üstünde öne yatık açık renkli bıçak, arkada koyu mat kaporta üstünde ince dik anten
     y = spine_top(-2.15) - 0.02
     loft("AntennaFront", [airfoil(Vector((0, y, -2.15)), Vector((0, 0, 0.30)), Vector((1, 0, 0)), 0.07, 0.07, 16),
                           airfoil(Vector((0, y + 0.30, -2.30)), Vector((0, 0, 0.14)), Vector((1, 0, 0)), 0.07, 0.07, 16)],
@@ -232,7 +232,7 @@ def build_details():
     za, zb, hw, h = AFT_FAIRING
     y = spine_top((za + zb) / 2) - 0.03
     loft("AftFairing", [superellipse_ring(0.0, y + h / 2, z, w, h / 2, h / 2, 28, 6.0, 6.0)
-                        for z, w in ((za, hw * 0.4), (za + 0.08, hw), (zb - 0.08, hw), (zb, hw * 0.4))], "dark", sharp_deg=40.0)
+                        for z, w in ((za, hw * 0.4), (za + 0.08, hw), (zb - 0.08, hw), (zb, hw * 0.4))], "skin_dark", sharp_deg=40.0)
     cylinder("AntennaAft", (0.0, y + h - 0.01, zb - 0.22), (0.0, y + h + 0.30, zb - 0.25), 0.018, "dark", sides=8)
     sphere("AntennaAftTip", (0.0, y + h + 0.30, zb - 0.25), 0.03, "dark")
     # Kırmızı döner ışıklar: sırtta lülenin önünde, karında iki takım arasında
