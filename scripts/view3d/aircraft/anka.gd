@@ -1,8 +1,16 @@
 extends RefCounted
-## TUSAŞ ANKA görünümü: kanat 17,5 m, boy 8,6 m; iri kubbeli burun, yukarı V kuyruk, itici pervane.
+## TUSAŞ ANKA görünümü: kanat 17,5 m, boy 8,6 m, yükseklik 3,25 m; iri yuvarlak burun, yukarı V kuyruk, itici pervane.
+## Gövde, tools/blender/anka_model.py ile üretilen modelden gelir (2.0 ANKA); model yoksa eski kod çizimi kullanılır.
+## Pervane, mühimmat istasyonları, seyir ışıkları ve gövde yazısı koddan eklenir (yerleri modeldeki noktalardır).
 
 const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 const Models := preload("res://scripts/view3d/models.gd")
+
+const MODEL_PATH := "res://assets/models/aircraft/anka.glb"
+const MODEL_GROUND := 1.26          # gövde ekseninden tekerlek altına (anka_model.py GROUND)
+const PROPELLER_RADIUS := 0.95      # üç palli itici pervane (fotoğraftan ~1,9 m çap)
+const LAMP_TIP := Vector3(8.74, 0.51, -0.30)   # kanat ucunda, hücum kenarına yakın
+const STORE_SIZE := 1.0             # istasyon askısının ölçeği (mühimmat ölçeği yüklemeye göre değişir)
 
 const FUSELAGE := [
 	[-4.30, 0.02, 0.02, 0.02, -0.10], [-4.18, 0.22, 0.20, 0.17, -0.09], [-3.85, 0.38, 0.52, 0.28, -0.06],
@@ -17,6 +25,65 @@ const WING := [
 
 
 static func build(title: String) -> Node3D:
+	if ResourceLoader.exists(MODEL_PATH):
+		return _build_model(title)
+	return _build_code(title)
+
+
+static func _build_model(title: String) -> Node3D:
+	var root := Kit.root(MODEL_GROUND)
+	var skin := _paint(Color(0.66, 0.69, 0.71))
+	var materials := {
+		"skin": skin,
+		"camera": Models.material(Color(0.62, 0.65, 0.67), 0.4, 0.3),
+		"dark": Kit.dark(),
+		"exhaust": Models.material(Color(0.20, 0.18, 0.16), 0.5, 0.6),
+		"metal": Models.material(Color(0.62, 0.64, 0.67), 0.34, 0.55),
+		"rubber": Models.material(Color(0.03, 0.03, 0.035), 0.85, 0.0),
+		"glass": Models.material(Color(0.02, 0.05, 0.09), 0.04, 0.9),
+		"red": Models.material(Color(0.72, 0.06, 0.07), 0.5, 0.0),
+		"white": Models.material(Color(0.93, 0.93, 0.92), 0.5, 0.0),
+	}
+	var model: Node3D = (load(MODEL_PATH) as PackedScene).instantiate()
+	model.name = "Model"
+	root.add_child(model)
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var source := mesh.mesh.surface_get_material(0) if mesh.mesh.get_surface_count() > 0 else null
+		mesh.material_override = materials.get(source.resource_name if source != null else "", skin)
+	# Sahne iniş takımını gövdenin doğrudan çocuğu olarak arar.
+	var gear := model.get_node("Gear")
+	for node in [gear] + gear.find_children("*", "", true, false):
+		node.owner = null
+	model.remove_child(gear)
+	root.add_child(gear)
+	var hull: MeshInstance3D = model.get_node("Fuselage")
+	Kit.side_names(root, hull.mesh, title, 0.02, -1.9, 0.2, Color(0.07, 0.08, 0.1))
+	# Kanat altı istasyonları: pilon modelde (mühimmat atılınca da kalır); istasyonun kendi askısı gizlenir.
+	var index := 0
+	while model.has_node("Station%d" % index):
+		var at: Vector3 = (model.get_node("Station%d" % index) as Node3D).position
+		Kit.munition(root, at, 0.3, skin, STORE_SIZE)
+		var station: Node3D = root.get_child(root.get_child_count() - 1)
+		station.get_child(0).visible = false
+		index += 1
+	var hub: Vector3 = (model.get_node("Propeller") as Node3D).position
+	Kit.propeller(root, hub, PROPELLER_RADIUS, 3, true, materials["dark"])
+	Kit.lamps(root, LAMP_TIP)
+	return root
+
+
+## Açık gri yarı mat boya; panel çizgisi seyrek, ortam kapanması modelden.
+static func _paint(color: Color) -> ShaderMaterial:
+	var paint := Kit.skin(color)
+	paint.set_shader_parameter("panel_size", Vector2(1.6, 1.1))
+	paint.set_shader_parameter("line_dark", 0.16)
+	paint.set_shader_parameter("roughness", 0.45)
+	paint.set_shader_parameter("metallic", 0.08)
+	paint.set_shader_parameter("ao_strength", 1.0)
+	return paint
+
+
+static func _build_code(title: String) -> Node3D:
 	var root := Kit.root(1.32)
 	var skin := Kit.skin(Color(0.46, 0.52, 0.57))
 	var dark := Kit.dark()
