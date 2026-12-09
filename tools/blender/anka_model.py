@@ -89,6 +89,18 @@ STORE_TOP = 0.10
 
 NOSE_WHEEL = (Vector((0.0, -GROUND + 0.17, -2.95)), 0.17, 0.10)   # merkez, yarıçap, genişlik
 MAIN_WHEEL = (Vector((1.20, -GROUND + 0.21, 0.32)), 0.21, 0.12)
+# Katlanır takım (ANKA-3). Bacak kökleri gövdenin içindedir (DEPTH kadar). Burun bacağı geriye, karındaki iki kapaklı
+# yuvaya katlanır. Ana bacaklar geriye ve içe yatar; teker kanat kökünün arkasında alt yan yuvada yarı açık kalır
+# (uçuş fotoğraflarında orada koyu bir çıkıntı görünür). Katlama tek eksenlidir: bacak yönü STOW noktasına, dingil
+# olabildiğince yana döner; eksen menteşe noktalarına, açı yazdırılır (anka.gd RETRACT).
+GEAR_DEPTH = 0.20                 # burun bacağı kökü alt yüzeyin bu kadar içinde
+MAIN_ROOT = (0.26, 0.12)          # ana bacak kökü: x, alt yüzeyin içinde derinlik
+NOSE_STOW = (0.0, 0.06, 1.0)      # burun bacağının katlı yönü (geriye, hafif yukarı)
+MAIN_STOW = (0.21, -0.24, 1.60)   # sağ ana teker merkezinin katlı yeri için hedef (x, y, z); uzaklık bacak boyuna uyar
+MAIN_BRACE = 0.16                 # çapraz desteğin karın bağlantısı: kökten içe (x) uzaklık, katlama ekseni üstünde
+NOSE_BAY = (-3.12, -1.88)         # burun yuvası z aralığı
+NOSE_DOOR_X = 0.13                # burun kapakları dış kenarından menteşeli, ortada birleşir
+P_BOTTOM = 2.4                    # gövde kesitinin alt süperelips üssü (FUSELAGE_ROUND[1])
 TURRET = (Vector((0.0, -0.56, -3.92)), 0.18)   # burnun hemen altında
 
 # İşaretler (ANKA-S fotoğraflarından; firma yazısı ve logosu konmaz).
@@ -255,32 +267,94 @@ def build_pylons():
             index += 1
 
 
+def lower_y(z, x):
+    """Gövde alt yüzeyinin z kesitinde, |x| genişliğindeki y'si (alt süperelips)."""
+    hw, top, bottom = fuselage_at(z)
+    cy = (top + bottom) / 2
+    u = min(abs(x) / hw, 1.0)
+    return cy - (cy - bottom) * (1.0 - u ** P_BOTTOM) ** (1.0 / P_BOTTOM)
+
+
+def door(name, parent, hinge_a, hinge_b, down, mat="skin"):
+    """İnce kapak: menteşe çizgisinden down kadar sarkar (açık takım kapağı)."""
+    a, b, d = Vector(hinge_a), Vector(hinge_b), Vector(down)
+    side = (b - a).cross(d).normalized() * 0.012
+    rings = [[a - side, b - side, b + d - side, a + d - side], [a + side, b + side, b + d + side, a + d + side]]
+    return loft(name, rings, mat, parent, sharp_deg=30.0)
+
+
+def hinge(name, a, b, parent):
+    """Takım menteşesi: oyun "<ad>HingeA" → "<ad>HingeB" ekseninde katlar (anka.gd RETRACT)."""
+    marker(name + "HingeA", a, parent)
+    marker(name + "HingeB", b, parent)
+
+
+def flap_door(name, parent, a, b, closed, hang):
+    """Gövde yüzeyine oturan kapak: a→b menteşesi, kapalıyken closed yönünde yatar, açıkken hang yönüne sarkar.
+    Kapanma açısı yazdırılır (anka.gd RETRACT)."""
+    a, b, closed, hang = Vector(a), Vector(b), Vector(closed), Vector(hang)
+    axis = (b - a).normalized()
+    c = closed - axis * axis.dot(closed)
+    o = (hang - axis * axis.dot(hang)).normalized() * c.length
+    door(name, parent, a, b, o)
+    hinge(name, a, b, parent)
+    print("%s close %.1f deg" % (name, math.degrees(math.atan2(axis.dot(o.cross(c)), o.dot(c)))))
+
+
+def fold(name, parent, root, leg, axle, stow_leg, stow_axle):
+    """Bacağı tek eksende katlayan dönüş: leg yönü stow_leg'e, dingil stow_axle'a olabildiğince yaklaşır.
+    Menteşe noktalarını koyar, ekseni ve açıyı yazdırır."""
+    from mathutils import Matrix
+    def frame(d, a):
+        d = Vector(d).normalized()
+        w = (Vector(a) - d * d.dot(Vector(a))).normalized()
+        return Matrix((d, w, d.cross(w))).transposed()
+    rot = frame(stow_leg, stow_axle) @ frame(leg, axle).transposed()
+    axis, angle = rot.to_quaternion().to_axis_angle()
+    hinge(name, root, root + axis * 0.2, parent)
+    print("%s fold %.1f deg axis (%.3f, %.3f, %.3f)" % (name, math.degrees(angle), *axis))
+    return rot, axis
+
+
 def build_gear():
-    """Takım açık (yerdeki) duruştadır. Burun: dik bacak, çatal, tek teker. Ana: gövdenin alt yanından dışa ve
-    aşağı açılan bacak, önde çapraz destek, tek teker (alttan ve yandan fotoğraflar)."""
+    """Takım açık (yerdeki) duruştadır; oyun menteşelerde anka.gd RETRACT açılarıyla katlar. Burun: dik bacak,
+    arkaya çapraz destek, çatal, tek teker. Ana: gövdenin alt yanından dışa ve aşağı açılan bacak, önde çapraz
+    destek, tek teker (alttan ve yandan fotoğraflar)."""
     gear = empty("Gear")
     c, r, w = NOSE_WHEEL
-    _, _, bottom = fuselage_at(c.z)
-    top = Vector((0, bottom + 0.06, c.z - 0.05))
+    top = Vector((0, lower_y(c.z - 0.05, 0.0) + GEAR_DEPTH, c.z - 0.05))
     knee = Vector((0, c.y + 0.32, c.z - 0.04))
     tube("NoseLeg", [(top, 0.05), (knee, 0.045), (knee + Vector((0, -0.08, 0)), 0.04)], "metal", gear, 14)
-    tube("NoseStrut", [(top + Vector((0, -0.02, 0.35)), 0.022), (knee + Vector((0, 0.22, 0.02)), 0.022)], "metal", gear, 10)
+    tube("NoseStrut", [(top + Vector((0, -0.10, 0.35)), 0.022), (knee + Vector((0, 0.22, 0.02)), 0.022)], "metal", gear, 10)
     for s in (-1, 1):
         tube("NoseFork%d" % (s + 1), [(knee + Vector((s * 0.07, -0.06, 0)), 0.022), (c + Vector((s * 0.07, 0, 0)), 0.02)],
              "metal", gear, 10)
     tube("NoseAxle", [(c + Vector((-0.08, 0, 0)), 0.016), (c + Vector((0.08, 0, 0)), 0.016)], "metal", gear, 8)
     wheel("Nose", gear, c, r, w)
+    fold("NoseLeg", gear, top, c - top, (1, 0, 0), NOSE_STOW, (1, 0, 0))
+    za, zb = NOSE_BAY
+    zm = (za + zb) / 2
+    for side, tag in ((-1, "L"), (1, "R")):
+        a = (side * NOSE_DOOR_X, lower_y(za, NOSE_DOOR_X) - 0.012, za)
+        b = (side * NOSE_DOOR_X, lower_y(zb, NOSE_DOOR_X) - 0.012, zb)
+        closed = (-side * (NOSE_DOOR_X - 0.005), lower_y(zm, 0.0) - lower_y(zm, NOSE_DOOR_X), 0)
+        flap_door("NoseDoor" + tag, gear, a, b, closed, (side * 0.06, -1.0, 0))
     c, r, w = MAIN_WHEEL
     for side, tag in ((-1, "L"), (1, "R")):
         hub = Vector((side * c.x, c.y, c.z))
-        hw, _, bottom = fuselage_at(c.z)
-        root = Vector((side * hw * 0.72, bottom * 0.55, c.z - 0.05))
+        z = c.z - 0.05
+        root = Vector((side * MAIN_ROOT[0], lower_y(z, MAIN_ROOT[0]) + MAIN_ROOT[1], z))
         foot = hub - Vector((side * (w * 0.5 + 0.06), -0.05, 0))
         tube("MainLeg" + tag, [(root, 0.06), (root.lerp(foot, 0.5), 0.055), (foot, 0.045)], "metal", gear, 14)
-        tube("MainBrace" + tag, [(Vector((side * hw * 0.62, bottom * 0.75, c.z - 0.60)), 0.03), (root.lerp(foot, 0.6), 0.03)],
-             "metal", gear, 10)
         tube("MainAxle" + tag, [(foot, 0.03), (hub, 0.03)], "metal", gear, 10)
         wheel("Main" + tag, gear, hub, r, w)
+        target = Vector((side * MAIN_STOW[0], MAIN_STOW[1], MAIN_STOW[2]))
+        rot, axis = fold("MainLeg" + tag, gear, root, hub - root, (side, 0, 0), target - root, (side, 0, 0))
+        print("Main%s stowed hub (%.2f, %.2f, %.2f)" % (tag, *(rot @ (hub - root) + root)))
+        # Çapraz destek karın ortasına yakın bağlanır; bağlantı katlama ekseni üstünde olduğundan katlanırken yerinde
+        # kalır, destek bacakla birlikte yuvaya yatar.
+        brace = root + axis * (MAIN_BRACE / axis.x * -side)
+        tube("MainBrace" + tag, [(brace, 0.03), (root.lerp(foot, 0.6), 0.03)], "metal", gear, 10)
 
 
 def strip_tris(points, width):

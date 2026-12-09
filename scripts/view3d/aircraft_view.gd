@@ -47,6 +47,7 @@ var _lights: Array = []            # model: node, kind
 var _retract: Array = []           # katlanır takım (model: pivot, axis, angle, kind); boşsa takım havada gizlenir
 var _gear_state := 0.0             # 0 açık (aşağıda), 1 tam katlı
 var _fixed_gear := false           # gerçekte sabit takım (TB2): uçuşta da görünür
+var _stowed_visible := false       # katlı takım yuvada yarı açık kalır (ANKA): tam katlıyken de görünür
 
 
 func setup(aircraft: Node2D, type_id: String, title: String, scale_factor: float, store_scale := {}) -> void:
@@ -78,6 +79,7 @@ func _load_body(type_id: String, title: String, scale_factor: float) -> void:
 	_propellers = body.find_children("Propeller*", "Node3D", false, false)
 	_gear = body.get_node("Gear")
 	_fixed_gear = bool(body.get_meta("fixed_gear", false))
+	_stowed_visible = bool(body.get_meta("stowed_gear_visible", false))
 	_scale_factor = scale_factor
 	_smooth = bool(body.get_meta("smooth_motion", false)) and not motion.is_empty()
 	_controls = body.get_meta("controls", []) if _smooth else []
@@ -205,7 +207,8 @@ func _smooth_pose(airborne: bool, turn: float, climb: float, dt: float) -> void:
 
 
 ## Kanatçıklar yatışa geçerken ters yönde açılır (sola yatış: sol kanatçık yukarı), dönüşte biraz açık kalır.
-## Ters V dümenler tırmanışta ikisi birden dışa-yukarı, dönüşte zıt yönde açılır (KURALLAR §39). Klasik kuyrukta
+## Ters V dümenler tırmanışta ikisi birden dışa-yukarı, dönüşte zıt yönde açılır (KURALLAR §39). Yukarı V'de
+## (ANKA) dönüş payının işareti terstir: firar kenarları ikisi birden dönüş yönüne gider. Klasik kuyrukta
 ## irtifa dümeni tırmanışta yukarı, istikamet dümeni dönüş yönüne açılır; ön kanatçık tırmanışta hücum kenarını kaldırır.
 func _steer_surfaces(bank_target: float, pitch_target: float, airborne: bool, dt: float) -> void:
 	if _controls.is_empty():
@@ -231,6 +234,8 @@ func _steer_surfaces(bank_target: float, pitch_target: float, airborne: bool, dt
 				amount = clampf(pitch - side * roll, -1.0, 1.0)
 			"elevator":   # klasik kuyruk: irtifa dümeni yalnız yunuslar
 				amount = pitch
+			"vtail":   # yukarı V: sağ yüzeyin firar kenarı "yukarı" giderken içe (sola) kayar
+				amount = clampf(pitch - side * yaw, -1.0, 1.0)
 			"rudder":   # istikamet dümeni dönüş yönüne açılır (sağa dönüşte firar kenarı sağa)
 				amount = yaw
 			"canard":   # tümü dönen ön kanatçık: burun kalkarken hücum kenarı yukarı (firar kenarı aşağı)
@@ -253,7 +258,7 @@ func _gear_up_wanted() -> bool:
 
 
 ## Toplanırken önce bacaklar katlanır, kapaklar sonda kapanır; açılırken tersi. Tam katlıyken takım gizlenir
-## (kapaklar karnın içinde kalır).
+## (kapaklar karnın içinde kalır); teker yuvada yarı açık kalan uçakta ("stowed_gear_visible") görünür kalır.
 func _apply_gear() -> void:
 	if _retract.is_empty():
 		return
@@ -264,7 +269,7 @@ func _apply_gear() -> void:
 	for part: Dictionary in _retract:
 		var amount := legs if part["kind"] == "leg" else doors
 		(part["pivot"] as Node3D).basis = Basis(part["axis"], float(part["angle"]) * amount)
-	_gear.visible = _gear_state < 1.0
+	_gear.visible = _gear_state < 1.0 or _stowed_visible
 
 
 ## Takım ne kadar toplandı: 0 açık, 1 tam katlı (test ve hata ayıklama için).

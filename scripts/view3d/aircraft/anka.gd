@@ -3,6 +3,7 @@ extends RefCounted
 ## Gövde, tools/blender/anka_model.py ile üretilen modelden gelir (2.0 ANKA); model yoksa eski kod çizimi kullanılır.
 ## Pervane, mühimmat istasyonları, seyir ışıkları ve gövde yazısı koddan eklenir (yerleri modeldeki noktalardır).
 ## Boya (ANKA-2): orta-açık gri; V kuyrukta bayrak, arka gövdede kokart, kumanda yüzeylerinde koyu ek yerleri (modelde).
+## Kumanda yüzeyi, teker, ışık ve katlanır iniş takımı hareketi yalnızca Blender modelinde vardır (ANKA-3).
 
 const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 const Models := preload("res://scripts/view3d/models.gd")
@@ -12,6 +13,25 @@ const MODEL_GROUND := 1.26          # gövde ekseninden tekerlek altına (anka_m
 const PROPELLER_RADIUS := 0.95      # üç palli itici pervane (fotoğraftan ~1,9 m çap)
 const LAMP_TIP := Vector3(8.74, 0.51, -0.30)   # kanat ucunda, hücum kenarına yakın
 const STORE_SIZE := 1.0             # istasyon askısının ölçeği (mühimmat ölçeği yüklemeye göre değişir)
+# Hareket (ANKA-3): kumanda yüzeyleri menteşe ekseninde, tekerler dingilde döner; takım kalkıştan sonra katlanır.
+# Sahne (aircraft_view.gd) bunları gövdenin "controls", "wheels", "lights", "retract" bilgilerinden okur.
+# Dış kanatçıklar yatışta çalışır (iç flap sabittir). Yukarı V kuyruk dümenleri tırmanışta ikisi birden yukarı,
+# dönüşte ikisi birden dönüş yönüne açılır ("vtail").
+const CONTROLS := {"AileronL": ["aileron", -1.0], "AileronR": ["aileron", 1.0],
+	"RuddervatorL": ["vtail", -1.0], "RuddervatorR": ["vtail", 1.0]}   # ad → tür, taraf
+const WHEELS := ["Nose", "MainL", "MainR"]
+const STROBES := ["StrobeL", "StrobeR"]        # kanat ucunda beyaz çakar (modeldeki nokta)
+const BEACONS := ["BeaconTop", "BeaconBelly"]  # motor kamburunda ve karında kırmızı döner ışık
+# Katlanır takım: menteşe adı ("<ad>HingeA" → "<ad>HingeB") → [parçalar, katlanma açısı (derece), tür].
+# Burun bacağı geriye, karındaki yuvaya; ana bacaklar geriye ve içe, kanat kökünün arkasındaki alt yan yuvaya
+# katlanır (anka_model.py › MAIN_STOW notu). Açılar betiğin yazdırdığı "<ad> fold" ve "<ad> close" değerleridir.
+const RETRACT := {
+	"NoseLeg": [["NoseLeg", "NoseStrut", "NoseFork0", "NoseFork2", "NoseAxle", "WheelNose"], 90.1, "leg"],
+	"MainLegL": [["MainLegL", "MainBraceL", "MainAxleL", "WheelMainL"], 97.9, "leg"],
+	"MainLegR": [["MainLegR", "MainBraceR", "MainAxleR", "WheelMainR"], 97.9, "leg"],
+	"NoseDoorL": [["NoseDoorL"], 87.9, "door"],
+	"NoseDoorR": [["NoseDoorR"], -87.9, "door"],
+}
 
 const FUSELAGE := [
 	[-4.30, 0.02, 0.02, 0.02, -0.10], [-4.18, 0.22, 0.20, 0.17, -0.09], [-3.85, 0.38, 0.52, 0.28, -0.06],
@@ -70,7 +90,60 @@ static func _build_model(title: String) -> Node3D:
 	var hub: Vector3 = (model.get_node("Propeller") as Node3D).position
 	Kit.propeller(root, hub, PROPELLER_RADIUS, 3, true, skin)   # siyah paller, gövde renginde göbek
 	Kit.lamps(root, LAMP_TIP)
+	root.set_meta("controls", _controls(model))
+	root.set_meta("wheels", Kit.wheels(gear, WHEELS))   # önce tekerler: bacak döndürücüsü teker döndürücüsünü taşır
+	root.set_meta("retract", _retract(gear))
+	root.set_meta("lights", _lights(root, model))
+	root.set_meta("smooth_motion", true)
+	root.set_meta("stowed_gear_visible", true)   # ana teker katlıyken alt yan yuvada yarı açık (uçuş fotoğrafları)
 	return root
+
+
+## Kumanda yüzeylerini menteşe noktasındaki döndürücüye taşır. Her kayıt: pivot, axis, sign (+ açı firar
+## kenarını yukarı götürür), kind, side.
+static func _controls(model: Node3D) -> Array:
+	var result := []
+	for name: String in CONTROLS:
+		var part: Node3D = model.get_node_or_null(name)
+		if part == null:
+			continue
+		var a: Vector3 = model.get_node(name + "HingeA").position
+		var b: Vector3 = model.get_node(name + "HingeB").position
+		var axis := (b - a).normalized()
+		result.append({"pivot": Kit.pivot(model, [part], a, name + "Pivot"), "axis": axis,
+			"sign": signf(axis.cross(Vector3.BACK).dot(Vector3.UP)), "kind": CONTROLS[name][0], "side": CONTROLS[name][1]})
+	return result
+
+
+## Bacak ve kapakları menteşedeki döndürücüye taşır. Her kayıt: pivot, axis, angle (radyan, tam katlı), kind.
+static func _retract(gear: Node3D) -> Array:
+	var result := []
+	for name: String in RETRACT:
+		var a := gear.get_node_or_null(name + "HingeA") as Node3D
+		if a == null:
+			continue
+		var b: Vector3 = gear.get_node(name + "HingeB").position
+		var parts: Array = []
+		for part_name: String in RETRACT[name][0]:
+			var part := gear.get_node_or_null(part_name)
+			if part != null:
+				parts.append(part)
+		result.append({"pivot": Kit.pivot(gear, parts, a.position, name + "Fold"), "axis": (b - a.position).normalized(),
+			"angle": deg_to_rad(float(RETRACT[name][1])), "kind": RETRACT[name][2]})
+	return result
+
+
+## Çakar ve döner ışıklar modeldeki noktalarda. Her kayıt: node, kind ("strobe" | "beacon").
+static func _lights(root: Node3D, model: Node3D) -> Array:
+	var result := []
+	for name: String in STROBES + BEACONS:
+		var marker := model.get_node_or_null(name) as Node3D
+		if marker == null:
+			continue
+		var strobe := STROBES.has(name)
+		result.append({"node": Kit.flash(root, marker.position, Color(1.0, 0.97, 0.9) if strobe else Color(1.0, 0.12, 0.08),
+			1.1 if strobe else 0.8), "kind": "strobe" if strobe else "beacon"})
+	return result
 
 
 ## Açık gri yarı mat boya; panel çizgisi seyrek, ortam kapanması modelden.

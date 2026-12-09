@@ -1079,6 +1079,41 @@ func _content(catalog: RefCounted) -> void:
 				view.update(view.position.y, 0.5)
 			var kz_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
 			_check("Kızılelma yerde takım tam açılır", view.get_gear_state() == 0.0 and kz_down and view._gear.visible, view.get_gear_state())
+			# ANKA (ANKA-3): iki kanatçık, iki yukarı V dümeni; üç teker, dört ışık, beş katlanır parça (üç bacak, iki kapak)
+			view.rebuild("uav_scout", "X", view._scale_factor)
+			var an_kinds: Array = view._controls.map(func(c: Dictionary) -> String: return str(c["kind"]))
+			an_kinds.sort()
+			_check("ANKA modelinde kanatçıklar ve V kuyruk dümenleri, üç teker, dört ışık, katlanır takım",
+				view._smooth and an_kinds == ["aileron", "aileron", "vtail", "vtail"] and view._wheels.size() == 3
+				and view._lights.size() == 4 and view._retract.size() == 5, [an_kinds, view._wheels.size(), view._lights.size(), view._retract.size()])
+			var an_up := true
+			for control: Dictionary in view._controls:
+				var moved: Vector3 = Basis(control["axis"], 0.3 * float(control["sign"])) * Vector3(0, 0, 0.5)
+				an_up = an_up and moved.y > 0.0
+			_check("ANKA kumanda yüzeylerinde artı sapma firar kenarını yukarı götürür", an_up, view._controls.size())
+			view._steer_surfaces(0.0, deg_to_rad(8.0), true, 1.0)   # tırmanış
+			_check("ANKA tırmanışta iki V kuyruk dümeni birlikte yukarı", view._controls.all(
+				func(c: Dictionary) -> bool: return c["kind"] != "vtail" or view._deflections[view._controls.find(c)] > 0.0), view._deflections)
+			view._steer_surfaces(deg_to_rad(30.0), 0.0, true, 1.0)   # sola yatış ve dönüş
+			var an_turn := true
+			for i in view._controls.size():
+				var c: Dictionary = view._controls[i]
+				if c["kind"] == "aileron":
+					an_turn = an_turn and (view._deflections[i] > 0.0 if float(c["side"]) < 0.0 else view._deflections[i] < 0.0)
+				else:   # firar kenarı sola gider: menteşenin arkasındaki nokta -x yönünde
+					var moved: Vector3 = Basis(c["axis"], view._deflections[i] * float(c["sign"])) * Vector3(0, 0, 0.5)
+					an_turn = an_turn and moved.x < 0.0
+			_check("ANKA sola dönüşte sol kanatçık yukarı, sağ aşağı, iki V kuyruk dümeninin firar kenarı sola", an_turn, view._deflections)
+			aircraft.phase = aircraft.Phase.ENROUTE
+			for i in 30:
+				view.update(view.position.y, 0.2)
+			_check("ANKA seyirde takım katlanır, ana tekerler yuvada yarı açık görünür", view.get_gear_state() == 1.0
+				and view._gear.visible, view.get_gear_state())
+			aircraft.phase = aircraft.Phase.PARKED
+			for i in 12:
+				view.update(view.position.y, 0.5)
+			var an_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
+			_check("ANKA yerde takım tam açılır", view.get_gear_state() == 0.0 and an_down and view._gear.visible, view.get_gear_state())
 		scene.queue_free()
 		await process_frame
 	_check("yağmurda deniz kabarır ve köpürür, açık ve sisli havada sakindir", sea_states["rain"][0] > sea_states["cloudy"][0]
