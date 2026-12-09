@@ -983,6 +983,10 @@ func _content(catalog: RefCounted) -> void:
 				and turns["tail-1"] * turns["tail1"] < 0.0, turns)
 			view._steer_surfaces(0.0, 0.0, false, 1.0)
 			_check("yerde kumanda yüzeyleri düzdür", Array(view._deflections).all(func(d: float) -> bool: return is_zero_approx(d)), view._deflections)
+			aircraft.phase = aircraft.Phase.ENROUTE   # yalnız görüntü denemesi
+			view.update(view.position.y, 0.2)
+			_check("TB2 takımı sabittir: seyirde de görünür", view._fixed_gear and view._gear.visible, view._gear.visible)
+			aircraft.phase = aircraft.Phase.PARKED
 			# ANKA-3 (ANKA3-3): dört elevon, dört teker, dört ışık, yedi katlanır parça (üç bacak, dört kapak)
 			view.rebuild("uav_anka3", "X", view._scale_factor)
 			_check("ANKA-3 modelinde dört elevon, dört teker, dört ışık, katlanır takım", view._smooth and view._controls.size() == 4

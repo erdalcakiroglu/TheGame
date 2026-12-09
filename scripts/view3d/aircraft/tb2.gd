@@ -59,7 +59,7 @@ static func _build_model(title: String) -> Node3D:
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		var source := mesh.mesh.surface_get_material(0) if mesh.mesh.get_surface_count() > 0 else null
 		mesh.material_override = materials.get(source.resource_name if source != null else "", skin)
-	# Sahne iniş takımını gövdenin doğrudan çocuğu olarak arar (havada gizler).
+	# Sahne iniş takımını gövdenin doğrudan çocuğu olarak arar (TB2'de takım sabittir, havada da görünür).
 	var gear := model.get_node("Gear")
 	for node in [gear] + gear.find_children("*", "", true, false):
 		node.owner = null
@@ -80,6 +80,7 @@ static func _build_model(title: String) -> Node3D:
 	root.set_meta("wheels", Kit.wheels(gear, WHEELS))
 	root.set_meta("lights", _lights(root))
 	root.set_meta("smooth_motion", true)
+	root.set_meta("fixed_gear", true)   # gerçek TB2'nin iniş takımı sabittir: uçuşta da görünür
 	return root
 
 

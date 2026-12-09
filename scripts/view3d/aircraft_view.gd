@@ -46,6 +46,7 @@ var _scale_factor := 1.0
 var _lights: Array = []            # model: node, kind
 var _retract: Array = []           # katlanır takım (model: pivot, axis, angle, kind); boşsa takım havada gizlenir
 var _gear_state := 0.0             # 0 açık (aşağıda), 1 tam katlı
+var _fixed_gear := false           # gerçekte sabit takım (TB2): uçuşta da görünür
 
 
 func setup(aircraft: Node2D, type_id: String, title: String, scale_factor: float, store_scale := {}) -> void:
@@ -76,6 +77,7 @@ func _load_body(type_id: String, title: String, scale_factor: float) -> void:
 	add_child(body)
 	_propellers = body.find_children("Propeller*", "Node3D", false, false)
 	_gear = body.get_node("Gear")
+	_fixed_gear = bool(body.get_meta("fixed_gear", false))
 	_scale_factor = scale_factor
 	_smooth = bool(body.get_meta("smooth_motion", false)) and not motion.is_empty()
 	_controls = body.get_meta("controls", []) if _smooth else []
@@ -168,7 +170,7 @@ func update(altitude: float, game_delta: float) -> void:
 		sway = _wobble * (sin(_wobble_time * 2.3) * 0.7 + sin(_wobble_time * 5.1) * 0.3)
 	rotation = Vector3(_pitch, -_aircraft.rotation, _bank + sway)
 	if _retract.is_empty():
-		_gear.visible = _aircraft.get_visual_lift() < 0.6
+		_gear.visible = _fixed_gear or _aircraft.get_visual_lift() < 0.6
 	elif game_delta > 0.0 and not _aircraft.is_disabled:
 		_gear_state = move_toward(_gear_state, 1.0 if _gear_up_wanted() else 0.0, game_delta / float(motion["gear_seconds"]))
 		_apply_gear()
