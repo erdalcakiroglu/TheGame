@@ -4,7 +4,7 @@ extends RefCounted
 const PATH := "res://data/view3d.json"
 const REQUIRED := ["model_scale", "cell_size", "altitudes", "start_altitude", "climb_rate",
 	"terrain_clearance", "terrain_follow", "quality", "daytime", "effects", "steering", "aircraft_damage", "crash", "attack", "soldiers", "camp", "landing", "river", "vegetation", "mountain_height_per_width", "mountain_radius_per_width", "base_flat_height",
-	"base_flat_radius", "base_flat_core", "runway_flat", "chase_camera", "inside_camera", "airbase", "overlay_clearing", "target_highlight"]
+	"base_flat_radius", "base_flat_core", "runway_flat", "chase_camera", "inside_camera", "airbase", "overlay_clearing", "target_highlight", "aircraft_motion"]
 
 
 ## Ayarlar eksik veya bozuksa boş sözlük döner ve `errors` doldurulur.

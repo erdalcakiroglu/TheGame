@@ -63,6 +63,12 @@ BOOM = [(-0.50, 0.012), (-0.44, 0.060), (-0.30, 0.082), (0.40, 0.084), (2.00, 0.
 # Ters V kuyruk: kirişin ucundan yukarıda ortada birleşir. [hücum kenarı noktası, veter, kalınlık]
 FIN_ROOT = (Vector((BOOM_X, BOOM_Y + 0.02, 2.82)), 0.96, 0.075)
 FIN_APEX = (Vector((0.0, 1.215, 3.06)), 0.60, 0.065)
+# Kumanda yüzeyleri: kanatçık (kanat ucuna yakın firar kenarı) ve ters V kuyruğun dümenleri.
+# Oyun her yüzeyi "<ad>HingeA" → "<ad>HingeB" menteşe ekseninde döndürür (tb2.gd, aircraft_view.gd).
+AILERON_SPAN = (3.25, 5.35)   # yaklaşık; en yakın kanat kesitine oturur
+AILERON_CUT = (0.74, 0.76)    # sabit kanadın bittiği ve kanatçığın başladığı veter payı (arada yarık)
+RUDDER_SPAN = (0.10, 0.92)    # kuyruk yüzeyi boyunca pay
+RUDDER_CUT = (0.68, 0.70)
 
 NOSE_WHEEL = (Vector((0.0, -GROUND + 0.12, -1.90)), 0.12, 0.075)
 MAIN_WHEEL = (Vector((0.76, -GROUND + 0.17, 0.12)), 0.17, 0.095)
@@ -140,6 +146,13 @@ def finish(name, bm, mat, parent=None, sharp_deg=48.0, recalc=True):
     bpy.context.scene.collection.objects.link(obj)
     if parent is not None:
         obj.parent = parent
+    return obj
+
+
+def marker(name, at, parent=None):
+    """Oyunun okuduğu nokta (menteşe ucu, teker merkezi): boş nesne, yalnızca konumu vardır."""
+    obj = empty(name, parent)
+    obj.location = to_blender(at)
     return obj
 
 
@@ -261,14 +274,16 @@ def naca(x):
     return 10 * (0.2969 * math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1015 * x ** 4)
 
 
-def airfoil(leading, chord, up, upper, lower, n=RING, drop=0.0):
+def airfoil(leading, chord, up, upper, lower, n=RING, drop=0.0, x0=0.0, x1=1.0):
     """Simetrik NACA biçimi; üst ve alt kalınlık ayrı (veterin payı olarak en kalın yer).
-    drop: alt yüz veterin ortasından firar kenarına doğru bu kadar (m) aşağı iner (kaporta)."""
+    drop: alt yüz veterin ortasından firar kenarına doğru bu kadar (m) aşağı iner (kaporta).
+    x0, x1: profilin yalnızca bu veter aralığı (kumanda yüzeyi kesimi); uçlar düz yüzle kapanır."""
     half = n // 2
     ring = []
     for j in range(n):
         top = j <= half
         x = (1 - math.cos(math.pi * (j / half if top else (n - j) / half))) / 2
+        x = x0 + (x1 - x0) * x
         thick = (upper if top else -lower) * naca(x) * chord.length
         if not top:
             thick -= drop * smoothstep(0.08, 0.7, x)
@@ -331,12 +346,21 @@ def build_fuselage():
 
 
 def build_wings():
+    rows = smooth_rows(WING, 5)
+    first = min(range(len(rows)), key=lambda i: abs(rows[i][0] - AILERON_SPAN[0]))
+    last = min(range(len(rows)), key=lambda i: abs(rows[i][0] - AILERON_SPAN[1]))
     for side, tag in ((-1, "L"), (1, "R")):
-        rings = []
-        for x, le, chord, y, upper, lower, drop in smooth_rows(WING, 5):
-            rings.append(airfoil(Vector((side * x, y, le)), Vector((0, 0, chord)), Vector((0, 1, 0)), upper, lower,
-                                 drop=max(drop, 0.0)))
-        loft("Wing" + tag, rings, "skin", sharp_deg=55.0)
+        def rings(part, x0=0.0, x1=1.0):
+            return [airfoil(Vector((side * x, y, le)), Vector((0, 0, chord)), Vector((0, 1, 0)), upper, lower,
+                            drop=max(drop, 0.0), x0=x0, x1=x1) for x, le, chord, y, upper, lower, drop in part]
+        # Kanat üç parça: kök (tam veter), kanatçık önündeki kısım (kesik veter), uç (tam veter).
+        loft("Wing" + tag, rings(rows[:first + 1]), "skin", sharp_deg=55.0)
+        loft("WingMid" + tag, rings(rows[first:last + 1], 0.0, AILERON_CUT[0]), "skin", sharp_deg=55.0)
+        loft("WingTip" + tag, rings(rows[last:]), "skin", sharp_deg=55.0)
+        loft("Aileron" + tag, rings(rows[first:last + 1], AILERON_CUT[1], 1.0), "skin", sharp_deg=55.0)
+        for name, row in (("HingeA", rows[first]), ("HingeB", rows[last])):
+            x, le, chord, y = row[0], row[1], row[2], row[3]
+            marker("Aileron" + tag + name, (side * x, y, le + chord * AILERON_CUT[1]))
         # Firar kenarı altındaki menteşe kaportaları
         for x in (1.9, 3.3, 4.7):
             le, chord, y = wing_at(x)
@@ -360,14 +384,22 @@ def build_tail():
         foot.x *= side
         span = apex - foot
         across = span.cross(Vector((0, 0, 1))).normalized()
-        rings = []
-        for i in range(7):
-            t = i / 6
-            le = foot.lerp(apex, t)
+        def fin_rings(ts, x0=0.0, x1=1.0):
+            out = []
+            for t in ts:
+                chord = FIN_ROOT[1] + (FIN_APEX[1] - FIN_ROOT[1]) * t
+                thick = FIN_ROOT[2] + (FIN_APEX[2] - FIN_ROOT[2]) * t
+                out.append(airfoil(foot.lerp(apex, t), Vector((0, 0, chord)), across, thick / 2, thick / 2, 28, x0=x0, x1=x1))
+            return out
+        a, b = RUDDER_SPAN
+        middle = [a + (b - a) * i / 6 for i in range(7)]
+        loft("Fin" + tag, fin_rings([0.0, a]), "skin")
+        loft("FinMid" + tag, fin_rings(middle, 0.0, RUDDER_CUT[0]), "skin")
+        loft("FinTop" + tag, fin_rings([b, 1.0]), "skin")
+        loft("Ruddervator" + tag, fin_rings(middle, RUDDER_CUT[1], 1.0), "skin")
+        for name, t in (("HingeA", a), ("HingeB", b)):
             chord = FIN_ROOT[1] + (FIN_APEX[1] - FIN_ROOT[1]) * t
-            thick = FIN_ROOT[2] + (FIN_APEX[2] - FIN_ROOT[2]) * t
-            rings.append(airfoil(le, Vector((0, 0, chord)), across, thick / 2, thick / 2, 28))
-        loft("Fin" + tag, rings, "skin")
+            marker("Ruddervator" + tag + name, foot.lerp(apex, t) + Vector((0, 0, chord * RUDDER_CUT[1])))
         # Dümen eyleyici kaportası
         mid = foot.lerp(apex, 0.42)
         tube("FinActuator" + tag, [(mid + Vector((0, 0, 0.30)) - across * 0.02, 0.004),
@@ -378,10 +410,20 @@ def build_tail():
 
 
 def wheel(name, parent, centre, radius, width):
+    """Lastik, jant ve jant yüzünde koyu cıvatalar (dönüş görünsün diye). "Spin<ad>" dönme merkezidir."""
     centre = Vector(centre)
     torus(name + "Tire", centre, (1, 0, 0), radius - width * 0.42, width * 0.5, "rubber", parent, flat=1.0)
     cylinder(name + "Hub", centre - Vector((width * 0.46, 0, 0)), centre + Vector((width * 0.46, 0, 0)),
              radius * 0.58, "metal", parent)
+    for face in (-1, 1):
+        def on_hub(s, w, layer, face=face):
+            return centre + Vector((face * (width * 0.46 + 0.002), w, s)), Vector((face, 0, 0))
+        tris = []
+        for k in range(5):
+            ang = 2 * math.pi * k / 5
+            tris += disc_tris(math.cos(ang) * radius * 0.33, math.sin(ang) * radius * 0.33, radius * 0.07, 10)
+        decal(name + "Bolts" + ("A" if face < 0 else "B"), tris, on_hub, 0, "dark", parent)
+    marker("Spin" + name, centre, parent)
 
 
 def build_gear():

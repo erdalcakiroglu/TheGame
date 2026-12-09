@@ -9,6 +9,7 @@ const SKIN_SHADER := preload("res://scripts/view3d/aircraft/skin.gdshader")
 const MAX_HITS := 6   # boyadaki iz sayısı (skin.gdshader › hits)
 
 var rest := 3.0   # yerdeyken gövde merkezinin zeminden yüksekliği
+var motion := {}  # data/view3d.json › aircraft_motion; boşsa yumuşak hareket, kumanda yüzeyi ve çakar çalışmaz
 
 var _aircraft: Node2D
 var _stations: Array[Node] = []     # kanat altı istasyonları, içten dışa
@@ -35,6 +36,14 @@ var _wobble := 0.0         # ağır hasarlı uçağın yalpalaması (radyan)
 var _wobble_time := 0.0
 var _falling := false      # vurulan uçak yere düşüyor (KURALLAR §48)
 var _fall := {}            # velocity, gravity, roll, yaw, time, settings, ground
+# Yumuşak hareket (modeli bunu bildiren uçaklar; şimdilik TB2): kumanda yüzeyleri, teker, çakarlar.
+var _smooth := false
+var _controls: Array = []          # model: pivot, axis, sign, kind, side
+var _deflections := PackedFloat32Array()   # yüzeylerin şimdiki açısı (radyan, + firar kenarı "up" yönüne)
+var _wheels: Array = []            # model: pivot, radius
+var _wheel_turn := 0.0
+var _scale_factor := 1.0
+var _lights: Array = []            # model: node, kind
 
 
 func setup(aircraft: Node2D, type_id: String, title: String, scale_factor: float, store_scale := {}) -> void:
@@ -65,6 +74,14 @@ func _load_body(type_id: String, title: String, scale_factor: float) -> void:
 	add_child(body)
 	_propellers = body.find_children("Propeller*", "Node3D", false, false)
 	_gear = body.get_node("Gear")
+	_scale_factor = scale_factor
+	_smooth = bool(body.get_meta("smooth_motion", false)) and not motion.is_empty()
+	_controls = body.get_meta("controls", []) if _smooth else []
+	_deflections = PackedFloat32Array()
+	_deflections.resize(_controls.size())
+	_wheels = body.get_meta("wheels", []) if _smooth else []
+	_wheel_turn = 0.0
+	_lights = body.get_meta("lights", []) if _smooth else []
 	_exhaust = body.get_node_or_null("Exhaust")
 	rest = float(body.get_meta("ground_height")) * scale_factor + 0.5
 	_last_rotation = _aircraft.rotation
@@ -125,14 +142,21 @@ func update(altitude: float, game_delta: float) -> void:
 		var turn := wrapf(_aircraft.rotation - _last_rotation, -PI, PI) / game_delta
 		var climb := (altitude - _last_altitude) / game_delta
 		var blend := minf(1.0, game_delta * 4.0)
-		_bank = lerpf(_bank, clampf(-turn * 1.6, -0.6, 0.6) if airborne else 0.0, blend)
-		_pitch = lerpf(_pitch, clampf(climb * 0.004, -0.2, 0.2) if airborne else 0.0, blend)
+		if _smooth:
+			_smooth_pose(airborne, turn, climb, game_delta)
+		else:
+			_bank = lerpf(_bank, clampf(-turn * 1.6, -0.6, 0.6) if airborne else 0.0, blend)
+			_pitch = lerpf(_pitch, clampf(climb * 0.004, -0.2, 0.2) if airborne else 0.0, blend)
 		for propeller in _propellers:
 			if airborne:
 				propeller.rotate_z(minf(game_delta, 0.1) * 38.0)
 	_last_rotation = _aircraft.rotation
 	_last_altitude = altitude
+	var moved := Vector2(position.x, position.z).distance_to(_aircraft.position)
 	position = Vector3(_aircraft.position.x, altitude, _aircraft.position.y)
+	if _smooth:
+		_roll_wheels(moved)
+		_blink(Time.get_ticks_msec() / 1000.0)
 	_wobble_time += game_delta
 	var sway := 0.0
 	if _aircraft.is_airborne():
@@ -146,6 +170,78 @@ func update(altitude: float, game_delta: float) -> void:
 		_flicker += game_delta
 		var pulse := 0.16 * sin(_flicker * 43.0) + 0.08 * sin(_flicker * 97.0)
 		_exhaust.scale = Vector3(1.0 + pulse * 0.25, 1.0 + pulse * 0.25, 1.0 + pulse)   # alev boyu titrer, lüle sabit
+
+
+## Yumuşak hareket (KURALLAR §39): yatış dönüş hızına bağlı ama en çok `bank_rate_deg` hızla değişir; kalkışta
+## burun `rotate_pitch_deg` kalkar, inişte son `flare_height` metrede `flare_pitch_deg` yukarıda süzülür, yere
+## değince yavaşça iner. Kumanda yüzeyleri istenen yatış ve yunuslamaya göre döner.
+func _smooth_pose(airborne: bool, turn: float, climb: float, dt: float) -> void:
+	var max_bank := deg_to_rad(float(motion["max_bank_deg"]))
+	var max_pitch := deg_to_rad(float(motion["max_pitch_deg"]))
+	var bank_target := clampf(-turn * float(motion["bank_per_turn"]), -max_bank, max_bank) if airborne else 0.0
+	var pitch_target := clampf(climb * float(motion["pitch_per_climb"]), -max_pitch, max_pitch) if airborne else 0.0
+	var height: float = _aircraft.runway_height
+	var blend := minf(1.0, dt * 4.0)
+	if airborne and _aircraft.phase == _aircraft.Phase.TAKEOFF and height < float(motion["rotate_height"]):
+		pitch_target = maxf(pitch_target, deg_to_rad(float(motion["rotate_pitch_deg"])))
+	elif airborne and _aircraft.get_glide_distance() >= 0.0 and height < float(motion["flare_height"]):
+		pitch_target = deg_to_rad(float(motion["flare_pitch_deg"]))
+	if not airborne or _aircraft.phase == _aircraft.Phase.ROLLOUT:
+		blend = minf(1.0, dt * float(motion["settle_rate"]))   # burun tekeri yere yavaş iner
+	_bank = move_toward(_bank, lerpf(_bank, bank_target, blend), deg_to_rad(float(motion["bank_rate_deg"])) * dt)
+	_pitch = lerpf(_pitch, pitch_target, blend)
+	_steer_surfaces(bank_target, pitch_target, airborne, dt)
+
+
+## Kanatçıklar yatışa geçerken ters yönde açılır (sola yatış: sol kanatçık yukarı), dönüşte biraz açık kalır.
+## Ters V dümenler tırmanışta ikisi birden dışa-yukarı, dönüşte zıt yönde açılır (KURALLAR §39).
+func _steer_surfaces(bank_target: float, pitch_target: float, airborne: bool, dt: float) -> void:
+	if _controls.is_empty():
+		return
+	var max_bank := deg_to_rad(float(motion["max_bank_deg"]))
+	var max_pitch := deg_to_rad(float(motion["max_pitch_deg"]))
+	var roll := 0.0
+	var pitch := 0.0
+	var yaw := 0.0
+	if airborne and _aircraft.phase != _aircraft.Phase.ROLLOUT:
+		roll = clampf(((bank_target - _bank) * float(motion["roll_gain"]) + bank_target * float(motion["steady_roll"])) / max_bank, -1.0, 1.0)
+		pitch = clampf(((pitch_target - _pitch) * float(motion["pitch_gain"]) + pitch_target * float(motion["steady_pitch"])) / max_pitch, -1.0, 1.0)
+		yaw = clampf(-bank_target / max_bank * float(motion["yaw_share"]), -1.0, 1.0)   # + sağa dönüş
+	var rate := deg_to_rad(float(motion["surface_rate_deg"])) * dt
+	for i in _controls.size():
+		var control: Dictionary = _controls[i]
+		var side: float = control["side"]
+		var amount := -side * roll if control["kind"] == "aileron" else clampf(pitch + side * yaw, -1.0, 1.0)
+		var limit := deg_to_rad(float(motion["aileron_deg"] if control["kind"] == "aileron" else motion["tail_deg"]))
+		_deflections[i] = move_toward(_deflections[i], amount * limit, rate)
+		(control["pivot"] as Node3D).basis = Basis(control["axis"], _deflections[i] * float(control["sign"]))
+
+
+## Yerde giderken tekerler yol boyunca döner (havada durur).
+func _roll_wheels(moved: float) -> void:
+	if _wheels.is_empty() or (_aircraft.is_airborne() and _aircraft.get_visual_lift() > 0.0):
+		return
+	if moved > 50.0:   # yer değiştirme (hangar, yeniden kurulum): dönme sayılmaz
+		return
+	for wheel: Dictionary in _wheels:
+		var turn: float = moved / (float(wheel["radius"]) * _scale_factor)
+		(wheel["pivot"] as Node3D).rotate_x(-turn)
+
+
+## Kanat ucu beyaz çakarlar uçuşta çift çakar; kırmızı döner ışıklar her zaman yanıp söner. Gerçek saatle
+## çalışır (oyun hızı 5x olsa da göz yormasın); oyun kuralı değildir.
+func _blink(seconds: float) -> void:
+	var airborne: bool = _aircraft.is_airborne() and not _aircraft.is_disabled
+	for light: Dictionary in _lights:
+		var node: Node3D = light["node"]
+		if light["kind"] == "strobe":
+			var t := fmod(seconds, float(motion["strobe_period"]))
+			var flash := float(motion["strobe_flash"])
+			var gap := float(motion["strobe_gap"])
+			node.visible = airborne and (t < flash or (t > gap and t < gap + flash))
+		else:
+			var t := fmod(seconds + 0.37, float(motion["beacon_period"]))
+			node.visible = not _aircraft.is_disabled and t < float(motion["beacon_flash"])
 
 
 ## Vurulan uçak düşmeye başlar (KURALLAR §48): ileri hızının bir kısmıyla süzülür, burnu yere döner,

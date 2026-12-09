@@ -973,6 +973,16 @@ func _content(catalog: RefCounted) -> void:
 			var point: Vector3 = view.get_release_point()
 			_check("mühimmat boşalan istasyondan çıkar", point.distance_to(view.position) > release.distance_to(view.position)
 				and point.distance_to(view.position) < 40.0, [point, view.position])
+			_check("TB2 modelinde dört kumanda yüzeyi, üç teker, dört ışık", view._smooth and view._controls.size() == 4
+				and view._wheels.size() == 3 and view._lights.size() == 4, [view._controls.size(), view._wheels.size(), view._lights.size()])
+			view._steer_surfaces(deg_to_rad(30.0), 0.0, true, 1.0)   # sola yatışa geçiş
+			var turns := {}
+			for i in view._controls.size():
+				turns["%s%d" % [view._controls[i]["kind"], int(view._controls[i]["side"])]] = view._deflections[i]
+			_check("sola yatışta sol kanatçık yukarı, sağ aşağı; dümenler zıt", turns["aileron-1"] > 0.0 and turns["aileron1"] < 0.0
+				and turns["tail-1"] * turns["tail1"] < 0.0, turns)
+			view._steer_surfaces(0.0, 0.0, false, 1.0)
+			_check("yerde kumanda yüzeyleri düzdür", Array(view._deflections).all(func(d: float) -> bool: return is_zero_approx(d)), view._deflections)
 		scene.queue_free()
 		await process_frame
 	_check("yağmurda deniz kabarır ve köpürür, açık ve sisli havada sakindir", sea_states["rain"][0] > sea_states["cloudy"][0]

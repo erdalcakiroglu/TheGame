@@ -118,6 +118,7 @@ func _ready() -> void:
 	effects_3d.setup(_clock, int(map_data["seed"]) + 7)
 	effects_3d.ground_height = terrain.get_surface
 	aircraft_view = AircraftView.new()
+	aircraft_view.motion = view_settings["aircraft_motion"]
 	add_child(aircraft_view)
 	var type_id: String = _aircraft.aircraft_id
 	aircraft_view.setup(_aircraft, type_id, str(catalog.get_aircraft(type_id)["display_name"]),
