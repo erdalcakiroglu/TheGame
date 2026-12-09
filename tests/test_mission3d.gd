@@ -334,16 +334,18 @@ func _init() -> void:
 
 	# Görüntü kalitesi
 	var sun: DirectionalLight3D = scene.world.sun
-	_check("varsayılan görüntü Orta", scene.quality_control.buttons["medium"].button_pressed
-		and is_equal_approx(root.scaling_3d_scale, 0.8) and sun.shadow_enabled, root.scaling_3d_scale)
+	_check("varsayılan görüntü Orta, kenar yumuşatma SMAA", scene.quality_control.buttons["medium"].button_pressed
+		and is_equal_approx(root.scaling_3d_scale, 0.8) and sun.shadow_enabled and root.screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA and root.msaa_3d == Viewport.MSAA_DISABLED, root.scaling_3d_scale)
 	scene.quality_control.buttons["low"].pressed.emit()
-	_check("Düşük: gölge yok, 3D çözünürlük azalır", is_equal_approx(root.scaling_3d_scale, 0.67) and not sun.shadow_enabled,
+	_check("Düşük: gölge yok, 3D çözünürlük azalır, kenar yumuşatma yok", is_equal_approx(root.scaling_3d_scale, 0.67) and not sun.shadow_enabled
+		and root.msaa_3d == Viewport.MSAA_DISABLED and root.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED,
 		root.scaling_3d_scale)
 	OptionsService.save_volume_percent(40)
 	_check("kalite ve ses birbirini silmez", OptionsService.load_quality("") == "low"
 		and OptionsService.load_volume_percent(100) == 40, [])
 	scene.quality_control.buttons["high"].pressed.emit()
-	_check("Yüksek: tam çözünürlük, gölge açık", is_equal_approx(root.scaling_3d_scale, 1.0) and sun.shadow_enabled, [])
+	_check("Yüksek: tam çözünürlük, gölge açık, kenar yumuşatma SMAA", is_equal_approx(root.scaling_3d_scale, 1.0) and sun.shadow_enabled
+		and root.screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA, root.screen_space_aa)
 	OptionsService.save_quality("medium")
 	OptionsService.save_volume_percent(100)
 
@@ -484,6 +486,33 @@ func _strike(catalog: RefCounted) -> void:
 		and absf(aircraft.position.distance_to(radar.position) - radius) < radius * 0.3
 		and scene.camera_rig._target_focus != null, [aircraft.position.distance_to(radar.position), radius])
 	scene.refresh_view()
+	# Saldırı görünümü (KURALLAR §66): kamera daralır, uçak hedefin önüne geçmez, örtüler hedefte saydamlaşır.
+	var rig: Node3D = scene.camera_rig
+	rig.target_blend = 1.0
+	rig._apply()
+	var cam: Camera3D = rig.camera
+	var aim_point: Vector3 = scene.target_views["radar_01"].get_aim_point()
+	var to_target := cam.global_position.direction_to(aim_point)
+	var to_plane := cam.global_position.direction_to(scene.aircraft_view.global_position)
+	_check("saldırıda kamera yakınlaşır, uçak hedefi örtmez", cam.fov < 62.0 and rad_to_deg(to_target.angle_to(to_plane)) > cam.fov * 0.12,
+		[cam.fov, rad_to_deg(to_target.angle_to(to_plane))])
+	# Delik hesabı boyu belli bir görüntüde denenir (ekransız çalışmada ana pencerenin boyu gerçek değil).
+	var holder := SubViewport.new()
+	holder.size = Vector2i(1280, 720)
+	root.add_child(holder)
+	var probe := Camera3D.new()
+	holder.add_child(probe)
+	probe.current = true
+	probe.global_position = aim_point + Vector3(0, 300, 300)
+	probe.look_at(aim_point)
+	var holes: Array = scene.overlay_clearing.compute(probe, scene.target_views.values(), radar)
+	var aim_at := probe.unproject_position(aim_point) / Vector2(1280, 720)
+	var parts: Array = scene.target_views["radar_01"]._model.find_children("*", "MeshInstance3D", true, false)
+	_check("hedef modelinin bütün parçalarında vurgu var", not parts.is_empty()
+		and parts.all(func(p): return p.material_overlay is ShaderMaterial), parts.size())
+	_check("örtüler saldırılan hedefin çevresinde saydamlaşır", not holes.is_empty()
+		and Vector2(holes[0].x, holes[0].y).distance_to(aim_at) < 0.01 and holes[0].z * 720.0 >= 28.0, [holes, aim_at])
+	holder.queue_free()
 	var marks: Array = scene.target_reticle.get_shown()
 	_check("saldırılan hedefe nişangah, araziyi aşan kamera görüşü", marks.filter(func(m): return m["attack"]).size() == 1
 		and scene.camera_rig._sight_lift(scene.camera_rig.camera.global_position, scene.target_views["radar_01"].get_aim_point() - Vector3(0, 8, 0)) < 60.0,

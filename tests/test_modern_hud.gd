@@ -256,6 +256,17 @@ func _init() -> void:
 			label_overlap = label_overlap or label_rects[a].intersects(label_rects[b])
 	_check("görünen dünya etiketleri birbirine binmez", labels_total >= 2 and label_rects.size() >= 1 and not label_overlap
 		and label_rects.size() + hud.hidden_labels == labels_total, [label_rects.size(), hud.hidden_labels, labels_total])
+	# Başka hedefin yazısı saldırılan hedefin modelinin üstüne düşerse o karede gizlenir (KURALLAR §66).
+	var shown_views: Array = scene.target_views.values().filter(func(v): return v.visible)
+	var focus_view: Node3D = shown_views[0]
+	var other_view: Node3D = shown_views[1]
+	var other_at: Vector3 = other_view.position
+	other_view.position = focus_view.position + Vector3(0, -other_view.label.position.y, 0)   # yazısı hedefin ortasında
+	WorldLabels.arrange(camera, scene.target_views.values(), focus_view.target, scene._aircraft.position, false)
+	_check("başka hedefin yazısı saldırılan hedefin üstünde gizlenir", focus_view.label.visible and not other_view.label.visible,
+		[focus_view.label.visible, other_view.label.visible])
+	other_view.position = other_at
+	scene.refresh_view()
 	hud.toggle_cinematic()
 	scene.refresh_view()
 	var any_label := false

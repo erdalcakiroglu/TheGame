@@ -39,8 +39,6 @@ var _last_target := Vector3.ZERO
 var target_blend := 0.0              # 0 normal takip … 1 hedef kadrajda
 var _sight_raise := 0.0              # hedef dağın arkasındayken kameraya eklenen, yumuşak değişen yükseklik
 const TARGET_BLEND_RATE := 1.5
-const TARGET_LIFT := 0.45            # hedef izlenirken kamera, hedef–uçak doğrultusunun bu oranda üstünde
-const TARGET_DISTANCE := 1.3         # takip uzaklığının katı
 const SIGHT_MARGIN := 8.0            # hedefe bakışta görüş çizgisinin araziden boşluğu
 const TARGET_BASE := 8.0             # nişan noktasının zeminden yüksekliği
 const MAX_SIGHT_LIFT := 700.0
@@ -191,12 +189,15 @@ func _apply(delta := -1.0) -> void:
 	if chase and target_blend > 0.0:
 		# Kamera hedeften uçağa uzanan doğrultuda uçağın arkasında ve biraz yukarıda: uçak hedefi kapatmaz,
 		# ekranın altında kalır; bakış hedef ile uçağın arasına döner.
+		# Kamera doğrultudan biraz yana kayar: uçak hedefin önüne geçmez (KURALLAR §66).
+		var attack: Dictionary = _settings["attack"]
 		var away := _view.position - _last_target
 		away = away.normalized() if away.length() > 1.0 else Vector3.BACK
-		var spot := _view.position + (away + Vector3.UP * TARGET_LIFT).normalized() * distance * TARGET_DISTANCE
+		away = away.rotated(Vector3.UP, deg_to_rad(float(attack["side_deg"])))
+		var spot := _view.position + (away + Vector3.UP * float(attack["lift"])).normalized() * distance * float(attack["distance_scale"])
 		var smooth := target_blend * target_blend * (3.0 - 2.0 * target_blend)
 		at = at.lerp(spot, smooth)
-		focus = focus.lerp(_last_target.lerp(_view.position, 0.3), smooth)
+		focus = focus.lerp(_last_target.lerp(_view.position, float(attack["focus_share"])), smooth)
 		# Hedefle kamera arasında dağ varsa kamera hedef görünene dek yükselir (görüş çizgisi araziyi aşar).
 		var wanted := _sight_lift(at, _last_target - Vector3(0, TARGET_BASE, 0)) * smooth   # binanın dibi de görünsün
 		_sight_raise = wanted if delta < 0.0 else lerpf(_sight_raise, wanted, minf(1.0, delta * (2.5 if wanted > _sight_raise else 0.8)))
@@ -214,6 +215,24 @@ func _apply(delta := -1.0) -> void:
 	at.y = maxf(at.y, _terrain.get_surface(Vector2(at.x, at.z)) + 4.0)   # kamera dağın içine girmez
 	camera.position = at
 	camera.look_at(focus)
+	if chase and target_blend > 0.0:
+		var smooth := target_blend * target_blend * (3.0 - 2.0 * target_blend)
+		camera.fov = lerpf(camera.fov, _attack_fov(at, focus), smooth)
+
+
+## Atakta görüş açısı hedefi ve uçağı kadrajda tutacak kadar daralır: uzaktaki hedef büyük görünür.
+## Takip kamerasının açısından geniş olmaz.
+func _attack_fov(eye: Vector3, focus: Vector3) -> float:
+	var attack: Dictionary = _settings["attack"]
+	var forward := eye.direction_to(focus)
+	var half := 0.0
+	for item in [[_last_target, float(attack["target_frame"])], [_view.position, float(attack["aircraft_frame"])]]:
+		var point: Vector3 = item[0]
+		var reach := maxf(eye.distance_to(point), 1.0)
+		var off := forward.angle_to(eye.direction_to(point)) + atan(float(item[1]) / reach)
+		half = maxf(half, off)
+	var wanted := rad_to_deg(half * 2.0) * float(attack["frame_margin"])
+	return clampf(wanted, float(attack["min_fov"]), float(_settings["fov"]))
 
 
 ## Kameradan hedefe giden çizgi araziyi aşsın diye kameranın yükselmesi gereken pay. Kamera yükselince

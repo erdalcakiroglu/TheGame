@@ -481,6 +481,8 @@ Ana menüden ve görev ekranından seçilir, kaydedilir (`options.json`). Yalnı
 
 Uçuşta (Orta, 5x hız), takip / içeriden / kuş bakışı: açık hava 62 / 73 / 56 FPS, yağmur 63 / 71 / 56 FPS. En yavaş %1 kare 17–20 ms; bazı ölçümlerde tek seferlik 40–56 ms takılma görüldü (nedeni incelenmedi).
 
+Kenar yumuşatma (§66'da eklendi): Düşük'te yok, Orta ve Yüksek'te SMAA.
+
 ## 44. Elle yönlendirme (1.6, kullanıcı kararı)
 - **Sol tuş basılı çekme:** sağa/sola çekmek uçağı o yöne döndürür; yukarı çekmek yükseltir, aşağı çekmek alçaltır. Yön uçağa göredir (ekrana göre değil).
 - Çekme miktarıyla orantılıdır: ilk 14 piksel etkisiz, 140 pikselde tam (`data/view3d.json` › `steering`). Tam dönüş uçağın kendi `turn_rate_deg` değeridir; tırmanma ve alçalma hızı §42'deki değerlerdir.
@@ -798,3 +800,12 @@ Değerler `data/ground_targets.json` ve `data/missions.json`. Hasar, görünürl
 | 14. Cephe Harekâtı | %41 / 2,5 | %16 / 2,8 | %100 / 1,3 | %100 / 0,5 | %100 / 0,5 |
 
 - Havaalanının canı önce 200'dü: Cephe'de TB2 %0'a düştü (kayıplar havaalanının çevresindeki devriye KORKUT bölgesinde). Can, yerini aldığı komutayla eşitlendi (150). 6 seed'lik ölçümde oynama büyük: TB2'de ilk altı seed 1/6, sonraki altı 4/6 kazandı. Gemi eklenince Körfez Limanı ucuz uçaklar için biraz zorlaştı.
+
+## 66. Hedeflerin net görünmesi (2.0, kullanıcı isteği, 9 Aralık 2026)
+Yalnızca görünümdür; keşif, görüş ve vuruş kuralları değişmez. Değerler `data/view3d.json` (`quality`, `overlay_clearing`, `chase_camera` › `attack`, `target_highlight`).
+- **Kenar yumuşatma:** görüntü kalitesine bağlı (§43): Düşük'te yok, Orta ve Yüksek'te SMAA (ekran üzerinde kenar yumuşatma). MSAA 4x denendi: görüntüsü SMAA'ya yakın ama Yüksek'te kare hızını 60'tan yaklaşık 40'a düşürdü (Iris Xe, 1600 × 900); SMAA ile 58–60. Veride `msaa` (0, 2, 4, 8) ve `screen_aa` (`none`, `fxaa`, `smaa`) ayrı ayrı seçilebilir.
+- **Örtüler hedefi örtmez:** hava savunmasının kırmızı görüş örtüsü ve sensör yelpazesi, ekranda görünen sağlam hedeflerin çevresinde yumuşak kenarlı bir daire içinde saydamlaşır. Dairenin yarıçapı hedef boyunun 1,6 katının ekrandaki karşılığıdır, en az 28 piksel; kenarın %40'ı yumuşak geçiştir. En çok 16 hedef; saldırılan hedef önce, sonra kameraya yakın olanlar. Menzil halkaları ve koni kenar çizgileri olduğu gibi kalır.
+- **Etiketler:** başka bir hedefin yazısı saldırılan hedefin modelinin üstüne düşerse o karede gizlenir (yazıların birbirine binmemesi kuralı, ROADMAP 2.0 HUD-06, aynen sürer).
+- **Saldırı kamerası (§57'nin görünümü):** kamera, hedef–uçak doğrultusunun 30° yanında, takip uzaklığının 1,3 katı geride ve doğrultunun 0,45 oranında üstündedir; böylece uçak hedefin önüne geçmez. Bakış noktası hedeften uçağa doğru yolun %15'indedir. Görüş açısı hedefi (70 birimlik pay) ve uçağı (16 birimlik pay) %15 boşlukla kadrajda tutacak kadar daralır; en dar 26°, en geniş takip kamerasının açısı (62°). Saldırı bitince takip kamerasına yumuşakça döner.
+- **Hedef vurgusu:** yer hedefleri ve savunmaların bütün parçalarına bakışa yan duran yüzlerde artan sıcak beyaz bir ışık eklenir (kenar ışığı; güç 0,35, keskinlik 4, ek ışık payı 0). Duvarlar, zemin kenarları ve araç yanları araziden ayrışır; biçim değişmez. Koyu kenar çizgisi denendi ve bırakıldı: küçük parçaları (pist çizgileri, konvoy araçları) koyu lekeye çeviriyordu.
+- **Bilinen eksik:** gece görüş örtüsünün kırmızısı karanlık arazinin üstünde çok baskın kalır (bu değişiklikten önce de böyleydi).

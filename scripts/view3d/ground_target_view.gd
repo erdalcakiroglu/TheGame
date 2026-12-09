@@ -43,6 +43,12 @@ func setup(ground_object: Node2D, ground_point: Vector3, size: float, effects: N
 	show_damage(target.get_state_index(), target.hp)
 
 
+## Modelin bütün parçalarına hedef vurgusu (KURALLAR §66): yalnızca görünüm, biçim değişmez.
+func add_highlight(material: Material) -> void:
+	for node in _model.find_children("*", "MeshInstance3D", true, false):
+		(node as MeshInstance3D).material_overlay = material
+
+
 ## Haritadaki keşif durumunu ve anten dönüşünü yansıtır.
 func update(game_delta: float) -> void:
 	visible = target.visible

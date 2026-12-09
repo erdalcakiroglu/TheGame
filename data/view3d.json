@@ -3,11 +3,13 @@
   "quality": {
     "default": "medium",
     "levels": [
-      { "id": "low", "glow": false, "render_scale": 0.67, "vegetation": 0.25, "shadows": false, "shadow_splits": 2, "shadow_distance": 600, "shadow_size": 2048 },
-      { "id": "medium", "glow": true, "render_scale": 0.8, "vegetation": 0.6, "shadows": true, "shadow_splits": 2, "shadow_distance": 600, "shadow_size": 2048 },
-      { "id": "high", "glow": true, "render_scale": 1.0, "vegetation": 1.0, "shadows": true, "shadow_splits": 4, "shadow_distance": 900, "shadow_size": 4096 }
+      { "id": "low", "glow": false, "render_scale": 0.67, "msaa": 0, "screen_aa": "none", "vegetation": 0.25, "shadows": false, "shadow_splits": 2, "shadow_distance": 600, "shadow_size": 2048 },
+      { "id": "medium", "glow": true, "render_scale": 0.8, "msaa": 0, "screen_aa": "smaa", "vegetation": 0.6, "shadows": true, "shadow_splits": 2, "shadow_distance": 600, "shadow_size": 2048 },
+      { "id": "high", "glow": true, "render_scale": 1.0, "msaa": 0, "screen_aa": "smaa", "vegetation": 1.0, "shadows": true, "shadow_splits": 4, "shadow_distance": 900, "shadow_size": 4096 }
     ]
   },
+  "target_highlight": { "color": "fff2d9", "rim_strength": 0.35, "rim_power": 4.0, "lift": 0.0 },
+  "overlay_clearing": { "radius_scale": 1.6, "min_radius_px": 28, "feather": 0.4 },
   "steering": { "dead_zone": 14, "full_deflection": 140 },
   "soldiers": { "walk_speed": 3.5, "run_speed": 12, "pause_seconds": 3, "patrol_ring": [1.5, 2.2], "flee_distance": 70, "alarm_distance": 160, "max_slope": 3 },
   "landing": { "glide_slope": 0.12, "max_descent_slope": 0.22, "pattern_clearance": 45, "terrain_margin": 10 },
@@ -97,6 +99,7 @@
       ]
     }
   },
-  "chase_camera": { "distance": 72, "pitch_deg": 21, "look_ahead": 18, "turn_follow": 2.5, "fov": 62 },
+  "chase_camera": { "distance": 72, "pitch_deg": 21, "look_ahead": 18, "turn_follow": 2.5, "fov": 62,
+    "attack": { "distance_scale": 1.3, "lift": 0.45, "side_deg": 30, "focus_share": 0.15, "min_fov": 26, "target_frame": 70, "aircraft_frame": 16, "frame_margin": 1.15 } },
   "inside_camera": { "forward": 6, "up": 3, "pitch_deg": 10, "fov": 68, "min_fov": 35, "max_fov": 85 }
 }

@@ -23,6 +23,7 @@ const SensorRays := preload("res://scripts/view3d/sensor_rays.gd")
 const MapVariant := preload("res://scripts/view3d/map_variant.gd")
 const DefenseView := preload("res://scripts/view3d/defense_view.gd")
 const CoverageView := preload("res://scripts/view3d/coverage_view.gd")
+const OverlayClearing := preload("res://scripts/view3d/overlay_clearing.gd")
 const SightRules := preload("res://scripts/systems/sight_rules.gd")
 const FogView3D := preload("res://scripts/view3d/fog_view_3d.gd")
 const Daytime := preload("res://scripts/view3d/daytime.gd")
@@ -50,6 +51,7 @@ var _dust_wait := 0.0
 var effects_3d: Node3D
 var sight: RefCounted         # SightRules
 var coverage: Node3D
+var overlay_clearing := OverlayClearing.new()   # örtüler hedeflerin çevresinde saydamlaşır (KURALLAR §66)
 var target_views := {}        # instance_id -> GroundTargetView
 var camp_spots: Array = []    # hedeflerin çevresindeki kışla ve yatakhaneler (CampLayout)
 var range_rings := {}         # mühimmat_id -> GroundRing
@@ -126,11 +128,12 @@ func _ready() -> void:
 	_combat.sight = sight
 	_fog.sight = sight
 	_setup_targets()
+	overlay_clearing.setup(view_settings["overlay_clearing"])
 	_setup_rings()
 	_setup_fog_view()
 	coverage = CoverageView.new()
 	world.add_child(coverage)
-	coverage.setup(_air_defenses, sight, terrain, altitude, view_settings)
+	coverage.setup(_air_defenses, sight, terrain, altitude, view_settings, overlay_clearing.make_material(CoverageView.COLOR))
 	aircraft_view.update(altitude.altitude, 0.0)
 	camera_rig = CameraRig.new()
 	add_child(camera_rig)
@@ -428,6 +431,7 @@ func refresh_view() -> void:
 	_hud.arrange_world_labels(camera_rig.camera, target_views.values(), attack_target)
 	fog_3d.update()
 	coverage.update()
+	overlay_clearing.update(camera_rig.camera, target_views.values(), attack_target)
 
 
 ## Keşfedilmiş, sağlam yer hedeflerine işaret; saldırılan hedefe (savunma da olabilir) nişangah.
@@ -578,6 +582,12 @@ func target_at(screen: Vector2) -> Node2D:
 
 
 func _setup_targets() -> void:
+	var highlight := ShaderMaterial.new()   # hedef vurgusu (KURALLAR §66)
+	highlight.shader = preload("res://scripts/view3d/target_highlight.gdshader")
+	var light: Dictionary = _view_settings["target_highlight"]
+	highlight.set_shader_parameter("color", Color.html(str(light["color"])))
+	for key in ["rim_strength", "rim_power", "lift"]:
+		highlight.set_shader_parameter(key, float(light[key]))
 	for object in _ground_objects:
 		var defense := _air_defenses.has(object)
 		var view: Node3D = DefenseView.new() if defense else GroundTargetView.new()
@@ -597,6 +607,7 @@ func _setup_targets() -> void:
 				float(_view_settings["model_scale"]))
 			view.setup_soldiers(terrain, object.get_soldier_count(), _view_settings["soldiers"],
 				float(_view_settings["model_scale"]), camp_spots)
+		view.add_highlight(highlight)
 		view.visible = object.visible
 		target_views[object.instance_id] = view
 
@@ -616,7 +627,7 @@ func _setup_rings() -> void:
 	camera_cone = _make_ring(Color(0.45, 0.85, 1.0, 0.4), 2.0)
 	sensor_rays = SensorRays.new()
 	world.add_child(sensor_rays)
-	sensor_rays.setup(terrain, Color(0.45, 0.85, 1.0))
+	sensor_rays.setup(terrain, Color(0.45, 0.85, 1.0), overlay_clearing.make_material(Color.WHITE, true))
 	min_range_ring = _make_ring(Color(1.0, 0.55, 0.25, 0.8), 1.5)
 	for munition_id in _aircraft.get_ammo_ids():
 		var ring := GroundRing.new()

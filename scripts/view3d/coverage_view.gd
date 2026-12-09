@@ -19,21 +19,28 @@ var _heights: Array = []     # kademe yükseklikleri
 var _meters: Array = []      # kademelerin gösterge yüksekliği (savunma tavanı için)
 var _clearance := 28.0
 var _shown := {}             # instance_id -> {node, level, at, cells}
-var _material := StandardMaterial3D.new()
+var _material: Material
 var _job := {}               # süren hesap: {id, level, at, reach, step, column, cells}
 
 
-func setup(defenses: Array, sight: RefCounted, terrain: RefCounted, altitude: RefCounted, settings: Dictionary) -> void:
+## material: örtünün malzemesi (hedef çevresinde saydamlaşan, §66); verilmezse düz yarı saydam.
+func setup(defenses: Array, sight: RefCounted, terrain: RefCounted, altitude: RefCounted, settings: Dictionary,
+		material: Material = null) -> void:
 	_defenses = defenses
 	_sight = sight
 	_terrain = terrain
 	_altitude = altitude
 	_read_levels(settings)
 	_clearance = float(settings["terrain_clearance"])
-	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_material.albedo_color = COLOR
+	if material != null:
+		_material = material
+		return
+	var plain := StandardMaterial3D.new()
+	plain.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	plain.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	plain.cull_mode = BaseMaterial3D.CULL_DISABLED
+	plain.albedo_color = COLOR
+	_material = plain
 
 
 ## Uçak değişince kademe yükseklikleri değişir: örtü yeniden hesaplanır.

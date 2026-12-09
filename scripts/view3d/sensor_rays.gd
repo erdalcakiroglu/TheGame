@@ -4,23 +4,26 @@ extends MeshInstance3D
 
 const ARC_STEPS := 32
 
-var _fan := StandardMaterial3D.new()
+var _fan: Material = StandardMaterial3D.new()
 var _edge := StandardMaterial3D.new()
 var _terrain: RefCounted
 var _color := Color.WHITE
 
 
-func setup(terrain: RefCounted, color: Color) -> void:
+## fan_material: yelpazenin malzemesi (köşe rengini kullanan, hedef çevresinde saydamlaşan, §66); verilmezse düz.
+func setup(terrain: RefCounted, color: Color, fan_material: Material = null) -> void:
 	_terrain = terrain
 	_color = color
 	mesh = ImmediateMesh.new()
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if fan_material != null:
+		_fan = fan_material
 	for mat in [_fan, _edge]:
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.vertex_color_use_as_albedo = true
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_fan.no_depth_test = false
+		if mat is BaseMaterial3D:
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.vertex_color_use_as_albedo = true
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	visible = false
 
 
