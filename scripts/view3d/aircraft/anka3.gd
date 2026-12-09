@@ -1,10 +1,17 @@
 extends RefCounted
-## TUSAŞ ANKA-3 görünümü: kanat 13,1 m, boy 8,9 m; kuyruksuz uçan kanat, sırtta hava girişi, jet.
+## TUSAŞ ANKA-3 görünümü: kanat 13,1 m, boy 8,9 m, yükseklik 2,5 m; kuyruksuz uçan kanat, sırtta hava girişi, jet.
+## Gövde, tools/blender/anka3_model.py ile üretilen modelden gelir (2.0 ANKA3); model yoksa eski kod çizimi kullanılır.
 
 const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 const Models := preload("res://scripts/view3d/models.gd")
 
-## Sağ yarının kesitleri: [x, hücum kenarı z, firar kenarı z, yükseklik, kalınlık (m)]
+const MODEL_PATH := "res://assets/models/aircraft/anka3.glb"
+const MODEL_GROUND := 1.74             # gövde merkezinden tekerlek altına (anka3_model.py GROUND)
+const NOZZLE_END := Vector3(0, 0.20, 4.46)
+const NOZZLE_RADIUS := 0.26
+const LAMP_TIP := Vector3(6.53, -0.12, 3.70)
+
+## Eski kod çizimi: sağ yarının kesitleri [x, hücum kenarı z, firar kenarı z, yükseklik, kalınlık (m)]
 const PLAN := [
 	[0.00, -4.45, 4.45, 0.04, 1.25], [0.55, -3.87, 3.95, 0.04, 1.12], [1.20, -3.18, 3.42, 0.02, 0.72],
 	[2.20, -2.13, 2.62, 0.0, 0.42], [4.00, -0.24, 3.66, 0.0, 0.27], [6.10, 1.97, 3.18, 0.0, 0.12], [6.55, 2.55, 2.95, 0.0, 0.03],
@@ -12,6 +19,55 @@ const PLAN := [
 
 
 static func build(title: String) -> Node3D:
+	if ResourceLoader.exists(MODEL_PATH):
+		return _build_model(title)
+	return _build_code(title)
+
+
+static func _build_model(title: String) -> Node3D:
+	var root := Kit.root(MODEL_GROUND)
+	var skin := _paint(Color(0.32, 0.33, 0.35))
+	var materials := {
+		"skin": skin,
+		"skin_light": _paint(Color(0.40, 0.41, 0.43)),
+		"dark": Kit.dark(),
+		"metal": Models.material(Color(0.36, 0.37, 0.39), 0.38, 0.8),
+		"rubber": Models.material(Color(0.03, 0.03, 0.035), 0.85, 0.0),
+		"glass": Models.material(Color(0.03, 0.06, 0.08), 0.05, 0.9),
+		"red": Models.material(Color(0.72, 0.06, 0.07), 0.5, 0.0),
+		"white": Models.material(Color(0.93, 0.93, 0.92), 0.5, 0.0),
+	}
+	var model: Node3D = (load(MODEL_PATH) as PackedScene).instantiate()
+	model.name = "Model"
+	root.add_child(model)
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var source := mesh.mesh.surface_get_material(0) if mesh.mesh.get_surface_count() > 0 else null
+		mesh.material_override = materials.get(source.resource_name if source != null else "", skin)
+	# Sahne iniş takımını gövdenin doğrudan çocuğu olarak arar (havada gizler).
+	var gear := model.get_node("Gear")
+	for node in [gear] + gear.find_children("*", "", true, false):
+		node.owner = null
+	model.remove_child(gear)
+	root.add_child(gear)
+	var body: MeshInstance3D = model.get_node("Body")
+	Kit.surface_name(root, body.mesh, title, Vector3(3.3, 0, 2.3), Vector3.UP, Vector3.RIGHT, Vector3.FORWARD, 0.30,
+		Color(0.62, 0.65, 0.70))
+	Kit.exhaust(root, NOZZLE_END, NOZZLE_RADIUS)
+	Kit.lamps(root, LAMP_TIP)
+	return root
+
+
+## ANKA-3 boyası: koyu mavi-gri, mat (güneşte beyaz parlamaz), seyrek panel çizgisi, pişmiş ortam kapanması.
+static func _paint(color: Color) -> ShaderMaterial:
+	var paint := Kit.matte(color)
+	paint.set_shader_parameter("panel_size", Vector2(1.6, 1.1))
+	paint.set_shader_parameter("line_dark", 0.18)
+	paint.set_shader_parameter("ao_strength", 1.0)
+	return paint
+
+
+## Blender modeli bulunamazsa kullanılan eski kod çizimi.
+static func _build_code(title: String) -> Node3D:
 	var root := Kit.root(1.32)
 	var skin := Kit.matte(Color(0.15, 0.16, 0.175))
 	var dark := Kit.dark()
