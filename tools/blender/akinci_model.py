@@ -109,6 +109,14 @@ NOSE_WHEEL = (Vector((0.0, -GROUND + 0.22, -4.45)), 0.22, 0.13)   # merkez, yar�
 MAIN_WHEEL = (Vector((1.42, -GROUND + 0.30, -1.35)), 0.30, 0.17)   # iç kanadın altında
 TURRET = (Vector((0.0, -0.80, 1.30)), 0.21)
 
+# İşaretler (fotoğraflardan; firma yazısı ve logosu konmaz).
+FLAG = (4.79, 1.70, 0.34)            # dikey kuyruk iki yanı: direk tarafının z'si, merkez y, yükseklik
+WING_ROUNDEL = (-6.40, -1.70, 0.16)  # yalnız sol kanadın üstü: x, z, yarıçap
+BODY_ROUNDEL = (3.00, 0.12, 0.12)    # arka gövde iki yanı: z, y, yarıçap
+NO_STEP_X = 1.75                     # kanat kökünde basılmaz alanın dış kenarı (motor yuvasının iç yanı)
+NO_STEP_IN = 0.75                    # arka kenar çizgisinin gövdeye vardığı x
+NO_STEP_DASH = (0.12, 0.07, 0.028)   # kesik çizgi: çizgi boyu, boşluk, kalınlık
+
 COLORS = {
     "skin": (0.60, 0.62, 0.64, 1.0),
     "skin_light": (0.68, 0.70, 0.72, 1.0),
@@ -311,6 +319,51 @@ def build_gear():
     marker("BeaconBelly", (0.0, bottom - 0.03, -0.4))
 
 
+def dashes(points, dash, gap, width):
+    """Kesik çizgi üçgenleri (x, z düzleminde); points çizginin köşeleri."""
+    tris = []
+    for a, b in zip(points, points[1:]):
+        a, b = Vector(a), Vector(b)
+        span = (b - a).length
+        d = (b - a) / span
+        n = Vector((-d.y, d.x)) * (width / 2)
+        t = 0.0
+        while t < span:
+            p0, p1 = a + d * t, a + d * min(t + dash, span)
+            tris += [((p0 - n)[:], (p1 - n)[:], (p1 + n)[:]), ((p0 - n)[:], (p1 + n)[:], (p0 + n)[:])]
+            t += dash + gap
+    return tris
+
+
+def build_markings():
+    import bpy
+    fin = surface_tree(*[bpy.data.objects[n] for n in ("Fin", "FinMid", "FinTop")])
+    z0, yc, g = FLAG
+    for side, tag in ((-1, "L"), (1, "R")):
+        turkish_flag("Flag" + tag, projector(fin, (0, yc, z0), (0, 0, 1), (0, 1, 0), (-side, 0, 0)), g)
+    def roundel(prefix, mapping, r):
+        decal(prefix + "Outer", disc_tris(0.0, 0.0, r), mapping, 0, "red")
+        decal(prefix + "Ring", disc_tris(0.0, 0.0, r * 0.7), mapping, 1, "white")
+        decal(prefix + "Core", disc_tris(0.0, 0.0, r * 0.36), mapping, 2, "red")
+    x, z, r = WING_ROUNDEL
+    wing = surface_tree(bpy.data.objects["WingOuterL"])
+    roundel("WingRoundel", projector(wing, (x, 2.0, z), (1, 0, 0), (0, 0, -1), (0, -1, 0)), r)
+    body = surface_tree(bpy.data.objects["Fuselage"])
+    z, y, r = BODY_ROUNDEL
+    for side, tag in ((-1, "L"), (1, "R")):
+        roundel("BodyRoundel" + tag, projector(body, (0, y, z), (0, 0, 1), (0, 1, 0), (-side, 0, 0)), r)
+    # Kanat kökünde basılmaz alan: motor yuvasının iç yanında boyuna, arka kenar boyunca gövdeye kesik kırmızı çizgi.
+    dash, gap, width = NO_STEP_DASH
+    for side, tag in ((-1, "L"), (1, "R")):
+        root = surface_tree(bpy.data.objects["WingRoot" + tag])
+        le, chord, _ = wing_at(NO_STEP_X)
+        corner = (NO_STEP_X, le + chord - 0.14)
+        edge = [corner] + [(x, wing_at(x)[0] + wing_at(x)[1] - 0.14) for x in (1.45, 1.15, 0.95, NO_STEP_IN)]
+        line = [(NO_STEP_X, le + 0.16)] + edge
+        tris = [tuple((side * px, pz) for px, pz in tri) for tri in dashes(line, dash, gap, width)]
+        decal("NoStep" + tag, tris, projector(root, (0, 2.0, 0), (1, 0, 0), (0, 0, 1), (0, -1, 0)), 0, "red")
+
+
 def main():
     out = sys.argv[sys.argv.index("--") + 1]
     import bpy
@@ -321,6 +374,7 @@ def main():
     build_tail()
     build_pylons()
     build_gear()
+    build_markings()
     bake_ao()
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     print("AKINCI parts:", len(meshes), "faces:", sum(len(o.data.polygons) for o in meshes))

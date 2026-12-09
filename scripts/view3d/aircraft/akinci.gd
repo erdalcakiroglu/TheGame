@@ -27,13 +27,14 @@ static func _build_model(title: String) -> Node3D:
 		"skin_light": _paint(Color(0.68, 0.70, 0.72)),
 		"camera": Models.material(Color(0.55, 0.56, 0.58), 0.4, 0.3),
 		"dark": Kit.dark(),
-		"exhaust": Models.material(Color(0.22, 0.19, 0.16), 0.5, 0.6),
+		"exhaust": Models.material(Color(0.40, 0.29, 0.19), 0.42, 0.75),   # ısıdan bronzlaşmış egzoz (fotoğraf)
 		"metal": Models.material(Color(0.62, 0.64, 0.67), 0.34, 0.55),
 		"rubber": Models.material(Color(0.03, 0.03, 0.035), 0.85, 0.0),
 		"glass": Models.material(Color(0.02, 0.05, 0.09), 0.04, 0.9),
 		"red": Models.material(Color(0.72, 0.06, 0.07), 0.5, 0.0),
 		"white": Models.material(Color(0.93, 0.93, 0.92), 0.5, 0.0),
 	}
+	var chrome := Models.material(Color(0.82, 0.83, 0.85), 0.14, 0.95)   # parlak pervane göbeği (fotoğraf)
 	var model: Node3D = (load(MODEL_PATH) as PackedScene).instantiate()
 	model.name = "Model"
 	root.add_child(model)
@@ -58,7 +59,7 @@ static func _build_model(title: String) -> Node3D:
 		index += 1
 	for tag in ["L", "R"]:
 		var hub: Vector3 = (model.get_node("Propeller" + tag) as Node3D).position
-		Kit.propeller(root, hub, PROPELLER_RADIUS, 5, false, materials["metal"], "Propeller" if tag == "L" else "Propeller2")
+		Kit.propeller(root, hub, PROPELLER_RADIUS, 5, false, chrome, "Propeller" if tag == "L" else "Propeller2")
 	Kit.lamps(root, LAMP_TIP)
 	return root
 
