@@ -1,8 +1,77 @@
 extends RefCounted
-## Bayraktar Akıncı görünümü: kanat 20 m, boy 12,2 m; iki turboprop, tek dik kuyruk, alçak yatay kuyruk.
+## Bayraktar Akıncı görünümü: kanat 20 m, boy 12,2 m, yükseklik 4,1 m; iki turboprop, tek dik kuyruk, alçak yatay kuyruk.
+## Gövde, tools/blender/akinci_model.py ile üretilen modelden gelir (2.0 AKINCI); model yoksa eski kod çizimi kullanılır.
+## Pervaneler, mühimmat istasyonları, seyir ışıkları ve gövde yazısı koddan eklenir (yerleri modeldeki noktalardır).
 
 const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 const Models := preload("res://scripts/view3d/models.gd")
+
+const MODEL_PATH := "res://assets/models/aircraft/akinci.glb"
+const MODEL_GROUND := 1.55          # gövde merkezinden tekerlek altına (akinci_model.py GROUND)
+const PROPELLER_RADIUS := 1.05      # beş palli çekici pervane
+const LAMP_TIP := Vector3(10.0, 0.48, -1.72)   # kıvrık kanat ucunun dibinde, hücum kenarında
+const STORE_SIZE := 1.3             # istasyon askısının ölçeği (mühimmat ölçeği yüklemeye göre değişir)
+
+
+static func build(title: String) -> Node3D:
+	if ResourceLoader.exists(MODEL_PATH):
+		return _build_model(title)
+	return _build_code(title)
+
+
+static func _build_model(title: String) -> Node3D:
+	var root := Kit.root(MODEL_GROUND)
+	var skin := _paint(Color(0.60, 0.62, 0.64))
+	var materials := {
+		"skin": skin,
+		"skin_light": _paint(Color(0.68, 0.70, 0.72)),
+		"camera": Models.material(Color(0.55, 0.56, 0.58), 0.4, 0.3),
+		"dark": Kit.dark(),
+		"exhaust": Models.material(Color(0.22, 0.19, 0.16), 0.5, 0.6),
+		"metal": Models.material(Color(0.62, 0.64, 0.67), 0.34, 0.55),
+		"rubber": Models.material(Color(0.03, 0.03, 0.035), 0.85, 0.0),
+		"glass": Models.material(Color(0.02, 0.05, 0.09), 0.04, 0.9),
+		"red": Models.material(Color(0.72, 0.06, 0.07), 0.5, 0.0),
+		"white": Models.material(Color(0.93, 0.93, 0.92), 0.5, 0.0),
+	}
+	var model: Node3D = (load(MODEL_PATH) as PackedScene).instantiate()
+	model.name = "Model"
+	root.add_child(model)
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var source := mesh.mesh.surface_get_material(0) if mesh.mesh.get_surface_count() > 0 else null
+		mesh.material_override = materials.get(source.resource_name if source != null else "", skin)
+	# Sahne iniş takımını gövdenin doğrudan çocuğu olarak arar.
+	var gear := model.get_node("Gear")
+	for node in [gear] + gear.find_children("*", "", true, false):
+		node.owner = null
+	model.remove_child(gear)
+	root.add_child(gear)
+	var hull: MeshInstance3D = model.get_node("Fuselage")
+	Kit.side_names(root, hull.mesh, title, 0.10, -3.6, 0.24, Color(0.07, 0.08, 0.1))
+	# Kanat altı istasyonları: pilon modelde (mühimmat atılınca da kalır); istasyonun kendi askısı gizlenir.
+	var index := 0
+	while model.has_node("Station%d" % index):
+		var at: Vector3 = (model.get_node("Station%d" % index) as Node3D).position
+		Kit.munition(root, at, 0.3, materials["skin_light"], STORE_SIZE)
+		var station: Node3D = root.get_child(root.get_child_count() - 1)
+		station.get_child(0).visible = false
+		index += 1
+	for tag in ["L", "R"]:
+		var hub: Vector3 = (model.get_node("Propeller" + tag) as Node3D).position
+		Kit.propeller(root, hub, PROPELLER_RADIUS, 5, false, materials["metal"], "Propeller" if tag == "L" else "Propeller2")
+	Kit.lamps(root, LAMP_TIP)
+	return root
+
+
+## Akıncı boyası: açık gri, seyrek panel çizgisi, pişmiş ortam kapanması.
+static func _paint(color: Color) -> ShaderMaterial:
+	var paint := Kit.skin(color)
+	paint.set_shader_parameter("panel_size", Vector2(1.6, 1.1))
+	paint.set_shader_parameter("line_dark", 0.18)
+	paint.set_shader_parameter("roughness", 0.40)
+	paint.set_shader_parameter("metallic", 0.10)
+	paint.set_shader_parameter("ao_strength", 1.0)
+	return paint
 
 const FUSELAGE := [
 	[-6.10, 0.02, 0.02, 0.02, -0.05], [-5.90, 0.28, 0.23, 0.22, -0.04], [-5.30, 0.52, 0.45, 0.40, -0.02],
@@ -18,7 +87,8 @@ const WING := [
 const TAILPLANE := [[0.15, 4.45, 1.20, 0.38, 0.10], [1.60, 4.95, 0.86, 0.28, 0.09], [2.95, 5.45, 0.55, 0.17, 0.08]]
 
 
-static func build(title: String) -> Node3D:
+## Blender modeli bulunamazsa kullanılan eski kod çizimi.
+static func _build_code(title: String) -> Node3D:
 	var root := Kit.root(1.61)
 	var skin := Kit.skin(Color(0.55, 0.57, 0.59))
 	var dark := Kit.dark()
