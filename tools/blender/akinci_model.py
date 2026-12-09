@@ -108,6 +108,10 @@ STORE_TOP = 0.11    # mühimmat merkezinden pilonun altına
 NOSE_WHEEL = (Vector((0.0, -GROUND + 0.22, -4.45)), 0.22, 0.13)   # merkez, yarıçap, genişlik
 MAIN_WHEEL = (Vector((1.42, -GROUND + 0.30, -1.35)), 0.30, 0.17)   # iç kanadın altında
 TURRET = (Vector((0.0, -0.80, 1.30)), 0.21)
+NOSE_BAY = (-5.15, -4.25)   # burun takımı yuvası (kapak menteşeleri boyunca z)
+MAIN_BAY = (-1.50, -0.10)   # ana takım yuvası: kanat kökü hizasında karın
+MAIN_STOW = (0.25, -0.38, -0.45)   # ana teker merkezinin katlı yeri (x, y, z; sol tarafta x eksi)
+MAIN_FOLD_AXIS = (-0.6, -0.8, 0.0)   # sağ bacağın katlanma ekseni (solda y işareti ters): teker gövdeye tam girer
 
 # İşaretler (fotoğraflardan; firma yazısı ve logosu konmaz).
 FLAG = (4.79, 1.70, 0.34)            # dikey kuyruk iki yanı: direk tarafının z'si, merkez y, yükseklik
@@ -288,20 +292,44 @@ def build_pylons():
             index += 1
 
 
+def door(name, parent, hinge_a, hinge_b, down, mat="skin"):
+    """İnce kapak: menteşe çizgisinden down kadar sarkar (açık takım kapağı)."""
+    a, b, d = Vector(hinge_a), Vector(hinge_b), Vector(down)
+    side = (b - a).cross(d).normalized() * 0.012
+    rings = [[a - side, b - side, b + d - side, a + d - side], [a + side, b + side, b + d + side, a + d + side]]
+    return loft(name, rings, mat, parent, sharp_deg=30.0)
+
+
+def hinge(name, a, b, parent):
+    """Takım menteşesi: oyun "<ad>HingeA" → "<ad>HingeB" ekseninde katlar (akinci.gd RETRACT)."""
+    marker(name + "HingeA", a, parent)
+    marker(name + "HingeB", b, parent)
+
+
 def build_gear():
+    """Katlanır takım (alttan uçuş fotoğrafı: yuvaların içi astar sarısı). Burun bacağı öne, karındaki iki
+    kapaklı yuvaya; ana bacaklar geriye, kanat kökü ile gövdenin birleştiği alt yandaki yuvaya katlanır.
+    Model açık (yerdeki) duruştadır; oyun menteşelerde akinci.gd RETRACT açılarıyla katlar."""
     gear = empty("Gear")
-    # Burun: dik bacak, çatal, tek teker
+    # Burun: dik bacak, öndeki çapraz destek, çatal, tek teker
     c, r, w = NOSE_WHEEL
     _, _, bottom = fuselage_at(c.z)
     top = Vector((0, bottom + 0.06, c.z + 0.10))
     knee = Vector((0, c.y + 0.42, c.z + 0.08))
+    hinge("NoseLeg", top + Vector((-0.1, 0, 0)), top + Vector((0.1, 0, 0)), gear)
     tube("NoseLeg", [(top, 0.065), (knee, 0.060), (knee + Vector((0, -0.10, 0)), 0.05)], "metal", gear, 14)
-    tube("NoseStrut", [(top + Vector((0, -0.02, 0.60)), 0.03), (knee + Vector((0, 0.30, 0.02)), 0.03)], "metal", gear, 10)
+    tube("NoseStrut", [(top + Vector((0, -0.02, -0.45)), 0.03), (knee + Vector((0, 0.30, -0.02)), 0.03)], "metal", gear, 10)
     for s in (-1, 1):
         tube("NoseFork%d" % (s + 1), [(knee + Vector((s * 0.09, -0.08, 0)), 0.03), (c + Vector((s * 0.09, 0, 0)), 0.028)],
              "metal", gear, 10)
     tube("NoseAxle", [(c + Vector((-0.10, 0, 0)), 0.022), (c + Vector((0.10, 0, 0)), 0.022)], "metal", gear, 8)
     wheel("Nose", gear, c, r, w)
+    za, zb = NOSE_BAY
+    for side, tag in ((-1, "L"), (1, "R")):
+        y = fuselage_at((za + zb) / 2)[2] + 0.05
+        a, b = (side * 0.16, y, za), (side * 0.16, y, zb)
+        door("NoseDoor" + tag, gear, a, b, (side * 0.06, -0.30, 0))
+        hinge("NoseDoor" + tag, a, b, gear)
     # Ana takım: gövdenin alt yanından dışa açılan uzun bacak, arkadan destek, tek büyük teker
     c, r, w = MAIN_WHEEL
     for side, tag in ((-1, "L"), (1, "R")):
@@ -315,6 +343,20 @@ def build_gear():
         tube("MainAxle" + tag, [(foot, 0.04), (hub, 0.04)], "metal", gear, 10)
         wheel("Main" + tag, gear, hub, r, w)
         cylinder("Brake" + tag, hub - Vector((side * w * 0.55, 0, 0)), hub - Vector((side * w * 0.42, 0, 0)), r * 0.45, "dark", gear)
+        # Tek eksenli katlanma: teker merkezi kökten geriye-içe, karındaki yuvaya döner (eksen, teker tümüyle
+        # gövdeye girecek biçimde seçildi; açı yalnız bilgi için yazdırılır, akinci.gd RETRACT ile aynı olmalı).
+        axis = Vector((MAIN_FOLD_AXIS[0], MAIN_FOLD_AXIS[1] * side, MAIN_FOLD_AXIS[2])).normalized()
+        reach = hub - root
+        stowed = Vector((side * MAIN_STOW[0], MAIN_STOW[1], MAIN_STOW[2])) - root
+        hp, tp = reach - axis * axis.dot(reach), stowed - axis * axis.dot(stowed)
+        hinge("MainLeg" + tag, root, root + axis * 0.2, gear)
+        print("MainLeg%s fold %.1f deg" % (tag, math.degrees(math.atan2(axis.dot(hp.cross(tp)), hp.dot(tp)))))
+        # Kapaklar karın ortasına yakın menteşeli, açıkken aşağı sarkar, kapanırken dışa-yukarı yatar.
+        za, zb = MAIN_BAY
+        y = fuselage_at((za + zb) / 2)[2] + 0.02
+        a, b = (side * 0.05, y, za), (side * 0.05, y, zb)
+        door("MainDoor" + tag, gear, a, b, (side * 0.06, -0.53, 0))
+        hinge("MainDoor" + tag, a, b, gear)
     _, _, bottom = fuselage_at(-0.4)
     marker("BeaconBelly", (0.0, bottom - 0.03, -0.4))
 

@@ -1013,6 +1013,37 @@ func _content(catalog: RefCounted) -> void:
 				view.update(view.position.y, 0.5)
 			var legs_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
 			_check("ANKA-3 yerde takım tam açılır", view.get_gear_state() == 0.0 and legs_down, view.get_gear_state())
+			# Akıncı (AKINCI-3): iki kanatçık, iki irtifa dümeni, istikamet dümeni; üç teker, dört ışık, yedi katlanır parça
+			view.rebuild("uav_heavy", "X", view._scale_factor)
+			var kinds: Array = view._controls.map(func(c: Dictionary) -> String: return str(c["kind"]))
+			kinds.sort()
+			_check("Akıncı modelinde kanatçık, irtifa ve istikamet dümeni, üç teker, dört ışık, katlanır takım",
+				view._smooth and kinds == ["aileron", "aileron", "elevator", "elevator", "rudder"] and view._wheels.size() == 3
+				and view._lights.size() == 4 and view._retract.size() == 7, [kinds, view._wheels.size(), view._lights.size(), view._retract.size()])
+			# Artı sapma firar kenarını yukarı (dümende sağa) götürür: menteşenin arkasındaki nokta o yöne gider.
+			var surfaces_right := true
+			for control: Dictionary in view._controls:
+				var moved: Vector3 = Basis(control["axis"], 0.3 * float(control["sign"])) * Vector3(0, 0, 0.5)
+				surfaces_right = surfaces_right and (moved.x > 0.0 if control["kind"] == "rudder" else moved.y > 0.0)
+			_check("Akıncı kumanda yüzeylerinde artı sapma firar kenarını yukarı / sağa götürür", surfaces_right, view._controls.size())
+			view._steer_surfaces(deg_to_rad(30.0), 0.0, true, 1.0)   # sola yatış ve dönüş
+			var akinci_turns := {}
+			for i in view._controls.size():
+				akinci_turns["%s%d" % [view._controls[i]["kind"], int(view._controls[i]["side"])]] = view._deflections[i]
+			_check("Akıncı sola dönüşte sol kanatçık yukarı, sağ aşağı, istikamet dümeni sola", akinci_turns["aileron-1"] > 0.0
+				and akinci_turns["aileron1"] < 0.0 and akinci_turns["rudder0"] < 0.0, akinci_turns)
+			view._steer_surfaces(0.0, deg_to_rad(8.0), true, 1.0)   # tırmanış
+			_check("Akıncı tırmanışta irtifa dümenleri yukarı", view._controls.all(
+				func(c: Dictionary) -> bool: return c["kind"] != "elevator" or view._deflections[view._controls.find(c)] > 0.0), view._deflections)
+			aircraft.phase = aircraft.Phase.ENROUTE
+			for i in 30:
+				view.update(view.position.y, 0.2)
+			_check("Akıncı seyirde takım katlanır ve gizlenir", view.get_gear_state() == 1.0 and not view._gear.visible, view.get_gear_state())
+			aircraft.phase = aircraft.Phase.PARKED
+			for i in 12:
+				view.update(view.position.y, 0.5)
+			var akinci_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
+			_check("Akıncı yerde takım tam açılır", view.get_gear_state() == 0.0 and akinci_down and view._gear.visible, view.get_gear_state())
 		scene.queue_free()
 		await process_frame
 	_check("yağmurda deniz kabarır ve köpürür, açık ve sisli havada sakindir", sea_states["rain"][0] > sea_states["cloudy"][0]

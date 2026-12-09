@@ -51,6 +51,8 @@ func _base_layout() -> void:
 			var part := parts[i] as MeshInstance3D
 			if str(body.get_path_to(part)).contains("Flame"):
 				continue   # art yakıcı alevi yerde yanmaz
+			if not part.is_visible_in_tree():
+				continue   # sönük çakar/döner ışık halesi ve boş istasyon askısı uçağın boyutu değildir
 			var bounds: AABB = part.global_transform * part.get_aabb()
 			box = bounds if box.size == Vector3.ZERO else box.merge(bounds)
 		half_span = maxf(half_span, box.size.x * scale / 2.0)
