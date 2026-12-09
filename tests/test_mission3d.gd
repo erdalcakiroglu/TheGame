@@ -296,6 +296,14 @@ func _init() -> void:
 	# Nehir suyu ve bitki örtüsü
 	var terrain_model: RefCounted = scene.world.model
 	_check("iki nehirde su yüzeyi var", terrain_model.rivers.size() == 2 and scene.world.river_view.get_child_count() == 2, terrain_model.rivers.size())
+	# Arazi resmi bölge boyuna tamamlanır; artan şerit kenar değerini alır (harita sınırında köpük çizgisi olmaz).
+	var sample := Image.create_empty(250, 250, false, Image.FORMAT_RF)
+	sample.fill(Color(-30.0, 0, 0))
+	sample.set_pixel(249, 100, Color(-12.0, 0, 0))
+	var grown: Image = load("res://scripts/view3d/terrain_builder.gd").pad_to_regions(sample)
+	_check("arazi resmi bölge boyuna kenar değeriyle tamamlanır (0 kalmaz)", grown.get_width() == 256 and grown.get_height() == 256
+		and is_equal_approx(grown.get_pixel(255, 255).r, -30.0) and is_equal_approx(grown.get_pixel(253, 100).r, -12.0)
+		and is_equal_approx(grown.get_pixel(10, 252).r, -30.0), [grown.get_width(), grown.get_pixel(255, 255).r])
 	var uphill := 0.0
 	var highest_mouth_half := 0.0
 	for river in terrain_model.rivers:

@@ -7,6 +7,7 @@ const ROCK := 1
 const SAND := 2
 const SNOW := 3
 const FOREST_STEP := 28.0
+const REGION_SIZE := 256   # Terrain3D bölgesi (hücre); resim bunun katına tamamlanır
 const LAYERS := [["grass", 0.09], ["rock", 0.035], ["sand", 0.08], ["snow", 0.05]]   # ad, döşeme ölçeği
 
 
@@ -15,7 +16,7 @@ static func build(parent: Node, model: RefCounted, seed_value: int) -> Node3D:
 	terrain.free_editor_textures = false
 	parent.add_child(terrain)
 	terrain.vertex_spacing = model.cell
-	terrain.region_size = 256
+	terrain.region_size = REGION_SIZE
 	var material: Object = terrain.material
 	material.world_background = 0   # harita dışında arazi çizilmez (deniz ayrı düzlemdir)
 	material.auto_shader_enabled = false
@@ -56,7 +57,9 @@ static func _load(file_name: String) -> Image:
 	return image
 
 
-## [yükseklik, doku seçimi, renk tonu] resimleri.
+## [yükseklik, doku seçimi, renk tonu] resimleri. Resim bölge boyunun katına tamamlanır: haritanın kenarındaki
+## değerler dışa doğru uzatılır. Tamamlanmazsa bölgenin artan kısmı deniz seviyesinde (0) kalır ve harita
+## sınırında deniz köpüğünden bir çizgi görünür.
 static func _maps(model: RefCounted, seed_value: int) -> Array[Image]:
 	var side: int = model.size
 	var height := Image.create_empty(side, side, false, Image.FORMAT_RF)
@@ -105,4 +108,17 @@ static func _maps(model: RefCounted, seed_value: int) -> Array[Image]:
 			tint.set_pixel(x, y, color)
 	if not util is RefCounted:
 		util.free()
-	return [height, control, tint]
+	return [pad_to_regions(height), pad_to_regions(control), pad_to_regions(tint)]
+
+
+## Kare resmi bölge boyunun katına büyütür; artan şerit en yakın kenar pikselini alır.
+static func pad_to_regions(image: Image) -> Image:
+	var side := image.get_width()
+	var padded := ceili(side / float(REGION_SIZE)) * REGION_SIZE
+	if padded == side:
+		return image
+	image.crop(padded, padded)
+	for y in padded:
+		for x in range(side if y < side else 0, padded):
+			image.set_pixel(x, y, image.get_pixel(mini(x, side - 1), mini(y, side - 1)))
+	return image
