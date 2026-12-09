@@ -103,6 +103,12 @@ STORE_TOP = 0.10
 NOSE_WHEEL = (Vector((0.0, -GROUND + 0.20, -3.75)), 0.20, 0.12)   # merkez, yarıçap, genişlik
 MAIN_WHEEL = (Vector((1.30, -GROUND + 0.26, 1.15)), 0.26, 0.16)
 
+# İşaretler (fotoğraflardan; firma yazısı, logosu ve kuyruk amblemi konmaz).
+FLAG = (1.25, 0.20, 0.30)              # iki dikey kuyruğun dış yüzü: kökten uzaklık, hücum kenarından geri, yükseklik
+WING_ROUNDEL = (-4.00, 2.55, 0.32)     # yalnız sol kanadın üstü: x, z, yarıçap (düşük görünürlüklü beyaz)
+NOSE_ROUNDEL = (-5.85, -0.20, 0.17)    # burnun iki yanı: z, y, yarıçap
+CHINE_STRIPE = (-5.70, -1.50, 0.07, 0.035)   # kenar çizgisi üstünde ince beyaz şerit: z başı, z sonu, kenardan içe, genişlik
+
 COLORS = {
     "skin": (0.30, 0.31, 0.33, 1.0),
     "skin_dark": (0.22, 0.23, 0.25, 1.0),
@@ -346,6 +352,50 @@ def build_gear():
         cylinder("Brake" + tag, hub - Vector((side * w * 0.55, 0, 0)), hub - Vector((side * w * 0.42, 0, 0)), r * 0.45, "dark", gear)
 
 
+def strip_tris(points, width):
+    """Sürekli ince şerit üçgenleri (x, z düzleminde); points şeridin orta çizgisi."""
+    tris = []
+    for a, b in zip(points, points[1:]):
+        a, b = Vector(a), Vector(b)
+        d = (b - a).normalized()
+        n = Vector((-d.y, d.x)) * (width / 2)
+        tris += [((a - n)[:], (b - n)[:], (b + n)[:]), ((a - n)[:], (b + n)[:], (a + n)[:])]
+    return tris
+
+
+def low_vis_roundel(prefix, mapping, r):
+    """Düşük görünürlüklü kokart: beyaz çerçeve, içinde beyaz ay-yıldız (gövde rengi zemin)."""
+    decal(prefix + "Ring", disc_tris(0.0, 0.0, r), mapping, 0, "white")
+    decal(prefix + "Field", disc_tris(0.0, 0.0, r * 0.84), mapping, 1, "skin")
+    decal(prefix + "Moon", disc_tris(-0.12 * r, 0.0, r * 0.46), mapping, 2, "white")
+    decal(prefix + "MoonCut", disc_tris(-0.01 * r, 0.0, r * 0.37), mapping, 3, "skin")
+    decal(prefix + "Star", star_tris(0.40 * r, 0.0, r * 0.16), mapping, 3, "white")
+
+
+def build_markings():
+    import bpy
+    s0, back, g = FLAG
+    rows = smooth_rows(FIN, 3)
+    le = wing_at(s0, [(r[0], r[1], r[2], 0.0, 0.0) for r in FIN])[0]
+    for side, tag in ((-1, "L"), (1, "R")):
+        base, up, normal = fin_frame(side)
+        tree = surface_tree(*[bpy.data.objects[n + tag] for n in ("Fin", "FinMid", "FinTop")])
+        origin = base + up * s0 + Vector((0, 0, le + back))
+        turkish_flag("Flag" + tag, projector(tree, origin, (0, 0, 1), up, -normal), g)
+    x, z, r = WING_ROUNDEL
+    wing = surface_tree(bpy.data.objects["WingOuterL"], bpy.data.objects["WingMidL"])
+    low_vis_roundel("WingRoundel", projector(wing, (x, 2.0, z), (1, 0, 0), (0, 0, -1), (0, -1, 0)), r)
+    body = surface_tree(bpy.data.objects["Fuselage"])
+    z, y, r = NOSE_ROUNDEL
+    for side, tag in ((-1, "L"), (1, "R")):
+        low_vis_roundel("NoseRoundel" + tag, projector(body, (0, y, z), (0, 0, side), (0, 1, 0), (-side, 0, 0)), r)
+    za, zb, inset, width = CHINE_STRIPE
+    for side, tag in ((-1, "L"), (1, "R")):
+        line = [(side * (fuselage_at(z)[0] - inset), z) for z in [za + (zb - za) * k / 24 for k in range(25)]]
+        decal("ChineStripe" + tag, strip_tris(line, width), projector(body, (0, 2.0, 0), (1, 0, 0), (0, 0, 1), (0, -1, 0)),
+              0, "white")
+
+
 def main():
     out = sys.argv[sys.argv.index("--") + 1]
     import bpy
@@ -355,6 +405,7 @@ def main():
     build_tail()
     build_pylons()
     build_gear()
+    build_markings()
     bake_ao()
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     print("KIZILELMA parts:", len(meshes), "faces:", sum(len(o.data.polygons) for o in meshes))

@@ -26,10 +26,10 @@ static func build(title: String) -> Node3D:
 
 static func _build_model(title: String) -> Node3D:
 	var root := Kit.root(MODEL_GROUND)
-	var skin := _paint(Color(0.30, 0.31, 0.33))
+	var skin := _paint(Color(0.36, 0.37, 0.39))
 	var materials := {
 		"skin": skin,
-		"skin_dark": _paint(Color(0.22, 0.23, 0.25)),
+		"skin_dark": _paint(Color(0.27, 0.28, 0.30)),
 		"dark": Kit.dark(),
 		"nozzle": Models.material(Color(0.10, 0.10, 0.11), 0.5, 0.45),
 		"metal": Models.material(Color(0.55, 0.56, 0.58), 0.38, 0.65),
@@ -70,9 +70,11 @@ static func _build_model(title: String) -> Node3D:
 	return root
 
 
-## Kızılelma boyası: koyu gri, mat, seyrek panel çizgisi, pişmiş ortam kapanması.
+## Kızılelma boyası: orta koyu gri, yarı mat (fotoğraflarda hafif parlar), seyrek panel çizgisi, ortam kapanması.
 static func _paint(color: Color) -> ShaderMaterial:
 	var paint := Kit.matte(color)
+	paint.set_shader_parameter("roughness", 0.55)
+	paint.set_shader_parameter("specular", 0.30)
 	paint.set_shader_parameter("panel_size", Vector2(1.8, 1.2))
 	paint.set_shader_parameter("line_dark", 0.14)
 	paint.set_shader_parameter("ao_strength", 1.0)
