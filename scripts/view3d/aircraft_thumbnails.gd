@@ -8,7 +8,7 @@ signal rendered(type_id: String, texture: Texture2D)
 const AircraftStage := preload("res://scripts/view3d/aircraft_stage.gd")
 
 const SIZE := Vector2i(384, 224)
-const THUMB_ZOOM := 0.5     # geniş kartta uçak görseli doldurur
+const THUMB_ZOOM := 1.0     # 1 = uçak bu açıda kart görseline tam sığar (AircraftStage.FIT_MARGIN payıyla)
 const THUMB_PITCH := 24.0
 
 static var cache := {}   # tip -> Texture2D
@@ -33,6 +33,7 @@ func render(type_ids: Array, model_scale: float) -> void:
 		add_child(viewport)
 		var stage := AircraftStage.new()
 		stage.spinning = false
+		stage.fit_any_yaw = false   # kart dönmez: yalnız bu bakış açısında sığdırılır
 		stage.zoom = THUMB_ZOOM
 		stage.pitch = THUMB_PITCH
 		viewport.add_child(stage)

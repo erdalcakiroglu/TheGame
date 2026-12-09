@@ -14,17 +14,27 @@ const MAX_PITCH := 60.0
 const MIN_ZOOM := 0.5
 const MAX_ZOOM := 1.4
 const SPIN_DEGREES_PER_SECOND := 6.0
-const DEFAULT_ZOOM := 0.78   # kanat uçları kadraja sığar; küre hesabı uçağı küçük gösterir
+const DEFAULT_ZOOM := 1.0    # 1 = uçak her dönüş açısında kadraja tam sığar (FIT_MARGIN payıyla)
+const FIT_MARGIN := 1.08     # kadraj kenarında bırakılan pay (uzaklık çarpanı)
+const FIT_LAYERS := 8        # dönüş profili: yükseklik dilimi sayısı
+const FIT_STEPS := 24        # dönüş profili: dilim başına çevre noktası
 
 var camera: Camera3D
 var model: Node3D
 var environment: Environment
 var spinning := true          # kullanıcı sürüklemiyorken yavaş döner
+var fit_any_yaw := true       # true: her dönüş açısında sığar (dönen önizleme); false: yalnız bu açıda sığar (kart)
 var yaw := START_YAW
 var pitch := START_PITCH
 var zoom := DEFAULT_ZOOM
 var _radius := 10.0
 var _target := Vector3.ZERO
+var _points := PackedVector3Array()   # kadraja sığacak noktalar (_target'a göre, model ölçeğinde)
+var _profile := PackedVector3Array()  # her dönüş açısını kapsayan çevre noktaları
+
+
+func _ready() -> void:
+	get_viewport().size_changed.connect(place_camera)   # önizleme paneli boyut değiştirince yeniden sığdırır
 
 
 ## glow / shadows: kalite kademesi (data/view3d.json › quality). transparent: kart görseli için saydam zemin.
@@ -82,7 +92,8 @@ func show_aircraft(type_id: String, title: String, model_scale: float) -> bool:
 	var center := bounds.get_center() * model_scale
 	model.position = Vector3(-center.x, -bounds.position.y * model_scale, -center.z)   # zemine oturur, ortalanır
 	_radius = maxf(bounds.size.length() * model_scale * 0.5, 1.0)
-	_target = Vector3(0, bounds.size.y * model_scale * 0.4, 0)
+	_target = Vector3(0, bounds.size.y * model_scale * 0.5, 0)
+	_collect_points(model_scale)
 	var floor: Node3D = get_node_or_null("Floor")
 	if floor != null:
 		floor.scale = Vector3(_radius * 0.92, 1, _radius * 0.92)
@@ -112,10 +123,66 @@ func zoom_by(factor: float) -> void:
 func place_camera() -> void:
 	if camera == null:
 		return
-	var distance := _radius / sin(deg_to_rad(FOV) * 0.5) * zoom
 	var direction := Vector3(0, 0, 1).rotated(Vector3.RIGHT, -deg_to_rad(pitch)).rotated(Vector3.UP, deg_to_rad(yaw))
-	camera.position = _target + direction * distance
+	camera.position = _target + direction * fit_distance(direction) * zoom
 	camera.look_at(_target, Vector3.UP)
+
+
+## Kameranın `direction` yönünden bakınca modelin bütün noktalarının görüş alanına (FIT_MARGIN payıyla) sığdığı
+## en kısa uzaklık. Nokta q için kamera uzayında derinlik d − q·D, yatay q·R, dikey q·U'dur; |q·R| / (d − q·D)
+## ≤ tan(yatay yarım açı) koşulu d ≥ q·D + |q·R| / tan(...) verir. Dikey için aynısı.
+func fit_distance(direction: Vector3) -> float:
+	var points := _profile if fit_any_yaw else _points
+	if points.is_empty():
+		return _radius / sin(deg_to_rad(FOV) * 0.5)
+	var size := Vector2(get_viewport().get_visible_rect().size) if is_inside_tree() else Vector2(16, 9)
+	var aspect := size.x / maxf(size.y, 1.0)
+	var tan_y := tan(deg_to_rad(FOV) * 0.5) / FIT_MARGIN
+	var tan_x := tan_y * aspect
+	var right := Vector3.UP.cross(direction).normalized()
+	var up := direction.cross(right)
+	var distance := 0.0
+	for q in points:
+		var depth := q.dot(direction)
+		distance = maxf(distance, maxf(depth + absf(q.dot(right)) / tan_x, depth + absf(q.dot(up)) / tan_y))
+	return maxf(distance, camera.near * 2.0)
+
+
+## Modelin köşe noktalarını (istasyon ve pervane hariç, body_bounds ile aynı parçalar) toplar ve her dönüş
+## açısını kapsayan profili kurar: her yükseklik diliminde en uzak yatay yarıçapta bir çember.
+func _collect_points(model_scale: float) -> void:
+	_points = PackedVector3Array()
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var skipped: bool = mesh.get_parent().name.begins_with("Station") or mesh.name.begins_with("Propeller")
+		if skipped or mesh.mesh == null or not mesh.is_visible_in_tree():   # gizli parça (ör. sönük ışık halesi) sayılmaz
+			continue
+		var local := Transform3D()
+		var node: Node3D = mesh
+		while node != model:
+			local = node.transform * local
+			node = node.get_parent()
+		for surface in mesh.mesh.get_surface_count():
+			var vertices: PackedVector3Array = mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+			for vertex in vertices:
+				_points.append((local * vertex) * model_scale + model.position - _target)
+	_profile = PackedVector3Array()
+	if _points.is_empty():
+		return
+	var low := INF
+	var high := -INF
+	for q in _points:
+		low = minf(low, q.y)
+		high = maxf(high, q.y)
+	var reach := PackedFloat32Array()
+	reach.resize(FIT_LAYERS)
+	for q in _points:
+		var layer := clampi(int((q.y - low) / maxf(high - low, 0.001) * FIT_LAYERS), 0, FIT_LAYERS - 1)
+		reach[layer] = maxf(reach[layer], Vector2(q.x, q.z).length())
+	for layer in FIT_LAYERS:
+		for y in [lerpf(low, high, float(layer) / FIT_LAYERS), lerpf(low, high, float(layer + 1) / FIT_LAYERS)]:
+			for step in FIT_STEPS:
+				var angle := TAU * step / FIT_STEPS
+				_profile.append(Vector3(cos(angle) * reach[layer], y, sin(angle) * reach[layer]))
 
 
 ## Gövdenin (istasyon ve pervane hariç) model ölçeğindeki sınır kutusu.

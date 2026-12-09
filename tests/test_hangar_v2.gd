@@ -182,6 +182,24 @@ func _preview_input() -> void:
 		wheel.pressed = true
 		hangar._on_preview_input(wheel)
 	_check("yakınlaştırma sınırlı", is_equal_approx(stage.zoom, AircraftStage.MIN_ZOOM), stage.zoom)
+	_check("önizleme her dönüş açısında beş uçağı kadraja sığdırır", _fits_all(stage).is_empty(), _fits_all(stage))
+
+
+## Varsayılan yakınlıkta beş tip, 15°'lik adımlarla döndürülür; kadrajdan taşan (tip, açı) listesi döner.
+func _fits_all(stage: Node3D) -> Array:
+	var outside := []
+	stage.zoom = AircraftStage.DEFAULT_ZOOM
+	var rect: Rect2 = stage.get_viewport().get_visible_rect()
+	for type_id in ["uav_01", "uav_scout", "uav_heavy", "uav_anka3", "uav_kizilelma"]:
+		stage.show_aircraft(type_id, "TEST", 2.5)
+		for step in 24:
+			stage.yaw = step * 15.0
+			stage.place_camera()
+			for q: Vector3 in stage._points:
+				if not rect.has_point(stage.camera.unproject_position(q + stage._target)):
+					outside.append([type_id, step * 15])
+					break
+	return outside
 
 
 ## UX-06: Düşük kalitede 3D yok; seçim ve eylem çalışır.
