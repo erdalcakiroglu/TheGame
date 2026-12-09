@@ -376,6 +376,7 @@ Her görevin `data/missions.json` içinde `objective` alanı vardır: `strike` (
 
 ## 39. Uçak siluetleri ve efektler (0.7, iş paketi 3)
 - Her uçağın `visual.shape` alanı kodla çizilen stilize bir silüet seçer: `tb2`, `anka`, `akinci`, `flying_wing` (ANKA-3), `delta_canard` (Kızılelma). Ölçekli model değildir; oyun değerlerini etkilemez.
+- 2.0 TB2 (9 Aralık 2026): 3D'de TB2 gövdesi fotoğraf referanslarıyla Blender betiğinde kurulan modeldir (kanat 12 m, boy 6,5 m, yükseklik 2,2 m). Yalnızca görünümdür; hız, dayanıklılık, tespit ve atış kuralları değişmez.
 - Efektler: atış izi, isabet, ıska, hedef/uçak patlaması, uçağa isabet parlaması. Yalnızca görseldir; isabet atış anında belirlenir.
 - Sis altında görülmemiş savunmanın atış izi çizilmez.
 - Uçak düşünce sonuç ekranı `ui_settings.wreck_delay_seconds` (4,5 sn; 1.9'da 1,5'ten yükseltildi, düşüş görülsün diye) sonra açılır; kayıt hemen yazılır.

@@ -3,7 +3,7 @@
 **Sürüm:** 0.1 | **Tarih:** 2 Aralık 2026 | **Durum:** Önerilen teknik mimari; henüz uygulanmadı
 
 ## 1. Teknoloji
-Godot 4.x, GDScript, Windows PC, Git, JSON. Godot editörü temel araçtır; VS Code isteğe bağlıdır. Kesin Godot alt sürümü kurulumda seçilip sabitlenir. Harici sunucu veya veri tabanı yoktur. Mobil dışa aktarma daha sonra doğrulanacaktır. İlk prototipte üçüncü taraf eklenti zorunlu değildir.
+Godot 4.x, GDScript, Windows PC, Git, JSON. Godot editörü temel araçtır; VS Code isteğe bağlıdır. Kesin Godot alt sürümü kurulumda seçilip sabitlenir. Harici sunucu veya veri tabanı yoktur. Mobil dışa aktarma daha sonra doğrulanacaktır. İlk prototipte üçüncü taraf eklenti zorunlu değildir. Geliştirme aracı (9 Aralık 2026, kullanıcı onaylı): **Blender 5.3** yalnızca uçak modellerini betikle üretmek için kullanılır; oyun çalışırken gerekmez.
 
 ## 2. Mimari ilkeler
 - Sahne, arayüz, oyun kuralları ve veri kataloglarını ayır.
@@ -26,6 +26,9 @@ data/
   game_settings.json
 assets/
   maps/  sprites/  effects/  audio/  fonts/
+  models/aircraft/     # Blender betiğinin ürettiği .glb dosyaları
+tools/
+  blender/             # model üreten Blender betikleri (kaynak bunlardır)
 tests/
 docs/
 ```
@@ -115,6 +118,7 @@ Kesin Godot sürümü, test framework seçimi, hedef donanım, sprite kaynaklar�
 - Hedeflerin net görünmesi (KURALLAR §66): `quality.gd` kalite kademesine göre `msaa_3d` ve `screen_space_aa` (SMAA) ayarlar. `overlay_clearing.gd` + `overlay_clear.gdshader`: görüş örtüsü (`coverage_view.gd`) ve sensör yelpazesi (`sensor_rays.gd`) bu gölgelendiriciyi kullanır; sahne her karede görünen hedeflerin ekran konumlarını (`SCREEN_UV` oranında) verir, örtü orada saydamlaşır. `world_labels.gd` başka hedefin yazısını saldırılan hedefin model kutusunda gizler. Saldırı kamerası `camera_rig.gd` › `_attack_fov` (ayarlar `chase_camera.attack`). Hedef vurgusu `target_highlight.gdshader`: `GroundTargetView.add_highlight` modelin her parçasının `material_overlay`'ine verir (toplamalı, derinlik yazmaz).
 - Başarım: ağaçlar 384 birimlik gruplara ayrılır (görünmeyen çizilmez); arazi hesabı yalnızca yakındaki sırt ve nehir parçalarını dener. 4 Aralık 2026 ölçümü (büyük harita, 2. görev): yükleme ~4 sn, 1280×720'de ~78 FPS, 1920×1080'de ~46 FPS.
 - Uçak modelleri: `scripts/view3d/aircraft/` (kodla üretilen ağlar). Ağaçlar MultiMesh, su özel gölgelendirici.
+- Blender modeli (2.0 TB2, 9 Aralık 2026): TB2 gövdesi `tools/blender/tb2_model.py` ile üretilen `assets/models/aircraft/tb2.glb` dosyasından gelir. Üretme: `blender -b --factory-startup -P tools/blender/tb2_model.py -- assets/models/aircraft/tb2.glb`; ardından Godot editörü açılınca (veya `--headless --import`) dosya içe aktarılır. Betik Godot koordinatıyla yazılır (burun -Z, metre); parçaların dönüşümü birimdir ve UV metredir, bu yüzden `skin.gdshader` panel çizgisi ve isabet izi eski modeldeki gibi çalışır. `.glb` içindeki malzeme adları (`skin`, `skin_light`, `camera`, `dark`, `metal`, `rubber`, `glass`) `tb2.gd` › `_build_model` içinde oyunun malzemeleriyle değiştirilir. `Gear` düğümü gövdenin doğrudan çocuğuna taşınır; pervane, istasyonlar, seyir ışıkları ve gövde yazısı Kit ile koddan eklenir. `.glb` yoksa eski kod çizimi (`_build_code`) kullanılır. Fotoğraflar yalnızca ölçü ve biçim referansıdır; oyuna resim eklenmez.
 - 3D deneme sahnesi 1.3 kabul edilince kaldırıldı.
 - Ölçüm donanımı: Intel i7-1255U, Intel Iris Xe. Kaldırılan deneme sahnesi 1280×720'de yaklaşık 60 FPS, 1920×1080'de yaklaşık 44 FPS (4 Aralık 2026). Hedef 1080p'de 60 FPS'tir; garanti değildir.
 

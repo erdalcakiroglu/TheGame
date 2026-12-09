@@ -1,8 +1,14 @@
 extends RefCounted
-## Bayraktar TB2 görünümü: kanat 12 m, boy 6,5 m; çift kuyruk kirişi, ters V kuyruk, itici pervane.
+## Bayraktar TB2 görünümü: kanat 12 m, boy 6,5 m, yükseklik 2,2 m; çift kuyruk kirişi, ters V kuyruk, itici pervane.
+## Gövde Blender'da kurulan modelden gelir (tools/blender/tb2_model.py → MODEL_PATH); model yoksa eski kod
+## çizimine düşülür. Pervane, mühimmat istasyonları, seyir ışıkları ve gövde yazısı koddan eklenir.
 
 const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 const Models := preload("res://scripts/view3d/models.gd")
+
+const MODEL_PATH := "res://assets/models/aircraft/tb2.glb"
+const MODEL_GROUND := 0.95   # tb2_model.py GROUND ile aynı
+const STATIONS := [1.55, 2.2]   # kanat altı istasyonlarının gövde ekseninden uzaklığı (m)
 
 const FUSELAGE := [
 	[-2.90, 0.015, 0.015, 0.015, -0.04], [-2.80, 0.15, 0.12, 0.12, -0.04], [-2.55, 0.27, 0.24, 0.21, -0.02],
@@ -18,6 +24,54 @@ const WING := [
 
 
 static func build(title: String) -> Node3D:
+	if ResourceLoader.exists(MODEL_PATH):
+		return _build_model(title)
+	return _build_code(title)
+
+
+static func _build_model(title: String) -> Node3D:
+	var root := Kit.root(MODEL_GROUND)
+	var skin := Kit.skin(Color(0.60, 0.63, 0.66))
+	var materials := {
+		"skin": skin,
+		"skin_light": Kit.skin(Color(0.68, 0.70, 0.72)),
+		"camera": Models.material(Color(0.66, 0.67, 0.69), 0.36, 0.35),
+		"dark": Kit.dark(),
+		"metal": Models.material(Color(0.66, 0.68, 0.71), 0.34, 0.55),
+		"rubber": Models.material(Color(0.03, 0.03, 0.035), 0.85, 0.0),
+		"glass": Models.material(Color(0.02, 0.05, 0.09), 0.04, 0.9),
+	}
+	var model: Node3D = (load(MODEL_PATH) as PackedScene).instantiate()
+	model.name = "Model"
+	root.add_child(model)
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var source := mesh.mesh.surface_get_material(0) if mesh.mesh.get_surface_count() > 0 else null
+		mesh.material_override = materials.get(source.resource_name if source != null else "", skin)
+	# Sahne iniş takımını gövdenin doğrudan çocuğu olarak arar (havada gizler).
+	var gear := model.get_node("Gear")
+	for node in [gear] + gear.find_children("*", "", true, false):
+		node.owner = null
+	model.remove_child(gear)
+	root.add_child(gear)
+	var hull: MeshInstance3D = model.get_node("Fuselage")
+	Kit.side_names(root, hull.mesh, title, 0.0, -1.55, 0.17, Color(0.07, 0.08, 0.1))
+	var light: Material = materials["skin_light"]
+	var pylon := Models.material(Color(0.62, 0.65, 0.68), 0.45, 0.2)
+	for side in [-1.0, 1.0]:
+		for x in STATIONS:
+			Kit.munition(root, Vector3(side * x, -0.15, 0.22), 0.28, light)
+			# Kit'in koyu metal askısı yerine gövde renginde pilon (fotoğraflardaki gibi)
+			var station: Node3D = root.get_child(root.get_child_count() - 1)
+			var mount := station.get_child(0) as MeshInstance3D
+			mount.material_override = pylon
+			mount.scale = Vector3(1.8, 1.0, 1.15)
+	Kit.lamps(root, Vector3(5.99, 0.538, 0.03))
+	Kit.propeller(root, Vector3(0, 0.175, 1.30), 0.8, 2, true, materials["metal"])
+	return root
+
+
+## Blender modeli bulunamazsa kullanılan eski kod çizimi.
+static func _build_code(title: String) -> Node3D:
 	var root := Kit.root(1.09)
 	var skin := Kit.skin(Color(0.60, 0.63, 0.66))
 	var light := Kit.skin(Color(0.68, 0.70, 0.72))
