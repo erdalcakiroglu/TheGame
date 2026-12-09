@@ -41,25 +41,28 @@ FUSELAGE = [
 # ortasından firar kenarına doğru aşağı indirir: gövde ile kiriş arasında alttan "V" kaporta oluşur ve
 # arkadan bakınca gövdenin altına kadar inen eğimli yüz görünür. Kirişten sonra 3° yukarı açı.
 WING = [
-    (0.00, -0.520, 1.520, 0.215, 0.140, 0.300, 0.48),
-    (0.30, -0.430, 1.410, 0.235, 0.115, 0.250, 0.42),
-    (0.52, -0.315, 1.275, 0.255, 0.098, 0.160, 0.27),
-    (0.78, -0.262, 1.200, 0.270, 0.088, 0.100, 0.12),
-    (1.05, -0.225, 1.170, 0.280, 0.082, 0.080, 0.0),
-    (2.50, -0.180, 0.920, 0.356, 0.074, 0.062, 0.0),
-    (4.40, -0.125, 0.640, 0.455, 0.066, 0.054, 0.0),
-    (5.55, -0.085, 0.480, 0.515, 0.060, 0.050, 0.0),
-    (5.90, -0.060, 0.380, 0.533, 0.055, 0.046, 0.0),
-    (6.00, -0.020, 0.200, 0.538, 0.050, 0.040, 0.0),
+    (0.00, -0.520, 1.520, 0.215, 0.100, 0.200, 0.48),
+    (0.30, -0.430, 1.410, 0.235, 0.085, 0.160, 0.42),
+    (0.52, -0.315, 1.275, 0.255, 0.075, 0.110, 0.27),
+    (0.78, -0.262, 1.200, 0.270, 0.068, 0.075, 0.12),
+    (1.05, -0.225, 1.170, 0.280, 0.065, 0.060, 0.0),
+    (2.50, -0.180, 0.920, 0.356, 0.062, 0.050, 0.0),
+    (4.40, -0.125, 0.640, 0.455, 0.058, 0.045, 0.0),
+    (5.55, -0.085, 0.480, 0.515, 0.055, 0.042, 0.0),
+    (5.90, -0.060, 0.380, 0.533, 0.050, 0.040, 0.0),
+    (6.00, -0.020, 0.200, 0.538, 0.045, 0.035, 0.0),
 ]
+STATIONS = (1.55, 2.2)   # kanat altı pilonları; scripts/view3d/aircraft/tb2.gd STATIONS ile aynı
+STATION_Y = -0.15        # mühimmat merkezi (tb2.gd ile aynı)
+STATION_Z = 0.22
 
 BOOM_X = 1.05
 BOOM_Y = 0.165
 BOOM = [(-0.50, 0.012), (-0.44, 0.060), (-0.30, 0.082), (0.40, 0.084), (2.00, 0.072), (3.30, 0.062),
         (3.74, 0.055), (3.80, 0.012)]
 # Ters V kuyruk: kirişin ucundan yukarıda ortada birleşir. [hücum kenarı noktası, veter, kalınlık]
-FIN_ROOT = (Vector((BOOM_X, BOOM_Y + 0.02, 2.82)), 0.96, 0.085)
-FIN_APEX = (Vector((0.0, 1.215, 3.06)), 0.60, 0.075)
+FIN_ROOT = (Vector((BOOM_X, BOOM_Y + 0.02, 2.82)), 0.96, 0.075)
+FIN_APEX = (Vector((0.0, 1.215, 3.06)), 0.60, 0.065)
 
 NOSE_WHEEL = (Vector((0.0, -GROUND + 0.12, -1.90)), 0.12, 0.075)
 MAIN_WHEEL = (Vector((0.76, -GROUND + 0.17, 0.12)), 0.17, 0.095)
@@ -73,7 +76,11 @@ COLORS = {
     "metal": (0.55, 0.57, 0.60, 1.0),
     "rubber": (0.03, 0.03, 0.035, 1.0),
     "glass": (0.02, 0.05, 0.09, 1.0),
+    "red": (0.72, 0.06, 0.07, 1.0),
+    "white": (0.93, 0.93, 0.92, 1.0),
 }
+AO_SAMPLES = 64
+BURIED_AO = 0.7
 
 
 def to_blender(p):
@@ -118,8 +125,9 @@ def material(name):
     return _materials[name]
 
 
-def finish(name, bm, mat, parent=None, sharp_deg=48.0):
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+def finish(name, bm, mat, parent=None, sharp_deg=48.0, recalc=True):
+    if recalc:
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     bm.free()
@@ -247,6 +255,12 @@ def smoothstep(a, b, x):
     return t * t * (3 - 2 * t)
 
 
+def naca(x):
+    """NACA kalınlık biçimi; en kalın yerde (veterin %30'u) 1."""
+    x = min(max(x, 0.0), 1.0)
+    return 10 * (0.2969 * math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1015 * x ** 4)
+
+
 def airfoil(leading, chord, up, upper, lower, n=RING, drop=0.0):
     """Simetrik NACA biçimi; üst ve alt kalınlık ayrı (veterin payı olarak en kalın yer).
     drop: alt yüz veterin ortasından firar kenarına doğru bu kadar (m) aşağı iner (kaporta)."""
@@ -255,8 +269,7 @@ def airfoil(leading, chord, up, upper, lower, n=RING, drop=0.0):
     for j in range(n):
         top = j <= half
         x = (1 - math.cos(math.pi * (j / half if top else (n - j) / half))) / 2
-        shape = 2 * (0.2969 * math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1015 * x ** 4)
-        thick = (upper if top else -lower) * shape * chord.length
+        thick = (upper if top else -lower) * naca(x) * chord.length
         if not top:
             thick -= drop * smoothstep(0.08, 0.7, x)
         ring.append(leading + chord * x + up * thick)
@@ -288,8 +301,8 @@ def build_fuselage():
     loft("EngineBay", [superellipse_ring(0, cy, z + 0.012, hw * 0.84, (top - cy) * 0.8, (cy - bottom) * 0.76),
                         superellipse_ring(0, cy, z + 0.03, hw * 0.8, (top - cy) * 0.76, (cy - bottom) * 0.72)], "dark")
     for side in (-1, 1):
-        sphere("Intake" + ("L" if side < 0 else "R"), (side * 0.305, 0.16, 0.80), 1.0, "dark",
-               scale=(0.035, 0.07, 0.16))
+        sphere("Intake" + ("L" if side < 0 else "R"), (side * 0.262, -0.035, 1.04), 1.0, "dark",
+               scale=(0.03, 0.045, 0.09))
     # Burun altı uzun ve basık anten kaportası
     pod = []
     for z, hw, depth in smooth_rows([(-2.58, 0.02, 0.02), (-2.52, 0.10, 0.09), (-2.35, 0.125, 0.105),
@@ -397,6 +410,172 @@ def build_gear():
         cylinder("Brake" + tag, hub - Vector((side * w * 0.55, 0, 0)), hub - Vector((side * w * 0.42, 0, 0)), r * 0.45, "dark", gear)
 
 
+def build_pylons():
+    """Kanat altı pilonları: mühimmat atılınca da yerinde kalır (oyundaki istasyonun kendi askısı gizlenir)."""
+    for side, tag in ((-1, "L"), (1, "R")):
+        for x in STATIONS:
+            le, chord, y = wing_at(x)
+            top = y - 0.01
+            bottom = STATION_Y + 0.085
+            front = STATION_Z - 0.16
+            rings = [airfoil(Vector((side * x, h, front)), Vector((0, 0, 0.40)), Vector((1, 0, 0)), 0.11, 0.11, 24)
+                     for h in (bottom, bottom + 0.02, top)]
+            loft("Pylon%s%d" % (tag, int(x * 10)), rings, "skin_light", sharp_deg=60.0)
+
+
+# --- Boya ve işaretler (çıkartma: yüzeye oturan ince ağ) ------------------------------------------
+
+def rect_tris(s0, s1, w0, w1, ns=8, nw=4):
+    tris = []
+    for i in range(ns):
+        for j in range(nw):
+            a = (s0 + (s1 - s0) * i / ns, w0 + (w1 - w0) * j / nw)
+            b = (s0 + (s1 - s0) * (i + 1) / ns, w0 + (w1 - w0) * j / nw)
+            c = (s0 + (s1 - s0) * (i + 1) / ns, w0 + (w1 - w0) * (j + 1) / nw)
+            d = (s0 + (s1 - s0) * i / ns, w0 + (w1 - w0) * (j + 1) / nw)
+            tris += [(a, b, c), (a, c, d)]
+    return tris
+
+
+def disc_tris(cs, cw, r, sides=28):
+    pts = [(cs + r * math.cos(2 * math.pi * k / sides), cw + r * math.sin(2 * math.pi * k / sides)) for k in range(sides)]
+    return [((cs, cw), pts[k], pts[(k + 1) % sides]) for k in range(sides)]
+
+
+def star_tris(cs, cw, r, first=math.pi):
+    """Beş köşeli yıldız; first: ilk ucun açısı (pi: -s yönü, bayrakta direğe doğru)."""
+    pts = []
+    for k in range(10):
+        radius = r if k % 2 == 0 else r * 0.382
+        ang = first + math.pi * k / 5
+        pts.append((cs + radius * math.cos(ang), cw + radius * math.sin(ang)))
+    return [((cs, cw), pts[k], pts[(k + 1) % 10]) for k in range(10)]
+
+
+def decal(name, tris, mapping, layer, mat, parent=None):
+    """2B üçgenleri mapping(s, w, katman) -> (nokta, dış normal) ile yüzeye oturtur; yüzler dışa bakar."""
+    bm = bmesh.new()
+    cache = {}
+    for tri in tris:
+        corners = []
+        for s, w in tri:
+            key = (round(s, 6), round(w, 6))
+            if key not in cache:
+                p, n = mapping(s, w, layer)
+                cache[key] = (bm.verts.new(to_blender(p)), p, n)
+            corners.append(cache[key])
+        a, b, c = corners
+        if (b[1] - a[1]).cross(c[1] - a[1]).dot(a[2]) < 0:
+            b, c = c, b
+        bm.faces.new((a[0], b[0], c[0]))
+    return finish(name, bm, mat, parent, 180.0, recalc=False)
+
+
+def turkish_flag(prefix, mapping, height):
+    """Türk bayrağı (oranlar bayrak kanunundaki gibi, G = yükseklik); s = 0 direk tarafı."""
+    g = height
+    decal(prefix + "Field", rect_tris(0.0, 1.5 * g, -g / 2, g / 2), mapping, 0, "red")
+    decal(prefix + "Moon", disc_tris(0.5 * g, 0.0, 0.25 * g), mapping, 1, "white")
+    decal(prefix + "MoonCut", disc_tris(0.5625 * g, 0.0, 0.2 * g), mapping, 2, "red")
+    decal(prefix + "Star", star_tris(1.021 * g, 0.0, 0.125 * g), mapping, 2, "white")
+
+
+def fin_frame(side):
+    foot, apex = FIN_ROOT[0].copy(), FIN_APEX[0].copy()
+    foot.x *= side
+    across = (apex - foot).cross(Vector((0, 0, 1))).normalized()
+    if across.x * side < 0:
+        across = -across   # kuyruğun dış yüzü
+    return foot, apex, across
+
+
+def build_markings():
+    # Kuyruk yüzlerinin dışında bayrak: direk tarafı öne (hücum kenarına) bakar.
+    height = 0.20
+    for side, tag in ((-1, "L"), (1, "R")):
+        foot, apex, out = fin_frame(side)
+        span = (apex - foot).length
+
+        def on_fin(s, w, layer, foot=foot, apex=apex, out=out, span=span):
+            t = 0.64 + w / span
+            chord = FIN_ROOT[1] + (FIN_APEX[1] - FIN_ROOT[1]) * t
+            thick = FIN_ROOT[2] + (FIN_APEX[2] - FIN_ROOT[2]) * t
+            xc = 0.16 + s / chord
+            p = foot.lerp(apex, t) + Vector((0, 0, chord * xc)) + out * (thick / 2 * naca(xc) * chord + 0.003 + 0.0015 * layer)
+            return p, out
+
+        turkish_flag("Flag" + tag, on_fin, height)
+
+    # Motor bölmesi yanlarında (kanat kökü kaportasının arkasında) kokart: kırmızı-beyaz-kırmızı
+    for side, tag in ((-1, "L"), (1, "R")):
+        def on_side(s, w, layer, side=side):
+            z, y = 1.075 + s, 0.15 + w
+            return Vector((side * (fuselage_x(y, z) + 0.003 + 0.0015 * layer), y, z)), Vector((side, 0, 0))
+
+        decal("Roundel%sOuter" % tag, disc_tris(0.0, 0.0, 0.075), on_side, 0, "red")
+        decal("Roundel%sRing" % tag, disc_tris(0.0, 0.0, 0.052), on_side, 1, "white")
+        decal("Roundel%sCore" % tag, disc_tris(0.0, 0.0, 0.027), on_side, 2, "red")
+
+    # Kirişlerde pervane düzlemini çevreleyen kırmızı uyarı şeritleri
+    for side, tag in ((-1, "L"), (1, "R")):
+        for z in (0.98, 1.66):
+            r = boom_radius(z) + 0.003
+            cylinder("Band%s%d" % (tag, int(z * 100)), (side * BOOM_X, BOOM_Y, z - 0.03), (side * BOOM_X, BOOM_Y, z + 0.03),
+                     r, "red", sides=20)
+
+
+def fuselage_x(y, z):
+    """Gövde yüzeyinin y, z noktasındaki yarı genişliği (kesitlerle aynı süperelips)."""
+    rows = smooth_rows(FUSELAGE, 6)
+    for a, b in zip(rows, rows[1:]):
+        if a[0] <= z <= b[0]:
+            t = (z - a[0]) / (b[0] - a[0])
+            hw, top, bottom = (a[i] + (b[i] - a[i]) * t for i in (1, 2, 3))
+            break
+    else:
+        return 0.0
+    cy = (top + bottom) / 2
+    h = top - cy if y >= cy else cy - bottom
+    p = 2.3 if y >= cy else 2.9
+    d = min(abs(y - cy) / h, 0.999)
+    return hw * (1 - d ** p) ** (1 / p)
+
+
+def boom_radius(z):
+    for a, b in zip(BOOM, BOOM[1:]):
+        if a[0] <= z <= b[0]:
+            return a[1] + (b[1] - a[1]) * (z - a[0]) / (b[0] - a[0])
+    return BOOM[-1][1]
+
+
+def bake_ao():
+    """Ortam kapanması (AO) köşe rengine pişirilir: kanat kökü, takım ve kirişlerin dibi koyulaşır.
+    Oyunda yalnızca gövde boyası (skin.gdshader › ao_strength) kullanır."""
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = AO_SAMPLES
+    world = bpy.data.worlds.new("World")
+    world.light_settings.distance = 0.9
+    scene.world = world
+    meshes = [o for o in scene.objects if o.type == "MESH"]
+    for obj in meshes:
+        attr = obj.data.color_attributes.new("AO", "BYTE_COLOR", "POINT")
+        obj.data.color_attributes.active_color = attr
+        obj.data.color_attributes.render_color_index = obj.data.color_attributes.active_color_index
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    bpy.ops.object.bake(type="AO", target="VERTEX_COLORS")
+    # Başka parçanın içinde kalan noktalar tam karanlık çıkar ve görünen yüze leke olarak taşar: bunlar
+    # orta tona çekilir. Sonra gölge yumuşatılır (en koyu %35).
+    for obj in meshes:
+        for item in obj.data.color_attributes["AO"].data:
+            v = item.color[0]
+            v = BURIED_AO if v < 0.12 else v
+            v = 0.35 + 0.65 * v
+            item.color = (v, v, v, 1.0)
+
+
 def build_camera():
     c, r = CAMERA
     cylinder("CameraMount", (0, -0.30, c.z), (0, c.y + r * 0.55, c.z), r * 0.72, "camera", sharp_deg=30)
@@ -416,9 +595,13 @@ def main():
     build_tail()
     build_gear()
     build_camera()
+    build_pylons()
+    build_markings()
+    bake_ao()
     tris = sum(len(o.data.polygons) for o in bpy.data.objects if o.type == "MESH")
     print("TB2 parts:", len([o for o in bpy.data.objects if o.type == "MESH"]), "faces:", tris)
-    bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_yup=True)
+    bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_yup=True,
+                              export_vertex_color="ACTIVE")
     print("WROTE", out)
 
 

@@ -8,7 +8,9 @@ const Models := preload("res://scripts/view3d/models.gd")
 
 const MODEL_PATH := "res://assets/models/aircraft/tb2.glb"
 const MODEL_GROUND := 0.95   # tb2_model.py GROUND ile aynı
-const STATIONS := [1.55, 2.2]   # kanat altı istasyonlarının gövde ekseninden uzaklığı (m)
+const STATIONS := [1.55, 2.2]   # kanat altı istasyonları (m); tb2_model.py STATIONS, STATION_Y, STATION_Z ile aynı
+const STATION_Y := -0.15
+const STATION_Z := 0.22
 
 const FUSELAGE := [
 	[-2.90, 0.015, 0.015, 0.015, -0.04], [-2.80, 0.15, 0.12, 0.12, -0.04], [-2.55, 0.27, 0.24, 0.21, -0.02],
@@ -31,15 +33,17 @@ static func build(title: String) -> Node3D:
 
 static func _build_model(title: String) -> Node3D:
 	var root := Kit.root(MODEL_GROUND)
-	var skin := Kit.skin(Color(0.60, 0.63, 0.66))
+	var skin := _paint(Color(0.64, 0.67, 0.70))
 	var materials := {
 		"skin": skin,
-		"skin_light": Kit.skin(Color(0.68, 0.70, 0.72)),
+		"skin_light": _paint(Color(0.70, 0.72, 0.74)),
 		"camera": Models.material(Color(0.66, 0.67, 0.69), 0.36, 0.35),
 		"dark": Kit.dark(),
 		"metal": Models.material(Color(0.66, 0.68, 0.71), 0.34, 0.55),
 		"rubber": Models.material(Color(0.03, 0.03, 0.035), 0.85, 0.0),
 		"glass": Models.material(Color(0.02, 0.05, 0.09), 0.04, 0.9),
+		"red": Models.material(Color(0.72, 0.06, 0.07), 0.5, 0.0),
+		"white": Models.material(Color(0.93, 0.93, 0.92), 0.5, 0.0),
 	}
 	var model: Node3D = (load(MODEL_PATH) as PackedScene).instantiate()
 	model.name = "Model"
@@ -56,18 +60,26 @@ static func _build_model(title: String) -> Node3D:
 	var hull: MeshInstance3D = model.get_node("Fuselage")
 	Kit.side_names(root, hull.mesh, title, 0.0, -1.55, 0.17, Color(0.07, 0.08, 0.1))
 	var light: Material = materials["skin_light"]
-	var pylon := Models.material(Color(0.62, 0.65, 0.68), 0.45, 0.2)
 	for side in [-1.0, 1.0]:
 		for x in STATIONS:
-			Kit.munition(root, Vector3(side * x, -0.15, 0.22), 0.28, light)
-			# Kit'in koyu metal askısı yerine gövde renginde pilon (fotoğraflardaki gibi)
+			Kit.munition(root, Vector3(side * x, STATION_Y, STATION_Z), 0.28, light)
+			# Pilon modelde (mühimmat atılınca da kalır); istasyonun kendi askısı gizlenir.
 			var station: Node3D = root.get_child(root.get_child_count() - 1)
-			var mount := station.get_child(0) as MeshInstance3D
-			mount.material_override = pylon
-			mount.scale = Vector3(1.8, 1.0, 1.15)
+			station.get_child(0).visible = false
 	Kit.lamps(root, Vector3(5.99, 0.538, 0.03))
 	Kit.propeller(root, Vector3(0, 0.175, 1.30), 0.8, 2, true, materials["metal"])
 	return root
+
+
+## TB2 boyası: açık gri, seyrek panel çizgisi (kompozit gövde), pişmiş ortam kapanması.
+static func _paint(color: Color) -> ShaderMaterial:
+	var paint := Kit.skin(color)
+	paint.set_shader_parameter("panel_size", Vector2(1.35, 0.95))
+	paint.set_shader_parameter("line_dark", 0.22)
+	paint.set_shader_parameter("roughness", 0.36)
+	paint.set_shader_parameter("metallic", 0.12)
+	paint.set_shader_parameter("ao_strength", 1.0)
+	return paint
 
 
 ## Blender modeli bulunamazsa kullanılan eski kod çizimi.

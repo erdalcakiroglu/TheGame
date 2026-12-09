@@ -13,6 +13,7 @@ uniform float line_dark = 0.38;
 uniform float roughness = 0.42;
 uniform float metallic = 0.2;
 uniform float specular = 0.5;
+uniform float ao_strength = 0.0;   // köşe rengindeki pişmiş ortam kapanması (Blender modeli); 0: kullanılmaz
 
 uniform vec4 hits[6];          // xyz: iz merkezi (gövde ölçeği, metre), w: yarıçap
 uniform int hit_count = 0;
@@ -56,7 +57,7 @@ void fragment() {
 	// Uzaktan çizgiler titreşmesin diye silinir.
 	float strength = max(line.x, line.y) * clamp(line_width * 3.0 / max(soft.x, soft.y), 0.0, 1.0);
 	float tone = 1.0 + (hash(floor(cell)) - 0.5) * 0.09;
-	vec3 color = paint * tone * (1.0 - strength * line_dark);
+	vec3 color = paint * tone * (1.0 - strength * line_dark) * mix(1.0, COLOR.r, ao_strength);
 	float rough = roughness + hash(floor(cell) + 7.0) * 0.12;
 	float metal = metallic;
 	vec3 glow = vec3(0.0);
