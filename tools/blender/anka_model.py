@@ -91,9 +91,14 @@ NOSE_WHEEL = (Vector((0.0, -GROUND + 0.17, -2.95)), 0.17, 0.10)   # merkez, yar�
 MAIN_WHEEL = (Vector((1.20, -GROUND + 0.21, 0.32)), 0.21, 0.12)
 TURRET = (Vector((0.0, -0.56, -3.92)), 0.18)   # burnun hemen altında
 
+# İşaretler (ANKA-S fotoğraflarından; firma yazısı ve logosu konmaz).
+FLAG = (1.70, 0.22, 0.22)          # V kuyruk dış yüzü: açıklık boyunca s, hücum kenarından geri, bayrak yüksekliği
+BODY_ROUNDEL = (1.10, 0.02, 0.14)  # arka gövde iki yanı: z, merkez y, yarıçap
+SEAM = 0.04                        # kumanda yüzeyi ek yeri: sabit yüzeyde menteşenin önünde ve iki yanında koyu çizgi
+
 COLORS = {
-    "skin": (0.66, 0.69, 0.71, 1.0),
-    "camera": (0.62, 0.65, 0.67, 1.0),
+    "skin": (0.56, 0.59, 0.62, 1.0),
+    "camera": (0.55, 0.58, 0.60, 1.0),
     "dark": (0.05, 0.05, 0.06, 1.0),
     "exhaust": (0.20, 0.18, 0.16, 1.0),
     "metal": (0.58, 0.60, 0.62, 1.0),
@@ -140,10 +145,8 @@ def build_fuselage():
         cy = (top + bottom) / 2
         rings.append(superellipse_ring(0.0, cy, z, hw, top - cy, cy - bottom, 48, *FUSELAGE_ROUND))
     loft("Fuselage", rings, "skin", sharp_deg=60.0)
-    # Pervane göbeği (koni): oyun pervaneyi "Propeller" noktasına koyar
+    # Pervane göbeği oyunda pervaneyle birlikte döner (Kit.propeller çizer); model yalnız yerini işaretler.
     z0, z1, r = SPINNER
-    loft("Spinner", [superellipse_ring(0, PROP_Y, z, r * k, r * k, r * k, 32, 2.0, 2.0)
-                     for z, k in ((z0, 1.0), (z0 + 0.12, 0.92), (z0 + 0.24, 0.62), (z1 - 0.04, 0.18), (z1, 0.02))], "skin")
     marker("Propeller", (0.0, PROP_Y, z0 + 0.04))
     # Sırtta motor hava girişi: öne bakan yuvarlak ağız, arkaya gövdeye gömülür
     tube("Scoop", [((0, y, z), r) for z, y, r in smooth_rows(SCOOP, 4)], "skin", sides=32)
@@ -280,6 +283,81 @@ def build_gear():
         wheel("Main" + tag, gear, hub, r, w)
 
 
+def strip_tris(points, width):
+    """Sürekli ince şerit üçgenleri (2B); points şeridin orta çizgisi."""
+    tris = []
+    for a, b in zip(points, points[1:]):
+        a, b = Vector(a), Vector(b)
+        d = (b - a).normalized()
+        n = Vector((-d.y, d.x)) * (width / 2)
+        tris += [((a - n)[:], (b - n)[:], (b + n)[:]), ((a - n)[:], (b + n)[:], (a + n)[:])]
+    return tris
+
+
+def build_markings():
+    """Bayrak iki V kuyruk yüzünün dışında, kokart arka gövdenin iki yanında (fotoğraflar)."""
+    import bpy
+    s0, back, g = FLAG
+    le = next(a[1] + (b[1] - a[1]) * (s0 - a[0]) / (b[0] - a[0]) for a, b in zip(FIN, FIN[1:]) if a[0] <= s0 <= b[0])
+    for side, tag in ((-1, "L"), (1, "R")):
+        base, up, normal = fin_frame(side)
+        tree = surface_tree(*[bpy.data.objects[n + tag] for n in ("Fin", "FinMid", "FinTop")])
+        origin = base + up * s0 + Vector((0, 0, le + back))
+        turkish_flag("Flag" + tag, projector(tree, origin, (0, 0, 1), up, -normal), g)
+    body = surface_tree(bpy.data.objects["Fuselage"])
+    z, y, r = BODY_ROUNDEL
+    for side, tag in ((-1, "L"), (1, "R")):
+        mapping = projector(body, (0, y, z), (0, 0, side), (0, 1, 0), (-side, 0, 0))
+        decal("BodyRoundel%sOuter" % tag, disc_tris(0.0, 0.0, r), mapping, 0, "red")
+        decal("BodyRoundel%sRing" % tag, disc_tris(0.0, 0.0, r * 0.7), mapping, 1, "white")
+        decal("BodyRoundel%sCore" % tag, disc_tris(0.0, 0.0, r * 0.36), mapping, 2, "red")
+
+
+def build_seams():
+    """Kumanda yüzeylerinin ek yerleri (üst ve alt / iki yüz): çizgi sabit parçadadır, yüzey sapınca aralık açılır.
+    Çizgi kesik kenarından biraz öndedir (kenarda ışın yüzeyi ıskalar); ıskalanan nokta sayısı yazdırılır."""
+    import bpy
+    edge = SEAM * 0.6
+    misses = [0]
+    def checked(mapping, inward):
+        def wrapped(s, w, layer):
+            p, n = mapping(s, w, layer)
+            if (n + Vector(inward)).length < 1e-6:
+                misses[0] += 1
+            return p, n
+        return wrapped
+    rows = smooth_rows(WING, 4)
+    def nearest(x):
+        return min(range(len(rows)), key=lambda i: abs(rows[i][0] - x))
+    spans = (("Flap", nearest(FLAP_SPAN[0]), nearest(FLAP_SPAN[1]), FLAP_CUT[0]),
+             ("Aileron", nearest(AILERON_SPAN[0]), nearest(AILERON_SPAN[1]), AILERON_CUT[0]))
+    for side, tag in ((-1, "L"), (1, "R")):
+        tree = surface_tree(*[bpy.data.objects[n + tag] for n in ("WingRoot", "WingInner", "WingMid", "WingOuter", "WingTip")])
+        for part, i0, i1, cut in spans:
+            hinge = [(side * x, le + chord * cut - edge) for x, le, chord in (r[:3] for r in rows[i0:i1 + 1])]
+            tris = strip_tris(hinge, SEAM)
+            for row, dx in ((rows[i0], -SEAM * 0.6), (rows[i1], SEAM * 0.6)):
+                x, le, chord = row[:3]
+                tris += strip_tris([(side * (x + dx), le + chord * cut - edge - SEAM / 2), (side * (x + dx), le + chord * 0.95)], SEAM)
+            for face, (y, inward) in (("Top", (2.0, (0, -1, 0))), ("Bottom", (-2.0, (0, 1, 0)))):
+                decal(part + "Seam" + face + tag, tris, checked(projector(tree, (0, y, 0), (1, 0, 0), (0, 0, 1), inward), inward),
+                      0, "dark")
+    rows = smooth_rows(FIN, 4)
+    r0 = min(range(len(rows)), key=lambda i: abs(rows[i][0] - RUDDERVATOR_SPAN[0]))
+    r1 = min(range(len(rows)), key=lambda i: abs(rows[i][0] - RUDDERVATOR_SPAN[1]))
+    for side, tag in ((-1, "L"), (1, "R")):
+        base, up, normal = fin_frame(side)
+        tree = surface_tree(*[bpy.data.objects[n + tag] for n in ("Fin", "FinMid", "FinTop")])
+        hinge = [(le + chord * RUDDERVATOR_CUT[0] - edge, s) for s, le, chord in (r[:3] for r in rows[r0:r1 + 1])]
+        tris = strip_tris(hinge, SEAM)
+        for row, ds in ((rows[r0], -SEAM * 0.6), (rows[r1], SEAM * 0.6)):
+            s, le, chord = row[:3]
+            tris += strip_tris([(le + chord * RUDDERVATOR_CUT[0] - edge - SEAM / 2, s + ds), (le + chord * 0.98, s + ds)], SEAM)
+        for face, inward in (("Out", -normal), ("In", normal)):
+            decal("RuddervatorSeam" + face + tag, tris, checked(projector(tree, base, (0, 0, 1), up, inward), inward), 0, "dark")
+    print("seam misses", misses[0])
+
+
 def main():
     out = sys.argv[sys.argv.index("--") + 1]
     import bpy
@@ -289,6 +367,8 @@ def main():
     build_tail()
     build_pylons()
     build_gear()
+    build_markings()
+    build_seams()
     bake_ao()
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     print("ANKA parts:", len(meshes), "faces:", sum(len(o.data.polygons) for o in meshes))

@@ -2,6 +2,7 @@ extends RefCounted
 ## TUSAŞ ANKA görünümü: kanat 17,5 m, boy 8,6 m, yükseklik 3,25 m; iri yuvarlak burun, yukarı V kuyruk, itici pervane.
 ## Gövde, tools/blender/anka_model.py ile üretilen modelden gelir (2.0 ANKA); model yoksa eski kod çizimi kullanılır.
 ## Pervane, mühimmat istasyonları, seyir ışıkları ve gövde yazısı koddan eklenir (yerleri modeldeki noktalardır).
+## Boya (ANKA-2): orta-açık gri; V kuyrukta bayrak, arka gövdede kokart, kumanda yüzeylerinde koyu ek yerleri (modelde).
 
 const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 const Models := preload("res://scripts/view3d/models.gd")
@@ -32,10 +33,10 @@ static func build(title: String) -> Node3D:
 
 static func _build_model(title: String) -> Node3D:
 	var root := Kit.root(MODEL_GROUND)
-	var skin := _paint(Color(0.66, 0.69, 0.71))
+	var skin := _paint(Color(0.56, 0.59, 0.62))   # hafif mavimsi orta-açık gri (fotoğraflar)
 	var materials := {
 		"skin": skin,
-		"camera": Models.material(Color(0.62, 0.65, 0.67), 0.4, 0.3),
+		"camera": Models.material(Color(0.55, 0.58, 0.60), 0.4, 0.3),
 		"dark": Kit.dark(),
 		"exhaust": Models.material(Color(0.20, 0.18, 0.16), 0.5, 0.6),
 		"metal": Models.material(Color(0.62, 0.64, 0.67), 0.34, 0.55),
@@ -67,7 +68,7 @@ static func _build_model(title: String) -> Node3D:
 		station.get_child(0).visible = false
 		index += 1
 	var hub: Vector3 = (model.get_node("Propeller") as Node3D).position
-	Kit.propeller(root, hub, PROPELLER_RADIUS, 3, true, materials["dark"])
+	Kit.propeller(root, hub, PROPELLER_RADIUS, 3, true, skin)   # siyah paller, gövde renginde göbek
 	Kit.lamps(root, LAMP_TIP)
 	return root
 
