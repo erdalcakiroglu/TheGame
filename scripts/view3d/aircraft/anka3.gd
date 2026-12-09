@@ -7,8 +7,8 @@ const Models := preload("res://scripts/view3d/models.gd")
 
 const MODEL_PATH := "res://assets/models/aircraft/anka3.glb"
 const MODEL_GROUND := 1.74             # gövde merkezinden tekerlek altına (anka3_model.py GROUND)
-const NOZZLE_END := Vector3(0, 0.20, 4.46)
-const NOZZLE_RADIUS := 0.26
+const NOZZLE_END := Vector3(0, 0.31, 4.345)
+const NOZZLE_RADIUS := 0.25
 const LAMP_TIP := Vector3(6.53, -0.12, 3.70)
 
 ## Eski kod çizimi: sağ yarının kesitleri [x, hücum kenarı z, firar kenarı z, yükseklik, kalınlık (m)]
@@ -33,6 +33,7 @@ static func _build_model(title: String) -> Node3D:
 		"skin_dark": _paint(Color(0.23, 0.23, 0.24)),
 		"stripe": Models.material(Color(0.62, 0.64, 0.66), 0.6, 0.0),
 		"dark": Kit.dark(),
+		"nozzle": Models.material(Color(0.07, 0.07, 0.08), 0.55, 0.35),
 		"metal": Models.material(Color(0.55, 0.56, 0.58), 0.4, 0.7),
 		"rubber": Models.material(Color(0.03, 0.03, 0.035), 0.85, 0.0),
 		"glass": Models.material(Color(0.03, 0.06, 0.08), 0.05, 0.9),
@@ -54,7 +55,7 @@ static func _build_model(title: String) -> Node3D:
 	var body: MeshInstance3D = model.get_node("Body")
 	Kit.surface_name(root, body.mesh, title, Vector3(3.3, 0, 2.3), Vector3.UP, Vector3.RIGHT, Vector3.FORWARD, 0.30,
 		Color(0.62, 0.65, 0.70))
-	Kit.exhaust(root, NOZZLE_END, NOZZLE_RADIUS)
+	Kit.exhaust(root, NOZZLE_END, NOZZLE_RADIUS, false)   # art yakıcı yok: fotoğraflarda alev görünmez
 	Kit.lamps(root, LAMP_TIP)
 	return root
 

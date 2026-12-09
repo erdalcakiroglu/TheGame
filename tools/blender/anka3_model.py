@@ -50,15 +50,15 @@ ELEVONS = (("ElevonIn", 1.95, 3.90), ("ElevonOut", 3.90, 5.75))
 ELEVON_CUT = (0.855, 0.87)   # sabit kanadın bittiği / elevonun başladığı veter payı
 
 # Sırt kamburu: önü hava girişi, arkası lüle kaportası; altı gövdeye gömülür. z, yarı genişlik, üst y, alt y
-SPINE = [   # ... ve son sütun: aşağı doğru genişleme (yanların eğimi)
-    (-2.80, 0.46, 0.76, 0.0, 0.45),
-    (-2.40, 0.66, 0.81, 0.0, 0.8),
-    (-1.40, 0.92, 0.82, 0.0, 1.2),
-    (0.00, 1.04, 0.78, 0.0, 1.3),
-    (1.50, 0.96, 0.68, 0.0, 1.3),
-    (2.70, 0.70, 0.58, 0.0, 1.2),
-    (3.50, 0.44, 0.51, 0.0, 1.0),
-    (3.92, 0.33, 0.49, 0.05, 0.8),
+SPINE = [   # ... ve son sütun: aşağı doğru genişleme (yanların eğimi). Fotoğraflarda kambur arkaya dek geniş ve
+    (-2.80, 0.46, 0.76, 0.0, 0.45),   # yüksek kalır, yanları dik düz yüzlüdür; lüle kamburun arka yüzüne gömülüdür.
+    (-2.40, 0.66, 0.81, 0.0, 0.75),
+    (-1.40, 0.88, 0.84, 0.0, 0.95),
+    (0.00, 0.94, 0.81, 0.0, 0.95),
+    (1.50, 0.88, 0.76, 0.0, 0.85),
+    (2.70, 0.76, 0.70, 0.0, 0.7),
+    (3.50, 0.62, 0.66, 0.02, 0.5),
+    (4.02, 0.52, 0.63, 0.06, 0.35),
 ]
 # Ön gövde sırtı: burundan hava girişinin alt dudağına yükselen kırımlı sırt. z, yarı genişlik, üst y, genişleme
 FOREBODY = [
@@ -67,9 +67,12 @@ FOREBODY = [
     (-3.30, 0.36, 0.28, 1.0),
     (-2.84, 0.44, 0.31, 1.0),
 ]
-SPINE_ROUND = (3.2, 8.0)   # süperelips üsleri: üst köşeli-yuvarlak (yanlarda kırım), alt düz
+SPINE_SLOPE = 1.3   # yan yüzün biçimi: 1 düz eğik yüz (fotoğraftaki köşeli kambur), 2 içe kavisli
+SPINE_ROUND = (4.6, 8.0)   # süperelips üsleri: üst düz güverte, yanlarda belirgin kırım; alt düz
 INTAKE_LIP = (0.07, 0.07)   # dudak payı: yandan, üstten (m)
-NOZZLE = (Vector((0.0, 0.20, 3.70)), Vector((0.0, 0.20, 4.45)), 0.30)   # lüle başı, ucu, yarıçap
+NOZZLE = (Vector((0.0, 0.31, 3.80)), Vector((0.0, 0.31, 4.34)), 0.31)   # lüle başı, ucu, yarıçap (koyu, kısa)
+
+AFT_FAIRING = (2.10, 2.95, 0.30, 0.14)   # sırt arkasındaki koyu kaporta: z başı, z sonu, yarı genişlik, yükseklik
 
 NOSE_GEAR = (Vector((0.0, -GROUND + 0.20, -2.62)), 0.20, 0.12)   # iki teker: merkez, yarıçap, genişlik
 MAIN_GEAR = (Vector((1.85, -GROUND + 0.34, 0.62)), 0.34, 0.20)
@@ -80,6 +83,7 @@ COLORS = {
     "skin_dark": (0.24, 0.25, 0.27, 1.0),
     "stripe": (0.62, 0.64, 0.66, 1.0),
     "dark": (0.04, 0.04, 0.05, 1.0),
+    "nozzle": (0.08, 0.08, 0.09, 1.0),
     "metal": (0.40, 0.41, 0.43, 1.0),
     "rubber": (0.03, 0.03, 0.035, 1.0),
     "glass": (0.02, 0.05, 0.09, 1.0),
@@ -172,6 +176,7 @@ def build_body():
         loft("TipFin" + tag, [airfoil(Vector((side * x, base, 3.44)), Vector((0, 0, 0.44)), Vector((1, 0, 0)), 0.035, 0.035, 20),
                               airfoil(Vector((side * x, base + 0.40, 3.52)), Vector((0, 0, 0.34)), Vector((1, 0, 0)), 0.035, 0.035, 20)],
              "skin", sharp_deg=60.0)
+        marker("Strobe" + tag, (side * x, base + 0.43, 3.66))   # dik plakanın tepesinde beyaz çakar
 
 
 def spine_ring(z, hw, top, bottom, flare, n=56, rounding=SPINE_ROUND):
@@ -180,7 +185,7 @@ def spine_ring(z, hw, top, bottom, flare, n=56, rounding=SPINE_ROUND):
     ring = superellipse_ring(0.0, cy, z, hw, top - cy, cy - bottom, n, *rounding)
     for p in ring:
         low = 1 - min(max((p.y - bottom) / (top - bottom), 0.0), 1.0)
-        p.x *= 1 + flare * low * low
+        p.x *= 1 + flare * low ** SPINE_SLOPE
     return ring
 
 
@@ -189,7 +194,7 @@ def build_spine():
     z, hw, top, bottom, flare = SPINE[0]
     side, over = INTAKE_LIP
     lip = spine_ring(z, hw - side, top - over, bottom, flare)
-    loft("Spine", [lip] + [spine_ring(*row) for row in smooth_rows(SPINE, 5)], "skin", caps=(False, True), sharp_deg=60.0)
+    loft("Spine", [lip] + [spine_ring(*row) for row in smooth_rows(SPINE, 5)], "skin", caps=(False, True), sharp_deg=32.0)
     duct = [lip] + [spine_ring(z + 0.3 * k, hw - side - 0.05 * k, top - over - 0.06 * k, bottom, flare) for k in (1, 2)]
     inside = loft("IntakeDuct", duct, "dark", caps=(False, True))
     inside.data.flip_normals()   # kanal içeriden görünür: yüzler içe bakar
@@ -198,10 +203,20 @@ def build_spine():
          "skin", sharp_deg=40.0)
 
 
+def spine_top(z):
+    """Kamburun z'deki üst yüksekliği (kesit tablosuyla aynı yumuşatma)."""
+    rows = smooth_rows(SPINE, 5)
+    for a, b in zip(rows, rows[1:]):
+        if a[0] <= z <= b[0]:
+            return a[2] + (b[2] - a[2]) * (z - a[0]) / (b[0] - a[0])
+    return rows[0][2] if z < rows[0][0] else rows[-1][2]
+
+
 def build_exhaust():
+    """Kısa koyu lüle: kamburun arka yüzünden biraz taşar, ağzında kalın dudak ve derin koyu iç."""
     a, b, r = NOZZLE
-    cylinder("Nozzle", a, b, r, "metal", sides=32)
-    cylinder("NozzleLiner", b - Vector((0, 0, 0.10)), b + Vector((0, 0, 0.002)), r * 0.86, "dark", sides=32)
+    loft("Nozzle", tube_rings([(a, r), (b - Vector((0, 0, 0.06)), r), (b, r * 0.97)], 32), "nozzle", sharp_deg=50.0)
+    cylinder("NozzleLiner", b - Vector((0, 0, 0.22)), b + Vector((0, 0, 0.002)), r * 0.80, "dark", sides=32)
 
 
 def build_details():
@@ -209,12 +224,20 @@ def build_details():
     cylinder("Probe", (0.0, 0.0, NOSE_Z + 0.08), (0.0, 0.0, NOSE_Z - 0.62), 0.012, "metal", sides=8)
     # Burun altında elektro-optik hedefleme penceresi
     sphere("SensorWindow", (0.0, surface_y(0.0, -3.35, False) + 0.02, -3.35), 1.0, "glass", scale=(0.16, 0.07, 0.24))
-    # Sırt ve karın antenleri
-    for z, h in ((-0.35, 0.30), (1.15, 0.16)):
-        y = surface_y(0.0, z) - 0.02
-        loft("Antenna%d" % int(z * 10 + 20), [airfoil(Vector((0, y, z)), Vector((0, 0, 0.22)), Vector((1, 0, 0)), 0.07, 0.07, 16),
-                                               airfoil(Vector((0, y + h, z + 0.12)), Vector((0, 0, 0.10)), Vector((1, 0, 0)), 0.07, 0.07, 16)],
-             "dark")
+    # Sırt antenleri: girişin üstünde öne yatık açık renkli bıçak, arkada koyu kaporta üstünde ince dik anten
+    y = spine_top(-2.15) - 0.02
+    loft("AntennaFront", [airfoil(Vector((0, y, -2.15)), Vector((0, 0, 0.30)), Vector((1, 0, 0)), 0.07, 0.07, 16),
+                          airfoil(Vector((0, y + 0.30, -2.30)), Vector((0, 0, 0.14)), Vector((1, 0, 0)), 0.07, 0.07, 16)],
+         "skin_light")
+    za, zb, hw, h = AFT_FAIRING
+    y = spine_top((za + zb) / 2) - 0.03
+    loft("AftFairing", [superellipse_ring(0.0, y + h / 2, z, w, h / 2, h / 2, 28, 6.0, 6.0)
+                        for z, w in ((za, hw * 0.4), (za + 0.08, hw), (zb - 0.08, hw), (zb, hw * 0.4))], "dark", sharp_deg=40.0)
+    cylinder("AntennaAft", (0.0, y + h - 0.01, zb - 0.22), (0.0, y + h + 0.30, zb - 0.25), 0.018, "dark", sides=8)
+    sphere("AntennaAftTip", (0.0, y + h + 0.30, zb - 0.25), 0.03, "dark")
+    # Kırmızı döner ışıklar: sırtta lülenin önünde, karında iki takım arasında
+    marker("BeaconTop", (0.0, spine_top(3.3) + 0.02, 3.3))
+    marker("BeaconBelly", (0.0, surface_y(0.0, -0.4, False) - 0.03, -0.4))
     for z in (-1.2, 1.6):
         y = surface_y(0.0, z, False) + 0.02
         loft("BellyAntenna%d" % int(z * 10 + 20), [airfoil(Vector((0, y, z)), Vector((0, 0, 0.16)), Vector((1, 0, 0)), 0.07, 0.07, 16),
@@ -230,12 +253,19 @@ def door(name, parent, hinge_a, hinge_b, down, mat="skin"):
     return loft(name, rings, mat, parent, sharp_deg=30.0)
 
 
+def hinge(name, a, b, parent):
+    """Takım menteşesi: oyun "<ad>HingeA" → "<ad>HingeB" ekseninde katlar."""
+    marker(name + "HingeA", a, parent)
+    marker(name + "HingeB", b, parent)
+
+
 def build_gear():
     gear = empty("Gear")
     # Burun takımı: dik bacak, iki küçük teker, iki yanda açık kapak
     c, r, w = NOSE_GEAR
     top = Vector((0.0, surface_y(0.0, c.z, False) + 0.05, c.z - 0.10))
     knee = Vector((0.0, c.y + 0.32, c.z - 0.02))
+    hinge("NoseLeg", top + Vector((-0.1, 0, 0)), top + Vector((0.1, 0, 0)), gear)
     tube("NoseLeg", [(top, 0.06), (knee, 0.055), (knee + Vector((0, -0.08, 0.0)), 0.045)], "metal", gear, 14)
     tube("NoseStrut", [(top + Vector((0, -0.05, 0.55)), 0.03), (knee + Vector((0, 0.35, 0.04)), 0.03)], "metal", gear, 10)
     tube("NoseAxle", [(c + Vector((-0.20, 0, 0)), 0.025), (c + Vector((0.20, 0, 0)), 0.025)], "metal", gear, 10)
@@ -243,7 +273,9 @@ def build_gear():
     for side, tag in ((-1, "L"), (1, "R")):
         wheel("Nose" + tag, gear, c + Vector((side * 0.13, 0, 0)), r, w)
         y = surface_y(0.0, c.z, False)
-        door("NoseDoor" + tag, gear, (side * 0.24, y + 0.02, c.z - 0.55), (side * 0.24, y + 0.02, c.z + 0.35), (side * 0.10, -0.42, 0))
+        a, b = (side * 0.24, y + 0.02, c.z - 0.55), (side * 0.24, y + 0.02, c.z + 0.35)
+        door("NoseDoor" + tag, gear, a, b, (side * 0.10, -0.42, 0))
+        hinge("NoseDoor" + tag, a, b, gear)
     # Ana takım: kanat altından inen bacak, tek büyük teker, dışta büyük kapak
     c, r, w = MAIN_GEAR
     for side, tag in ((-1, "L"), (1, "R")):
@@ -251,14 +283,16 @@ def build_gear():
         x_leg = side * (c.x - w * 0.5 - 0.06)
         root = Vector((x_leg, surface_y(c.x, c.z - 0.15, False) + 0.05, c.z - 0.15))
         foot = Vector((x_leg, hub.y + 0.05, hub.z))
+        hinge("MainLeg" + tag, root + Vector((0, 0, -0.1)), root + Vector((0, 0, 0.1)), gear)
         tube("MainLeg" + tag, [(root, 0.075), (root.lerp(foot, 0.6), 0.065), (foot, 0.05)], "metal", gear, 14)
         tube("MainBrace" + tag, [(root + Vector((side * 0.02, -0.02, 0.55)), 0.035), (root.lerp(foot, 0.55), 0.035)], "metal", gear, 10)
         tube("MainAxle" + tag, [(foot, 0.035), (hub, 0.035)], "metal", gear, 10)
         wheel("Main" + tag, gear, hub, r, w)
         cylinder("Brake" + tag, hub - Vector((side * w * 0.55, 0, 0)), hub - Vector((side * w * 0.42, 0, 0)), r * 0.45, "dark", gear)
         y = surface_y(c.x + 0.45, c.z, False)
-        door("MainDoor" + tag, gear, (side * (c.x + 0.45), y + 0.02, c.z - 0.55), (side * (c.x + 0.45), y + 0.02, c.z + 0.45),
-             (side * 0.12, -0.62, 0))
+        a, b = (side * (c.x + 0.45), y + 0.02, c.z - 0.55), (side * (c.x + 0.45), y + 0.02, c.z + 0.45)
+        door("MainDoor" + tag, gear, a, b, (side * 0.12, -0.62, 0))
+        hinge("MainDoor" + tag, a, b, gear)
 
 
 # İşaretler: kamburun arka yanlarında bayrak (direk tarafı öne), kanat üstünde kokart, dış kanatta hücum

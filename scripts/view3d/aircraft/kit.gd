@@ -293,11 +293,17 @@ static func lamps(parent: Node3D, tip: Vector3) -> void:
 
 ## Jet çıkışı: akkor lüle (beyaz çekirdek, turuncu halka) ve arkaya uzanan art yakıcı alevi. Alev, lülede
 ## beyaz-sarıdan turuncuya, sonra mor-pembeye döner ve uca doğru söner. Sahne yalnızca havadayken gösterir.
-static func exhaust(parent: Node3D, at: Vector3, radius: float) -> void:
+## afterburner false: art yakıcısız turbofan (ANKA-3): lüle içi koyu kızıl kor, kısa ve soluk sıcak gaz izi.
+static func exhaust(parent: Node3D, at: Vector3, radius: float, afterburner := true) -> void:
 	var root := Node3D.new()
 	root.name = "Exhaust"
 	root.position = at
 	parent.add_child(root)
+	if not afterburner:
+		Models.part(root, disc(radius), Vector3(0, 0, -0.05), _glow_material(Color(1.3, 0.42, 0.16)), Vector3(PI / 2.0, 0, 0))
+		Models.part(root, disc(radius * 0.4), Vector3(0, 0, -0.046), _glow_material(Color(1.8, 1.0, 0.55)), Vector3(PI / 2.0, 0, 0))
+		_flame(root, radius * 0.95, radius * 3.2, [Color(1.0, 0.55, 0.35, 0.22), Color(0.9, 0.5, 0.7, 0.08), Color(0.6, 0.4, 0.9, 0.0)], true)
+		return
 	var ring := _glow_material(Color(3.4, 1.3, 0.35))   # 1'in üstü: parlama (glow) yakalar
 	Models.part(root, disc(radius), Vector3.ZERO, ring, Vector3(PI / 2.0, 0, 0))
 	Models.part(root, disc(radius * 0.45), Vector3(0, 0, 0.004), _glow_material(Color(3.2, 2.9, 2.4)), Vector3(PI / 2.0, 0, 0))
