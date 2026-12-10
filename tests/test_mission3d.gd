@@ -828,7 +828,7 @@ func _content(catalog: RefCounted) -> void:
 			if object.get_shape() == "naval":
 				var view: Node3D = scene.target_views[object.instance_id]
 				var afloat: Node3D = view._model.get_node("Afloat")
-				var tip: Vector3 = afloat.to_global(Vector3(90, 0, 0) * object.get_visual_size() / 36.0)
+				var tip: Vector3 = afloat.global_position + afloat.global_basis.x.normalized() * 90.0 * object.get_visual_size() / 36.0
 				_check("%s: deniz üssünün iskelesi ve gemileri denizde" % id, absf(afloat.global_position.y) < 0.01
 					and scene.terrain.get_height(Vector2(tip.x, tip.z)) < -2.0, [afloat.global_position, tip])
 		scene.queue_free()

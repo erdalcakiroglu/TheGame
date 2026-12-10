@@ -105,6 +105,7 @@ func _init() -> void:
 	_command_tests()
 	_radar_tests()
 	_airfield_tests()
+	_naval_tests()
 	_aim_tests()
 	_hisar_tests()
 	_hisar_o_tests()
@@ -269,6 +270,47 @@ func _airfield_tests() -> void:
 	TargetModels.apply_state(airfield, 4)
 	_check("devre dışıda sığınak kırık", _cut(_meshes(airfield.get_node("Has"))[0]) < TargetModels.NO_CUT, [])
 	airfield.free()
+
+
+## Deniz üssü (Blender modeli, 2.0 YER-3): kara grupları rıhtımda, iskele ve gemiler "Afloat" içinde; hava savunmalı
+## gemide dönen arama radarı; gemiler yan yatar, vinç denize devrilir.
+func _naval_tests() -> void:
+	var naval: Node3D = TargetModels.build("naval", 44.0)
+	var land := ["ContA", "ContB", "Office", "ShedRoof", "Crane", "Shed"]
+	var missing := (land + ["Afloat", "Afloat/ShipA", "Afloat/ShipB", "Afloat/ShipA/Dish"]).filter(func(n): return naval.get_node_or_null(n) == null)
+	_check("deniz üssünde ambar, ofis, vinç, konteynerler; iskelede iki gemi, hava savunmalı gemide radar", missing.is_empty(), missing)
+	var fit := TargetModels._rest_box(naval, naval.get_node("Hull"))
+	for n in land:
+		fit = fit.merge(TargetModels._rest_box(naval, naval.get_node(n)))
+	var sea := TargetModels._rest_box(naval, naval.get_node("Afloat"))
+	_check("kara kısmı rıhtıma sığar (88 x 75 birim), iskele ve gemiler denize uzanır", fit.position.x >= -44.0 and fit.size.z <= 74.8
+		and fit.position.y > 0.0 and naval.get_node("Hull").get_children().size() > 0 and sea.end.x > 100.0, [fit, sea])
+	var afloat: Node3D = naval.get_node("Afloat")
+	_check("iskele yıkılmaz, deniz yüzeyi model ekseninde (y 0)", not afloat.has_meta("fall") and is_zero_approx(afloat.position.y), afloat.position)
+	var dish: Node3D = naval.find_child("Dish*", true, false)
+	_check("dönen radar hava savunmalı gemide (yalnız bir tane)", dish == naval.get_node("Afloat/ShipA/Dish")
+		and naval.get_node("Afloat/ShipB").find_child("Dish*", true, false) == null, [])
+	var parts := 0
+	for n in land + ["Hull", "Afloat"]:
+		parts += _meshes(naval.get_node(n)).size()
+	_check("aynı malzemeli parçalar birleşir (463 parça → en çok 70 çizim)", parts <= 70, parts)
+	var ship_a: Node3D = naval.get_node("Afloat/ShipA")
+	var ship_b: Node3D = naval.get_node("Afloat/ShipB")
+	_check("hasar sırası: konteynerler, ofis, hava savunmalı gemi ve vinç, en son ikinci gemi ve ambar",
+		int(naval.get_node("ContA").get_meta("fall")) == 1 and int(naval.get_node("Office").get_meta("fall")) == 2
+		and int(ship_a.get_meta("fall")) == 3 and int(naval.get_node("Crane").get_meta("fall")) == 3
+		and int(ship_b.get_meta("fall")) == 4 and int(naval.get_node("Shed").get_meta("fall")) == 4, [])
+	TargetModels.apply_state(naval, 3)
+	var rest_a: Transform3D = ship_a.get_meta("rest")
+	_check("ağır hasarda hava savunmalı gemi yan yatıp batar, radarı durur; ikinci gemi yerinde",
+		ship_a.position.y < rest_a.origin.y - 0.5 and absf(ship_a.basis.y.normalized().dot(Vector3.UP)) < 0.98
+		and TargetModels.is_fallen(dish, 3) and dish.transform.is_equal_approx(dish.get_meta("rest"))
+		and ship_b.transform.is_equal_approx(ship_b.get_meta("rest")), [ship_a.position, rest_a.origin])
+	_check("vinç denize (+x) devrilir", naval.get_node("Crane").basis.y.x > 0.5, naval.get_node("Crane").basis.y)
+	TargetModels.apply_state(naval, 4)
+	_check("devre dışıda ikinci gemi de batar, ambar kırık", ship_b.position.y < (ship_b.get_meta("rest") as Transform3D).origin.y - 0.5
+		and _cut(_meshes(naval.get_node("Shed"))[0]) < TargetModels.NO_CUT, [])
+	naval.free()
 
 
 ## KORKUT-3: kule, namlu ve takip radarı hızla sınırlı döner; hedef yokken namlu bekleme açısına iner; hasar açıyı

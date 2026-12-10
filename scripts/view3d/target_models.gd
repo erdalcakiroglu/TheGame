@@ -613,6 +613,12 @@ const STRUCTURE_PAINT := {
 	"ash": [Color(0.09, 0.085, 0.08), 1.0, 0.0, PAINT],        # krater yanığı
 	"soil": [Color(0.27, 0.23, 0.17), 1.0, 0.0, EARTH],        # krater sırtı (kalkık toprak)
 	"pit": [Color(0.025, 0.024, 0.022), 1.0, 0.0, PAINT],      # krater çukuru (gölgede, yanık)
+	"hull": [Color(0.5, 0.53, 0.55), 0.55, 0.3, PAINT],        # savaş gemisi grisi
+	"deck": [Color(0.27, 0.28, 0.29), 0.9, 0.1, PAINT],        # kaymaz güverte
+	"boot": [Color(0.07, 0.07, 0.07), 0.7, 0.1, PAINT],        # su hattı şeridi
+	"crane": [Color(0.78, 0.6, 0.12), 0.6, 0.3, PAINT],        # liman vinci sarısı
+	"cont_grey": [Color(0.45, 0.47, 0.46), 0.65, 0.3, SHEET, Vector3.RIGHT],
+	"green": [Color(0.1, 0.5, 0.2), 0.5, 0.1, PAINT],          # iskele feneri
 	"dark": [Color(0.07, 0.07, 0.07), 0.5, 0.45, PAINT],
 	"lamp": [Color(0.85, 0.85, 0.8), 0.3, 0.1, PAINT],
 	"red": [Color(0.6, 0.1, 0.08), 0.6, 0.1, PAINT],
@@ -639,10 +645,14 @@ static func _depot(root: Node3D, s: float) -> void:
 ## Blender modelli sabit yapı: her grup (önek = ad, işaretçi "<ad>Axis") hasar sırası ve yıkılış biçimi alır.
 ## parts: [ad, hasar sırası, biçim, (isteğe bağlı) cut: kırılma payı, drop/bend: devrilme açısı, (isteğe bağlı) devrilme
 ## ekseni (kök uzayında)]. Biçim "appear": parça yıkılmaz, o hasar sırasından itibaren görünür (pistteki krater).
-static func _model_structure(root: Node3D, path: String, structure: String, parts: Array) -> Dictionary:
+## holders: yıkılmayan taşıyıcı gruplar [ad, üst grup]; parents: parça adı → üst grup adı (üst grup önce gelmelidir).
+static func _model_structure(root: Node3D, path: String, structure: String, parts: Array, holders: Array = [],
+		parents: Dictionary = {}) -> Dictionary:
 	var groups := []
+	for holder in holders:   # yıkılmayan taşıyıcı gruplar: [ad, üst grup] (deniz üssünde "Afloat")
+		groups.append([holder[0], holder[0], holder[0] + "Axis", holder[1]])
 	for part in parts:
-		groups.append([part[0], part[0], part[0] + "Axis", ""])
+		groups.append([part[0], part[0], part[0] + "Axis", parents.get(part[0], "")])
 	var nodes := _model_vehicle(root, path, structure, Vector3.ZERO, 0.0, groups, "", STRUCTURE_PAINT)
 	for part in parts:
 		var node: Node3D = nodes[part[0]]
@@ -1260,9 +1270,33 @@ static func _radar_code(root: Node3D, s: float) -> void:
 			Models.material(Color(0.2, 0.25, 0.17), 0.9), 1 + i)
 
 
-## Deniz üssü: karada ambar ve vinç, denize uzanan iskele, iskelenin iki yanında bağlı iki savaş gemisi.
-## İskele ve gemiler "Afloat" altındadır; görüntü bu düğümü deniz yüzeyine indirir ve +X denize döner.
+const NAVAL_PATH := "res://assets/models/ground/naval.glb"
+## Deniz üssü grupları (DEPOT_PARTS gibi). Gemiler "Afloat" içinde, dönen arama radarı ("Dish") ShipA içindedir;
+## "ShedRoof" "Shed"den önce gelir (ilk uyan önek). Vinç denize (+x) devrilir.
+const NAVAL_PARTS := [["ContA", 1, "wreck"], ["ContB", 2, "wreck"], ["Office", 2, "cut", 0.35], ["ShipA", 3, "list"],
+	["Dish", 3, "stop"], ["ShedRoof", 3, "cut", 0.3], ["Crane", 3, "bend", 1.15, Vector3.FORWARD], ["ShipB", 4, "list"],
+	["Shed", 4, "cut", 0.3]]
+const NAVAL_PARENTS := {"ShipA": "Afloat", "ShipB": "Afloat", "Dish": "ShipA"}
+
+
+## Deniz üssü (Blender modeli, 2.0 YER-3): karada sac ambar, liman ofisi, raylı liman vinci, konteynerler; denize uzanan
+## kazıklı iskele ve iki yanında bağlı iki savaş gemisi. ShipA hava savunmalıdır (dikey atış hücreleri, yakın savunma
+## topu, ateş kontrol radarı, direkte dönen 3B arama radarı "Dish"); ShipB'de gemisavar füzeleri ve sabit seyir radarı
+## vardır (yalnız görünüm; gemiler ateş etmez). İskele ve gemiler "Afloat" altındadır; görüntü bu düğümü deniz yüzeyine
+## indirir ve +X denize döner. Hasarda sırayla konteynerler (1); konteynerler ve liman ofisi (2); hava savunmalı gemi
+## yan yatar (radarı durur), ambar çatısı kırılır, vinç denize devrilir (3); ikinci gemi yan yatar, ambar yıkılır (4).
+## Model yoksa eski kod çizimi.
 static func _naval(root: Node3D, s: float) -> void:
+	if not ResourceLoader.exists(NAVAL_PATH):
+		_naval_code(root, s)
+		return
+	root.set_meta("unit", UNIT)
+	_model_structure(root, NAVAL_PATH, "Naval", NAVAL_PARTS, [["Afloat", ""]], NAVAL_PARENTS)
+
+
+## Deniz üssü: karada ambar ve vinç, denize uzanan iskele, iskelenin iki yanında bağlı iki savaş gemisi (eski kod çizimi).
+## İskele ve gemiler "Afloat" altındadır; görüntü bu düğümü deniz yüzeyine indirir ve +X denize döner.
+static func _naval_code(root: Node3D, s: float) -> void:
 	var wall := Color(0.5, 0.5, 0.46)
 	var shed := _piece(root, Models.box(Vector3(26, 10, 22) * s), Vector3(-20, 5, -6) * s, Models.material(wall, 0.85), 4)
 	for i in 4:
