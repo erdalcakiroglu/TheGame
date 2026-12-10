@@ -185,12 +185,12 @@ func _preview_input() -> void:
 	_check("önizleme her dönüş açısında beş uçağı kadraja sığdırır", _fits_all(stage).is_empty(), _fits_all(stage))
 
 
-## Varsayılan yakınlıkta beş tip, 15°'lik adımlarla döndürülür; kadrajdan taşan (tip, açı) listesi döner.
+## Varsayılan yakınlıkta altı tip, 15°'lik adımlarla döndürülür; kadrajdan taşan (tip, açı) listesi döner.
 func _fits_all(stage: Node3D) -> Array:
 	var outside := []
 	stage.zoom = AircraftStage.DEFAULT_ZOOM
 	var rect: Rect2 = stage.get_viewport().get_visible_rect()
-	for type_id in ["uav_01", "uav_scout", "uav_heavy", "uav_anka3", "uav_kizilelma"]:
+	for type_id in ["uav_01", "uav_scout", "uav_heavy", "uav_anka3", "uav_kizilelma", "uav_aksungur"]:
 		stage.show_aircraft(type_id, "TEST", 2.5)
 		for step in 24:
 			stage.yaw = step * 15.0

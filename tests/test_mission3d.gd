@@ -193,7 +193,8 @@ func _init() -> void:
 	rig.set_process(true)
 
 	# Uçağın tavanı: Yüksek kademe her uçakta kendi servis tavanıdır
-	var ceilings := {"uav_01": 6100, "uav_scout": 9100, "uav_heavy": 12200, "uav_anka3": 12200, "uav_kizilelma": 13700}
+	var ceilings := {"uav_01": 6100, "uav_scout": 9100, "uav_heavy": 12200, "uav_aksungur": 12200, "uav_anka3": 12200,
+		"uav_kizilelma": 13700}   # tavana göre sıralı
 	var wrong: Array = []
 	var top := 0.0
 	for type in ceilings:
@@ -1117,6 +1118,38 @@ func _content(catalog: RefCounted) -> void:
 				view.update(view.position.y, 0.5)
 			var an_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
 			_check("ANKA yerde takım tam açılır", view.get_gear_state() == 0.0 and an_down and view._gear.visible, view.get_gear_state())
+			# AKSUNGUR (AKSUNGUR-3): iki kanatçık, iki irtifa dümeni, iki istikamet dümeni; üç teker, dört ışık, dokuz katlanır parça
+			view.rebuild("uav_aksungur", "X", view._scale_factor)
+			var ak_kinds: Array = view._controls.map(func(c: Dictionary) -> String: return str(c["kind"]))
+			ak_kinds.sort()
+			_check("AKSUNGUR modelinde kanatçık, irtifa ve iki istikamet dümeni, üç teker, dört ışık, katlanır takım",
+				view._smooth and ak_kinds == ["aileron", "aileron", "elevator", "elevator", "rudder", "rudder"]
+				and view._wheels.size() == 3 and view._lights.size() == 4 and view._retract.size() == 9,
+				[ak_kinds, view._wheels.size(), view._lights.size(), view._retract.size()])
+			var ak_right := true
+			for control: Dictionary in view._controls:
+				var moved: Vector3 = Basis(control["axis"], 0.3 * float(control["sign"])) * Vector3(0, 0, 0.5)
+				ak_right = ak_right and (moved.x > 0.0 if control["kind"] == "rudder" else moved.y > 0.0)
+			_check("AKSUNGUR kumanda yüzeylerinde artı sapma firar kenarını yukarı / sağa götürür", ak_right, view._controls.size())
+			view._steer_surfaces(deg_to_rad(30.0), 0.0, true, 1.0)   # sola yatış ve dönüş
+			var ak_turn := true
+			for i in view._controls.size():
+				var c: Dictionary = view._controls[i]
+				var d: float = view._deflections[i]
+				if c["kind"] == "aileron":
+					ak_turn = ak_turn and (d > 0.0 if float(c["side"]) < 0.0 else d < 0.0)
+				elif c["kind"] == "rudder":
+					ak_turn = ak_turn and d < 0.0
+			_check("AKSUNGUR sola dönüşte sol kanatçık yukarı, sağ aşağı, iki istikamet dümeni sola", ak_turn, view._deflections)
+			aircraft.phase = aircraft.Phase.ENROUTE
+			for i in 30:
+				view.update(view.position.y, 0.2)
+			_check("AKSUNGUR seyirde takım katlanır ve gizlenir", view.get_gear_state() == 1.0 and not view._gear.visible, view.get_gear_state())
+			aircraft.phase = aircraft.Phase.PARKED
+			for i in 12:
+				view.update(view.position.y, 0.5)
+			var ak_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
+			_check("AKSUNGUR yerde takım tam açılır", view.get_gear_state() == 0.0 and ak_down and view._gear.visible, view.get_gear_state())
 		scene.queue_free()
 		await process_frame
 	_check("yağmurda deniz kabarır ve köpürür, açık ve sisli havada sakindir", sea_states["rain"][0] > sea_states["cloudy"][0]
