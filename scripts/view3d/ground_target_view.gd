@@ -17,6 +17,7 @@ var label: Label3D
 
 var _model: Node3D
 var _dish: Node3D
+var _dish_rest: Basis      # dönen radarın dinlenme yönü (katlanınca buna döner)
 var _effects: Node3D      # Effects3D
 var soldiers: Node3D       # SoldierGroup; askersiz hedefte null
 var buildings: Array[Node3D] = []   # kışla ve yatakhaneler
@@ -30,6 +31,8 @@ func setup(ground_object: Node2D, ground_point: Vector3, size: float, effects: N
 	_model = TargetModels.build(target.get_shape(), size, target.get_model())
 	add_child(_model)
 	_dish = _model.find_child("Dish*", true, false)   # direğin içinde (HİSAR A+) ya da etiketli ("DishR", HİSAR O+)
+	if _dish != null:
+		_dish_rest = _dish.transform.basis
 	label = Label3D.new()
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.fixed_size = true         # uzaktan da okunur
@@ -54,10 +57,14 @@ func update(game_delta: float) -> void:
 	visible = target.visible
 	if _motion_terrain != null:
 		_follow_target()
-	# Kapalı (uyuyan) savunmanın radarı yayın yapmaz, dönmez.
-	if _dish != null and shown_state < 4 and not TargetModels.is_fallen(_dish, shown_state) and game_delta > 0.0 \
-			and target.get("is_dormant") != true:
-		_dish.rotate_y(minf(game_delta, 0.1) * DISH_SPEED)
+	# Kapalı (uyuyan) savunmanın radarı yayın yapmaz, dönmez; paneli katlanan radar (SİPER) dinlenme yönüne döner.
+	if _dish != null and shown_state < 4 and not TargetModels.is_fallen(_dish, shown_state) and game_delta > 0.0:
+		var turn := minf(game_delta, 0.1) * DISH_SPEED
+		if TargetModels.is_folded(_dish):
+			var off := (_dish_rest.inverse() * _dish.transform.basis).get_euler().y
+			_dish.rotate_y(-clampf(off, -turn, turn))
+		elif target.get("is_dormant") != true:
+			_dish.rotate_y(turn)
 	if soldiers != null and visible:
 		soldiers.update(game_delta)
 

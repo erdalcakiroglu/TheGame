@@ -103,6 +103,7 @@ func _init() -> void:
 	_aim_tests()
 	_hisar_tests()
 	_hisar_o_tests()
+	_siper_tests()
 
 	var barracks: Node3D = TargetModels.camp_building("barracks", 2.5)
 	_check("kışla da ortak malzemeyi kullanır", _meshes(barracks).all(func(m): return m.material_override is ShaderMaterial), [])
@@ -248,6 +249,41 @@ func _hisar_o_tests() -> void:
 	_check("radar 2. hasarda kopar", TargetModels.is_fallen(dish, 3) and dish.get_meta("collapse") == "drop"
 		and not TargetModels.is_fallen(truck.get_node("HullR"), 3), [])
 	truck.free()
+
+
+## SİPER: fırlatma aracı ve ateş kontrol radarı; açılma (blok, pistonlar, panel), katlı panel dönmez, hasar.
+func _siper_tests() -> void:
+	var siper: Node3D = TargetModels.build("air_defense", 44.0, "long_range")
+	var block: Node3D = siper.get_node_or_null("Launcher")
+	var dish: Node3D = siper.find_child("Dish*", true, false)
+	var panel: Node3D = siper.get_node_or_null("DishR/AntennaR")
+	var box := TargetModels._rest_box(siper, siper)
+	_check("SİPER Blender modelinden: fırlatıcı (blok, iki piston, levha, ayaklar) ve dönen panelli radar, görsel boyut içinde",
+		siper.get_node_or_null("Hull") != null and block != null and siper.get_node_or_null("RamL") != null
+		and siper.get_node_or_null("Ramp") != null and siper.get_node_or_null("JackRR") != null
+		and siper.get_node_or_null("HullR") != null and dish != null and dish.name == "DishR" and panel != null
+		and siper.get_node_or_null("JackFLR") != null
+		and absf(box.position.x) < 44.0 and absf(box.end.x) < 44.0 and absf(box.position.z) < 44.0 and absf(box.end.z) < 44.0, box)
+	# Bloğun boyu modelde öne-yukarı (yükseliş SIPER_ELEVATION); düğüm ekseni model eksenidir.
+	var along := Vector3(0.0, sin(TargetModels.SIPER_ELEVATION), -cos(TargetModels.SIPER_ELEVATION))
+	var length := (TargetModels._model_transform(siper, block).basis * along).normalized()
+	_check("atışta blok öne doğru ~55° kalkık", absf(rad_to_deg(asin(length.y)) - 55.0) < 1.0 and length.z < 0.0, length)
+	TargetModels.deploy(siper, false, 0, 0.1, true)
+	var lying := (TargetModels._model_transform(siper, block).basis * along).normalized()
+	var panel_up := (TargetModels._model_transform(siper, panel).basis * Vector3(0.0, cos(0.26), sin(0.26))).normalized()
+	_check("toplu düzende blok kasaya öne yatar, panel geriye yatar", lying.dot(Vector3.FORWARD) > 0.99
+		and panel_up.dot(Vector3.UP) < 0.05 and absf(panel_up.y) < 0.05, [lying, panel_up])
+	_check("katlı panelli radar 'katlı' sayılır (dönmez, dinlenme yönüne döner)", TargetModels.is_folded(dish), [])
+	TargetModels.deploy(siper, true, 0, 100.0)
+	_check("açılınca radar yeniden döner", not TargetModels.is_folded(dish), [])
+	TargetModels.apply_state(siper, 2)
+	_check("radar 2. hasarda kopar, blok ayakta", TargetModels.is_fallen(dish, 2) and dish.get_meta("collapse") == "drop"
+		and not TargetModels.is_fallen(block, 2), [])
+	TargetModels.apply_state(siper, 3)
+	var slumped := (TargetModels._model_transform(siper, block).basis * along).normalized()
+	_check("3. hasarda pistonlar çöker, blok kasaya yığılır (yükseliş düşer)", TargetModels.is_fallen(block, 3)
+		and slumped.dot(Vector3.UP) < 0.35 and slumped.dot(Vector3.FORWARD) > 0.8, slumped)
+	siper.free()
 
 
 func _meshes(root: Node) -> Array[MeshInstance3D]:

@@ -236,6 +236,7 @@ static func _hash(index: int, salt: int) -> float:
 ## cut: üstü düzensiz kırılır, yerinde kalır; drop: kopup yere düşer; bend: dibinden eğilir;
 ## wreck: araç yerinde çöker; list: gemi yan yatıp batar; sag: köprü açıklığı bir ucundan nehre iner;
 ## stop: yerinde kalır (dönen parça durur, taşıyıcısı yıkılınca onunla gider).
+## İsteğe bağlı: "fall_axis" (kök uzayında devrilme ekseni), "bend_origin" (bend parçanın kendi dönme noktasından).
 static func _plan_collapse(root: Node3D, node: Node3D, shape: String, s: float, i: int) -> void:
 	var box := _rest_box(root, node)
 	var mode := str(node.get_meta("collapse", ""))
@@ -254,9 +255,11 @@ static func _plan_collapse(root: Node3D, node: Node3D, shape: String, s: float, 
 	var parent_root := _rest_to_root(root, node.get_parent()) if node.get_parent() != root else Transform3D.IDENTITY
 	var rest_root := parent_root * (node.get_meta("rest") as Transform3D)
 	var heading := TAU * _hash(i, 2)
-	var axis := Vector3(cos(heading), 0, sin(heading))
+	var axis: Vector3 = node.get_meta("fall_axis", Vector3(cos(heading), 0, sin(heading)))   # isteğe bağlı sabit eksen
 	var center := box.get_center()
 	var low := Vector3(center.x, box.position.y, center.z)
+	if node.get_meta("bend_origin", false):   # kendi dönme noktasından eğilir (menteşeli blok, piston)
+		low = rest_root.origin
 	var moved := Transform3D.IDENTITY
 	var cut := NO_CUT
 	match mode:
@@ -713,6 +716,7 @@ static func _truck(root: Node3D, s: float, width: float, length: float, axles: A
 const KORKUT_PATH := "res://assets/models/ground/korkut.glb"
 const HISAR_A_PATH := "res://assets/models/ground/hisar_a.glb"
 const HISAR_O_PATH := "res://assets/models/ground/hisar_o.glb"
+const SIPER_PATH := "res://assets/models/ground/siper.glb"
 const KORKUT_ELEVATION := 0.35   # beklerken namlu yükselişi (radyan)
 const KORKUT_GUN_LOW := -0.26     # namlu −15° … +85°
 const KORKUT_GUN_HIGH := 1.48
@@ -753,6 +757,22 @@ const HISAR_O_PAINT := {
 }
 ## HİSAR O+ bataryası: fırlatma aracı ve radar (römork + çekici) yerleri ve yönleri (model birimi; görsel boyut 38 içinde).
 const HISAR_A_MAST_STOWED := -PI / 2.0   # direk öne katlanır (radyan)
+## SİPER: düz kum rengi (kamuflajsız).
+const SIPER_PAINT := {
+	"paint": [Color(0.7, 0.62, 0.48), 0.7, 0.1, PAINT],
+	"dark": [Color(0.07, 0.07, 0.07), 0.5, 0.45, PAINT],
+	"metal": [Color(0.32, 0.32, 0.3), 0.5, 0.55, PAINT],
+	"rubber": [Color(0.05, 0.05, 0.045), 0.95, 0.0, RUBBER],
+	"glass": [Color(0.02, 0.05, 0.08), 0.08, 0.8, WINDOW],
+	"grille": [Color(0.09, 0.09, 0.08), 0.8, 0.3, PAINT],
+	"seam": [Color(0.42, 0.37, 0.28), 0.8, 0.1, PAINT],
+}
+## SİPER bataryası: fırlatma aracı ve ateş kontrol radarı yerleri, yönleri (model birimi; görsel boyut 44 içinde).
+const SIPER_LAUNCHER_AT := Vector3(-9.0, 0.0, 0.0)
+const SIPER_RADAR_AT := Vector3(10.0, 0.0, -2.0)
+const SIPER_RADAR_YAW := 0.1
+const SIPER_ELEVATION := 0.96        # bloğun atış yükselişi (55°); toplu düzende kasaya yatar
+const SIPER_PANEL_STOWED := 1.31     # radar paneli yürüyüşte geriye yatar (75°)
 const HISAR_O_LAUNCHER_AT := Vector3(-7.0, 0.0, 1.0)
 const HISAR_O_RADAR_AT := Vector3(9.5, 0.0, -1.0)
 const HISAR_O_RADAR_YAW := 0.15
@@ -1014,8 +1034,55 @@ static func _hisar_o_code(root: Node3D, s: float) -> void:
 	_piece(dish, Models.box(Vector3(7.5, 4.2, 0.7) * s), Vector3.ZERO, Models.material(Color(0.6, 0.62, 0.56), 0.4, 0.45))
 
 
-## SİPER: 8x8 kamyon, dikilmiş dört büyük kanister ve yanında römorkta dönen büyük radar paneli.
+## SİPER bataryası (Blender modeli, 2.0 YER-2). Fırlatma aracı: 8x8 kamyon, kabin arkasında güç ünitesi, arkadan
+## menteşeli, iki pistonla ("RamL/R") eğik kalkan 6 kutu kanisterli blok ("Launcher"), arkada yere inen levha ("Ramp"),
+## dört ayak. Ateş kontrol radarı ("R" etiketli): 6x6 kamyonda dönen kaide ("DishR") ve geriye yatık uzun panel
+## ("Antenna"). Kapalıyken ya da yürürken blok kasaya yatar, panel geriye yatar, ayaklar ve levha kalkar. Hasarda radar
+## kopar (2), blok ve pistonlar eğilir (3), araçlar yanar (4). Model yoksa eski kod çizimi.
 static func _siper(root: Node3D, s: float) -> void:
+	if not ResourceLoader.exists(SIPER_PATH):
+		_siper_code(root, s)
+		return
+	root.set_meta("unit", UNIT)
+	var groups := [["Launcher", "Launcher", "LauncherAxis", ""], ["RamL", "RamL", "RamAxisL", ""], ["RamR", "RamR", "RamAxisR", ""],
+		["Ramp", "Ramp", "RampAxis", ""]]
+	for jack in ["FL", "FR", "RL", "RR"]:
+		groups.append(["Jack" + jack, "Jack" + jack, "Jack" + jack, ""])
+	var nodes := _model_vehicle(root, SIPER_PATH, "Siper", SIPER_LAUNCHER_AT, 0.0, groups, "", SIPER_PAINT)
+	nodes["Hull"].set_meta("fall", 4)
+	# Ağır hasarda pistonlar çöker, blok menteşesinden kasaya yığılır (hafif yana burkularak).
+	for item in [["Launcher", Vector3(1.0, 0.0, 0.15).normalized(), -0.8], ["RamL", Vector3.RIGHT, 0.9], ["RamR", Vector3.RIGHT, 0.9]]:
+		nodes[item[0]].set_meta("fall", 3)
+		nodes[item[0]].set_meta("collapse", "bend")
+		nodes[item[0]].set_meta("bend_origin", true)
+		nodes[item[0]].set_meta("fall_axis", item[1])
+		nodes[item[0]].set_meta("tilt", item[2])
+	set_deploy(nodes["Launcher"], "pitch", -SIPER_ELEVATION, 0.12)   # ~8 sn'de kalkar
+	set_deploy(nodes["RamL"], "pitch", SIPER_ELEVATION, 0.12)        # pistonlar arkaya, kasaya yatar
+	set_deploy(nodes["RamR"], "pitch", SIPER_ELEVATION, 0.12)
+	set_deploy(nodes["Ramp"], "pitch", -2.2, 0.25)
+	var radar_groups := [["Dish", "Radar", "RadarAxis", ""], ["Antenna", "Antenna", "AntennaHinge", "Dish"]]
+	for jack in ["FL", "FR", "RL", "RR"]:
+		radar_groups.append(["Jack" + jack, "Leg" + jack, "Leg" + jack, ""])
+	var radar := _model_vehicle(root, SIPER_PATH, "SiperRadar", SIPER_RADAR_AT, SIPER_RADAR_YAW, radar_groups, "R", SIPER_PAINT)
+	radar["Hull"].set_meta("fall", 4)
+	radar["Dish"].set_meta("fall", 2)
+	set_deploy(radar["Antenna"], "pitch", SIPER_PANEL_STOWED, 0.15)
+	for jack in ["FL", "FR", "RL", "RR"]:
+		set_deploy(nodes["Jack" + jack], "lift", 0.6 * UNIT, 0.5)
+		set_deploy(radar["Jack" + jack], "lift", 0.6 * UNIT, 0.5)
+
+
+## Taşıdığı açılan parçalardan biri tam açık değilse doğru (katlı radar paneli dönmez).
+static func is_folded(node: Node3D) -> bool:
+	for child in node.find_children("*", "Node3D", true, false):
+		if child.has_meta("deploy") and float(child.get_meta("deploy_t")) < 0.999:
+			return true
+	return false
+
+
+## SİPER (eski kod çizimi): 8x8 kamyon, dikilmiş dört büyük kanister ve yanında römorkta dönen büyük radar paneli.
+static func _siper_code(root: Node3D, s: float) -> void:
 	var color := SAND.darkened(0.1)
 	_truck(root, s, 12.0, 44.0, [-16.0, -9.5, 9.0, 15.5], color)
 	_piece(root, Models.box(Vector3(11, 2, 6) * s), Vector3(0, 6.6, 17) * s, Models.material(STEEL, 0.6, 0.4), 4)   # mafsal
