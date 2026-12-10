@@ -23,6 +23,7 @@ const RUBBER := 5
 const ASPHALT := 6
 const RUBBLE := 7
 const CAMO := 8
+const EARTH := 9
 
 static var _apron_texture: ImageTexture
 static var _scorch_texture: ImageTexture
@@ -170,6 +171,8 @@ static func skin(root: Node3D, unit: float) -> void:
 			var camo: Array = source.get_meta("camo")
 			mat.set_shader_parameter("camo_green", camo[0])
 			mat.set_shader_parameter("camo_dark", camo[1])
+		if source.has_meta("rib"):   # Blender modelinde oluklu sacın yönü (ağ metre olduğundan birimle çarpılır)
+			mat.set_shader_parameter("rib_axis", (source.get_meta("rib") as Vector3) * unit)
 		node.material_override = mat
 		node.set_meta("color", source.albedo_color)
 		node.set_meta("to_root", to_root)
@@ -577,8 +580,71 @@ static func _trim(piece: Node3D, size: Vector3, at: Vector3, color: Color, rough
 	Models.part(piece, Models.box(size), at, Models.material(color, roughness, metallic))
 
 
-## İki kemer çatılı ambar, yakıt tankları ve sandıklar.
+const DEPOT_PATH := "res://assets/models/ground/depot.glb"
+## Sabit yapıların malzemeleri (modeldeki ad → renk, pürüz, metallik, yüzey, [oluk ekseni]).
+const STRUCTURE_PAINT := {
+	"paint": [Color(0.32, 0.34, 0.33), 0.55, 0.5, PAINT],
+	"concrete": [Color(0.56, 0.55, 0.52), 0.92, 0.0, CONCRETE],
+	"sheet_x": [Color(0.58, 0.6, 0.56), 0.5, 0.4, SHEET, Vector3.RIGHT],    # duvar sacı: oluklar dik, x boyunca
+	"sheet_z": [Color(0.58, 0.6, 0.56), 0.5, 0.4, SHEET, Vector3.BACK],
+	"roof": [Color(0.42, 0.45, 0.43), 0.5, 0.4, SHEET, Vector3.RIGHT],      # çatı: oluklar eğim boyunca
+	"shutter": [Color(0.62, 0.63, 0.6), 0.5, 0.4, SHEET, Vector3.UP],       # sarmal kepenk: yatay oluk
+	"steel": [Color(0.32, 0.34, 0.33), 0.55, 0.5, PAINT],
+	"door": [Color(0.27, 0.31, 0.2), 0.7, 0.2, PAINT],
+	"glass": [Color(0.1, 0.13, 0.15), 0.1, 0.7, WINDOW],
+	"tank": [Color(0.7, 0.71, 0.66), 0.5, 0.3, PAINT],
+	"cont_olive": [Color(0.29, 0.33, 0.21), 0.65, 0.3, SHEET, Vector3.RIGHT],
+	"cont_sand": [Color(0.6, 0.52, 0.36), 0.65, 0.3, SHEET, Vector3.RIGHT],
+	"crate": [Color(0.24, 0.27, 0.15), 0.85, 0.0, PAINT],
+	"wood": [Color(0.5, 0.4, 0.27), 0.9, 0.0, PAINT],
+	"tarp": [Color(0.36, 0.37, 0.27), 0.95, 0.0, CANVAS],
+	"earth": [Color(0.33, 0.37, 0.2), 1.0, 0.0, EARTH],   # toprak örtü (otlu)
+	"dark": [Color(0.07, 0.07, 0.07), 0.5, 0.45, PAINT],
+	"lamp": [Color(0.85, 0.85, 0.8), 0.3, 0.1, PAINT],
+	"red": [Color(0.6, 0.1, 0.08), 0.6, 0.1, PAINT],
+}
+## Depo grupları: ad (= parça öneki), hasar sırası, yıkılış biçimi, [kırılma payı ya da devrilme açısı], [devrilme ekseni].
+## Önek sırası önemlidir: ilk uyan grup alır ("ContTop", "Cont"dan önce). Sığınak kapısı öne, yere yatar.
+const DEPOT_PARTS := [["Crate", 1, "cut", 0.3], ["ContTop", 2, "drop", 0.5], ["Cont", 3, "wreck"], ["TankA", 2, "cut", 0.35],
+	["TankB", 3, "cut", 0.5], ["Roof", 2, "cut", 0.3], ["Hall", 4, "cut", 0.3], ["IglooDoor", 2, "drop", 1.45, Vector3.FORWARD],
+	["Headwall", 4, "cut", 0.35], ["Pump", 4, "cut", 0.4], ["Mast", 3, "bend", 0.5]]
+
+
+## Askeri lojistik deposu (Blender modeli, 2.0 YER-3): oluklu sac ambar, toprak örtülü mühimmat sığınağı, set duvarlı
+## yakıt tankları ve pompa odası, konteynerler, paletli sandıklar, aydınlatma direği. Hasarda sırayla sandıklar (1);
+## bir tank yırtılır, ambar çatısı çöker, sığınak kapısı fırlar, üstteki konteyner düşer (2); ikinci tank,
+## konteynerler ve direk (3); ambar, sığınak ön duvarı ve pompa odası yıkılır (4). Model yoksa eski kod çizimi.
 static func _depot(root: Node3D, s: float) -> void:
+	if not ResourceLoader.exists(DEPOT_PATH):
+		_depot_code(root, s)
+		return
+	root.set_meta("unit", UNIT)
+	_model_structure(root, DEPOT_PATH, "Depot", DEPOT_PARTS)
+
+
+## Blender modelli sabit yapı: her grup (önek = ad, işaretçi "<ad>Axis") hasar sırası ve yıkılış biçimi alır.
+## parts: [ad, hasar sırası, biçim, (isteğe bağlı) cut: kırılma payı, drop/bend: devrilme açısı, (isteğe bağlı) devrilme
+## ekseni (kök uzayında)].
+static func _model_structure(root: Node3D, path: String, structure: String, parts: Array) -> Dictionary:
+	var groups := []
+	for part in parts:
+		groups.append([part[0], part[0], part[0] + "Axis", ""])
+	var nodes := _model_vehicle(root, path, structure, Vector3.ZERO, 0.0, groups, "", STRUCTURE_PAINT)
+	for part in parts:
+		var node: Node3D = nodes[part[0]]
+		node.set_meta("fall", part[1])
+		node.set_meta("collapse", part[2])
+		if part.size() > 3:
+			node.set_meta("cut_share" if part[2] == "cut" else "tilt", part[3])
+		if part.size() > 4:
+			node.set_meta("fall_axis", part[4])
+		if part[2] == "bend":
+			node.set_meta("bend_origin", true)
+	return nodes
+
+
+## İki kemer çatılı ambar, yakıt tankları ve sandıklar (eski kod çizimi).
+static func _depot_code(root: Node3D, s: float) -> void:
 	var wall := Color(0.45, 0.37, 0.24)
 	for side in [-1.0, 1.0]:
 		var z: float = side * 14.0 * s
@@ -841,8 +907,8 @@ static func _model_vehicle(root: Node3D, path: String, vehicle_name: String, at:
 		part.name = "%s_%s" % [bucket["group"], bucket["material"]]
 		part.mesh = _merged[key]
 		var mat := surface(Models.material(paint[0], paint[1], paint[2]), PAINT if bucket["plain"] else paint[3])
-		if paint.size() > 4:
-			mat.set_meta("camo", paint[4])
+		if paint.size() > 4:   # 5. alan: oluklu sacta olukların sıralandığı eksen, boyada kamuflaj leke renkleri
+			mat.set_meta("rib" if paint[3] == SHEET else "camo", paint[4])
 		part.material_override = mat
 		(nodes[bucket["group"]] as Node3D).add_child(part)
 	source.free()

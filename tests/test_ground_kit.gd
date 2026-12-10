@@ -72,18 +72,19 @@ func _init() -> void:
 	var hall: Node3D = halls.filter(func(n): return int(n.get_meta("fall")) == 4)[0]
 	var hall_cut := float(hall.get_meta("cut_at"))
 	var hall_box := TargetModels._rest_box(depot, hall)
+	var hall_mesh: MeshInstance3D = _meshes(hall)[0]   # Blender modelinde grup düğümü, ağlar altında
 	_check("yıkılan duvar yerinde kalır, üstü kırık çizgisiyle silinir", hall.transform.is_equal_approx(hall.get_meta("rest"))
-		and _cut(hall) < TargetModels.NO_CUT and hall_cut > hall_box.position.y and hall_cut < hall_box.end.y, [hall_cut, hall_box])
-	var wear := float((hall.material_override as ShaderMaterial).get_shader_parameter("wear"))
+		and _cut(hall_mesh) < TargetModels.NO_CUT and hall_cut > hall_box.position.y and hall_cut < hall_box.end.y, [hall_cut, hall_box])
+	var wear := float((hall_mesh.material_override as ShaderMaterial).get_shader_parameter("wear"))
 	_check("hasar sırasına göre yanık payı (devre dışı: 0.52)", is_equal_approx(wear, 0.52), wear)
 	var roofs := halls.filter(func(n): return n.has_meta("support"))
 	var roof_ok := not roofs.is_empty()
 	for roof in roofs:
 		var support: Node3D = roof.get_meta("support")
-		var roof_mesh := roof as MeshInstance3D
-		var to_root: Transform3D = roof_mesh.get_meta("to_root")
-		var effective: float = _cut(roof_mesh) + to_root.origin.y
-		roof_ok = roof_ok and effective <= float(support.get_meta("cut_at")) + 0.01
+		for roof_mesh: MeshInstance3D in _meshes(roof):
+			var to_root: Transform3D = roof_mesh.get_meta("to_root")
+			var effective: float = _cut(roof_mesh) + to_root.origin.y
+			roof_ok = roof_ok and effective <= float(support.get_meta("cut_at")) + 0.01
 	_check("çatı havada kalmaz: dayandığı duvar kırılınca onun çizgisinde kırılır", roof_ok, roofs.size())
 	var piles := depot.get_node("Piles")
 	_check("kırılan yapının dibinde moloz yığını, sırası gelince görünür", piles.get_child_count() >= 2
@@ -100,6 +101,7 @@ func _init() -> void:
 	_check("yıkılış her seferinde aynı (görev tohumu gerekmez)",
 		(again.get_node("TurretA").get_meta("down") as Transform3D).is_equal_approx(turret.get_meta("down")), [])
 
+	_depot_tests()
 	_aim_tests()
 	_hisar_tests()
 	_hisar_o_tests()
@@ -112,6 +114,41 @@ func _init() -> void:
 		node.free()
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
+
+
+## Depo (Blender modeli, 2.0 YER-3): gerçek ölçülü yapı grupları, toprak örtü, oluk yönü, hasar sırası ve biçimleri.
+func _depot_tests() -> void:
+	var depot: Node3D = TargetModels.build("depot", 36.0)
+	var names := ["Crate", "ContTop", "Cont", "TankA", "TankB", "Roof", "Hall", "IglooDoor", "Headwall", "Pump", "Mast"]
+	var missing := names.filter(func(n): return depot.get_node_or_null(n) == null)
+	_check("depo modelinde ambar, çatı, sığınak, tanklar, konteynerler, sandıklar, direk", missing.is_empty(), missing)
+	var fit := TargetModels._rest_box(depot, depot.get_node("Hull"))
+	for n in names:
+		fit = fit.merge(TargetModels._rest_box(depot, depot.get_node(n)))
+	_check("depo beton zemine sığar (72 x 61 birim)", fit.size.x <= 72.0 and fit.size.z <= 61.2 and fit.position.y > 0.0, fit)
+	_check("sığınağın üstü otlu toprak, ambar oluklu sac", _has_surface(depot, TargetModels.EARTH)
+		and _has_surface(depot.get_node("Hall"), TargetModels.SHEET), [])
+	var ribs := _meshes(depot).filter(func(m): return _surface(m) == TargetModels.SHEET).map(
+		func(m): return (m.material_override as ShaderMaterial).get_shader_parameter("rib_axis"))
+	_check("oluklar parçanın yönünde (duvar dik, kepenk yatay)", ribs.has(Vector3.RIGHT * TargetModels.UNIT)
+		and ribs.has(Vector3.BACK * TargetModels.UNIT) and ribs.has(Vector3.UP * TargetModels.UNIT), ribs)
+	var parts := 0   # modelden gelen ağlar (moloz ve yığınlar ortak kitten)
+	for n in names + ["Hull"]:
+		parts += _meshes(depot.get_node(n)).size()
+	_check("aynı malzemeli parçalar birleşir (227 parça → en çok 40 çizim)", parts <= 40, parts)
+	var order := {}
+	for n in names:
+		order[n] = int(depot.get_node(n).get_meta("fall"))
+	_check("hasar sırası: sandıklar, sonra tank ve çatı, en son ambar ve sığınak duvarı", order["Crate"] == 1
+		and order["TankA"] == 2 and order["Roof"] == 2 and order["TankB"] == 3 and order["Hall"] == 4 and order["Headwall"] == 4, order)
+	_check("çatı ambar duvarına dayanır", depot.get_node("Roof").get_meta("support", null) == depot.get_node("Hall"), [])
+	TargetModels.apply_state(depot, 2)
+	var door: Node3D = depot.get_node("IglooDoor")
+	_check("sığınak kapısı fırlar, öne yere yatar", door.basis.y.normalized().dot(Vector3.UP) < 0.3
+		and door.position.x > (door.get_meta("rest") as Transform3D).origin.x, [door.position, door.basis.y])
+	_check("orta hasarda ambar duvarı ayakta, çatı kırık", _cut(_meshes(depot.get_node("Hall"))[0]) >= TargetModels.NO_CUT
+		and _cut(_meshes(depot.get_node("Roof"))[0]) < TargetModels.NO_CUT, [])
+	depot.free()
 
 
 ## KORKUT-3: kule, namlu ve takip radarı hızla sınırlı döner; hedef yokken namlu bekleme açısına iner; hasar açıyı

@@ -17,6 +17,7 @@ const int RUBBER = 5;
 const int ASPHALT = 6;
 const int RUBBLE = 7;
 const int CAMO = 8;       // üç tonlu kamuflaj boyası (taban: base; lekeler: camo_green, camo_dark)
+const int EARTH = 9;      // otlu toprak örtü (sığınak tümseği, set): taban yeşil, yer yer açık toprak
 
 uniform vec3 base : source_color = vec3(0.5);
 uniform int surface = 0;
@@ -157,6 +158,16 @@ void fragment() {
 		color *= (1.0 + stones) * (1.0 - patch);
 		height = grain * 0.004;
 		rough = 0.93;
+	} else if (surface == EARTH) {
+		// Otlu toprak: iri öbekler, seyrek açık toprak, ince ot dokusu; derz yok.
+		float soil = smoothstep(0.6, 0.85, fbm(root_pos * 0.5 + 23.0));
+		float tufts = noise3(root_pos * 3.0 + 7.0);
+		color = base * (0.82 + tufts * 0.3) * (0.92 + big * 0.16);
+		color = mix(color, vec3(0.25, 0.21, 0.15) * (0.9 + grain * 0.2), soil * 0.55);
+		height = (tufts * 0.03 + grain * 0.01 * detail);
+		rough = 1.0;
+		metal = 0.0;
+		dirt_share = 0.0;
 	} else if (surface == CAMO) {
 		// Türk kara kuvvetleri deseni: kum sarısı taban üstünde iri, dalgalı kenarlı yeşil ve koyu gri lekeler.
 		vec3 q = root_pos / camo_scale;
