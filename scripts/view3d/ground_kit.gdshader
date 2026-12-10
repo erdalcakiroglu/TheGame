@@ -16,6 +16,7 @@ const int GLASS = 4;
 const int RUBBER = 5;
 const int ASPHALT = 6;
 const int RUBBLE = 7;
+const int CAMO = 8;       // üç tonlu kamuflaj boyası (taban: base; lekeler: camo_green, camo_dark)
 
 uniform vec3 base : source_color = vec3(0.5);
 uniform int surface = 0;
@@ -25,6 +26,9 @@ uniform float unit = 2.5;              // model birimi / metre
 uniform mat4 to_root;                  // parçanın (dinlenme durumunda) kök uzayına dönüşümü
 uniform vec3 rib_axis = vec3(0.0, 1.0, 0.0);   // oluklu sac: ağ uzayında oluklar bu eksen boyunca sıralanır
 uniform float seed = 0.0;
+uniform vec3 camo_green : source_color = vec3(0.30, 0.32, 0.19);
+uniform vec3 camo_dark : source_color = vec3(0.14, 0.14, 0.13);
+uniform float camo_scale = 1.1;        // leke boyu (metre)
 uniform float wear = 0.0;              // 0–1 yanık, kurum
 
 varying vec3 root_pos;     // metre
@@ -153,12 +157,28 @@ void fragment() {
 		color *= (1.0 + stones) * (1.0 - patch);
 		height = grain * 0.004;
 		rough = 0.93;
+	} else if (surface == CAMO) {
+		// Türk kara kuvvetleri deseni: kum sarısı taban üstünde iri, dalgalı kenarlı yeşil ve koyu gri lekeler.
+		vec3 q = root_pos / camo_scale;
+		float warp = noise3(q * 2.3 + 5.0) * 0.35;
+		float green = noise3(q * vec3(0.75, 1.1, 0.75) + warp);
+		float dark = noise3(q * vec3(0.8, 1.2, 0.8) + 37.0 + warp);
+		float edge = max(fwidth(green), 0.002) * 1.5;
+		float g = smoothstep(0.56 - edge, 0.56 + edge, green);
+		float d = smoothstep(0.6 - edge, 0.6 + edge, dark) * (1.0 - g);
+		color = mix(color, camo_green * (0.97 + big * 0.06), g);
+		color = mix(color, camo_dark * (0.97 + big * 0.06), d);
+		float blotch = smoothstep(0.5, 0.9, fbm(root_pos * 0.6 + 3.0));
+		color *= 1.0 - blotch * 0.08;
+		rough = clamp(rough + blotch * 0.1, 0.0, 1.0);
 	} else {
 		// Boyalı metal: hafif ton dalgası, sahada lekelenmiş boya.
 		float blotch = smoothstep(0.5, 0.9, fbm(root_pos * 0.6 + 3.0));
 		color *= 1.0 - blotch * 0.12;
 		rough = clamp(rough + blotch * 0.1, 0.0, 1.0);
 	}
+
+	color *= COLOR.r;   // Blender modelinde pişirilmiş ortam kapanması (kod ağlarında 1)
 
 	// Kir: zemine yakın sıçrama, duvarda yağmur izi, üst yüzde toz.
 	float lift = root_pos.y;

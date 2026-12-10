@@ -1,9 +1,10 @@
 extends "res://scripts/view3d/ground_target_view.gd"
-## Hava savunmasının 3D görüntüsü: araç, devriye hareketi, fırlatıcının araca dönmesi, durum yazısı ve
-## görüş çizgisi (kırmızı: görüyor, yeşil: menzilde ama arazi gizliyor). Yalnızca okur.
+## Hava savunmasının 3D görüntüsü: araç, devriye hareketi (araç gidiş yönüne döner), kule, namlu ve takip radarının
+## araca dönmesi, durum yazısı ve görüş çizgisi (kırmızı: görüyor, yeşil: menzilde ama arazi gizliyor). Yalnızca okur.
 
 const SEEN := Color(1.0, 0.2, 0.15)
 const HIDDEN := Color(0.25, 1.0, 0.45)
+const HULL_TURN_RATE := 0.7   # rad/sn: devriyenin ucunda araç yerinde döner (yalnız görüntü)
 
 var sight_state := "out"     # out | hidden | seen
 
@@ -12,15 +13,14 @@ var _sight: RefCounted       # SightRules
 var _aircraft_view: Node3D
 var _line: MeshInstance3D
 var _line_material := StandardMaterial3D.new()
-var _turret: Node3D
 var _state_index_text := ""
+var _heading_known := false   # ilk karede araç doğrudan gidiş yönüne konur
 
 
 func setup_defense(terrain: RefCounted, sight: RefCounted, aircraft_view: Node3D) -> void:
 	_terrain = terrain
 	_sight = sight
 	_aircraft_view = aircraft_view
-	_turret = get_child(0).get_node_or_null("Turret")
 	_line = MeshInstance3D.new()
 	_line.mesh = ImmediateMesh.new()
 	_line.top_level = true     # uçları dünya koordinatında verilir
@@ -33,9 +33,16 @@ func update(game_delta: float) -> void:
 	super(game_delta)
 	var at: Vector2 = target.position
 	position = Vector3(at.x, _terrain.get_surface(at), at.y)
+	var heading: Vector2 = target.get_heading()
+	if heading != Vector2.ZERO and shown_state < 4:   # araçların önü −z yönündedir
+		var goal := atan2(-heading.x, -heading.y)
+		var limit := HULL_TURN_RATE * minf(game_delta, 0.1) if _heading_known else TAU
+		_model.rotation.y += clampf(wrapf(goal - _model.rotation.y, -PI, PI), -limit, limit)
+		_heading_known = true
 	if shown_state >= 2:
 		_effects.set_smoke(target.instance_id, global_position + Vector3(0, 8, 0), shown_state - 1)
 	_update_sight()
+	_aim(game_delta)
 	_update_label()
 
 
@@ -61,9 +68,14 @@ func _update_sight() -> void:
 	strip.surface_add_vertex(get_mast_point())
 	strip.surface_add_vertex(_aircraft_view.position)
 	strip.surface_end()
-	if _turret != null and sight_state == "seen" and not TargetModels.is_fallen(_turret, shown_state):
-		var to := _aircraft_view.position - global_position
-		_turret.rotation.y = atan2(-to.x, -to.z)
+
+
+## Kule, namlu ve takip radarı yalnız uçağı görürken ona döner; görmeyince namlu bekleme açısına iner.
+func _aim(game_delta: float) -> void:
+	if game_delta <= 0.0:
+		return
+	var point := _model.global_transform.affine_inverse() * _aircraft_view.position
+	TargetModels.aim(_model, point, shown_state, minf(game_delta, 0.1), sight_state == "seen")
 
 
 func _sight_aircraft() -> Vector2:

@@ -535,7 +535,7 @@
   "data.mission.three_targets.name": "2. Üç Hedef",
   "data.mission.three_targets.description": "SUNGUR ve HİSAR A+'nın koruduğu bölgede üç hedefi bul, devre dışı bırak ve üsse dön. Görev derecesi: orta.",
   "data.mission.guarded_command.name": "3. Korunan Komuta",
-  "data.mission.guarded_command.description": "Üç katmanlı hava savunmasının koruduğu bölgede komuta tesisi, radar ve depoyu devre dışı bırak. KORKUT devriye geziyor, SUNGUR nöbette, HİSAR A+ kapalı bekliyor. Görev derecesi: orta.",
+  "data.mission.guarded_command.description": "Üç katmanlı hava savunmasının koruduğu bölgede komuta tesisi, radar ve depoyu devre dışı bırak. bir HİSAR A+ devriye geziyor, SUNGUR nöbette, ikinci HİSAR A+ kapalı bekliyor. Görev derecesi: orta.",
   "data.mission.archipelago_strike.name": "4. Takımada Baskını",
   "data.mission.archipelago_strike.description": "Adalara dağılmış komuta tesisi, depo ve radarı bul, devre dışı bırak ve üsse dön. Pist doğuya bakıyor; hedefleri KORKUT, SUNGUR, HİSAR A+ ve HİSAR O+ koruyor. Görev derecesi: zor.",
   "data.mission.archipelago_recon.name": "5. Takımada Keşfi",

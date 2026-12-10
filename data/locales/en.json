@@ -535,7 +535,7 @@
   "data.mission.three_targets.name": "2. Three Targets",
   "data.mission.three_targets.description": "Find three targets in an area guarded by SUNGUR and HİSAR A+, disable them and return to base. Mission grade: medium.",
   "data.mission.guarded_command.name": "3. Guarded Command",
-  "data.mission.guarded_command.description": "Disable the command facility, the radar and the depot in an area guarded by three layers of air defense. KORKUT is on patrol, SUNGUR is on watch, HİSAR A+ lies dormant. Mission grade: medium.",
+  "data.mission.guarded_command.description": "Disable the command facility, the radar and the depot in an area guarded by three layers of air defense. one HİSAR A+ is on patrol, SUNGUR is on watch, a second HİSAR A+ lies dormant. Mission grade: medium.",
   "data.mission.archipelago_strike.name": "4. Archipelago Strike",
   "data.mission.archipelago_strike.description": "Find the command facility, the depot and the radar scattered across the islands, disable them and return to base. The runway faces east; the targets are guarded by KORKUT, SUNGUR, HİSAR A+ and HİSAR O+. Mission grade: hard.",
   "data.mission.archipelago_recon.name": "5. Archipelago Recon",

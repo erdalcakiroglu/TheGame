@@ -22,6 +22,7 @@ const WINDOW := 4
 const RUBBER := 5
 const ASPHALT := 6
 const RUBBLE := 7
+const CAMO := 8
 
 static var _apron_texture: ImageTexture
 static var _scorch_texture: ImageTexture
@@ -75,6 +76,9 @@ static func build(shape: String, size: float, model := "") -> Node3D:
 		_add_apron(root, size, s)
 		_add_wreckage(root, size, s)
 	_finish(root, shape, s)
+	var turret := root.get_node_or_null("Turret")
+	if turret != null and not turret.has_meta("aim"):   # kod çizimi kuleler de aynı hızla döner
+		set_aim(turret, "yaw", TURRET_RATE, 0.0)
 	return root
 
 
@@ -138,7 +142,7 @@ static func _finish(root: Node3D, shape: String, s: float) -> void:
 		for i in fallers.size():
 			if str(fallers[i].get_meta("collapse")) == "cut":
 				_add_pile(piles, fallers[i], s, i)
-	skin(root, UNIT * s)
+	skin(root, float(root.get_meta("unit", UNIT * s)))   # Blender modelli araçlar gerçek ölçüdedir
 	apply_state(root, 0)
 
 
@@ -247,6 +251,8 @@ static func _plan_collapse(root: Node3D, node: Node3D, shape: String, s: float, 
 			for k in 8:
 				lowest = minf(lowest, (turn * box.get_endpoint(k)).y)
 			var slide := axis.cross(Vector3.UP) * box.size.y * 0.5
+			if VEHICLES.has(shape) and node.name == "Turret":   # araç kulesi patlamayla yana savrulur
+				slide = axis.cross(Vector3.UP).normalized() * maxf(box.size.x, box.size.z) * 0.9
 			moved = Transform3D(Basis(), Vector3(slide.x, -lowest - box.size.y * 0.06, slide.z)) * turn
 			if node.has_meta("cut_share"):
 				cut = box.position.y + box.size.y * float(node.get_meta("cut_share"))
@@ -339,6 +345,8 @@ static func apply_state(root: Node3D, index: int) -> void:
 			node.transform = node.get_meta("down") if fallen else node.get_meta("rest")
 		if node.has_meta("from_state"):
 			node.visible = index >= int(node.get_meta("from_state"))
+		if node.has_meta("aim") and not is_fallen(node, index):   # nişan açısı hasarla sıfırlanmaz
+			_turn(node, float(node.get_meta("aim_angle")))
 	for node in root.find_children("*", "MeshInstance3D", true, false):
 		var mat := (node as MeshInstance3D).material_override as ShaderMaterial
 		if mat != null:
@@ -375,6 +383,69 @@ static func _apply_cut(root: Node3D, mesh: MeshInstance3D, index: int) -> void:
 ## Parça yıkılmış mı (dönen anten, araca dönen kule durur).
 static func is_fallen(node: Node3D, index: int) -> bool:
 	return node != null and node.has_meta("fall") and index >= int(node.get_meta("fall"))
+
+
+# --- Nişan alan parçalar (2.0 YER-2 KORKUT-3) ---------------------------------------------------------------------
+# "yaw": dikey eksende döner (kule; hedef yoksa olduğu yerde kalır), "pitch": yatay eksende yükselir (namlu, takip
+# radarı; hedef yoksa bekleme açısına iner). Açılar ve hızlar yalnız görüntüdür, oyun kuralını etkilemez.
+
+const TURRET_RATE := 1.6       # rad/sn, kule dönüşü (~90°/sn)
+const ELEVATION_RATE := 1.0    # rad/sn, namlu ve takip radarı yükselişi
+
+
+## rate: rad/sn; rest: başlangıç ve bekleme açısı; low/high: açı sınırı (yalnız "pitch").
+static func set_aim(node: Node3D, mode: String, rate: float, rest: float, low := -PI, high := PI) -> void:
+	node.set_meta("aim", mode)
+	node.set_meta("aim_rate", rate)
+	node.set_meta("aim_rest", rest)
+	node.set_meta("aim_low", low)
+	node.set_meta("aim_high", high)
+	_turn(node, rest)
+
+
+## Nişan alan parçaları modelin kendi uzayındaki bir noktaya döndürür (tracking false ise bekleme açısına). Dönüş
+## hızla sınırlıdır; yıkılan parça ve yıkılan parçanın üstündekiler durur. Kule önce döner, namlu onun içinde yükselir.
+static func aim(root: Node3D, point: Vector3, index: int, step: float, tracking: bool) -> void:
+	for node in root.find_children("*", "Node3D", true, false):
+		if not node.has_meta("aim") or _fallen_chain(root, node, index):
+			continue
+		var yaw: bool = node.get_meta("aim") == "yaw"
+		var angle := float(node.get_meta("aim_angle"))
+		var goal := angle if yaw else float(node.get_meta("aim_rest"))
+		if tracking:
+			var local: Vector3 = _model_transform(root, node.get_parent()).affine_inverse() * point - node.position
+			if local.length_squared() < 0.0001:
+				continue
+			goal = atan2(-local.x, -local.z) if yaw else atan2(local.y, Vector2(local.x, local.z).length())
+		if not yaw:
+			goal = clampf(goal, float(node.get_meta("aim_low")), float(node.get_meta("aim_high")))
+		var limit := float(node.get_meta("aim_rate")) * maxf(step, 0.0)
+		_turn(node, angle + clampf(wrapf(goal - angle, -PI, PI), -limit, limit))
+
+
+static func _turn(node: Node3D, angle: float) -> void:
+	node.set_meta("aim_angle", angle)
+	if node.get_meta("aim") == "yaw":
+		node.rotation.y = angle
+	else:
+		node.rotation.x = angle
+
+
+static func _fallen_chain(root: Node3D, node: Node, index: int) -> bool:
+	while node != root and node != null:
+		if is_fallen(node as Node3D, index):
+			return true
+		node = node.get_parent()
+	return false
+
+
+## Düğümün modelin kökü içindeki dönüşümü (sahne ağacında olmasa da hesaplanır).
+static func _model_transform(root: Node3D, node: Node) -> Transform3D:
+	var result := Transform3D()
+	while node != root and node != null:
+		result = (node as Node3D).transform * result
+		node = node.get_parent()
+	return result
 
 
 ## Kodla üretilen gürültülü dokular (bir kez kurulur, bütün hedefler paylaşır).
@@ -568,8 +639,104 @@ static func _truck(root: Node3D, s: float, width: float, length: float, axles: A
 	_wheels(root, s, width / 2.0 + 0.3, axles, 2.8)
 
 
-## KORKUT: paletli araç, iki 35 mm namlulu kule ve kule arkasında dönen arama radarı.
+# --- Blender modelli araçlar (2.0 YER-2). Model metre cinsindendir; UNIT ile oyun birimine büyütülür (uçaklarla aynı
+# ölçek). Parçalar ad önekiyle ayrılır, dönme noktaları modeldeki işaretçilerdir (tools/blender/korkut_model.py).
+
+const KORKUT_PATH := "res://assets/models/ground/korkut.glb"
+const KORKUT_ELEVATION := 0.35   # beklerken namlu yükselişi (radyan)
+const KORKUT_GUN_LOW := -0.26     # namlu −15° … +85°
+const KORKUT_GUN_HIGH := 1.48
+## Modeldeki malzeme adı → renk, pürüz, metallik, yüzey.
+const VEHICLE_PAINT := {
+	"paint": [Color(0.66, 0.5, 0.25), 0.72, 0.1, CAMO],   # kum sarısı taban, kamuflaj lekeleri gölgelendiricide
+	"dark": [Color(0.07, 0.07, 0.07), 0.5, 0.45, PAINT],
+	"metal": [Color(0.3, 0.3, 0.28), 0.55, 0.5, PAINT],
+	"rubber": [Color(0.05, 0.05, 0.045), 0.95, 0.0, RUBBER],
+	"glass": [Color(0.02, 0.05, 0.08), 0.08, 0.8, WINDOW],
+	"grille": [Color(0.09, 0.09, 0.08), 0.8, 0.3, PAINT],
+	"seam": [Color(0.24, 0.21, 0.16), 0.8, 0.1, PAINT],   # panel ek yeri
+}
+
+
+## Blender modelinden bir aracı kurar: gövde ("Hull", palet ve tekerlerle) ve dönen gruplar (önek → işaretçi).
+## at, yaw: aracın kök içindeki yeri ve yönü (model birimi, radyan). Dönüş: ad → düğüm.
+static func _model_vehicle(root: Node3D, path: String, vehicle_name: String, at: Vector3, yaw: float,
+		groups: Array) -> Dictionary:
+	var source: Node3D = (load(path) as PackedScene).instantiate()
+	var vehicle: Node3D = source.get_node(vehicle_name)
+	var origin: Vector3 = (vehicle.get_node(vehicle_name + "Origin") as Node3D).position
+	var placed := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * UNIT), at) * Transform3D(Basis(), -origin)
+	var markers := {}
+	for child in vehicle.get_children():
+		if not child is MeshInstance3D:
+			markers[str(child.name)] = (child as Node3D).position
+	var hull := Node3D.new()
+	hull.name = "Hull"
+	hull.transform = placed
+	root.add_child(hull)
+	var nodes := {"Hull": hull}
+	# groups: [ad, parça öneki, işaretçi, üst grup adı, (isteğe bağlı) "plain": kamuflajsız düz boya (algılayıcılar)].
+	# Üst grup boşsa kökün çocuğudur.
+	for group in groups:
+		var holder := Node3D.new()
+		holder.name = group[0]
+		var parent: Node3D = root if group[3] == "" else nodes[group[3]]
+		var at_marker: Vector3 = markers[group[2]]
+		var parent_at: Vector3 = Vector3.ZERO if group[3] == "" else markers[_group_marker(groups, group[3])]
+		holder.transform = (placed * Transform3D(Basis(), at_marker)) if group[3] == "" else Transform3D(Basis(), at_marker - parent_at)
+		parent.add_child(holder)
+		nodes[group[0]] = holder
+	for child in vehicle.get_children():
+		var mesh := child as MeshInstance3D
+		if mesh == null:
+			continue
+		var target: Node3D = hull
+		var at_marker := Vector3.ZERO
+		var plain := false
+		for group in groups:
+			if str(mesh.name).begins_with(group[1]):
+				target = nodes[group[0]]
+				at_marker = markers[group[2]]
+				plain = group.size() > 4 and group[4] == "plain"
+				break
+		var source_mat := mesh.mesh.surface_get_material(0) if mesh.mesh.get_surface_count() > 0 else null
+		var paint: Array = VEHICLE_PAINT.get(source_mat.resource_name if source_mat != null else "", VEHICLE_PAINT["paint"])
+		vehicle.remove_child(mesh)
+		mesh.owner = null
+		mesh.transform = Transform3D(Basis(), -at_marker)
+		mesh.material_override = surface(Models.material(paint[0], paint[1], paint[2]), PAINT if plain else paint[3])
+		target.add_child(mesh)
+	source.free()
+	return nodes
+
+
+static func _group_marker(groups: Array, name: String) -> String:
+	for group in groups:
+		if group[0] == name:
+			return group[2]
+	return ""
+
+
+## KORKUT Silah Sistemi Aracı (Blender modeli): paletli şasi, çok yüzlü kule ("Turret", uçağa döner), silah kolu ve iki
+## 35 mm namlu ("Gun", kulenin içinde yükselir), takip radarı ve elektro-optik ("Tracker"). Model yoksa eski kod çizimi.
 static func _korkut(root: Node3D, s: float) -> void:
+	if not ResourceLoader.exists(KORKUT_PATH):
+		_korkut_code(root, s)
+		return
+	root.set_meta("unit", UNIT)
+	var nodes := _model_vehicle(root, KORKUT_PATH, "Weapon", Vector3.ZERO, 0.0,
+		[["Turret", "Turret", "TurretRing", ""], ["Gun", "Gun", "GunTrunnion", "Turret"], ["Tracker", "Tracker", "TrackerAxis", "Turret", "plain"]])
+	nodes["Hull"].set_meta("fall", 4)
+	nodes["Turret"].set_meta("fall", 3)
+	nodes["Gun"].set_meta("fall", 2)
+	nodes["Tracker"].set_meta("fall", 2)
+	set_aim(nodes["Turret"], "yaw", TURRET_RATE, 0.0)
+	set_aim(nodes["Gun"], "pitch", ELEVATION_RATE, KORKUT_ELEVATION, KORKUT_GUN_LOW, KORKUT_GUN_HIGH)
+	set_aim(nodes["Tracker"], "pitch", ELEVATION_RATE, 0.0, KORKUT_GUN_LOW, KORKUT_GUN_HIGH)
+
+
+## KORKUT (eski kod çizimi): paletli araç, iki 35 mm namlulu kule ve kule arkasında dönen arama radarı.
+static func _korkut_code(root: Node3D, s: float) -> void:
 	_tracked_hull(root, s, SAND)
 	var turret := Node3D.new()
 	turret.name = "Turret"
