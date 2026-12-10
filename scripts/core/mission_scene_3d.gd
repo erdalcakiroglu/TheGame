@@ -264,7 +264,8 @@ func _connect_shake(settings: Dictionary) -> void:
 				view.soldiers.alarm())
 
 
-## Alçakta kalkış ve iniş sırasında pist tozu (jet alevi uçağın modelindedir). game_delta: geçen oyun süresi.
+## Kalkış ve inişte pist tozu: yalnız pist şeridinin üstünde, tekerler yere değmek üzereyken (`dust_height`);
+## pist dışında ve yüksekte toz kalkmaz (jet alevi uçağın modelindedir). game_delta: geçen oyun süresi.
 func _update_aircraft_effects(game_delta: float) -> void:
 	if game_delta <= 0.0 or _aircraft.is_disabled:
 		return
@@ -273,7 +274,8 @@ func _update_aircraft_effects(game_delta: float) -> void:
 		return
 	var ground: Vector3 = world.ground(_aircraft.position)
 	_dust_wait -= game_delta
-	if _dust_wait <= 0.0 and altitude.altitude - ground.y - aircraft_view.rest < float(_view_settings["effects"]["dust_height"]):
+	if _dust_wait <= 0.0 and _aircraft.is_over_runway(_aircraft.position) \
+			and altitude.altitude - ground.y - aircraft_view.rest < float(_view_settings["effects"]["dust_height"]):
 		_dust_wait = 0.045
 		effects_3d.dust(ground + Vector3(0, 2.0, 0), weather_3d != null and weather_3d.rain != null)
 

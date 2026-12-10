@@ -867,6 +867,9 @@ func _content(catalog: RefCounted) -> void:
 		fx_scene._process(1.0 / 20.0)
 		dusted = maxi(dusted, fx.count("dust"))
 	_check("kalkışta pist tozu", dusted > 3, dusted)
+	var base: Vector2 = fx_scene._aircraft.get_base_position()
+	_check("pist tozu yalnız pist şeridinde: üs noktası pistte, uzak arazi değil", fx_scene._aircraft.is_over_runway(base)
+		and not fx_scene._aircraft.is_over_runway(base + Vector2(1500, 1500)), base)
 	var storm: Node3D = fx_scene.weather_3d
 	storm.set_process(false)
 	var ambient: float = fx_scene.world.environment.ambient_light_energy

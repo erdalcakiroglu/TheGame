@@ -394,8 +394,11 @@ func get_base_position() -> Vector2:
 
 ## Nokta üs dairesinde ya da pistin üzerindeyse true: oraya verilen komut üsse dönüştür (KURALLAR §25).
 func is_base_point(point: Vector2) -> bool:
-	if point.distance_to(_base_position) <= _base_radius:
-		return true
+	return point.distance_to(_base_position) <= _base_radius or is_over_runway(point)
+
+
+## Nokta pist şeridinin üzerinde mi (üs noktasının 0,35 boy gerisinden 0,65 boy ilerisine, tıklama şeridi genişliğinde).
+func is_over_runway(point: Vector2) -> bool:
 	var offset := point - _base_position
 	var along := offset.dot(_runway_direction())
 	var cross := offset.dot(_runway_direction().orthogonal())
