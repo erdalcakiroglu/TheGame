@@ -599,6 +599,10 @@ const STRUCTURE_PAINT := {
 	"wood": [Color(0.5, 0.4, 0.27), 0.9, 0.0, PAINT],
 	"tarp": [Color(0.36, 0.37, 0.27), 0.95, 0.0, CANVAS],
 	"earth": [Color(0.33, 0.37, 0.2), 1.0, 0.0, EARTH],   # toprak örtü (otlu)
+	"plaster": [Color(0.6, 0.57, 0.5), 0.9, 0.0, CONCRETE],   # sıvalı duvar
+	"white": [Color(0.8, 0.8, 0.78), 0.45, 0.1, PAINT],       # anten, çanak, klima
+	"olive": [Color(0.29, 0.33, 0.21), 0.65, 0.2, PAINT],     # kabin, jeneratör
+	"hesco": [Color(0.6, 0.54, 0.4), 0.95, 0.0, CANVAS],      # tel kafes duvarın kumaşı
 	"dark": [Color(0.07, 0.07, 0.07), 0.5, 0.45, PAINT],
 	"lamp": [Color(0.85, 0.85, 0.8), 0.3, 0.1, PAINT],
 	"red": [Color(0.6, 0.1, 0.08), 0.6, 0.1, PAINT],
@@ -671,8 +675,27 @@ static func _depot_code(root: Node3D, s: float) -> void:
 			surface(Models.material(Color(0.24, 0.28, 0.16), 0.9), PAINT), 1 + i % 3, Vector3(0, i * 0.3, 0))
 
 
-## Beton sığınak, üst kat, anten direği, çanak ve koruma duvarları.
+const COMMAND_PATH := "res://assets/models/ground/command.glb"
+## Komuta tesisi grupları (DEPOT_PARTS gibi). Kule dibinden tesisin içine (-x, sığınağın üstüne) eğilir.
+const COMMAND_PARTS := [["Tower", 1, "bend", 0.45, Vector3.BACK], ["Roof", 2, "cut", 0.06], ["Satcom", 2, "drop", 0.9],
+	["Upper", 3, "cut", 0.35], ["Shelter", 3, "wreck"], ["Gen", 3, "wreck"], ["HescoE", 3, "cut", 0.5],
+	["Bunker", 4, "cut", 0.4], ["Blast", 4, "cut", 0.45]]
+
+
+## Komuta tesisi (Blender modeli, 2.0 YER-3): toprak setli betonarme sığınak, üstünde harekât katı, kafes haberleşme
+## kulesi, uydu çanağı, haberleşme kabini, jeneratör, HESCO duvar. Hasarda sırayla kule eğilir (1); harekât katının
+## çatısı (anten, klima) kırılır, uydu çanağı düşer (2); harekât katı kırılır, kabin ve jeneratör çöker, doğu duvarı
+## yıkılır (3); sığınak ve T-duvarlar kırılır (4). Model yoksa eski kod çizimi.
 static func _command(root: Node3D, s: float) -> void:
+	if not ResourceLoader.exists(COMMAND_PATH):
+		_command_code(root, s)
+		return
+	root.set_meta("unit", UNIT)
+	_model_structure(root, COMMAND_PATH, "Command", COMMAND_PARTS)
+
+
+## Beton sığınak, üst kat, anten direği, çanak ve koruma duvarları (eski kod çizimi).
+static func _command_code(root: Node3D, s: float) -> void:
 	var body := Color(0.4, 0.43, 0.46)
 	var dark := Color(0.12, 0.15, 0.19)
 	var block := _piece(root, Models.box(Vector3(38, 11, 28) * s), Vector3(0, 5.5, 0) * s, Models.material(body, 0.85), 4)

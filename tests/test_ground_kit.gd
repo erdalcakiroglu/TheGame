@@ -102,6 +102,7 @@ func _init() -> void:
 		(again.get_node("TurretA").get_meta("down") as Transform3D).is_equal_approx(turret.get_meta("down")), [])
 
 	_depot_tests()
+	_command_tests()
 	_aim_tests()
 	_hisar_tests()
 	_hisar_o_tests()
@@ -149,6 +150,47 @@ func _depot_tests() -> void:
 	_check("orta hasarda ambar duvarı ayakta, çatı kırık", _cut(_meshes(depot.get_node("Hall"))[0]) >= TargetModels.NO_CUT
 		and _cut(_meshes(depot.get_node("Roof"))[0]) < TargetModels.NO_CUT, [])
 	depot.free()
+
+
+## Komuta tesisi (Blender modeli, 2.0 YER-3): sığınak, harekât katı, kule, çanak; hasar sırası ve dayanaklar.
+func _command_tests() -> void:
+	var command: Node3D = TargetModels.build("command", 40.0)
+	var names := ["Tower", "Roof", "Satcom", "Upper", "Shelter", "Gen", "HescoE", "Bunker", "Blast"]
+	var missing := names.filter(func(n): return command.get_node_or_null(n) == null)
+	_check("komuta modelinde sığınak, harekât katı, kule, çanak, kabin, jeneratör, duvarlar", missing.is_empty(), missing)
+	var fit := TargetModels._rest_box(command, command.get_node("Hull"))
+	for n in names:
+		fit = fit.merge(TargetModels._rest_box(command, command.get_node(n)))
+	_check("komuta tesisi beton zemine sığar (80 x 68 birim)", fit.size.x <= 80.0 and fit.size.z <= 68.0 and fit.position.y > 0.0, fit)
+	_check("toprak set, sıva, HESCO kumaşı, cam", _has_surface(command, TargetModels.EARTH)
+		and _has_surface(command.get_node("HescoE"), TargetModels.CANVAS) and _has_surface(command.get_node("Upper"), TargetModels.WINDOW), [])
+	var parts := 0
+	for n in names + ["Hull"]:
+		parts += _meshes(command.get_node(n)).size()
+	_check("aynı malzemeli parçalar birleşir (347 parça → en çok 45 çizim)", parts <= 45, parts)
+	var order := {}
+	for n in names:
+		order[n] = int(command.get_node(n).get_meta("fall"))
+	_check("hasar sırası: kule, sonra çatı ve çanak, harekât katı, en son sığınak", order["Tower"] == 1 and order["Roof"] == 2
+		and order["Satcom"] == 2 and order["Upper"] == 3 and order["Bunker"] == 4 and order["Blast"] == 4, order)
+	_check("çatı harekât katına, harekât katı sığınağa dayanır",
+		command.get_node("Roof").get_meta("support", null) == command.get_node("Upper")
+		and command.get_node("Upper").get_meta("support", null) == command.get_node("Bunker"), [])
+	TargetModels.apply_state(command, 1)
+	var tower: Node3D = command.get_node("Tower")
+	var rest: Transform3D = tower.get_meta("rest")
+	_check("hafif hasarda kule dibinden tesisin içine eğilir", tower.basis.y.normalized().dot(Vector3.UP) < 0.95
+		and tower.basis.y.x < 0.0 and tower.position.distance_to(rest.origin) < 0.01, [tower.basis.y, tower.position, rest.origin])
+	TargetModels.apply_state(command, 2)
+	var satcom: Node3D = command.get_node("Satcom")
+	_check("orta hasarda çanak yere düşer, harekât katı ayakta", TargetModels.is_fallen(satcom, 2)
+		and satcom.position.y < (satcom.get_meta("rest") as Transform3D).origin.y - 1.0
+		and _cut(_meshes(command.get_node("Upper"))[0]) >= TargetModels.NO_CUT
+		and _cut(_meshes(command.get_node("Roof"))[0]) < TargetModels.NO_CUT, [satcom.position])
+	TargetModels.apply_state(command, 4)
+	_check("devre dışıda sığınak kırık, toprak set yerinde", _cut(_meshes(command.get_node("Bunker"))[0]) < TargetModels.NO_CUT
+		and _cut(_meshes(command.get_node("Hull"))[0]) >= TargetModels.NO_CUT, [])
+	command.free()
 
 
 ## KORKUT-3: kule, namlu ve takip radarı hızla sınırlı döner; hedef yokken namlu bekleme açısına iner; hasar açıyı
