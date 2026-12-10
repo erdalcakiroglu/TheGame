@@ -15,6 +15,7 @@ var _line: MeshInstance3D
 var _line_material := StandardMaterial3D.new()
 var _state_index_text := ""
 var _heading_known := false   # ilk karede araç doğrudan gidiş yönüne konur
+var _deploy_known := false    # ilk karede açılan parçalar doğrudan yerine konur
 
 
 func setup_defense(terrain: RefCounted, sight: RefCounted, aircraft_view: Node3D) -> void:
@@ -43,6 +44,7 @@ func update(game_delta: float) -> void:
 		_effects.set_smoke(target.instance_id, global_position + Vector3(0, 8, 0), shown_state - 1)
 	_update_sight()
 	_aim(game_delta)
+	_deploy(game_delta)
 	_update_label()
 
 
@@ -68,6 +70,13 @@ func _update_sight() -> void:
 	strip.surface_add_vertex(get_mast_point())
 	strip.surface_add_vertex(_aircraft_view.position)
 	strip.surface_end()
+
+
+## Açılan parçalar (HİSAR O+ bloğu, direği, ayakları): kapalıyken ve yürürken toplu, çalışırken açık.
+func _deploy(game_delta: float) -> void:
+	var deployed: bool = not target.is_dormant and not target.is_moving()
+	TargetModels.deploy(_model, deployed, shown_state, minf(game_delta, 0.1), not _deploy_known)
+	_deploy_known = true
 
 
 ## Kule, namlu ve takip radarı yalnız uçağı görürken ona döner; görmeyince namlu bekleme açısına iner.

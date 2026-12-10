@@ -241,7 +241,7 @@ static func _plan_collapse(root: Node3D, node: Node3D, shape: String, s: float, 
 	var mode := str(node.get_meta("collapse", ""))
 	if mode == "":
 		var top_level := node.get_parent() == root
-		if str(node.name).begins_with("Turret") or node.name == "Dish":
+		if str(node.name).begins_with("Turret") or str(node.name).begins_with("Dish"):
 			mode = "drop"
 		elif VEHICLES.has(shape):
 			mode = "bend" if box.position.y > 3.5 * s or not top_level else "wreck"
@@ -369,6 +369,8 @@ static func apply_state(root: Node3D, index: int) -> void:
 			node.visible = index >= int(node.get_meta("from_state"))
 		if node.has_meta("aim") and not is_fallen(node, index):   # nişan açısı hasarla sıfırlanmaz
 			_turn(node, float(node.get_meta("aim_angle")))
+		if node.has_meta("deploy") and not is_fallen(node, index):   # açılma durumu da
+			_unfold(node, float(node.get_meta("deploy_t")))
 	for node in root.find_children("*", "MeshInstance3D", true, false):
 		var mat := (node as MeshInstance3D).material_override as ShaderMaterial
 		if mat != null:
@@ -433,8 +435,9 @@ static func aim(root: Node3D, point: Vector3, index: int, step: float, tracking:
 			continue
 		var yaw: bool = node.get_meta("aim") == "yaw"
 		var angle := float(node.get_meta("aim_angle"))
-		var goal := angle if yaw else float(node.get_meta("aim_rest"))
-		if tracking:
+		var folded := _folded_chain(root, node)   # taşıyıcısı toplu (katlı direk): bekleme açısına döner, izlemez
+		var goal := angle if yaw and not folded else float(node.get_meta("aim_rest"))
+		if tracking and not folded:
 			var local: Vector3 = _model_transform(root, node.get_parent()).affine_inverse() * point - node.position
 			if local.length_squared() < 0.0001:
 				continue
@@ -445,12 +448,55 @@ static func aim(root: Node3D, point: Vector3, index: int, step: float, tracking:
 		_turn(node, angle + clampf(wrapf(goal - angle, -PI, PI), -limit, limit))
 
 
+# --- Açılan parçalar (2.0 YER-2 HİSAR O+) ----------------------------------------------------------------------
+# Model açık (atış) düzenindedir; t = 1 açık, 0 toplu. "pitch": kendi x ekseninde döner (stowed: toplu açı, radyan),
+# "lift": üst düğüm uzayında yukarı kayar (stowed: toplu konum farkı). Yalnız görüntüdür.
+
+## stowed: toplu düzendeki açı ya da kayma; rate: saniyede t değişimi.
+static func set_deploy(node: Node3D, kind: String, stowed: float, rate: float) -> void:
+	node.set_meta("deploy", kind)
+	node.set_meta("deploy_stowed", stowed)
+	node.set_meta("deploy_rate", rate)
+	node.set_meta("deploy_rest", node.transform)
+	node.set_meta("deploy_t", 1.0)
+
+
+## Açılan parçaları açık (deployed) ya da toplu düzene doğru götürür; snap: beklemeden (görev başı).
+static func deploy(root: Node3D, deployed: bool, index: int, step: float, snap := false) -> void:
+	for node in root.find_children("*", "Node3D", true, false):
+		if not node.has_meta("deploy") or _fallen_chain(root, node, index):
+			continue
+		var goal := 1.0 if deployed else 0.0
+		var t := float(node.get_meta("deploy_t"))
+		var limit := 1.0 if snap else float(node.get_meta("deploy_rate")) * maxf(step, 0.0)
+		_unfold(node, t + clampf(goal - t, -limit, limit))
+
+
+static func _unfold(node: Node3D, t: float) -> void:
+	node.set_meta("deploy_t", t)
+	var rest: Transform3D = node.get_meta("deploy_rest")
+	var away := (1.0 - t) * float(node.get_meta("deploy_stowed"))
+	if node.get_meta("deploy") == "pitch":
+		node.transform = rest * Transform3D(Basis(Vector3.RIGHT, away), Vector3.ZERO)
+	else:
+		node.transform = Transform3D(rest.basis, rest.origin + Vector3(0.0, away, 0.0))
+
+
 static func _turn(node: Node3D, angle: float) -> void:
 	node.set_meta("aim_angle", angle)
 	if node.get_meta("aim") == "yaw":
 		node.rotation.y = angle
 	else:
 		node.rotation.x = angle
+
+
+## Düğümün kendisi ya da taşıyıcılarından biri tam açık değilse doğru.
+static func _folded_chain(root: Node3D, node: Node) -> bool:
+	while node != root and node != null:
+		if node.has_meta("deploy") and float(node.get_meta("deploy_t")) < 0.999:
+			return true
+		node = node.get_parent()
+	return false
 
 
 static func _fallen_chain(root: Node3D, node: Node, index: int) -> bool:
@@ -666,6 +712,7 @@ static func _truck(root: Node3D, s: float, width: float, length: float, axles: A
 
 const KORKUT_PATH := "res://assets/models/ground/korkut.glb"
 const HISAR_A_PATH := "res://assets/models/ground/hisar_a.glb"
+const HISAR_O_PATH := "res://assets/models/ground/hisar_o.glb"
 const KORKUT_ELEVATION := 0.35   # beklerken namlu yükselişi (radyan)
 const KORKUT_GUN_LOW := -0.26     # namlu −15° … +85°
 const KORKUT_GUN_HIGH := 1.48
@@ -692,6 +739,23 @@ const HISAR_PAINT := {
 	"grille": [Color(0.09, 0.09, 0.08), 0.8, 0.3, PAINT],
 	"seam": [Color(0.13, 0.14, 0.09), 0.8, 0.1, PAINT],
 }
+## HİSAR O+: kum taban, zeytin ve kahverengi lekeler; kanister bloğu düz yeşil, kasadaki yük brandalı.
+const HISAR_O_PAINT := {
+	"paint": [Color(0.62, 0.49, 0.27), 0.72, 0.1, CAMO, [Color(0.33, 0.33, 0.2), Color(0.3, 0.21, 0.12)]],
+	"canister": [Color(0.25, 0.28, 0.18), 0.7, 0.1, PAINT],
+	"tarp": [Color(0.36, 0.36, 0.27), 0.95, 0.0, CANVAS],
+	"dark": [Color(0.07, 0.07, 0.07), 0.5, 0.45, PAINT],
+	"metal": [Color(0.3, 0.3, 0.28), 0.55, 0.5, PAINT],
+	"rubber": [Color(0.05, 0.05, 0.045), 0.95, 0.0, RUBBER],
+	"glass": [Color(0.02, 0.05, 0.08), 0.08, 0.8, WINDOW],
+	"grille": [Color(0.09, 0.09, 0.08), 0.8, 0.3, PAINT],
+	"seam": [Color(0.3, 0.24, 0.15), 0.8, 0.1, PAINT],
+}
+## HİSAR O+ bataryası: fırlatma aracı ve radar (römork + çekici) yerleri ve yönleri (model birimi; görsel boyut 38 içinde).
+const HISAR_A_MAST_STOWED := -PI / 2.0   # direk öne katlanır (radyan)
+const HISAR_O_LAUNCHER_AT := Vector3(-7.0, 0.0, 1.0)
+const HISAR_O_RADAR_AT := Vector3(9.5, 0.0, -1.0)
+const HISAR_O_RADAR_YAW := 0.15
 
 
 ## Blender modelinden bir aracı kurar: gövde ("Hull", palet ve tekerlerle) ve dönen gruplar (önek → işaretçi).
@@ -867,6 +931,10 @@ static func _hisar_a(root: Node3D, s: float) -> void:
 	nodes["Dish"].set_meta("fall", 2)
 	nodes["Dish"].set_meta("collapse", "stop")   # yerinde durur, direkle birlikte eğilir
 	set_aim(nodes["Sensor"], "yaw", TURRET_RATE, 0.0)
+	# Yürürken ve kapalıyken fırlatıcılar öne, bölme tavanına yatar; direk öne katlanır (HİSAR O+ ile aynı düzen).
+	set_deploy(nodes["LauncherL"], "pitch", -PI / 2.0, 0.12)
+	set_deploy(nodes["LauncherR"], "pitch", -PI / 2.0, 0.12)
+	set_deploy(nodes["Mast"], "pitch", HISAR_A_MAST_STOWED, 0.15)
 
 
 ## HİSAR A+ (eski kod çizimi): paletli araç, dört kanisterli kule ve dönen radar.
@@ -891,8 +959,42 @@ static func _hisar_a_code(root: Node3D, s: float) -> void:
 	_piece(dish, Models.box(Vector3(7, 3.4, 0.7) * s), Vector3.ZERO, Models.material(Color(0.6, 0.62, 0.56), 0.4, 0.45))
 
 
-## HİSAR O+: 6x6 kamyon, dikey atış kanisterleri (2x3) ve kabin arkasında dönen radar.
+## HİSAR O+ bataryası (Blender modeli, 2.0 YER-2). Fırlatma aracı: 6x6 kamyon, kabin arkasında ekipman bölmesi ve
+## uçağa dönen E/O kafa ("Sensor"), kasanın arkasında dikilen 2x3 kanister bloğu ("Launcher"), yere inen taban levhası
+## ("Ramp"), teleskopik direk ("MastStage1/2"), dengeleme ayakları ("Jack*"). Kapalıyken ya da yürürken blok kasaya
+## yatar, direk iner, ayaklar ve levha kalkar (açılma). Radar: 4x4 çekici ve römorkta dönen arama radarı ("Dish",
+## düğümler "R" etiketli). Hasarda direk ve E/O eğilir, radar fırlar (2), blok devrilir (3), araçlar yanar (4).
 static func _hisar_o(root: Node3D, s: float) -> void:
+	if not ResourceLoader.exists(HISAR_O_PATH):
+		_hisar_o_code(root, s)
+		return
+	root.set_meta("unit", UNIT)
+	var groups := [["Launcher", "Launcher", "LauncherAxis", ""], ["Ramp", "Ramp", "RampAxis", ""],
+		["MastStage1", "MastTube1", "MastStage1", ""], ["MastStage2", "MastTube2", "MastStage2", "MastStage1"],
+		["Sensor", "Sensor", "SensorAxis", ""]]
+	for jack in ["FL", "FR", "RL", "RR"]:
+		groups.append(["Jack" + jack, "Jack" + jack, "Jack" + jack, ""])
+	var nodes := _model_vehicle(root, HISAR_O_PATH, "HisarO", HISAR_O_LAUNCHER_AT, 0.0, groups, "", HISAR_O_PAINT)
+	nodes["Hull"].set_meta("fall", 4)
+	var radar := _model_vehicle(root, HISAR_O_PATH, "HisarORadar", HISAR_O_RADAR_AT, HISAR_O_RADAR_YAW,
+		[["Dish", "Radar", "RadarAxis", ""]], "R", HISAR_O_PAINT)
+	radar["Hull"].set_meta("fall", 4)
+	radar["Dish"].set_meta("fall", 2)
+	for item in [["MastStage1", 2, 0.9], ["Sensor", 2, 0.5], ["Launcher", 3, 0.55]]:
+		nodes[item[0]].set_meta("fall", item[1])
+		nodes[item[0]].set_meta("collapse", "bend")
+		nodes[item[0]].set_meta("tilt", item[2])
+	set_aim(nodes["Sensor"], "yaw", TURRET_RATE, 0.0)
+	set_deploy(nodes["Launcher"], "pitch", -PI / 2.0, 0.12)   # ~8 sn'de dikilir
+	set_deploy(nodes["Ramp"], "pitch", -2.2, 0.25)
+	set_deploy(nodes["MastStage1"], "lift", -2.4 * UNIT, 0.15)   # kök uzayında (oyun birimi)
+	set_deploy(nodes["MastStage2"], "lift", -2.4, 0.15)          # alt kademenin içinde (metre)
+	for jack in ["FL", "FR", "RL", "RR"]:
+		set_deploy(nodes["Jack" + jack], "lift", 0.6 * UNIT, 0.5)
+
+
+## HİSAR O+ (eski kod çizimi): 6x6 kamyon, dikey atış kanisterleri (2x3) ve kabin arkasında dönen radar.
+static func _hisar_o_code(root: Node3D, s: float) -> void:
 	_truck(root, s, 11.0, 36.0, [-12.0, 6.0, 12.0], OLIVE)
 	_piece(root, Models.box(Vector3(10, 1.6, 20) * s), Vector3(0, 6.4, 6) * s, Models.material(OLIVE.darkened(0.15), 0.7, 0.2), 4)
 	var index := 0

@@ -3,6 +3,7 @@ extends SceneTree
 ## yanık izi, yıkılma biçimleri (kırılma, düşme, eğilme, enkaz, yan yatma, çökme), dayanak ve moloz yığını.
 ## KORKUT Blender modeli ve nişan alan parçalar (2.0 YER-2 KORKUT-3): kule döner, namlu ve takip radarı yükselir.
 ## HİSAR A+ Blender modeli (2.0 YER-2 HİSAR): fırlatıcılar, direk, dönen radar, uçağa dönen E/O.
+## HİSAR O+ fırlatma aracı: kapalıyken kanister bloğu kasaya yatar, direk iner; açılınca dikilir (açılma).
 ## Çalıştırma: godot --headless --path . --script tests/test_ground_kit.gd
 
 const TargetModels := preload("res://scripts/view3d/target_models.gd")
@@ -101,6 +102,7 @@ func _init() -> void:
 
 	_aim_tests()
 	_hisar_tests()
+	_hisar_o_tests()
 
 	var barracks: Node3D = TargetModels.camp_building("barracks", 2.5)
 	_check("kışla da ortak malzemeyi kullanır", _meshes(barracks).all(func(m): return m.material_override is ShaderMaterial), [])
@@ -194,6 +196,58 @@ func _hisar_tests() -> void:
 		and hisar.get_node("LauncherL").get_meta("collapse") == "bend" and TargetModels.is_fallen(hisar.get_node("LauncherL"), 3)
 		and not TargetModels.is_fallen(hisar.get_node("LauncherR"), 3), [])
 	hisar.free()
+
+	var moving: Node3D = TargetModels.build("air_defense", 34.0, "tracked")
+	var top := TargetModels._model_transform(moving, moving.find_child("Dish", true, false)).origin.y
+	TargetModels.deploy(moving, false, 0, 0.1, true)
+	var lying := TargetModels._model_transform(moving, moving.get_node("LauncherR")).basis.y.normalized()
+	var low := TargetModels._model_transform(moving, moving.find_child("Dish", true, false)).origin.y
+	_check("HİSAR A+ toplu: fırlatıcılar öne yatar, direk radarla öne katlanır", lying.dot(Vector3.FORWARD) > 0.99
+		and low < top - 4.0, [lying, top, low])
+	var folded_sensor: Node3D = moving.get_node("Mast/Sensor")
+	for i in 30:
+		TargetModels.aim(moving, Vector3(60.0, 50.0, 10.0), 0, 0.1, true)
+	_check("katlı direkteki E/O uçağı izlemez, bekleme açısında kalır", is_zero_approx(folded_sensor.rotation.y), folded_sensor.rotation.y)
+	moving.free()
+
+
+func _hisar_o_tests() -> void:
+	var truck: Node3D = TargetModels.build("air_defense", 38.0, "vls")
+	var launcher: Node3D = truck.get_node_or_null("Launcher")
+	var stage2: Node3D = truck.get_node_or_null("MastStage1/MastStage2")
+	_check("HİSAR O+ Blender modelinden: kamyon, kanister bloğu, levha, iki kademeli direk, E/O, dört ayak",
+		truck.get_node_or_null("Hull") != null and launcher != null and truck.get_node_or_null("Ramp") != null
+		and stage2 != null and truck.get_node_or_null("Sensor") != null and truck.get_node_or_null("JackRR") != null, [])
+	var dish: Node3D = truck.find_child("Dish*", true, false)
+	var box := TargetModels._rest_box(truck, truck)
+	_check("HİSAR O+ bataryası: fırlatma aracı ve römorkta dönen radar (çekiciyle), görsel boyut içinde",
+		truck.get_node_or_null("HullR") != null and dish != null and dish.name == "DishR" and dish.get_parent() == truck
+		and absf(box.position.x) < 38.0 and absf(box.end.x) < 38.0 and absf(box.position.z) < 38.0 and absf(box.end.z) < 38.0, box)
+	_check("radar sağ yanda, fırlatıcıyla çakışmaz", TargetModels._rest_box(truck, truck.get_node("HullR")).position.x
+		> TargetModels._rest_box(truck, truck.get_node("Hull")).end.x, [])
+	var up := TargetModels._model_transform(truck, launcher).basis.y.normalized()
+	_check("açık (atış) düzeninde blok dik durur", up.dot(Vector3.UP) > 0.99, up)
+	var mast_top := TargetModels._model_transform(truck, stage2).origin.y
+	TargetModels.deploy(truck, false, 0, 0.1, true)
+	var lying := TargetModels._model_transform(truck, launcher).basis.y.normalized()
+	var low_mast := TargetModels._model_transform(truck, stage2).origin.y
+	_check("kapalıyken blok kasaya yatar (ucu öne), direk iner", lying.dot(Vector3.FORWARD) > 0.99 and low_mast < mast_top - 2.4 * 2.5 * 1.9,
+		[lying, mast_top, low_mast])
+	TargetModels.deploy(truck, true, 0, 1.0)
+	var t := float(launcher.get_meta("deploy_t"))
+	_check("açılma hızla sınırlı: blok bir saniyede yalnız biraz kalkar", t > 0.05 and t < 0.2, t)
+	TargetModels.apply_state(truck, 1)
+	_check("hafif hasar açılma durumunu sıfırlamaz", is_equal_approx(float(launcher.get_meta("deploy_t")), t)
+		and TargetModels._model_transform(truck, launcher).basis.y.normalized().dot(Vector3.UP) < 0.5, [])
+	for i in 100:
+		TargetModels.deploy(truck, true, 1, 0.1)
+	TargetModels.apply_state(truck, 3)
+	var fallen := launcher.transform
+	TargetModels.deploy(truck, false, 3, 0.1, true)
+	_check("yıkılan blok yatmaz, devrik kalır", launcher.transform.is_equal_approx(fallen) and TargetModels.is_fallen(launcher, 3), [])
+	_check("radar 2. hasarda kopar", TargetModels.is_fallen(dish, 3) and dish.get_meta("collapse") == "drop"
+		and not TargetModels.is_fallen(truck.get_node("HullR"), 3), [])
+	truck.free()
 
 
 func _meshes(root: Node) -> Array[MeshInstance3D]:

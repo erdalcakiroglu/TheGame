@@ -29,7 +29,7 @@ func setup(ground_object: Node2D, ground_point: Vector3, size: float, effects: N
 	position = ground_point
 	_model = TargetModels.build(target.get_shape(), size, target.get_model())
 	add_child(_model)
-	_dish = _model.find_child("Dish", true, false)   # direğin içinde de olabilir (HİSAR A+)
+	_dish = _model.find_child("Dish*", true, false)   # direğin içinde (HİSAR A+) ya da etiketli ("DishR", HİSAR O+)
 	label = Label3D.new()
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.fixed_size = true         # uzaktan da okunur
