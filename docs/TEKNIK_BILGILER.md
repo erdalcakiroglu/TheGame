@@ -98,6 +98,23 @@ Kaynak: https://baykartech.com/en/uav/bayraktar-kizilelma
 
 - **Düzeltildi:** servis tavanı 45.000 → 40.000 ft. (Bazı kaynaklar ve Baykar'ın başka bir sayfası 45.000 ft verir.)
 
+### TUSAŞ AKSUNGUR (A, B)
+Kaynak: https://tusas.com/en/products/uav/high-payload-capacity-uas/aksungur (A) ve broşür https://tusas.com/content/files/uploads/2269/TUSAS_2020_Genel_Flyer_Aksungur_EN.pdf (B). Erişim: 10 Aralık 2026.
+
+| Bilgi | Değer |
+|---|---|
+| Azami kalkış ağırlığı | 3.300 kg |
+| Faydalı yük | 750+ kg (sayfa metni "1 ton" da der) |
+| Havada kalış | 50 saat (B); 750 kg yükle 25.000 ft'te 12 saat (B); sayfada "50 saate kadar" |
+| Servis tavanı | 40.000 ft |
+| Motor | 2 × PD-170 çift turbo dizel, 2 × 170 bg (B) |
+| Veri bağlantısı / SATCOM | 250+ km / 5.000+ km |
+| Kanat açıklığı / uzunluk / yükseklik | 24,2 m / 12,5 m / 3,1 m (B); sayfa 24 m / 12,5 m / 3,84 m |
+| İstasyonlar | kanat başına 3 (500, 300, 150 kg) (B) |
+| Mühimmat (B) | TEBER-81/82, L-UMTAS, MAM-L, Cirit, MAM-C, HGK-3, KGK(82), küçük çaplı bomba |
+
+- Seyir hızı TUSAŞ'ta yayımlanmaz. İkincil kaynaklar: 250 km/sa ≈ 130 knot (Wikipedia, C); 180 km/sa (Air Recognition, Paris 2023, TUSAŞ'a atfen, C).
+
 ### Platform mühimmat listeleri (C, doğrulanmadı)
 Kartlardaki "Mühimmat" satırları `yapilacaklar.txt` notlarından gelir. Üretici sayfaları çoğunlukla yalnızca mühimmat sınıflarını yazar; ad ad eşleştirme **doğrulanmamıştır**. Oyunda hangi uçağın neyi taşıdığı ayrı bir oyun kararıdır (KURALLAR §34).
 
@@ -160,6 +177,7 @@ Kaynak: ASELSAN veri sayfası (MGEO-TOLUN/E001/04-2023): https://wwwcdn.aselsan.
 - **ANKA seyir hızı:** yaklaşık 110 knot (204 km/sa), azami 217 km/sa. Yalnızca üçüncü taraf kaynak (C), resmi föy bulunamadı: https://migflug.com/aircraft/tai-anka/
 - **Kızılelma tavanı:** oyunda ve kartta **45.000 ft** (kullanıcı kararı). Baykar'ın ürün sayfası 40.000 ft yazar (§1).
 - **Kızılelma seyir hızı:** 0,6 Mach, hesapta 390 knot (deniz seviyesi karşılığı).
+- **AKSUNGUR seyir hızı:** hesapta 130 knot (Wikipedia 250 km/sa, C; https://en.wikipedia.org/wiki/TAI_Aksungur). Air Recognition 180 km/sa (C) verir; bununla oyun hızı TB2'nin altına düşerdi. Havada kalış 50 saat (B). Kullanıcı kararı, 10 Aralık 2026.
 - **Akıncı:** hesapta 175 knot ve 24 saat (`yapilacaklar.txt`). Baykar sayfası 150–240 knot ve 20+ saat yazar (§1); kart üretici değerini gösterir.
 
 ## 3. Açık kalanlar

@@ -166,7 +166,7 @@ Değerler `data/aircraft.json` (`energy`, `energy_per_second`, `low_energy_thres
 - **Başarısızlık nedenleri:** araç düştü (can 0), enerji bitti, süre doldu (900 sn oyun zamanı = 15 dk), oyuncu "Görevi Bırak"ı onayladı (onay penceresi açıkken oyun durur, vazgeçilince önceki hıza döner). İlk gerçekleşen koşul görevi bitirir. Süre tam dolduğu anda araç hedefler bitmiş şekilde üsteyse görev başarılıdır.
 - **Puan (yalnızca başarıda):** devre dışı hedef × 100 + hayatta kalma bonusu 50 + son inişteki (ikmalden önceki) enerji × 1 (tam sayıya aşağı yuvarlanır). Başarısız görevde puan 0.
 - **Sonuç ekranı:** başarı/başarısızlık ve nedeni, süre, kalan can, kalan enerji, devre dışı hedef, kullanılan ekipman, puan ve seed. Seçenekler: Tekrar Dene (aynı yükleme ve hava, yeni görev), Hazırlığa Dön, Ana Menü.
-- **Uçuş süresi (uçağa göre güncel değerler §34 "Uçuş değerleri"nde):** 1.9'da gerçek havada kalışa göre yeniden oranlandı (kullanıcı kararı). Bir sorti: TB2 1200 sn, ANKA 1549 sn, Akıncı 1386 sn, ANKA-3 894 sn, Kızılelma 490 sn.
+- **Uçuş süresi (uçağa göre güncel değerler §34 "Uçuş değerleri"nde):** 1.9'da gerçek havada kalışa göre yeniden oranlandı (kullanıcı kararı). Bir sorti: TB2 1200 sn, ANKA 1549 sn, Akıncı 1386 sn, ANKA-3 894 sn, Kızılelma 490 sn, AKSUNGUR 2000 sn.
 
 ## 18. Ses efektleri (0.1.0)
 
@@ -218,7 +218,7 @@ Değerler `data/missions.json` (`fog_zones`), `data/aircraft.json` (`sensors`) v
 - **TEHDİT uyarısı:** araç etkin bir hava savunmasının menzilindeyken yanıp söner ve bir uyarı sesi çalar. Savunma sis altında olsa da uyarır, yerini göstermez.
 
 ## 25. Uçuş davranışı (0.2.1)
-**Pist (1.9, kullanıcı isteği, 6 Aralık 2026):** tüm haritalarda 360 birim (önce 200). Pist üs noktasının 0,35 boyu (126 birim) gerisinden 0,65 boyu ilerisine uzanır; arazi pist boyunca da düzlenir (`view3d.json` › `runway_flat`: uçlardan 40 birim taşar, eksenden 34 birime kadar (pist ve banketler; önce 26) tam düz, 100 birimde doğal araziye geçer). **Genişlik (1.9, kullanıcı isteği, 7 Aralık 2026: önce 30):** 60 birim; en geniş uçak (AKINCI, 50 birim kanat açıklığı) pistin üstünde dönebilir (§59).
+**Pist (1.9, kullanıcı isteği, 6 Aralık 2026):** tüm haritalarda 360 birim (önce 200). Pist üs noktasının 0,35 boyu (126 birim) gerisinden 0,65 boyu ilerisine uzanır; arazi pist boyunca da düzlenir (`view3d.json` › `runway_flat`: uçlardan 40 birim taşar, eksenden 34 birime kadar (pist ve banketler; önce 26) tam düz, 100 birimde doğal araziye geçer). **Genişlik (1.9, kullanıcı isteği, 7 Aralık 2026: önce 30):** 60 birim; en geniş uçak (AKINCI, 50 birim kanat açıklığı) pistin üstünde dönebilir (§59). **2.0 AKSUNGUR (10 Aralık 2026):** 64 birim; en geniş uçak artık AKSUNGUR (~61 birim kanat açıklığı).
 Değerler `data/aircraft.json` (`flight`) ve `data/maps.json` (`runway_heading_deg`, `runway_length`, `runway_click_width`) içindedir. Basitleştirilmiş oyun hareketidir, uçuş fiziği değildir.
 - **Kalkış:** pist doğrultusunda (Island-01: kuzey) `takeoff_distance` (120) birim düz uçar, sonra hedefe döner.
 - **Dönüş:** saniyede en çok `turn_rate_deg` (35°) döner (seyirde yaklaşık 65 birim yarıçap). Hedef dönüş dairesinin içinde kalıyorsa önce düz uzaklaşır.
@@ -230,7 +230,7 @@ Değerler `data/aircraft.json` (`flight`) ve `data/maps.json` (`runway_heading_d
   - **Son yaklaşma:** eksenden en çok 4 birim ve 4° sapmayla uzantıya oturunca başlar. Eksenden 25 birimden fazla saparsa pas geçer.
   - **Teker koyma:** pist başında (üs noktasının `rollout_distance` gerisi). Eksenden 25 birim veya 25° fazla sapma ya da pistin 3 birimden fazla üstünde olmak (3D süzülüş) pas geçmektir; pas geçen uçak yaklaşmayı dışarıdan yeniden kurar.
   - Üssün üzerinden geçmek iniş sayılmaz.
-  - **Pist üzerine komut (1.9, kullanıcı isteği, 6 Aralık 2026):** havadaki uçağa üs dairesinin (`base_radius` 60) yanında pistin herhangi bir yerine verilen komut da üsse dönüştür: pist boyunca, eksenin iki yanında toplam `runway_click_width` (80 birim; pist 60 birim geniş) şerit (`data/maps.json`). Yerdeki ve kalkış koşusundaki uçakta pistin ilerisine komut kalkış yönüdür; orada yalnızca üs dairesi üs sayılır.
+  - **Pist üzerine komut (1.9, kullanıcı isteği, 6 Aralık 2026):** havadaki uçağa üs dairesinin (`base_radius` 60) yanında pistin herhangi bir yerine verilen komut da üsse dönüştür: pist boyunca, eksenin iki yanında toplam `runway_click_width` (80 birim; pist 64 birim geniş) şerit (`data/maps.json`). Yerdeki ve kalkış koşusundaki uçakta pistin ilerisine komut kalkış yönüdür; orada yalnızca üs dairesi üs sayılır.
 - **İnişte yavaşlama:** iniş rotasında teker koymadan önceki son `slowdown_distance` (400) birimde hız, kalan yola orantılı olarak seyir hızından (40) `landing_speed` (20) değerine düşer. Bu gerçek harekettir, yalnızca gösterge değil.
 - **Pistte yavaşlama (1.9, kullanıcı isteği, 6 Aralık 2026):** uçak üs noktasının `rollout_distance` (90) birim gerisinde, pist eşiğinin hemen ardında teker koyar; pist boyunca sabit yavaşlamayla iner ve üs noktasında durur (TB2'de yaklaşık 9 sn). Eksen ve yön denetimi (pas geçme) teker koyma noktasında yapılır. Pistte yavaşlarken komut verilemez ve elle yönlendirilemez; ikmal ve iniş sayılması uçak durunca başlar.
 - **Otomatik dönüş (eskisinin yerine):** enerji, `low_energy_threshold` (20) ile "dönüş için tahmini enerji + `return_reserve_energy` (8)" değerlerinden büyük olanın altına inince başlar. Uzakta ve karşı rüzgarda eşik yükselir.
@@ -324,6 +324,7 @@ Değerler `data/aircraft.json` ve `data/munitions.json` içindedir. Can, hasar, 
 | Bayraktar Akıncı (`uav_heavy`) | 160 | 53 | 100 | 18 | 240 / 640 (50°) | 1100 | hepsi |
 | TUSAŞ ANKA-3 (`uav_anka3`) | 90 | 63 | 100 | 10 | 260 / 600 (55°) | 1500 | Teber-82, TOLUN |
 | Bayraktar Kızılelma (`uav_kizilelma`) | 110 | 79 | 100 | 12 | 260 / 600 (55°) | 1800 | hepsi |
+| TUSAŞ AKSUNGUR (`uav_aksungur`) | 130 | 46 | 100 | 14 | 600 / 800 (65°) | 900 | MAM-C, MAM-L, Teber-82 |
 
 ### Uçuş değerleri (kullanıcı kararı, 4 Aralık 2026)
 Gerçek değerler **karekökle sıkıştırılır**: oyun hızı = 40 × √(seyir hızı / 100 knot), uçuş süresi = 1200 sn × √(havada kalış / 18 saat) (1.9, kullanıcı kararı, 6 Aralık 2026: önce 400 sn idi; TB2 artık 20 dakikalık görevi tek depoyla uçar). Panel hızı gerçek km/sa yazar (`speed_scale`), "uçuş süresi" ise kalan gerçek saniyedir. Enerji her uçakta 100'dür (dolu depo); süre `energy_per_second` = 100 / uçuş süresi ile ayarlanır. Üs ekranı ve bilgi kartı enerji yerine uçuş süresini dakika olarak yazar. Bekleme, iniş ve dönüş hızları seyir hızıyla orantılandı; dönüş yarıçapları değişmedi.
@@ -335,6 +336,9 @@ Gerçek değerler **karekökle sıkıştırılır**: oyun hızı = 40 × √(sey
 | Akıncı | 175 knot | 24 sa | 53 | 1386 sn | 324 km/sa |
 | ANKA-3 | 250 knot | 10 sa | 63 | 894 sn | 463 km/sa |
 | Kızılelma | 390 knot (0,6 Mach) | 3 sa | 79 | 490 sn | 722 km/sa |
+| AKSUNGUR | 130 knot (ikincil kaynak) | 50 sa | 46 | 2000 sn | 241 km/sa |
+
+AKSUNGUR (2.0, kullanıcı kararı, 10 Aralık 2026): can, yuva, tarama/kamera ve fiyat soyut değerlerdir (çift motor; altı istasyon; SAR/GMTI radar ve EO/IR; ANKA ile Akıncı arasında). Dönüş 40°/sn (yarıçap TB2 ile aynı), bekleme 28, iniş 23, kalkış 120, radar izi 1,0, `engine_prop`.
 
 Kaynaklar ve üretici sayfalarıyla farklar: `docs/TEKNIK_BILGILER.md` §4.
 
@@ -371,7 +375,7 @@ Her görevin `data/missions.json` içinde `objective` alanı vardır: `strike` (
 
 ## 38. Ses seviyesi ve motor sesi (0.7, iş paketi 2)
 - Ana menüde ve görev ekranında "Ses" kaydırıcısı (0–100, varsayılan `audio_settings.default_volume_percent`). Seçim `user://options.json` dosyasında saklanır; "Yeni Oyun" sıfırlamaz. M tuşu geçici olarak susturur.
-- Motor sesi kodla üretilir (`data/sounds.json` › `engines`): `engine_prop` (TB2, ANKA, Akıncı) ve `engine_jet` (ANKA-3, Kızılelma); uçak `engine_sound` ile seçer.
+- Motor sesi kodla üretilir (`data/sounds.json` › `engines`): `engine_prop` (TB2, ANKA, Akıncı, AKSUNGUR) ve `engine_jet` (ANKA-3, Kızılelma); uçak `engine_sound` ile seçer.
 - Motor yalnızca araç pistte hareket ederken veya havadayken duyulur; perde hıza göre `min_pitch`–`max_pitch` arasında değişir. Duraklatma, devre dışı kalma ve sessizlikte susar. Zaman hızlandırma perdeyi değiştirmez.
 
 ## 39. Uçak siluetleri ve efektler (0.7, iş paketi 3)
@@ -429,6 +433,7 @@ Ayarlar `data/view3d.json` içindedir. Kademeler ve tırmanma 1.1'de, savunma ve
 | Akıncı | 12.200 m (40.000 ft) | 180 / 480 |
 | ANKA-3 | 12.200 m (40.000 ft) | 180 / 480 |
 | Kızılelma | 13.700 m (45.000 ft) | 190 / 500 |
+| AKSUNGUR | 12.200 m (40.000 ft) | 180 / 480 |
 
 Fark etme ve sensör çarpanları kademeye bağlıdır, uçağa göre değişmez. GDD'deki "gerçek performans modellenmez" ilkesinin tek istisnası bu tavan sıralamasıdır.
 
@@ -722,12 +727,12 @@ Yalnızca görüntüdür: iniş, kalkış, hangar ziyareti ve oyun kuralları de
 - **Pist:** kenar omuzları, asfalt döşeme tonları, iniş bölgesinde lastik izleri; her iki uçta piyano tuşları, eşik çizgisi, pist numarası (pist yönünden: yön 0 → iniş ucunda "36", karşı uçta "18"), temas bölgesi ve nişan işaretleri. Kalkış sonunda sarı oklu taşma alanı. Kenar ışıkları sarımsı beyaz, iniş eşiği yeşil, pist sonu kırmızı.
 - **Yaklaşma ışıkları:** iniş eşiğinin ötesinde 8 birim aralıklı yedi ışık çubuğu ve bir çapraz çubuk. Çakar, en uzak çubuktan piste doğru her 0,09 sn'de (`strobe_step`) bir çubuk ilerler; dizi bitince 5 adım (`strobe_pause`) söner.
 - **PAPI:** nişan işaretinin hizasında, pistin solunda dört kutu: içteki ikisi beyaz, dıştaki ikisi kırmızı (doğru süzülüş açısı görüntüsü; sabittir).
-- **Hangar yolu (2.0, kullanıcı isteği, 8 Aralık 2026: önce 24 birim yarıçaplı, sağa 90°'den fazla dönüp sola geri gelen oval yol; "gereksiz S çiziyor, göz yoruyor"):** uçak üs noktasından 18 birim yarıçaplı tek bir çeyrek kavisle sağa dönüp A taksi yoluna oturur ve düz giderek hangar 2'ye girer. Yol sık noktalıdır, yön adım başına 3°'den az değişir; sarı taksi çizgisi bu yolu izler. Yolun iki yanı en büyük uçağın kanat açıklığı (AKINCI, 50 birim) ve gövde boyu kadar boştur: araç, tabela, direk ve bina bu alana konmaz (`tests/test_hangar.gd` denetler). Hangar ziyaretinin süresi değişmez.
+- **Hangar yolu (2.0, kullanıcı isteği, 8 Aralık 2026: önce 24 birim yarıçaplı, sağa 90°'den fazla dönüp sola geri gelen oval yol; "gereksiz S çiziyor, göz yoruyor"):** uçak üs noktasından 18 birim yarıçaplı tek bir çeyrek kavisle sağa dönüp A taksi yoluna oturur ve düz giderek hangar 2'ye girer. Yol sık noktalıdır, yön adım başına 3°'den az değişir; sarı taksi çizgisi bu yolu izler. Yolun iki yanı en büyük uçağın kanat açıklığı (2.0: AKSUNGUR, ~61 birim; önce AKINCI 50) ve gövde boyu kadar boştur: araç, tabela, direk ve bina bu alana konmaz (`tests/test_hangar.gd` denetler). Hangar ziyaretinin süresi değişmez.
 - **Hangardan çıkış (2.0, kullanıcı isteği, 8 Aralık 2026: önce hangar 2'den A yoluyla çıkıp pistte geri gidiyor, U dönüşü ve S kavisiyle eksene oturuyordu):** uçak **hangar 3**'ten çıkar, C taksi yolu boyunca batıya gider, 18 birim yarıçaplı tek bir çeyrek kavisle sağa dönüp pist eksenine oturur ve 28 birim düz giderek üs noktasına **kalkış yönünde** gelir. U dönüşü ve S kavisi yoktur. Sarı çizgi bu yolu gösterir. Yol, giriş yolu gibi kanat açıklığı ve gövde boyu kadar boştur (`tests/test_hangar.gd`).
 - **Pistle büyüyen yerleşim (1.9):** pist 60 birime çıkınca pistin batısındaki yapılar (yakıt, kışla, itfaiye, araçlar) ve batı çiti 15 birim batıya, taksi yolu ağızları, bekleme çizgileri, tabelalar, apron kenarı ve B apron kolu 15 birim doğuya kaydı; hangarlar ve kule yerinde kaldı. Tabelalar uçak yollarının dışında kalsın diye taksi yollarının güney yanına alındı (A: z -56, B: z -81).
 - **Taksi yolları:** A (hangar 2 girişi, 24 birim geniş), B ve C (hangar 3 çıkışı, üs noktasının 46 birim gerisinde, 24 birim geniş) bağlantıları; sarı orta çizgi, iki düz iki kesik çizgili bekleme noktası, mavi kenar ışıkları ve harfli konum tabelası. B'den gelen apron kolu küçük hangara (1) bağlanır.
 - **Apron:** beton plaka derzleri, sarı kenar ve yönlendirme çizgileri, hangar kapılarında sarı-siyah tehlike şeridi; üç aydınlatma direği (biri iki büyük hangarın arasında). Kuzeydeki beyaz çerçeveli park alanında yakıt kamyonu ve iki mühimmat arabası, hangar 1 önünde uçak çekici durur; güneydeki park alanı kalktı (C yolu oradan geçer), kamyonu pistin batısına alındı.
-- **Hangarlar:** numaralı ("HANGAR 1–3"), kemer çatılı. 2 (giriş; 62 birim geniş) ve 3 (çıkış; 58 birim geniş; **2.0: önce küçük ve kapalıydı**) açıktır ve en büyük uçağı alır (44 birim derin, kapı 12,7 birim yüksek); içleri aydınlık, tezgâh ve takım dolapları kanat uçlarının dışında durur. Hangar 1 küçük (24 × 24) ve kapalıdır. Sağ çit hangarların arkasında kalacak biçimde x = 118'dedir.
+- **Hangarlar:** numaralı ("HANGAR 1–3"), kemer çatılı. 2 (giriş) ve 3 (çıkış; **2.0: önce küçük ve kapalıydı**) 68'er birim geniştir (2.0 AKSUNGUR: önce 62 ve 58; hangar 3, C taksi yolu ve çıkış yolu 5 birim kuzeye, hangar 1 3 birim güneye, kuzey çit ve köşe kuleleri 76'dan 88'e kaydı) ve açıktır ve en büyük uçağı alır (44 birim derin, kapı 12,7 birim yüksek); içleri aydınlık, tezgâh ve takım dolapları kanat uçlarının dışında durur. Hangar 1 küçük (24 × 24) ve kapalıdır. Sağ çit hangarların arkasında kalacak biçimde x = 118'dedir.
 - **Diğer yapılar:** kule (**2.0: hangar 3 büyüyünce radarla birlikte pistin batısına, yakıt tanklarının güneyine taşındı;** çatısında "KULE" yazısı, tepesinde 1,4 sn'de bir yanıp sönen kırmızı engel ışığı, `blink_seconds`), kule yanında dakikada 12 tur dönen hava trafik radarı (`radar_rpm`), taşma duvarlı yakıt tankları ve pompa odası ("YAKIT"), kışla ("KIŞLA"), üç bölmeli itfaiye binası ve itfaiye aracı ("İTFAİYE"), çitin dört köşesinde gözetleme kulesi. Yazılar `data/locales` içindeki `airbase.*` anahtarlarından gelir.
 
 ## 60. Arayüz düzeltmeleri (1.9, kullanıcı isteği, 7 Aralık 2026)

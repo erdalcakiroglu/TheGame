@@ -7,6 +7,7 @@ const BUILDERS := {
 	"uav_heavy": preload("res://scripts/view3d/aircraft/akinci.gd"),
 	"uav_anka3": preload("res://scripts/view3d/aircraft/anka3.gd"),
 	"uav_kizilelma": preload("res://scripts/view3d/aircraft/kizilelma.gd"),
+	"uav_aksungur": preload("res://scripts/view3d/aircraft/aksungur.gd"),
 }
 
 

@@ -326,7 +326,8 @@ func _test_new_game(catalog: RefCounted) -> void:
 ## Uçak tipleri: fiyat, teslimat, eski kayıt, üs seçimi ve görevde tipin değerleri.
 func _test_types(catalog: RefCounted) -> void:
 	var types: Array = catalog.get_all_aircraft().map(func(a): return [a["id"], int(a["price"]), int(a["game_stats"]["hp"]), int(a["game_stats"]["equipment_slots"])])
-	_check("beş tip: fiyat, can, yuva", types == [["uav_01", 600, 100, 12], ["uav_scout", 700, 80, 8], ["uav_heavy", 1100, 160, 18], ["uav_anka3", 1500, 90, 10], ["uav_kizilelma", 1800, 110, 12]], types)
+	_check("altı tip: fiyat, can, yuva", types == [["uav_01", 600, 100, 12], ["uav_scout", 700, 80, 8], ["uav_heavy", 1100, 160, 18], ["uav_anka3", 1500, 90, 10], ["uav_kizilelma", 1800, 110, 12],
+		["uav_aksungur", 900, 130, 14]], types)
 	var s: RefCounted = FleetState.new_game(catalog)
 	s.credits = 1000
 	_check("Akıncı için kredi yetmez, ANKA için yeter", FleetRules.order_block_reason(s, catalog, "uav_heavy") == "credits" and FleetRules.order_aircraft(s, catalog, "uav_scout") and s.credits == 300, s.credits)
@@ -366,7 +367,8 @@ func _test_types(catalog: RefCounted) -> void:
 func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	var equip: Array = catalog.get_all_aircraft().map(func(a): return a["equipment_ids"])
 	var all := ["light", "standard", "heavy", "teber", "tolun"]
-	_check("araç başına mühimmat", equip == [["light", "standard"], ["light", "standard"], all, ["teber", "tolun"], all], equip)
+	_check("araç başına mühimmat", equip == [["light", "standard"], ["light", "standard"], all, ["teber", "tolun"], all,
+		["light", "standard", "teber"]], equip)
 	var s: RefCounted = FleetState.new_game(catalog)
 	s.aircraft = []
 	s.add_aircraft(catalog, "uav_anka3")

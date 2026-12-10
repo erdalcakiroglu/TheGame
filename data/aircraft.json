@@ -155,6 +155,37 @@
         "range_color": "7fe3ff",
         "sensor_color": "fff3a0"
       }
+    },
+    {
+      "id": "uav_aksungur",
+      "engine_sound": "engine_prop",
+      "altitude": { "ceiling_m": 12200, "mid_height": 180, "high_height": 480 },
+      "price": 900,
+      "sprite_id": "",
+      "game_stats": {
+        "hp": 130,
+        "energy": 100,
+        "move_speed": 46,
+        "energy_per_second": 0.05,
+        "service_seconds": 10.0,
+        "low_energy_threshold": 20,
+        "equipment_slots": 14,
+        "radar_signature": 1.0
+      },
+      "sensors": { "scan_radius": 600, "camera_range": 800, "camera_angle_deg": 65 },
+      "flight": { "turn_rate_deg": 40, "loiter_speed": 28, "takeoff_distance": 120, "final_length": 400, "landing_speed": 23, "slowdown_distance": 400, "rollout_distance": 90, "return_reserve_energy": 8 },
+      "instrument_display": { "speed_scale": 5.24, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
+      "equipment_ids": ["light", "standard", "teber"],
+      "visual": {
+        "shape": "aksungur",
+        "size": 38,
+        "color": "c8d2dc",
+        "outline_color": "1b1b1b",
+        "selection_color": "ffd60a",
+        "target_color": "ffd60a",
+        "range_color": "7fe3ff",
+        "sensor_color": "fff3a0"
+      }
     }
   ]
 }

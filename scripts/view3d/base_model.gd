@@ -8,8 +8,9 @@ const Models := preload("res://scripts/view3d/models.gd")
 const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 
-## Pist genişliği: en geniş uçak (AKINCI, 50 birim kanat açıklığı) pistin üstünde dönebilir (1.9, kullanıcı isteği).
-const RUNWAY_WIDTH := 60.0
+## Pist genişliği: en geniş uçak (AKSUNGUR, ~61 birim kanat açıklığı; önce AKINCI 50) pistin üstüne sığar (1.9,
+## kullanıcı isteği; 2.0 AKSUNGUR ile 60'tan 64'e).
+const RUNWAY_WIDTH := 64.0
 const EDGE := RUNWAY_WIDTH / 2.0   # pist kenarı (x); taksi yolu ağızları ve yan yapılar buna göre yerleşir
 ## Uçağın izlediği yollar (üs eksenlerinde; 2.0, kullanıcı isteği: S kavisi ve pistte U dönüşü yok). Giriş: üs
 ## noktasından tek bir çeyrek kavisle sağa dönüp A taksi yolundan ana hangara (2) girer. Çıkış: hangar 3'ten C taksi
@@ -17,18 +18,18 @@ const EDGE := RUNWAY_WIDTH / 2.0   # pist kenarı (x); taksi yolu ağızları ve
 ## (-z) gelir. Yolların iki yanı en geniş uçağın kanat açıklığı kadar boş tutulur (`obstacles`).
 const TURN_RADIUS := 18.0
 const HANGAR_END := Vector3(90, 0, -18)   # ana hangarın (2) içi: giriş yolunun sonu
-const EXIT_START := Vector3(90, 0, 46)    # hangar 3'ün içi: çıkış yolunun başı
+const EXIT_START := Vector3(90, 0, 51)    # hangar 3'ün içi: çıkış yolunun başı
 const PATH_STEP := 0.75   # yaylardaki nokta aralığı: yön değişimi adım başına 2 dereceyi geçmez
 ## Hangarlar: merkez, boyut (derinlik x, duvar yüksekliği y, genişlik z), kemer yüksekliği. 2 (giriş) ve 3 (çıkış)
-## açıktır ve en büyük uçağı alır; 1 küçük ve kapalıdır.
+## açıktır ve en büyük uçağı (AKSUNGUR) alır; 1 küçük ve kapalıdır.
 const HANGARS := [
-	{"at": Vector3(88, 0, -64), "size": Vector3(24, 8, 24), "rise": 6.5, "open": false},
-	{"at": Vector3(91, 0, -18), "size": Vector3(44, 13.5, 62), "rise": 9.0, "open": true},
-	{"at": Vector3(91, 0, 46), "size": Vector3(44, 13.5, 58), "rise": 9.0, "open": true},
+	{"at": Vector3(88, 0, -67), "size": Vector3(24, 8, 24), "rise": 6.5, "open": false},
+	{"at": Vector3(91, 0, -18), "size": Vector3(44, 13.5, 68), "rise": 9.0, "open": true},
+	{"at": Vector3(91, 0, 51), "size": Vector3(44, 13.5, 68), "rise": 9.0, "open": true},
 ]
 ## A, B ve C bağlantı yolları: eksen z değeri, genişlik ve konum tabelasının z değeri (tabelalar uçak yollarının dışında).
 const TAXIWAYS := [{"z": -18.0, "width": 24.0, "sign": -56.0}, {"z": -70.0, "width": 14.0, "sign": -81.0},
-	{"z": 46.0, "width": 24.0, "sign": 14.0}]
+	{"z": 51.0, "width": 24.0, "sign": 15.0}]
 
 const ASPHALT := Color(0.09, 0.095, 0.1)
 const SHOULDER := Color(0.17, 0.17, 0.16)
@@ -178,7 +179,7 @@ func build(runway_length: float, heading_deg := 0.0, rates := {}) -> void:
 	_fire_station(Vector3(-61, 0, -84))
 	for at in [Vector3(48, 0, -84), Vector3(66, 0, 15), Vector3(104, 0, -84)]:
 		_flood_mast(at)
-	for at in [Vector3(-81, 0, -104), Vector3(118, 0, -104), Vector3(-81, 0, 76), Vector3(118, 0, 76)]:
+	for at in [Vector3(-81, 0, -104), Vector3(118, 0, -104), Vector3(-81, 0, 88), Vector3(118, 0, 88)]:
 		_watchtower(at)
 	# Araçlar uçak yolunun dışındaki park alanlarında durur
 	_parking(Vector3(59, 0, -80), Vector2(26, 10))
@@ -346,13 +347,13 @@ func _taxiways() -> void:
 
 func _apron() -> void:
 	var west := EDGE + 15.0   # apronun pist tarafı
-	_box(Vector3(106.0 - west, 0.4, 162), Vector3((106.0 + west) / 2.0, 0.4, -6), CONCRETE, GROUND)   # z -87..75
+	_box(Vector3(106.0 - west, 0.4, 174), Vector3((106.0 + west) / 2.0, 0.4, 0), CONCRETE, GROUND)   # z -87..87
 	for k in range(1, 5):   # beton plaka derzleri
-		_box(Vector3(0.25, 0.04, 162), Vector3(west + k * (106.0 - west) / 5.0, 0.61, -6), JOINT, GROUND)
-	for k in range(1, 13):
+		_box(Vector3(0.25, 0.04, 174), Vector3(west + k * (106.0 - west) / 5.0, 0.61, 0), JOINT, GROUND)
+	for k in range(1, 14):
 		_box(Vector3(106.0 - west, 0.04, 0.25), Vector3((106.0 + west) / 2.0, 0.61, -87 + k * 12.5), JOINT, GROUND)
 	# Apron kenar çizgisi; taksi yolu ağızları açık
-	for span in [[-86.5, -77.0], [-63.0, -30.0], [-6.0, 34.0], [58.0, 74.5]]:
+	for span in [[-86.5, -77.0], [-63.0, -30.0], [-6.0, 39.0], [63.0, 86.5]]:
 		var length: float = span[1] - span[0]
 		_box(Vector3(0.5, 0.1, length), Vector3(west + 1.2, 0.66, span[0] + length / 2.0), YELLOW, GROUND)
 	# B kolundan küçük hangara (1) giriş çizgisi
@@ -623,20 +624,20 @@ func _wheels(put: Callable, positions: Array, track: float, radius := 1.1) -> vo
 ## Pistin iki ucu açık kalır; çit yalnızca yanlarda ve geride.
 func _fence() -> void:
 	for x in [-81.0, 118.0]:
-		_block(Vector3(x, 0, -14), Vector2(0.5, 180))
-	_block(Vector3(-63.0, 0, 76), Vector2(36, 0.5))
-	_block(Vector3(81.5, 0, 76), Vector2(73, 0.5))
+		_block(Vector3(x, 0, -8), Vector2(0.5, 192))
+	_block(Vector3(-63.0, 0, 88), Vector2(36, 0.5))
+	_block(Vector3(81.5, 0, 88), Vector2(73, 0.5))
 	for x in [-81.0, 118.0]:
-		for i in 19:
-			_box(Vector3(0.5, 3.4, 0.5), Vector3(x, 1.7, -104.0 + i * 10.0), STEEL.darkened(0.35))
+		for i in 20:
+			_box(Vector3(0.5, 3.4, 0.5), Vector3(x, 1.7, -104.0 + i * 192.0 / 19.0), STEEL.darkened(0.35))
 		for y in [1.6, 3.0]:
-			_box(Vector3(0.2, 0.2, 180), Vector3(x, y, -14), STEEL.darkened(0.35))
+			_box(Vector3(0.2, 0.2, 192), Vector3(x, y, -8), STEEL.darkened(0.35))
 	var gap := (118.0 + 81.0) / 17.0
 	for i in 18:
 		var x := -81.0 + i * gap
 		if absf(x) > EDGE + 15.0:
-			_box(Vector3(0.5, 3.4, 0.5), Vector3(x, 1.7, 76), STEEL.darkened(0.35))
-			_box(Vector3(gap, 0.2, 0.2), Vector3(x, 3.0, 76), STEEL.darkened(0.35))
+			_box(Vector3(0.5, 3.4, 0.5), Vector3(x, 1.7, 88), STEEL.darkened(0.35))
+			_box(Vector3(gap, 0.2, 0.2), Vector3(x, 3.0, 88), STEEL.darkened(0.35))
 
 
 # --- Yardımcılar -----------------------------------------------------------------------------------------------
