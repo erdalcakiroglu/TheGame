@@ -604,6 +604,15 @@ const STRUCTURE_PAINT := {
 	"olive": [Color(0.29, 0.33, 0.21), 0.65, 0.2, PAINT],     # kabin, jeneratör
 	"hesco": [Color(0.6, 0.54, 0.4), 0.95, 0.0, CANVAS],      # tel kafes duvarın kumaşı
 	"reflector": [Color(0.66, 0.68, 0.66), 0.45, 0.45, PAINT], # radar yansıtıcısı
+	"asphalt": [Color(0.14, 0.14, 0.15), 0.95, 0.0, ASPHALT],  # pist
+	"apron": [Color(0.5, 0.49, 0.46), 0.92, 0.0, CONCRETE],    # apron betonu
+	"marking": [Color(0.85, 0.85, 0.8), 0.8, 0.0, PAINT],      # pist çizgisi
+	"yellow": [Color(0.8, 0.62, 0.12), 0.8, 0.0, PAINT],       # taksi çizgisi
+	"jet": [Color(0.45, 0.48, 0.5), 0.5, 0.3, PAINT],          # uçak boyası (açık gri)
+	"rubber": [Color(0.04, 0.04, 0.04), 0.95, 0.0, RUBBER],
+	"ash": [Color(0.09, 0.085, 0.08), 1.0, 0.0, PAINT],        # krater yanığı
+	"soil": [Color(0.27, 0.23, 0.17), 1.0, 0.0, EARTH],        # krater sırtı (kalkık toprak)
+	"pit": [Color(0.025, 0.024, 0.022), 1.0, 0.0, PAINT],      # krater çukuru (gölgede, yanık)
 	"dark": [Color(0.07, 0.07, 0.07), 0.5, 0.45, PAINT],
 	"lamp": [Color(0.85, 0.85, 0.8), 0.3, 0.1, PAINT],
 	"red": [Color(0.6, 0.1, 0.08), 0.6, 0.1, PAINT],
@@ -629,7 +638,7 @@ static func _depot(root: Node3D, s: float) -> void:
 
 ## Blender modelli sabit yapı: her grup (önek = ad, işaretçi "<ad>Axis") hasar sırası ve yıkılış biçimi alır.
 ## parts: [ad, hasar sırası, biçim, (isteğe bağlı) cut: kırılma payı, drop/bend: devrilme açısı, (isteğe bağlı) devrilme
-## ekseni (kök uzayında)].
+## ekseni (kök uzayında)]. Biçim "appear": parça yıkılmaz, o hasar sırasından itibaren görünür (pistteki krater).
 static func _model_structure(root: Node3D, path: String, structure: String, parts: Array) -> Dictionary:
 	var groups := []
 	for part in parts:
@@ -637,6 +646,9 @@ static func _model_structure(root: Node3D, path: String, structure: String, part
 	var nodes := _model_vehicle(root, path, structure, Vector3.ZERO, 0.0, groups, "", STRUCTURE_PAINT)
 	for part in parts:
 		var node: Node3D = nodes[part[0]]
+		if part[2] == "appear":   # yıkılmaz, hasar sırası gelince görünür (krater)
+			node.set_meta("from_state", part[1])
+			continue
 		node.set_meta("fall", part[1])
 		node.set_meta("collapse", part[2])
 		if part.size() > 3:
@@ -1332,8 +1344,28 @@ static func _bridge(root: Node3D, s: float) -> void:
 		Models.part(root, Models.box(Vector3(6, 30, 14) * s), Vector3(x, -14.0, 0) * s, concrete)
 
 
-## İleri havaalanı: pist, apron ve üç savaş uçağı, kemer çatılı hangar, kule ve yakıt tankları.
+const AIRFIELD_PATH := "res://assets/models/ground/airfield.glb"
+## Havaalanı grupları (DEPOT_PARTS gibi). "HasDoor" "Has"dan önce gelir (ilk uyan önek). Kapı öne (-z) yere yatar.
+const AIRFIELD_PARTS := [["Jet1", 1, "wreck"], ["Crater1", 1, "appear"], ["Tower", 2, "cut", 0.35], ["Jet2", 2, "wreck"],
+	["TankA", 2, "cut", 0.35], ["Crater2", 2, "appear"], ["Jet3", 3, "wreck"], ["TankB", 3, "cut", 0.5],
+	["HasDoor", 3, "drop", 1.45, Vector3.LEFT], ["Crater3", 3, "appear"], ["Has", 4, "cut", 0.4]]
+
+
+## İleri havaalanı (Blender modeli, 2.0 YER-3): işaretli pist kesiti ve kenar ışıkları, apron ve taksi çizgileri, üç
+## savaş uçağı, korunaklı uçak sığınağı (HAS), kontrol kulesi, rüzgâr tulumu, set içinde iki yakıt tankı. Hasarda sırayla
+## ilk uçak yanar, pistte ilk krater açılır (1); kule kabini ve bir tank kırılır, ikinci uçak yanar, ikinci krater (2);
+## üçüncü uçak yanar, ikinci tank kırılır, sığınak kapısı fırlar, üçüncü krater (3); sığınak kırılır (4).
+## Model yoksa eski kod çizimi.
 static func _airfield(root: Node3D, s: float) -> void:
+	if not ResourceLoader.exists(AIRFIELD_PATH):
+		_airfield_code(root, s)
+		return
+	root.set_meta("unit", UNIT)
+	_model_structure(root, AIRFIELD_PATH, "Airfield", AIRFIELD_PARTS)
+
+
+## İleri havaalanı: pist, apron ve üç savaş uçağı, kemer çatılı hangar, kule ve yakıt tankları (eski kod çizimi).
+static func _airfield_code(root: Node3D, s: float) -> void:
 	var asphalt := surface(Models.material(Color(0.14, 0.14, 0.15), 0.95), ASPHALT)
 	Models.part(root, Models.box(Vector3(70, 0.5, 11) * s), Vector3(0, 0.85, -18) * s, asphalt)
 	for k in 7:

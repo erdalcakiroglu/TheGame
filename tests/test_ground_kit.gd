@@ -104,6 +104,7 @@ func _init() -> void:
 	_depot_tests()
 	_command_tests()
 	_radar_tests()
+	_airfield_tests()
 	_aim_tests()
 	_hisar_tests()
 	_hisar_o_tests()
@@ -229,6 +230,45 @@ func _radar_tests() -> void:
 	var tower: Node3D = radar.get_node("Tower")
 	_check("devre dışıda kule dibinden tesisin içine eğilir", tower.basis.y.x < -0.3, tower.basis.y)
 	radar.free()
+
+
+## Havaalanı (Blender modeli, 2.0 YER-3): pist, uçaklar, sığınak, kule, tanklar; hasarla beliren pist kraterleri.
+func _airfield_tests() -> void:
+	var airfield: Node3D = TargetModels.build("airfield", 60.0)
+	var names := ["Jet1", "Jet2", "Jet3", "Tower", "TankA", "TankB", "HasDoor", "Has"]
+	var craters := ["Crater1", "Crater2", "Crater3"]
+	var missing := (names + craters).filter(func(n): return airfield.get_node_or_null(n) == null)
+	_check("havaalanı modelinde pist, üç uçak, sığınak ve kapısı, kule, iki tank, üç krater", missing.is_empty(), missing)
+	var fit := TargetModels._rest_box(airfield, airfield.get_node("Hull"))
+	for n in names + craters:
+		fit = fit.merge(TargetModels._rest_box(airfield, airfield.get_node(n)))
+	_check("havaalanı beton zemine sığar (120 x 102 birim)", fit.size.x <= 120.0 and fit.size.z <= 102.0 and fit.position.y > 0.0, fit)
+	_check("pist asfalt, sığınak kapısı kendi grubunda (önek sırası)", _has_surface(airfield.get_node("Hull"), TargetModels.ASPHALT)
+		and airfield.get_node("Has").find_child("*Door*", true, false) == null, [])
+	var parts := 0
+	for n in names + craters + ["Hull"]:
+		parts += _meshes(airfield.get_node(n)).size()
+	_check("aynı malzemeli parçalar birleşir (285 parça → en çok 60 çizim)", parts <= 60, parts)
+	var shown := func(state: int) -> Array:
+		TargetModels.apply_state(airfield, state)
+		return craters.filter(func(n): return airfield.get_node(n).visible)
+	_check("pist kraterleri hasarla birer birer belirir, yıkılmaz", shown.call(0).is_empty() and shown.call(1) == ["Crater1"]
+		and shown.call(2) == ["Crater1", "Crater2"] and shown.call(3) == craters
+		and craters.all(func(n): return not airfield.get_node(n).has_meta("fall")), [])
+	var order := {}
+	for n in names:
+		order[n] = int(airfield.get_node(n).get_meta("fall"))
+	_check("hasar sırası: uçaklar birer birer, kule ve tank, kapı, en son sığınak", order["Jet1"] == 1 and order["Jet2"] == 2
+		and order["Jet3"] == 3 and order["Tower"] == 2 and order["HasDoor"] == 3 and order["Has"] == 4, order)
+	TargetModels.apply_state(airfield, 3)
+	var door: Node3D = airfield.get_node("HasDoor")
+	_check("sığınak kapısı öne, piste doğru yere yatar", door.basis.y.normalized().dot(Vector3.UP) < 0.3
+		and door.position.z < (door.get_meta("rest") as Transform3D).origin.z, [door.position, door.basis.y])
+	_check("ağır hasarda sığınak ayakta, kule kırık", _cut(_meshes(airfield.get_node("Has"))[0]) >= TargetModels.NO_CUT
+		and _cut(_meshes(airfield.get_node("Tower"))[0]) < TargetModels.NO_CUT, [])
+	TargetModels.apply_state(airfield, 4)
+	_check("devre dışıda sığınak kırık", _cut(_meshes(airfield.get_node("Has"))[0]) < TargetModels.NO_CUT, [])
+	airfield.free()
 
 
 ## KORKUT-3: kule, namlu ve takip radarı hızla sınırlı döner; hedef yokken namlu bekleme açısına iner; hasar açıyı
