@@ -103,6 +103,7 @@ func _init() -> void:
 
 	_depot_tests()
 	_command_tests()
+	_radar_tests()
 	_aim_tests()
 	_hisar_tests()
 	_hisar_o_tests()
@@ -191,6 +192,43 @@ func _command_tests() -> void:
 	_check("devre dışıda sığınak kırık, toprak set yerinde", _cut(_meshes(command.get_node("Bunker"))[0]) < TargetModels.NO_CUT
 		and _cut(_meshes(command.get_node("Hull"))[0]) >= TargetModels.NO_CUT, [])
 	command.free()
+
+
+## Radar istasyonu (Blender modeli, 2.0 YER-3): kule üstünde kendi ekseninde dönen anten, bina, radom; hasar sırası.
+func _radar_tests() -> void:
+	var radar: Node3D = TargetModels.build("radar", 30.0)
+	var names := ["Gen", "Fuel", "Radome", "Shelter", "Dish", "Ops", "Tower"]
+	var missing := names.filter(func(n): return radar.get_node_or_null(n) == null)
+	_check("radar modelinde kule, anten, bina, radom, kabin, jeneratör, yakıt tankı", missing.is_empty(), missing)
+	var fit := TargetModels._rest_box(radar, radar.get_node("Hull"))
+	for n in names:
+		fit = fit.merge(TargetModels._rest_box(radar, radar.get_node(n)))
+	_check("radar istasyonu beton zemine sığar (60 x 51 birim)", fit.size.x <= 60.0 and fit.size.z <= 51.0 and fit.position.y > 0.0, fit)
+	var dish: Node3D = radar.find_child("Dish*", true, false)
+	var tower_box := TargetModels._rest_box(radar, radar.get_node("Tower"))
+	_check("dönen anten kulenin tepesinde, dönme ekseni kule ortasında", dish == radar.get_node("Dish")
+		and absf(dish.position.x - tower_box.get_center().x) < 0.5 and absf(dish.position.z - tower_box.get_center().z) < 0.5
+		and dish.position.y > tower_box.end.y - 6.0, [dish.position, tower_box])
+	var parts := 0
+	for n in names + ["Hull"]:
+		parts += _meshes(radar.get_node(n)).size()
+	_check("aynı malzemeli parçalar birleşir (355 parça → en çok 40 çizim)", parts <= 40, parts)
+	var order := {}
+	for n in names:
+		order[n] = int(radar.get_node(n).get_meta("fall"))
+	_check("hasar sırası: jeneratör ve yakıt, radom ve kabin, anten ve bina, en son kule", order["Gen"] == 1 and order["Fuel"] == 1
+		and order["Radome"] == 2 and order["Shelter"] == 2 and order["Dish"] == 3 and order["Ops"] == 3 and order["Tower"] == 4, order)
+	_check("radom binanın çatısına dayanır", radar.get_node("Radome").get_meta("support", null) == radar.get_node("Ops"), [])
+	TargetModels.apply_state(radar, 2)
+	_check("orta hasarda anten yerinde, radom kırık", not TargetModels.is_fallen(dish, 2)
+		and _cut(_meshes(radar.get_node("Radome"))[0]) < TargetModels.NO_CUT, [])
+	TargetModels.apply_state(radar, 3)
+	_check("ağır hasarda anten kopup yere düşer", TargetModels.is_fallen(dish, 3)
+		and dish.position.y < (dish.get_meta("rest") as Transform3D).origin.y - 8.0, dish.position)
+	TargetModels.apply_state(radar, 4)
+	var tower: Node3D = radar.get_node("Tower")
+	_check("devre dışıda kule dibinden tesisin içine eğilir", tower.basis.y.x < -0.3, tower.basis.y)
+	radar.free()
 
 
 ## KORKUT-3: kule, namlu ve takip radarı hızla sınırlı döner; hedef yokken namlu bekleme açısına iner; hasar açıyı

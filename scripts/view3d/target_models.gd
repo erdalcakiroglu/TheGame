@@ -603,6 +603,7 @@ const STRUCTURE_PAINT := {
 	"white": [Color(0.8, 0.8, 0.78), 0.45, 0.1, PAINT],       # anten, çanak, klima
 	"olive": [Color(0.29, 0.33, 0.21), 0.65, 0.2, PAINT],     # kabin, jeneratör
 	"hesco": [Color(0.6, 0.54, 0.4), 0.95, 0.0, CANVAS],      # tel kafes duvarın kumaşı
+	"reflector": [Color(0.66, 0.68, 0.66), 0.45, 0.45, PAINT], # radar yansıtıcısı
 	"dark": [Color(0.07, 0.07, 0.07), 0.5, 0.45, PAINT],
 	"lamp": [Color(0.85, 0.85, 0.8), 0.3, 0.1, PAINT],
 	"red": [Color(0.6, 0.1, 0.08), 0.6, 0.1, PAINT],
@@ -1193,8 +1194,26 @@ static func _siper_code(root: Node3D, s: float) -> void:
 	var panel := _piece(dish, Models.box(Vector3(12, 7.5, 1.0) * s), Vector3.ZERO, Models.material(Color(0.52, 0.55, 0.5), 0.4, 0.45))
 	_trim(panel, Vector3(11, 6.5, 0.3) * s, Vector3(0, 0, -0.6) * s, Color(0.24, 0.26, 0.24), 0.5, 0.4)
 
-## Radar: kabin, kafes kule ve dönen büyük anten ("Dish").
+const RADAR_PATH := "res://assets/models/ground/radar.glb"
+## Radar istasyonu grupları (DEPOT_PARTS gibi). Anten öne devrilip kulenin dibine düşer; kule tesisin içine (-x) eğilir.
+const RADAR_PARTS := [["Gen", 1, "wreck"], ["Fuel", 1, "cut", 0.4], ["Radome", 2, "cut", 0.45], ["Shelter", 2, "wreck"],
+	["Dish", 3, "drop", 1.2, Vector3.RIGHT], ["Ops", 3, "cut", 0.35], ["Tower", 4, "bend", 0.55, Vector3.BACK]]
+
+
+## Radar istasyonu (Blender modeli, 2.0 YER-3): kafes kule üstünde dönen arama anteni ("Dish": eğri yansıtıcı,
+## besleme boynuzu, IFF dizisi), çatısında radom olan harekât binası, verici kabini, jeneratör, yakıt tankı, kablo
+## kanalı, tel örgü çit. Hasarda sırayla jeneratör çöker, yakıt tankı yırtılır (1); radom kırılır, kabin çöker (2);
+## anten kopup düşer (dönmez), bina kırılır (3); kule eğilir (4). Model yoksa eski kod çizimi.
 static func _radar(root: Node3D, s: float) -> void:
+	if not ResourceLoader.exists(RADAR_PATH):
+		_radar_code(root, s)
+		return
+	root.set_meta("unit", UNIT)
+	_model_structure(root, RADAR_PATH, "Radar", RADAR_PARTS)
+
+
+## Radar: kabin, kafes kule ve dönen büyük anten ("Dish") (eski kod çizimi).
+static func _radar_code(root: Node3D, s: float) -> void:
 	var steel := Color(0.44, 0.48, 0.42)
 	var cabin := _piece(root, Models.box(Vector3(18, 8, 14) * s), Vector3(-19, 4, 8) * s, Models.material(steel, 0.75, 0.15), 3)
 	for x in [-5.0, 0.0, 5.0]:
