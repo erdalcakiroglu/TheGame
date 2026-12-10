@@ -411,4 +411,5 @@ def main():
     print("WROTE", out)
 
 
-main()
+if __name__ == "__main__":   # HİSAR A betiği şasi parçaları için içe aktarır
+    main()

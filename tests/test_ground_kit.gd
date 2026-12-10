@@ -2,6 +2,7 @@ extends SceneTree
 ## Yer nesneleri ortak kiti (2.0 YER-1, KURALLAR §42): ortak malzeme, yüzey türleri, beton zemin kenarı,
 ## yanık izi, yıkılma biçimleri (kırılma, düşme, eğilme, enkaz, yan yatma, çökme), dayanak ve moloz yığını.
 ## KORKUT Blender modeli ve nişan alan parçalar (2.0 YER-2 KORKUT-3): kule döner, namlu ve takip radarı yükselir.
+## HİSAR A+ Blender modeli (2.0 YER-2 HİSAR): fırlatıcılar, direk, dönen radar, uçağa dönen E/O.
 ## Çalıştırma: godot --headless --path . --script tests/test_ground_kit.gd
 
 const TargetModels := preload("res://scripts/view3d/target_models.gd")
@@ -99,6 +100,7 @@ func _init() -> void:
 		(again.get_node("TurretA").get_meta("down") as Transform3D).is_equal_approx(turret.get_meta("down")), [])
 
 	_aim_tests()
+	_hisar_tests()
 
 	var barracks: Node3D = TargetModels.camp_building("barracks", 2.5)
 	_check("kışla da ortak malzemeyi kullanır", _meshes(barracks).all(func(m): return m.material_override is ShaderMaterial), [])
@@ -161,6 +163,37 @@ func _aim_tests() -> void:
 	_check("kod çizimi kuleler de aynı hızla döner", sungur.get_node("Turret").get_meta("aim", "") == "yaw", [])
 	korkut.free()
 	sungur.free()
+
+
+func _hisar_tests() -> void:
+	var hisar: Node3D = TargetModels.build("air_defense", 34.0, "tracked")
+	var mast: Node3D = hisar.get_node_or_null("Mast")
+	var dish: Node3D = hisar.find_child("Dish", true, false)
+	var sensor: Node3D = hisar.get_node_or_null("Mast/Sensor")
+	_check("HİSAR A+ Blender modelinden: gövde, iki fırlatıcı, direkte radar ve E/O",
+		hisar.get_node_or_null("Hull") != null and hisar.get_node_or_null("LauncherL") != null
+		and hisar.get_node_or_null("LauncherR") != null and mast != null and dish != null and dish.get_parent() == mast
+		and sensor != null, [])
+	var paint := hisar.get_node("Hull").find_children("*", "MeshInstance3D", true, false).filter(
+		func(m): return int((m.material_override as ShaderMaterial).get_shader_parameter("surface")) == TargetModels.CAMO)
+	_check("HİSAR A+ zeytin yeşili kamuflaj (kendi leke renkleri)", paint.size() == 1
+		and (paint[0].material_override as ShaderMaterial).get_shader_parameter("camo_dark").get_luminance() < 0.08, paint.size())
+	var point := Vector3(-60.0, 40.0, -30.0)
+	for i in 40:
+		TargetModels.aim(hisar, point, 0, 0.1, true)
+	var eo := TargetModels._model_transform(hisar, sensor)
+	var flat := Vector3(point.x - eo.origin.x, 0.0, point.z - eo.origin.z).normalized()
+	_check("E/O kutusu uçağa döner", (-eo.basis.z).normalized().dot(flat) > 0.99, [-eo.basis.z, flat])
+	var dish_rest := TargetModels._model_transform(hisar, dish)
+	TargetModels.apply_state(hisar, 2)
+	_check("orta hasarda radar yerinde durur (dönmez)", TargetModels.is_fallen(dish, 2)
+		and TargetModels._model_transform(hisar, dish).is_equal_approx(dish_rest), [])
+	TargetModels.apply_state(hisar, 3)
+	_check("ağır hasarda direk radarla birlikte eğilir, sol fırlatıcı eğilir",
+		not TargetModels._model_transform(hisar, dish).is_equal_approx(dish_rest)
+		and hisar.get_node("LauncherL").get_meta("collapse") == "bend" and TargetModels.is_fallen(hisar.get_node("LauncherL"), 3)
+		and not TargetModels.is_fallen(hisar.get_node("LauncherR"), 3), [])
+	hisar.free()
 
 
 func _meshes(root: Node) -> Array[MeshInstance3D]:

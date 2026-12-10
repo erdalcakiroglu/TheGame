@@ -29,7 +29,7 @@ func setup(ground_object: Node2D, ground_point: Vector3, size: float, effects: N
 	position = ground_point
 	_model = TargetModels.build(target.get_shape(), size, target.get_model())
 	add_child(_model)
-	_dish = _model.get_node_or_null("Dish")
+	_dish = _model.find_child("Dish", true, false)   # direğin içinde de olabilir (HİSAR A+)
 	label = Label3D.new()
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.fixed_size = true         # uzaktan da okunur
@@ -54,7 +54,9 @@ func update(game_delta: float) -> void:
 	visible = target.visible
 	if _motion_terrain != null:
 		_follow_target()
-	if _dish != null and shown_state < 4 and not TargetModels.is_fallen(_dish, shown_state) and game_delta > 0.0:
+	# Kapalı (uyuyan) savunmanın radarı yayın yapmaz, dönmez.
+	if _dish != null and shown_state < 4 and not TargetModels.is_fallen(_dish, shown_state) and game_delta > 0.0 \
+			and target.get("is_dormant") != true:
 		_dish.rotate_y(minf(game_delta, 0.1) * DISH_SPEED)
 	if soldiers != null and visible:
 		soldiers.update(game_delta)

@@ -166,6 +166,10 @@ static func skin(root: Node3D, unit: float) -> void:
 		mat.set_shader_parameter("unit", unit)
 		mat.set_shader_parameter("to_root", to_root)
 		mat.set_shader_parameter("seed", _hash(index, 7) * 37.0)
+		if source.has_meta("camo"):   # aracın kendi kamuflaj renkleri (leke: yeşil, koyu)
+			var camo: Array = source.get_meta("camo")
+			mat.set_shader_parameter("camo_green", camo[0])
+			mat.set_shader_parameter("camo_dark", camo[1])
 		node.material_override = mat
 		node.set_meta("color", source.albedo_color)
 		node.set_meta("to_root", to_root)
@@ -230,7 +234,8 @@ static func _hash(index: int, salt: int) -> float:
 
 ## Yıkılan parçanın biçimi (KURALLAR §42). "collapse" etiketi yoksa nesne türünden çıkarılır:
 ## cut: üstü düzensiz kırılır, yerinde kalır; drop: kopup yere düşer; bend: dibinden eğilir;
-## wreck: araç yerinde çöker; list: gemi yan yatıp batar; sag: köprü açıklığı bir ucundan nehre iner.
+## wreck: araç yerinde çöker; list: gemi yan yatıp batar; sag: köprü açıklığı bir ucundan nehre iner;
+## stop: yerinde kalır (dönen parça durur, taşıyıcısı yıkılınca onunla gider).
 static func _plan_collapse(root: Node3D, node: Node3D, shape: String, s: float, i: int) -> void:
 	var box := _rest_box(root, node)
 	var mode := str(node.get_meta("collapse", ""))
@@ -660,6 +665,7 @@ static func _truck(root: Node3D, s: float, width: float, length: float, axles: A
 # ölçek). Parçalar ad önekiyle ayrılır, dönme noktaları modeldeki işaretçilerdir (tools/blender/korkut_model.py).
 
 const KORKUT_PATH := "res://assets/models/ground/korkut.glb"
+const HISAR_A_PATH := "res://assets/models/ground/hisar_a.glb"
 const KORKUT_ELEVATION := 0.35   # beklerken namlu yükselişi (radyan)
 const KORKUT_GUN_LOW := -0.26     # namlu −15° … +85°
 const KORKUT_GUN_HIGH := 1.48
@@ -676,13 +682,23 @@ const VEHICLE_PAINT := {
 	"grille": [Color(0.09, 0.09, 0.08), 0.8, 0.3, PAINT],
 	"seam": [Color(0.24, 0.21, 0.16), 0.8, 0.1, PAINT],   # panel ek yeri
 }
+## HİSAR A+: zeytin yeşili taban, koyu yeşil ve kara lekeler (5. alan: kamuflaj leke renkleri).
+const HISAR_PAINT := {
+	"paint": [Color(0.27, 0.3, 0.19), 0.72, 0.1, CAMO, [Color(0.19, 0.22, 0.13), Color(0.06, 0.065, 0.055)]],
+	"dark": [Color(0.07, 0.07, 0.07), 0.5, 0.45, PAINT],
+	"metal": [Color(0.3, 0.3, 0.28), 0.55, 0.5, PAINT],
+	"rubber": [Color(0.05, 0.05, 0.045), 0.95, 0.0, RUBBER],
+	"glass": [Color(0.02, 0.05, 0.08), 0.08, 0.8, WINDOW],
+	"grille": [Color(0.09, 0.09, 0.08), 0.8, 0.3, PAINT],
+	"seam": [Color(0.13, 0.14, 0.09), 0.8, 0.1, PAINT],
+}
 
 
 ## Blender modelinden bir aracı kurar: gövde ("Hull", palet ve tekerlerle) ve dönen gruplar (önek → işaretçi).
 ## at, yaw: aracın kök içindeki yeri ve yönü (model birimi, radyan). tag: bataryada düğüm adlarının sonuna eklenir
 ## ("HullA", "TurretA"). Dönüş: grubun etiketsiz adı → düğüm.
 static func _model_vehicle(root: Node3D, path: String, vehicle_name: String, at: Vector3, yaw: float,
-		groups: Array, tag := "") -> Dictionary:
+		groups: Array, tag := "", paint_table: Dictionary = VEHICLE_PAINT) -> Dictionary:
 	var source: Node3D = (load(path) as PackedScene).instantiate()
 	var vehicle: Node3D = source.get_node(vehicle_name)
 	var origin: Vector3 = (vehicle.get_node(vehicle_name + "Origin") as Node3D).position
@@ -736,11 +752,14 @@ static func _model_vehicle(root: Node3D, path: String, vehicle_name: String, at:
 		var bucket: Dictionary = buckets[key]
 		if bucket["tool"] != null:
 			_merged[key] = (bucket["tool"] as SurfaceTool).commit()
-		var paint: Array = VEHICLE_PAINT.get(bucket["material"], VEHICLE_PAINT["paint"])
+		var paint: Array = paint_table.get(bucket["material"], paint_table["paint"])
 		var part := MeshInstance3D.new()
 		part.name = "%s_%s" % [bucket["group"], bucket["material"]]
 		part.mesh = _merged[key]
-		part.material_override = surface(Models.material(paint[0], paint[1], paint[2]), PAINT if bucket["plain"] else paint[3])
+		var mat := surface(Models.material(paint[0], paint[1], paint[2]), PAINT if bucket["plain"] else paint[3])
+		if paint.size() > 4:
+			mat.set_meta("camo", paint[4])
+		part.material_override = mat
 		(nodes[bucket["group"]] as Node3D).add_child(part)
 	source.free()
 	return nodes
@@ -826,8 +845,32 @@ static func _sungur(root: Node3D, s: float) -> void:
 			_tube(turret, Vector3(x, y, 3.5), 9, 0.7, 0.3, Color(0.62, 0.64, 0.58), s, 1 if y > 5.0 else 0)
 
 
-## HİSAR A+: paletli araç, dört kanisterli fırlatıcı kulesi ve direkte dönen radar.
+## HİSAR A+ (Blender modeli, 2.0 YER-2): KORKUT ile aynı paletli şasi, arkası yükseltilmiş elektronik bölmesi; arka
+## köşelerde ikişer kanisterli iki dik fırlatıcı ("LauncherL/R"), ortada A-çerçeve direk ("Mast"): tepesinde dönen
+## arama radarı ("Dish"), altında uçağa dönen elektro-optik kutu ("Sensor"); önde uzaktan komutalı silah. Hasarda
+## sırayla radar durur ve E/O eğilir (2), direk radarla birlikte ve sol fırlatıcı eğilir (3), araç yanar ve sağ
+## fırlatıcı devrilir (4).
 static func _hisar_a(root: Node3D, s: float) -> void:
+	if not ResourceLoader.exists(HISAR_A_PATH):
+		_hisar_a_code(root, s)
+		return
+	root.set_meta("unit", UNIT)
+	var nodes := _model_vehicle(root, HISAR_A_PATH, "Hisar", Vector3.ZERO, 0.0,
+		[["LauncherL", "LauncherL", "LauncherAxisL", ""], ["LauncherR", "LauncherR", "LauncherAxisR", ""],
+		["Mast", "Mast", "MastFoot", ""], ["Dish", "Radar", "RadarAxis", "Mast"], ["Sensor", "Sensor", "SensorAxis", "Mast"]],
+		"", HISAR_PAINT)
+	nodes["Hull"].set_meta("fall", 4)
+	for item in [["LauncherL", 3, 0.45], ["LauncherR", 4, 0.6], ["Mast", 3, 0.5], ["Sensor", 2, 0.5]]:
+		nodes[item[0]].set_meta("fall", item[1])
+		nodes[item[0]].set_meta("collapse", "bend")
+		nodes[item[0]].set_meta("tilt", item[2])
+	nodes["Dish"].set_meta("fall", 2)
+	nodes["Dish"].set_meta("collapse", "stop")   # yerinde durur, direkle birlikte eğilir
+	set_aim(nodes["Sensor"], "yaw", TURRET_RATE, 0.0)
+
+
+## HİSAR A+ (eski kod çizimi): paletli araç, dört kanisterli kule ve dönen radar.
+static func _hisar_a_code(root: Node3D, s: float) -> void:
 	_tracked_hull(root, s, OLIVE)
 	var turret := Node3D.new()
 	turret.name = "Turret"
