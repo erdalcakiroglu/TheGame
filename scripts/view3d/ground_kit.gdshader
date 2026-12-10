@@ -1,0 +1,205 @@
+shader_type spatial;
+render_mode cull_disabled;
+// Yer nesnelerinin ortak malzemesi (2.0 YER-1, KURALLAR §42): beton, oluklu sac, boyalı metal, branda, cam,
+// lastik, asfalt ve moloz. Doku yoktur; desen, nesnenin kök uzayındaki konumdan (metre) üretilir, böylece
+// yan yana parçalar dikişsiz birleşir. Zemine yakın kir, yağmur izi, üst yüzeyde toz.
+// Hasar: wear (0–1) yanık lekelerini büyütür; kırık parçanın üstü düzensiz bir çizgiyle silinir
+// (ground_cut.gdshaderinc) ve kırık kenar kurumla kararır. Kırıkta görünen iç yüz koyu boyanır (cull_disabled).
+
+#include "res://scripts/view3d/ground_cut.gdshaderinc"
+
+const int PAINT = 0;
+const int CONCRETE = 1;
+const int SHEET = 2;      // oluklu sac
+const int CANVAS = 3;
+const int GLASS = 4;
+const int RUBBER = 5;
+const int ASPHALT = 6;
+const int RUBBLE = 7;
+
+uniform vec3 base : source_color = vec3(0.5);
+uniform int surface = 0;
+uniform float roughness = 0.8;
+uniform float metallic = 0.0;
+uniform float unit = 2.5;              // model birimi / metre
+uniform mat4 to_root;                  // parçanın (dinlenme durumunda) kök uzayına dönüşümü
+uniform vec3 rib_axis = vec3(0.0, 1.0, 0.0);   // oluklu sac: ağ uzayında oluklar bu eksen boyunca sıralanır
+uniform float seed = 0.0;
+uniform float wear = 0.0;              // 0–1 yanık, kurum
+
+varying vec3 root_pos;     // metre
+varying vec3 root_normal;
+varying vec3 mesh_pos;     // metre
+varying vec3 local_pos;   // ağ uzayı, model birimi
+
+float hash3(vec3 p) {
+	p = fract(p * 0.1031);
+	p += dot(p, p.zyx + 31.32);
+	return fract((p.x + p.y) * p.z);
+}
+
+float noise3(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = mix(hash3(i), hash3(i + vec3(1.0, 0.0, 0.0)), f.x);
+	float b = mix(hash3(i + vec3(0.0, 1.0, 0.0)), hash3(i + vec3(1.0, 1.0, 0.0)), f.x);
+	float c = mix(hash3(i + vec3(0.0, 0.0, 1.0)), hash3(i + vec3(1.0, 0.0, 1.0)), f.x);
+	float d = mix(hash3(i + vec3(0.0, 1.0, 1.0)), hash3(i + vec3(1.0, 1.0, 1.0)), f.x);
+	return mix(mix(a, b, f.y), mix(c, d, f.y), f.z);
+}
+
+float fbm(vec3 p) {
+	return noise3(p) * 0.55 + noise3(p * 2.03 + 17.0) * 0.3 + noise3(p * 4.1 + 41.0) * 0.15;
+}
+
+void vertex() {
+	vec4 r = to_root * vec4(VERTEX, 1.0);
+	local_pos = VERTEX;
+	root_pos = r.xyz / unit + vec3(seed);
+	root_pos.y -= seed;
+	root_normal = normalize(mat3(to_root) * NORMAL);
+	mesh_pos = VERTEX / unit;
+}
+
+// Yükseklik alanından normal bükme (dokusuz kabartma): h ekran türevleriyle normale işlenir.
+vec3 bump(vec3 n, vec3 view_pos, float h) {
+	vec3 dpdx = dFdx(view_pos);
+	vec3 dpdy = dFdy(view_pos);
+	float dhdx = dFdx(h);
+	float dhdy = dFdy(h);
+	vec3 r1 = cross(dpdy, n);
+	vec3 r2 = cross(n, dpdx);
+	float det = dot(dpdx, r1);
+	if (abs(det) < 1.0e-8) {
+		return n;
+	}
+	vec3 grad = sign(det) * (dhdx * r1 + dhdy * r2);
+	return normalize(abs(det) * n - grad);
+}
+
+void fragment() {
+	// Kırık: cut_y üstü düzensiz bir çizgiyle silinir.
+	float above = cut_above(local_pos);
+	if (above > 0.0) {
+		discard;
+	}
+
+	vec3 an = abs(root_normal);
+	vec2 plane = an.y > max(an.x, an.z) ? root_pos.xz : (an.x > an.z ? root_pos.zy : root_pos.xy);
+	float up = clamp(root_normal.y, 0.0, 1.0);
+	float wall = 1.0 - up;
+	float big = fbm(root_pos * 0.35);
+	float grain = noise3(root_pos * 9.0);
+	// Bir pikselin kapladığı genişlik (metre): ince desen uzakta titreşmesin diye silinir.
+	float footprint = length(fwidth(root_pos));
+	float detail = 1.0 - smoothstep(0.04, 0.12, footprint);
+	float coarse = 1.0 - smoothstep(0.25, 0.6, footprint);
+
+	vec3 color = base * (0.97 + big * 0.06);
+	float rough = roughness;
+	float metal = metallic;
+	float height = 0.0;
+	float dirt_share = 1.0;
+
+	if (surface == CONCRETE || surface == RUBBLE) {
+		// Kalıp izi: 3 x 1.5 m paneller, derzler; gözenek ve lekeler.
+		vec2 cell = plane / vec2(3.0, 1.5);
+		vec2 edge = (0.5 - abs(fract(cell) - 0.5)) * vec2(3.0, 1.5);
+		float joint = 1.0 - smoothstep(0.015, 0.05, min(edge.x, edge.y));
+		joint *= wall;   // üst yüzde (zemin) derz yok, plaka çizgileri aşağıda
+		vec2 slab = plane / 6.0;
+		vec2 slab_edge = (0.5 - abs(fract(slab) - 0.5)) * 6.0;
+		joint = max(joint, (1.0 - smoothstep(0.02, 0.06, min(slab_edge.x, slab_edge.y))) * up);
+		float tone = 0.93 + (hash3(vec3(floor(cell), seed)) - 0.5) * 0.08;
+		float pores = smoothstep(0.72, 0.8, grain) * 0.18;
+		float stain = smoothstep(0.6, 0.9, fbm(root_pos * 1.3 + 5.0)) * 0.12;   // yağ, su lekesi
+		color *= tone * (1.0 - pores * detail) * (1.0 - stain);
+		color *= 1.0 - joint * 0.35 * coarse;
+		height = -joint * 0.02 * coarse + grain * 0.004 * detail;
+		rough = max(rough, 0.88);
+		if (surface == RUBBLE) {
+			color = mix(color, vec3(0.05, 0.045, 0.04), smoothstep(0.45, 0.8, big) * 0.6);
+			height = grain * 0.03;
+		}
+	} else if (surface == SHEET) {
+		// Trapez oluklu sac: 0.33 m adım; yer yer pas akıntısı.
+		float along = dot(mesh_pos, rib_axis) / 0.33;
+		float wave = abs(fract(along) - 0.5) * 2.0;
+		height = smoothstep(0.25, 0.75, wave) * 0.035 * detail;
+		color *= 0.92 + wave * 0.1 * detail;
+		float rust = smoothstep(0.7, 0.95, fbm(vec3(root_pos.x * 2.5, root_pos.y * 0.3, root_pos.z * 2.5) + 9.0));
+		color = mix(color, vec3(0.33, 0.21, 0.13), rust * 0.22);
+		rough = mix(rough, 0.85, rust);
+		metal *= 1.0 - rust;
+	} else if (surface == CANVAS) {
+		// Branda: kalın dokuma, kırışık gölgeleri.
+		float weave = noise3(vec3(plane * 40.0, 0.0)) * detail;
+		float folds = noise3(root_pos * vec3(0.8, 2.5, 0.8));
+		color *= 0.9 + weave * 0.08 + folds * 0.1;
+		height = folds * 0.02;
+		rough = 0.95;
+		metal = 0.0;
+	} else if (surface == GLASS) {
+		dirt_share = 0.35;
+		color = base + vec3(0.02) * big;
+	} else if (surface == RUBBER) {
+		color = base * (0.85 + grain * 0.3);
+		rough = 0.95;
+		dirt_share = 1.0;
+	} else if (surface == ASPHALT) {
+		float stones = smoothstep(0.6, 0.85, grain) * 0.12 * detail;
+		float patch = step(0.68, fbm(vec3(floor(plane / 4.0), seed))) * 0.12;
+		color *= (1.0 + stones) * (1.0 - patch);
+		height = grain * 0.004;
+		rough = 0.93;
+	} else {
+		// Boyalı metal: hafif ton dalgası, sahada lekelenmiş boya.
+		float blotch = smoothstep(0.5, 0.9, fbm(root_pos * 0.6 + 3.0));
+		color *= 1.0 - blotch * 0.12;
+		rough = clamp(rough + blotch * 0.1, 0.0, 1.0);
+	}
+
+	// Kir: zemine yakın sıçrama, duvarda yağmur izi, üst yüzde toz.
+	float lift = root_pos.y;
+	float splash = (1.0 - smoothstep(0.0, 0.9 + big * 1.2, lift)) * wall;
+	float streak = smoothstep(0.55, 0.85, noise3(vec3(plane.x * 2.2, root_pos.y * 0.12, root_pos.z * 0.1 + seed)))
+		* wall * (1.0 - an.y);
+	float dust = up * smoothstep(0.4, 0.8, big);
+	vec3 mud = surface == RUBBER ? vec3(0.13, 0.11, 0.09) : vec3(0.3, 0.26, 0.2);   // lastikte koyu çamur
+	color = mix(color, mud, splash * 0.45 * dirt_share);
+	color *= 1.0 - streak * 0.14 * dirt_share;
+	color = mix(color, vec3(0.5, 0.46, 0.38), dust * 0.06 * dirt_share);
+	rough = mix(rough, 0.95, max(splash, dust) * 0.5 * min(dirt_share, 1.0));
+	metal *= 1.0 - splash * 0.6;
+
+	// Yanık: wear büyüdükçe kurum lekeleri yayılır; kırık kenarın altı kararır.
+	// Kurum her yeri karartır, lekelerde koyulaşır; yanık boya kahverengiye döner.
+	float patches = fbm(root_pos * 0.45 + 11.0);
+	float burnt = clamp(wear * (0.3 + patches * 1.7), 0.0, 1.0);
+	color = mix(color, color * vec3(0.55, 0.42, 0.3), smoothstep(0.0, 0.25, wear) * 0.5);
+	float edge_soot = 1.0 - smoothstep(0.0, 2.5, -above / unit);
+	float soot = clamp(max(burnt, cut_active() ? edge_soot : 0.0), 0.0, 1.0);
+	color = mix(color, vec3(0.045, 0.038, 0.032), soot * 0.92);
+	rough = mix(rough, 0.95, soot);
+	metal *= 1.0 - soot;
+
+	vec3 n = NORMAL;
+	if (!FRONT_FACING) {
+		// Kırıktan görünen iç yüz.
+		color = vec3(0.07, 0.065, 0.06);
+		rough = 1.0;
+		metal = 0.0;
+		height = 0.0;
+	}
+	if (height != 0.0) {
+		n = bump(n, VERTEX, height);
+	}
+	NORMAL = n;
+	ALBEDO = color;
+	ROUGHNESS = rough;
+	METALLIC = metal;
+	// Zemine değen kısımlarda ortam ışığı azalır.
+	AO = mix(0.55, 1.0, smoothstep(0.0, 1.2, lift));
+	AO_LIGHT_AFFECT = 0.0;
+}

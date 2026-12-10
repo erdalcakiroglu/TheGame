@@ -481,6 +481,13 @@ Fark etme ve sensör çarpanları kademeye bağlıdır, uçağa göre değişmez
 
 **Üs çevresi (1.6):** üssün 160 birim çevresi tam düzdür (yükseklik 9), 240 birimde araziye karışır (`data/view3d.json` › `base_flat_core`, `base_flat_radius`; önceki değerler 94 ve 170). Üs yapıları yalnızca görünümdür: vurulamaz, görüş hattını ve uçuşu etkilemez.
 
+**Yer nesnelerinin görünümü ve yıkılışı (2.0 YER-1, 10 Aralık 2026):** Yalnızca görünümdür; hasar, can, isabet ve görüş kuralları değişmez.
+- Malzeme: hedefler ve kamp binaları ortak yer malzemesini kullanır. Yüzey türleri: beton (kalıp derzleri, 6 m'lik zemin plakaları, gözenek, leke), oluklu sac (kemer çatılar; yer yer pas), boyalı metal, branda (kum torbası, kamyon brandası), cam, lastik (teker, palet), asfalt (pist, köprü yolu), moloz. Desen nesnenin kendi ölçüsünden üretilir (doku resmi yoktur); uzakta ince desen silinir.
+- Kir: duvarların dibinde zeminden sıçrayan çamur (lastikte koyu), duvarlarda yağmur izi, üst yüzeylerde toz; zemine değen yerler gölgede kalır.
+- Beton zemin (depo, komuta, radar, havaalanı, deniz üssü): kenarında arazinin üstüne yansıyan çakıl ve toz şeridi vardır, zeminin keskin kenarı araziye karışır.
+- Yanık: hasar sırasına göre her yüzey kurumla kararır (pay 0 / 0,12 / 0,24 / 0,38 / 0,52; önceki düz kararmayla aynı), lekelerde koyulaşır, boya kahverengiye döner. Hafif hasardan itibaren zeminde ve duvar diplerinde düzensiz kenarlı iki kurum lekesi görünür.
+- Yıkılış (parçalar havada eğilmez): yapı duvarları yerinde kalır, üstleri testere gibi düzensiz bir çizgiyle kırılır, kırık kenar kurumla kararır, içi koyu görünür; kırılan yapının dibinde moloz yığını belirir. Çatı ve üst kat dayandığı duvar kırılınca onunla birlikte iner (havada kalmaz); kemer çatılar önce kısmen kırılır. Yüksekteki ince levhalar (çatı örtüsü, radar platformu), araç kuleleri ve dönen antenler kopup yere düşer (dönen anten durur, kule uçağa dönmez). Direkler, borular ve vinç dibinden eğilir ya da devrilir. Araçlar, park etmiş uçaklar ve konteynerler yerinde çöküp yanar; gemi yan yatıp batar; köprü açıklığı bir ucundan nehre iner. Yıkılış sabittir: aynı model her görevde aynı biçimde yıkılır (rastgelelik kullanılmaz).
+
 ## 43. Görüntü kalitesi (1.6)
 Ana menüden ve görev ekranından seçilir, kaydedilir (`options.json`). Yalnızca görünümü etkiler. Değerler `data/view3d.json` › `quality`:
 

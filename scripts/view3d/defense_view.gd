@@ -61,7 +61,7 @@ func _update_sight() -> void:
 	strip.surface_add_vertex(get_mast_point())
 	strip.surface_add_vertex(_aircraft_view.position)
 	strip.surface_end()
-	if _turret != null and sight_state == "seen":
+	if _turret != null and sight_state == "seen" and not TargetModels.is_fallen(_turret, shown_state):
 		var to := _aircraft_view.position - global_position
 		_turret.rotation.y = atan2(-to.x, -to.z)
 

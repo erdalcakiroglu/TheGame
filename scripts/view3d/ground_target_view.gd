@@ -54,7 +54,7 @@ func update(game_delta: float) -> void:
 	visible = target.visible
 	if _motion_terrain != null:
 		_follow_target()
-	if _dish != null and shown_state < 4 and game_delta > 0.0:
+	if _dish != null and shown_state < 4 and not TargetModels.is_fallen(_dish, shown_state) and game_delta > 0.0:
 		_dish.rotate_y(minf(game_delta, 0.1) * DISH_SPEED)
 	if soldiers != null and visible:
 		soldiers.update(game_delta)
@@ -80,6 +80,7 @@ func setup_buildings(spots: Array, scale_factor: float) -> void:
 		var foot: Vector2 = CampLayout.FOOTPRINT[str(spot["kind"])] * scale_factor
 		Models.part(building, Models.box(Vector3(foot.x + scale_factor, depth, foot.y + scale_factor)),
 			Vector3(0, -depth / 2.0 + 0.1, 0), Models.material(Color(0.36, 0.35, 0.31), 0.95))
+		TargetModels.skin(building, scale_factor)   # temel de ortak beton malzemesini alır
 		add_child(building)
 		buildings.append(building)
 

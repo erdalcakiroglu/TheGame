@@ -4,9 +4,27 @@ extends RefCounted
 ## Hasar renk dışında biçimle de anlaşılır: parçalar yıkılır, moloz ve yanık izi çıkar (KURALLAR §42).
 
 const Models := preload("res://scripts/view3d/models.gd")
+const KIT := preload("res://scripts/view3d/ground_kit.gdshader")
 
 const CHAR := Color(0.09, 0.07, 0.055)
 const PADDED := ["depot", "command", "radar", "airfield"]   # beton zemine oturan, yıkılınca moloz bırakan yapılar
+const VEHICLES := ["air_defense", "convoy", "ship"]
+const WEAR := [0.0, 0.12, 0.24, 0.38, 0.52]   # hasar sırasına göre yanık payı
+const UNIT := 2.5   # model birimi / metre (view3d.json › model_scale); yalnız desen ölçeği
+const NO_CUT := 1000000.0
+
+# Yüzey türleri (ground_kit.gdshader ile aynı sıra).
+const PAINT := 0
+const CONCRETE := 1
+const SHEET := 2
+const CANVAS := 3
+const WINDOW := 4
+const RUBBER := 5
+const ASPHALT := 6
+const RUBBLE := 7
+
+static var _apron_texture: ImageTexture
+static var _scorch_texture: ImageTexture
 
 
 ## size: katalogdaki görsel boyut (yarı genişlik). Yıkılacak parçalar "fall" etiketi taşır (hasar sırası 1–4).
@@ -53,62 +71,356 @@ static func build(shape: String, size: float, model := "") -> Node3D:
 			_convoy(root, s)
 		_:
 			_depot(root, s)
-	if not PADDED.has(shape) and shape != "naval":
-		_finish(root)
-		return root
-	_add_wreckage(root, size, s)
-	_finish(root)
+	if PADDED.has(shape) or shape == "naval":
+		_add_apron(root, size, s)
+		_add_wreckage(root, size, s)
+	_finish(root, shape, s)
 	return root
+
+
+## Malzemeye yüzey türü yazar (kendiliğinden çıkarılan türün yerine).
+static func surface(mat: StandardMaterial3D, kind: int) -> StandardMaterial3D:
+	mat.set_meta("surface", kind)
+	return mat
+
+
+## Beton zeminin çevresinde çakıl ve toz: zeminin keskin kenarı araziye karışır (Decal, arazinin üstüne yansır).
+static func _add_apron(root: Node3D, size: float, s: float) -> void:
+	var apron := Decal.new()
+	apron.name = "Apron"
+	apron.texture_albedo = _apron()
+	apron.size = Vector3(size * 2.5, 14.0 * s, size * 2.2)
+	apron.normal_fade = 0.55   # duvarlara bulaşmaz
+	apron.upper_fade = 0.2
+	apron.lower_fade = 0.2
+	root.add_child(apron)
 
 
 ## Yanık izi ve moloz: yalnız zemine oturan yapılarda.
 static func _add_wreckage(root: Node3D, size: float, s: float) -> void:
 	var scorch := Node3D.new()
 	scorch.name = "Scorch"
-	var black := Models.material(CHAR, 1.0)
-	Models.part(scorch, Models.cylinder(size * 0.5, size * 0.5, 0.3, 20), Vector3(size * 0.25, 1.0, size * 0.2), black)
-	Models.part(scorch, Models.cylinder(size * 0.3, size * 0.3, 0.35, 16), Vector3(-size * 0.55, 1.0, -size * 0.35), black)
+	for spot in [[Vector3(size * 0.25, 0, size * 0.2), size * 1.1, 0.4], [Vector3(-size * 0.55, 0, -size * 0.35), size * 0.7, 2.1]]:
+		var mark := Decal.new()
+		mark.texture_albedo = _scorch()
+		mark.size = Vector3(spot[1], 24.0 * s, spot[1])
+		mark.position = spot[0]
+		mark.rotation.y = spot[2]
+		mark.upper_fade = 0.6   # kurum duvarın dibinde koyu, yukarı doğru açılır
+		scorch.add_child(mark)
 	root.add_child(scorch)
 	var rubble := Node3D.new()
 	rubble.name = "Rubble"
-	for i in 18:
+	var black := surface(Models.material(Color(0.2, 0.18, 0.16), 1.0), RUBBLE)
+	for i in 18:   # savrulan parçalar
 		var angle := i * 2.4
 		var reach := size * (0.25 + 0.04 * (i % 11) * 2.0)
-		var chunk := Models.part(rubble, Models.box(Vector3(3.0 + i % 4, 1.5 + i % 3, 2.5 + i % 5) * s),
-			Vector3(cos(angle) * reach, 1.6, sin(angle) * reach * 0.7), Models.material(Color(0.2, 0.18, 0.16), 1.0),
-			Vector3(i * 0.7, i * 1.3, i * 0.4))
+		var chunk := Models.part(rubble, Models.box(Vector3(3.0 + i % 4, 1.5 + i % 3, 2.5 + i % 5) * s * 0.7),
+			Vector3(cos(angle) * reach, 1.1 * s, sin(angle) * reach * 0.7), black, Vector3(i * 0.7, i * 1.3, i * 0.4))
 		chunk.set_meta("from_state", 2 if i < 6 else 3 if i < 11 else 4)
 	root.add_child(rubble)
 
 
-static func _finish(root: Node3D) -> void:
+static func _finish(root: Node3D, shape: String, s: float) -> void:
+	var fallers: Array[Node3D] = []
 	for node in root.find_children("*", "Node3D", true, false):
 		node.set_meta("rest", node.transform)
-		if node is MeshInstance3D:
-			node.set_meta("color", node.material_override.albedo_color)
+		if node.has_meta("fall"):
+			fallers.append(node)
+	for i in fallers.size():
+		_plan_collapse(root, fallers[i], shape, s, i)
+	_find_supports(root, fallers, s)
+	if not VEHICLES.has(shape) and shape != "bridge":
+		var piles := Node3D.new()
+		piles.name = "Piles"
+		root.add_child(piles)
+		piles.set_meta("rest", piles.transform)
+		for i in fallers.size():
+			if str(fallers[i].get_meta("collapse")) == "cut":
+				_add_pile(piles, fallers[i], s, i)
+	skin(root, UNIT * s)
 	apply_state(root, 0)
+
+
+## Bütün düz malzemeleri ortak yer malzemesine çevirir (ground_kit.gdshader). unit: model birimi / metre.
+## Çevrilmiş parçalar yeniden çevrilmez; sonradan eklenen parça için yeniden çağrılabilir.
+static func skin(root: Node3D, unit: float) -> void:
+	var index := 0
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		index += 1
+		var source := (node as MeshInstance3D).material_override as StandardMaterial3D
+		if source == null:
+			continue
+		var to_root := _rest_to_root(root, node)
+		var mat := ShaderMaterial.new()
+		mat.shader = KIT
+		mat.set_shader_parameter("base", source.albedo_color)
+		mat.set_shader_parameter("surface", _surface_of(source))
+		mat.set_shader_parameter("roughness", source.roughness)
+		mat.set_shader_parameter("metallic", source.metallic)
+		mat.set_shader_parameter("unit", unit)
+		mat.set_shader_parameter("to_root", to_root)
+		mat.set_shader_parameter("seed", _hash(index, 7) * 37.0)
+		node.material_override = mat
+		node.set_meta("color", source.albedo_color)
+		node.set_meta("to_root", to_root)
+
+
+static func _surface_of(mat: StandardMaterial3D) -> int:
+	if mat.has_meta("surface"):
+		return int(mat.get_meta("surface"))
+	var shade := mat.albedo_color.get_luminance()
+	if mat.metallic >= 0.55 and mat.roughness <= 0.25:
+		return WINDOW
+	if shade < 0.07 and mat.roughness >= 0.85:
+		return RUBBER
+	if shade < 0.2 and mat.roughness >= 0.9 and mat.metallic < 0.1:
+		return ASPHALT
+	if mat.metallic < 0.1 and mat.roughness >= 0.85:
+		return CONCRETE
+	return PAINT
+
+
+## Parçanın dinlenme durumundaki dönüşümü, kök uzayında.
+static func _rest_to_root(root: Node3D, node: Node3D) -> Transform3D:
+	var result := Transform3D.IDENTITY
+	var walk: Node = node
+	while walk != root and walk is Node3D:
+		var rest: Transform3D = walk.get_meta("rest") if walk.has_meta("rest") else (walk as Node3D).transform
+		result = rest * result
+		walk = walk.get_parent()
+	return result
+
+
+## Parçanın ve altındaki her şeyin dinlenme kutusu (kök uzayı).
+static func _rest_box(root: Node3D, node: Node3D) -> AABB:
+	var meshes: Array = node.find_children("*", "MeshInstance3D", true, false)
+	if node is MeshInstance3D:
+		meshes.append(node)
+	var box := AABB()
+	var first := true
+	for mesh in meshes:
+		var part_box: AABB = _rest_to_root(root, mesh) * (mesh as MeshInstance3D).mesh.get_aabb()
+		box = part_box if first else box.merge(part_box)
+		first = false
+	return box
+
+
+## Sabit sözde rastlantı (0–1): görev tohumu gerekmez, aynı model hep aynı yıkılır.
+static func _hash(index: int, salt: int) -> float:
+	return fposmod(sin(float(index) * 12.9898 + float(salt) * 78.233) * 43758.5453, 1.0)
+
+
+## Yıkılan parçanın biçimi (KURALLAR §42). "collapse" etiketi yoksa nesne türünden çıkarılır:
+## cut: üstü düzensiz kırılır, yerinde kalır; drop: kopup yere düşer; bend: dibinden eğilir;
+## wreck: araç yerinde çöker; list: gemi yan yatıp batar; sag: köprü açıklığı bir ucundan nehre iner.
+static func _plan_collapse(root: Node3D, node: Node3D, shape: String, s: float, i: int) -> void:
+	var box := _rest_box(root, node)
+	var mode := str(node.get_meta("collapse", ""))
+	if mode == "":
+		var top_level := node.get_parent() == root
+		if node.name == "Turret" or node.name == "Dish":
+			mode = "drop"
+		elif VEHICLES.has(shape):
+			mode = "bend" if box.position.y > 3.5 * s or not top_level else "wreck"
+		elif top_level and box.position.y > 2.5 * s and box.size.y < 0.25 * maxf(box.size.x, box.size.z) \
+				and not node.has_meta("cut_share"):
+			mode = "drop"   # yüksekteki ince levha (çatı) dayanağı yıkılınca düşer
+		else:
+			mode = "cut" if top_level else "bend"
+		node.set_meta("collapse", mode)
+	var parent_root := _rest_to_root(root, node.get_parent()) if node.get_parent() != root else Transform3D.IDENTITY
+	var rest_root := parent_root * (node.get_meta("rest") as Transform3D)
+	var heading := TAU * _hash(i, 2)
+	var axis := Vector3(cos(heading), 0, sin(heading))
+	var center := box.get_center()
+	var low := Vector3(center.x, box.position.y, center.z)
+	var moved := Transform3D.IDENTITY
+	var cut := NO_CUT
+	match mode:
+		"cut":
+			var share := float(node.get_meta("cut_share", 0.22 + 0.3 * _hash(i, 1)))
+			cut = box.position.y + box.size.y * share
+		"drop":
+			var turn := _about(center, Basis(axis, float(node.get_meta("tilt", 0.35 + 0.5 * _hash(i, 3)))))
+			var lowest := INF
+			for k in 8:
+				lowest = minf(lowest, (turn * box.get_endpoint(k)).y)
+			var slide := axis.cross(Vector3.UP) * box.size.y * 0.5
+			moved = Transform3D(Basis(), Vector3(slide.x, -lowest - box.size.y * 0.06, slide.z)) * turn
+			if node.has_meta("cut_share"):
+				cut = box.position.y + box.size.y * float(node.get_meta("cut_share"))
+		"bend":
+			moved = _about(low, Basis(axis, float(node.get_meta("tilt", 0.3 + 0.3 * _hash(i, 3)))))
+		"wreck":
+			moved = Transform3D(Basis(), Vector3(0, -box.size.y * 0.12, 0)) \
+				* _about(low, Basis(Vector3.UP, (_hash(i, 4) - 0.5) * 0.4) * Basis(axis, 0.05 + 0.06 * _hash(i, 3)))
+		"list":
+			var side := 1.0 if _hash(i, 5) > 0.5 else -1.0
+			moved = Transform3D(Basis(), Vector3(0, -box.size.y * 0.35, 0)) * _about(center, Basis(Vector3.RIGHT, 0.32 * side))
+		"sag":
+			var end := box.end.x if _hash(i, 5) > 0.5 else box.position.x
+			var drop := 18.0 * s
+			var tilt := atan2(drop, box.size.x) * (1.0 if end > center.x else -1.0)
+			moved = Transform3D(Basis(), Vector3(0, -3.0 * s, 0)) * _about(Vector3(end, box.end.y, center.z), Basis(Vector3.BACK, tilt))
+	node.set_meta("down", parent_root.affine_inverse() * moved * rest_root)
+	node.set_meta("cut_at", cut)
+	node.set_meta("cut_ragged", maxf(box.size.y * 0.14, 0.8 * s))
+
+
+## Kırılan yapının üstündeki parça (çatı, üst kat) havada kalmaz: dayandığı parça yıkılınca onun kırık
+## çizgisinde o da kırılır. Dayanak: parçanın taban ortası, başka bir kırılan parçanın kutusundadır.
+static func _find_supports(root: Node3D, fallers: Array[Node3D], s: float) -> void:
+	for upper in fallers:
+		if str(upper.get_meta("collapse")) != "cut" or upper.get_parent() != root:
+			continue
+		var box := _rest_box(root, upper)
+		var foot := Vector3(box.get_center().x, box.position.y + 0.5 * s, box.get_center().z)
+		for lower in fallers:
+			if lower == upper or str(lower.get_meta("collapse")) != "cut" or lower.get_parent() != root:
+				continue
+			var under := _rest_box(root, lower)
+			if under.position.y < box.position.y and under.grow(1.0 * s).has_point(foot):
+				upper.set_meta("support", lower)
+				break
+
+
+## Bir nokta çevresinde dönüş (kök uzayı).
+static func _about(pivot: Vector3, turn: Basis) -> Transform3D:
+	return Transform3D(turn, pivot - turn * pivot)
+
+
+## Kırılan yapının dibinde moloz yığını: yarı gömülü tümsek ve üstünde düzensiz beton parçaları (tek ağ).
+static func _add_pile(piles: Node3D, node: Node3D, s: float, i: int) -> void:
+	var box: AABB = _rest_box(piles.get_parent(), node)
+	var half := Vector2(box.size.x, box.size.z) * 0.5
+	if half.x * half.y < 16.0 * s * s or box.position.y > 2.5 * s:   # yerdeki yapılar: üst kat alttakinin yığınına karışır
+		return
+	var tall := minf(box.size.y * 0.3, minf(half.x, half.y) * 0.6)
+	var mesh := ArrayMesh.new()
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mound := SphereMesh.new()
+	mound.radial_segments = 10
+	mound.rings = 5
+	var spread := half * 0.85
+	tool.append_from(mound, 0, Transform3D(Basis.from_scale(Vector3(spread.x * 2.0, tall * 2.0, spread.y * 2.0)), Vector3.ZERO))
+	var count := clampi(int(half.x * half.y / (9.0 * s * s)), 8, 26)
+	for k in count:
+		var a := TAU * _hash(i * 31 + k, 11)
+		var r := sqrt(_hash(i * 31 + k, 12))
+		var at := Vector3(cos(a) * spread.x * r, 0, sin(a) * spread.y * r)
+		at.y = tall * (1.0 - r * r) * 0.8
+		var piece := Vector3(1.0 + 2.5 * _hash(k, i), 0.6 + 1.2 * _hash(k, i + 3), 1.0 + 2.0 * _hash(k + 5, i)) * s * 1.6
+		var turn := Basis.from_euler(Vector3(_hash(k, 21) - 0.5, _hash(k, 22) * TAU, _hash(k, 23) - 0.5))
+		tool.append_from(Models.box(piece), 0, Transform3D(turn, at))
+	tool.generate_normals()
+	tool.commit(mesh)
+	var color: Color = (node.get_meta("pile_color") if node.has_meta("pile_color") else _first_color(node)) as Color
+	var pile := Models.part(piles, mesh, Vector3(box.get_center().x, box.position.y, box.get_center().z),
+		surface(Models.material(color.lerp(Color(0.3, 0.29, 0.26), 0.5), 1.0), RUBBLE))
+	pile.set_meta("rest", pile.transform)
+	pile.set_meta("from_state", int(node.get_meta("fall")))
+
+
+static func _first_color(node: Node) -> Color:
+	var mesh := node as MeshInstance3D
+	if mesh != null and mesh.material_override is StandardMaterial3D:
+		return (mesh.material_override as StandardMaterial3D).albedo_color
+	return Color(0.4, 0.38, 0.34)
 
 
 ## index: 0 sağlam … 4 devre dışı.
 static func apply_state(root: Node3D, index: int) -> void:
-	var wear: float = [0.0, 0.12, 0.24, 0.38, 0.52][index]
-	var order := 0
+	var wear: float = WEAR[index]
 	for node in root.find_children("*", "Node3D", true, false):
-		if node is MeshInstance3D:
-			node.material_override.albedo_color = (node.get_meta("color") as Color).lerp(CHAR, wear)
 		if node.has_meta("fall"):
-			order += 1
-			var rest: Transform3D = node.get_meta("rest")
-			node.transform = rest
-			if index >= int(node.get_meta("fall")):
-				var side := 1.0 if order % 2 == 0 else -1.0
-				node.position.y = rest.origin.y * 0.4
-				node.rotation += Vector3(0.38 * side, 0.12 * order, -0.3 * side)
+			var fallen := index >= int(node.get_meta("fall"))
+			node.transform = node.get_meta("down") if fallen else node.get_meta("rest")
 		if node.has_meta("from_state"):
 			node.visible = index >= int(node.get_meta("from_state"))
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var mat := (node as MeshInstance3D).material_override as ShaderMaterial
+		if mat != null:
+			mat.set_shader_parameter("wear", wear)
+		_apply_cut(root, node, index)
 	var scorch := root.get_node_or_null("Scorch")
 	if scorch != null:
 		scorch.visible = index >= 1
+
+
+## Parça ya da kırılan bir üst parçası yıkıldıysa en alçak kırık çizgisi uygulanır.
+static func _apply_cut(root: Node3D, mesh: MeshInstance3D, index: int) -> void:
+	var cut := NO_CUT
+	var ragged := 1.0
+	var walk: Node = mesh
+	while walk != root and walk != null:
+		var holder: Node = walk
+		while holder != null:   # parçanın kendisi ve dayandığı parçalar
+			if holder.has_meta("fall") and index >= int(holder.get_meta("fall")) and float(holder.get_meta("cut_at")) < cut:
+				cut = float(holder.get_meta("cut_at"))
+				ragged = float(holder.get_meta("cut_ragged"))
+			holder = holder.get_meta("support") if holder.has_meta("support") else null
+		walk = walk.get_parent()
+	if not mesh.has_meta("to_root"):
+		return
+	var to_root: Transform3D = mesh.get_meta("to_root")
+	var up := Vector3(to_root.basis.x.y, to_root.basis.y.y, to_root.basis.z.y)
+	var w := cut - to_root.origin.y if cut < NO_CUT else NO_CUT
+	mesh.set_instance_shader_parameter("cut_plane", Vector4(up.x, up.y, up.z, w))
+	var unit := float(((mesh.material_override as ShaderMaterial).get_shader_parameter("unit"))) if mesh.material_override is ShaderMaterial else UNIT
+	mesh.set_instance_shader_parameter("cut_shape", Vector2(ragged, 1.0 / (3.0 * unit)))
+
+
+## Parça yıkılmış mı (dönen anten, araca dönen kule durur).
+static func is_fallen(node: Node3D, index: int) -> bool:
+	return node != null and node.has_meta("fall") and index >= int(node.get_meta("fall"))
+
+
+## Kodla üretilen gürültülü dokular (bir kez kurulur, bütün hedefler paylaşır).
+static func _apron() -> ImageTexture:
+	if _apron_texture == null:
+		_apron_texture = _ring_texture(Vector2(0.8, 0.773), Color(0.44, 0.4, 0.32))
+	return _apron_texture
+
+
+static func _scorch() -> ImageTexture:
+	if _scorch_texture == null:
+		_scorch_texture = _ring_texture(Vector2.ZERO, Color(0.035, 0.03, 0.025))
+	return _scorch_texture
+
+
+## inner: dokunun içindeki boş dikdörtgen (oran); sıfırsa ortası dolu yuvarlak leke. Kenar gürültüyle kırılır.
+static func _ring_texture(inner: Vector2, color: Color) -> ImageTexture:
+	var side := 128
+	var image := Image.create(side, side, false, Image.FORMAT_RGBA8)
+	for y in side:
+		for x in side:
+			var p := Vector2(x + 0.5, y + 0.5) / side * 2.0 - Vector2.ONE   # -1..1
+			var n := _value_noise(p * 5.0) * 0.6 + _value_noise(p * 13.0 + Vector2(7, 3)) * 0.4
+			var alpha: float
+			if inner == Vector2.ZERO:
+				var r := p.length() + (n - 0.5) * 0.45
+				alpha = 1.0 - smoothstep(0.3, 0.95, r)
+				alpha *= 0.85 + n * 0.15
+			else:
+				var out := maxf((absf(p.x) - inner.x) / (1.0 - inner.x), (absf(p.y) - inner.y) / (1.0 - inner.y))
+				var band := 1.0 - smoothstep(0.0, 0.85, out + (n - 0.5) * 0.5)
+				alpha = band * smoothstep(-0.06, 0.0, out) * (0.55 + n * 0.45) * 0.8   # zeminin içi boş, kenarı tozlu
+			var tint := color * (0.85 + n * 0.3)
+			image.set_pixel(x, y, Color(tint.r, tint.g, tint.b, clampf(alpha, 0.0, 1.0)))
+	return ImageTexture.create_from_image(image)
+
+
+static func _value_noise(p: Vector2) -> float:
+	var i := p.floor()
+	var f := p - i
+	f = f * f * (Vector2(3, 3) - 2.0 * f)
+	var a := _hash(int(i.x) * 57 + int(i.y) * 131, 3)
+	var b := _hash(int(i.x + 1) * 57 + int(i.y) * 131, 3)
+	var c := _hash(int(i.x) * 57 + int(i.y + 1) * 131, 3)
+	var d := _hash(int(i.x + 1) * 57 + int(i.y + 1) * 131, 3)
+	return lerpf(lerpf(a, b, f.x), lerpf(c, d, f.x), f.y)
 
 
 static func _piece(parent: Node3D, mesh: Mesh, at: Vector3, mat: Material, fall := 0, rotation := Vector3.ZERO) -> MeshInstance3D:
@@ -135,9 +447,10 @@ static func _depot(root: Node3D, s: float) -> void:
 		_trim(hall, Vector3(0.5, 6.5, 8) * s, Vector3(-20.2, -1.1, 0) * s, Color(0.16, 0.17, 0.18), 0.6, 0.4)
 		_trim(hall, Vector3(40.6, 1.2, 18.6) * s, Vector3(0, -4.0, 0) * s, wall.darkened(0.35), 0.9)
 		var roof := Models.cylinder(9.4 * s, 9.4 * s, 41.0 * s, 20)
-		var shell := _piece(root, roof, Vector3(-8 * s, 9.0 * s, z), Models.material(Color(0.33, 0.35, 0.34), 0.55, 0.35),
+		var shell := _piece(root, roof, Vector3(-8 * s, 9.0 * s, z), surface(Models.material(Color(0.33, 0.35, 0.34), 0.55, 0.35), SHEET),
 			2 if first else 3, Vector3(0, 0, PI / 2.0))
 		shell.scale = Vector3(0.55, 1.0, 1.0)   # basık kemer
+		shell.set_meta("cut_share", 0.68 + 0.12 * z / absf(z))   # kemerin bir kısmı ayakta kalır
 		_piece(root, Models.box(Vector3(0.6, 6.5, 8) * s), Vector3(12.2 * s, 3.4 * s, z), Models.material(Color(0.16, 0.17, 0.18), 0.6, 0.4), 3)
 	for i in 3:
 		var tank := _piece(root, Models.cylinder(5.2 * s, 5.2 * s, 11.0 * s, 20), Vector3(25, 6.0, -17.0 + i * 15.0) * s,
@@ -147,7 +460,7 @@ static func _depot(root: Node3D, s: float) -> void:
 		_trim(tank, Vector3(7, 0.8, 0.8) * s, Vector3(-7.0, -4.2, 0) * s, Color(0.3, 0.32, 0.34), 0.4, 0.6)
 	for i in 5:
 		_piece(root, Models.box(Vector3(4, 3.5, 4) * s), Vector3(15, 2.2, -20.0 + i * 6.5) * s,
-			Models.material(Color(0.24, 0.28, 0.16), 0.9), 1 + i % 3, Vector3(0, i * 0.3, 0))
+			surface(Models.material(Color(0.24, 0.28, 0.16), 0.9), PAINT), 1 + i % 3, Vector3(0, i * 0.3, 0))
 
 
 ## Beton sığınak, üst kat, anten direği, çanak ve koruma duvarları.
@@ -177,7 +490,7 @@ static func _command(root: Node3D, s: float) -> void:
 		var along := -33.0 + i * 9.4
 		for side in [-1.0, 1.0]:
 			_piece(root, Models.box(Vector3(8, 4, 2.4) * s), Vector3(along, 2.5, side * 30.0) * s,
-				Models.material(Color(0.36, 0.33, 0.24), 1.0), 3 if i % 3 == 0 else 0)
+				surface(Models.material(Color(0.36, 0.33, 0.24), 1.0), CANVAS), 3 if i % 3 == 0 else 0)   # kum torbası
 
 
 ## Hava savunması: tekerlekli taşıyıcı, araca dönen fırlatıcı ("Turret") ve dönen radar ("Dish").
@@ -238,7 +551,7 @@ static func _tracked_hull(root: Node3D, s: float, color: Color) -> void:
 	_trim(hull, Vector3(12.4, 1.0, 6) * s, Vector3(0, 1.4, -12) * s, color.darkened(0.25))   # eğik burun plakası
 	_trim(hull, Vector3(3, 1.4, 2.4) * s, Vector3(-3.5, 2.6, -10) * s, GLASS, 0.2, 0.6)   # sürücü kapağı
 	for side in [-1.0, 1.0]:
-		_piece(root, Models.box(Vector3(3.2, 4.2, 30) * s), Vector3(side * 7.4, 2.4, 0) * s, Models.material(Color(0.12, 0.12, 0.1), 0.95))
+		_piece(root, Models.box(Vector3(3.2, 4.2, 30) * s), Vector3(side * 7.4, 2.4, 0) * s, surface(Models.material(Color(0.12, 0.12, 0.1), 0.95), RUBBER))
 		for z in [-10.5, -5.0, 0.5, 6.0, 11.5]:
 			_piece(root, Models.cylinder(1.9 * s, 1.9 * s, 3.6 * s, 12), Vector3(side * 7.4, 2.0, z) * s,
 				Models.material(TYRE, 0.9), 0, Vector3(0, 0, PI / 2.0))
@@ -380,6 +693,7 @@ static func _radar(root: Node3D, s: float) -> void:
 			_piece(root, Models.cylinder(0.6 * s, 0.9 * s, 25.0 * s, 8), Vector3(6.0 + x * 5.5, 12.5, z * 5.5) * s,
 				Models.material(steel, 0.6, 0.35), 4, Vector3(z * 0.14, 0, -x * 0.14))
 	var deck := _piece(root, Models.box(Vector3(11, 2, 11) * s), Vector3(6, 25.5, 0) * s, Models.material(steel.darkened(0.3), 0.6, 0.35), 4)
+	deck.set_meta("collapse", "drop")   # ayakları kırılınca yere düşer
 	for side in [-5.2, 5.2]:   # korkuluk
 		_trim(deck, Vector3(11, 0.35, 0.35) * s, Vector3(0, 3.0, side) * s, Color(0.7, 0.55, 0.1))
 		_trim(deck, Vector3(0.35, 0.35, 11) * s, Vector3(side, 3.0, 0) * s, Color(0.7, 0.55, 0.1))
@@ -412,12 +726,15 @@ static func _naval(root: Node3D, s: float) -> void:
 	_trim(shed, Vector3(27, 1.2, 23) * s, Vector3(0, 5.4, 0) * s, Color(0.3, 0.33, 0.35), 0.6, 0.3)
 	var yellow := Models.material(Color(0.78, 0.6, 0.12), 0.6, 0.3)
 	var crane := _piece(root, Models.box(Vector3(3, 30, 3) * s), Vector3(16, 15, 14) * s, yellow, 3)
+	crane.set_meta("collapse", "bend")   # vinç devrilir
+	crane.set_meta("tilt", 1.15)
 	Models.part(crane, Models.box(Vector3(34, 2.2, 2.2) * s), Vector3(12, 14, 0) * s, yellow)
 	Models.part(crane, Models.box(Vector3(5, 4, 4) * s), Vector3(-2, 10, 0) * s, Models.material(Color(0.25, 0.25, 0.24), 0.7))
 	Models.part(crane, Models.cylinder(0.25 * s, 0.25 * s, 12.0 * s, 4), Vector3(27, 7, 0) * s, Models.material(Color(0.1, 0.1, 0.1), 0.5))
 	for i in 4:   # konteyner yığını
 		_piece(root, Models.box(Vector3(12, 5, 5) * s), Vector3(-8.0 + (i % 2) * 13.0, 2.5 + (i / 2) * 5.0, 22) * s,
-			Models.material([Color(0.55, 0.18, 0.12), Color(0.16, 0.3, 0.45), Color(0.3, 0.4, 0.22), Color(0.6, 0.45, 0.2)][i], 0.8), 1 + i % 3)
+			Models.material([Color(0.55, 0.18, 0.12), Color(0.16, 0.3, 0.45), Color(0.3, 0.4, 0.22), Color(0.6, 0.45, 0.2)][i], 0.8), 1 + i % 3) \
+			.set_meta("collapse", "wreck")
 	var afloat := Node3D.new()
 	afloat.name = "Afloat"
 	root.add_child(afloat)
@@ -434,6 +751,7 @@ static func _ship(parent: Node3D, s: float, at: Vector3, first: bool) -> void:
 	var ship := Node3D.new()
 	ship.position = at
 	ship.set_meta("fall", 3 if first else 4)
+	ship.set_meta("collapse", "list")
 	parent.add_child(ship)
 	var hull := Models.material(grey, 0.6, 0.25)
 	Models.part(ship, Models.box(Vector3(42, 5, 9) * s), Vector3(-2, 1.5, 0) * s, hull)
@@ -460,6 +778,7 @@ static func _bridge(root: Node3D, s: float) -> void:
 	for i in 3:
 		var x := (i - 1) * 37.0
 		var span := _piece(root, Models.box(Vector3(36.8, 2.2, 12) * s), Vector3(x, 2.0, 0) * s, concrete, [3, 2, 4][i])
+		span.set_meta("collapse", "sag")
 		_trim(span, Vector3(36.8, 0.3, 9.5) * s, Vector3(0, 1.2, 0) * s, asphalt, 0.95)
 		for k in 4:   # orta şerit çizgisi
 			_trim(span, Vector3(4, 0.32, 0.4) * s, Vector3(-13.5 + k * 9.0, 1.25, 0) * s, Color(0.9, 0.88, 0.8), 0.8)
@@ -483,7 +802,7 @@ static func _bridge(root: Node3D, s: float) -> void:
 
 ## İleri havaalanı: pist, apron ve üç savaş uçağı, kemer çatılı hangar, kule ve yakıt tankları.
 static func _airfield(root: Node3D, s: float) -> void:
-	var asphalt := Models.material(Color(0.14, 0.14, 0.15), 0.95)
+	var asphalt := surface(Models.material(Color(0.14, 0.14, 0.15), 0.95), ASPHALT)
 	Models.part(root, Models.box(Vector3(70, 0.5, 11) * s), Vector3(0, 0.85, -18) * s, asphalt)
 	for k in 7:
 		_trim(root, Vector3(5, 0.55, 0.6) * s, Vector3(-30.0 + k * 10.0, 0.88, -18) * s, Color(0.9, 0.9, 0.85), 0.8)
@@ -495,8 +814,9 @@ static func _airfield(root: Node3D, s: float) -> void:
 	var hangar := _piece(root, Models.box(Vector3(22, 6, 17) * s), Vector3(20, 4, 16) * s, Models.material(wall, 0.85), 4)
 	_trim(hangar, Vector3(0.6, 5, 13) * s, Vector3(-11.2, -0.4, 0) * s, Color(0.2, 0.22, 0.24), 0.6, 0.4)
 	var roof := _piece(root, Models.cylinder(8.7 * s, 8.7 * s, 22.4 * s, 20), Vector3(20, 7, 16) * s,
-		Models.material(Color(0.32, 0.36, 0.34), 0.55, 0.35), 3, Vector3(0, 0, PI / 2.0))
+		surface(Models.material(Color(0.32, 0.36, 0.34), 0.55, 0.35), SHEET), 3, Vector3(0, 0, PI / 2.0))
 	roof.scale = Vector3(0.6, 1.0, 1.0)
+	roof.set_meta("cut_share", 0.72)
 	var tower := _piece(root, Models.box(Vector3(4.5, 12, 4.5) * s), Vector3(28, 7, -4) * s, Models.material(wall.lightened(0.1), 0.85), 2)
 	_trim(tower, Vector3(7, 3, 7) * s, Vector3(0, 7.2, 0) * s, Color(0.1, 0.17, 0.22), 0.2, 0.6)
 	_trim(tower, Vector3(7.6, 0.6, 7.6) * s, Vector3(0, 9.0, 0) * s, Color(0.3, 0.32, 0.34), 0.6)
@@ -510,6 +830,7 @@ static func _airfield(root: Node3D, s: float) -> void:
 static func _jet(root: Node3D, s: float, at: Vector3, fall: int) -> void:
 	var paint := Models.material(Color(0.4, 0.44, 0.42), 0.55, 0.25)
 	var jet := _piece(root, Models.box(Vector3(13, 1.8, 2.0) * s), at * s + Vector3(0, 1.4, 0) * s, paint, fall)
+	jet.set_meta("collapse", "wreck")   # yerinde yanar
 	Models.part(jet, Models.cylinder(0.0, 1.0 * s, 3.2 * s, 10), Vector3(8.0, 0, 0) * s, paint, Vector3(0, 0, -PI / 2.0))
 	Models.part(jet, Models.box(Vector3(5.5, 0.35, 11) * s), Vector3(-1.0, -0.2, 0) * s, paint)
 	Models.part(jet, Models.box(Vector3(2.6, 0.3, 4.6) * s), Vector3(-5.8, 0.1, 0) * s, paint)
@@ -524,6 +845,7 @@ static func _convoy(root: Node3D, s: float) -> void:
 		var vehicle := Node3D.new()
 		vehicle.position = Vector3(18.0 - i * 14.0, 0, 0) * s
 		vehicle.set_meta("fall", [3, 1, 2, 4][i])
+		vehicle.set_meta("collapse", "wreck")
 		root.add_child(vehicle)
 		var body := Models.material(olive.darkened(0.05 * i), 0.85)
 		if i == 0:
@@ -534,7 +856,8 @@ static func _convoy(root: Node3D, s: float) -> void:
 			Models.part(vehicle, Models.box(Vector3(12, 0.8, 3.2) * s), Vector3(0, 1.4, 0) * s, Models.material(Color(0.12, 0.12, 0.11), 0.8))
 			Models.part(vehicle, Models.box(Vector3(3.6, 3.2, 3.6) * s), Vector3(4.0, 3.2, 0) * s, body)
 			Models.part(vehicle, Models.box(Vector3(0.2, 1.4, 3.2) * s), Vector3(5.85, 3.8, 0) * s, Models.material(Color(0.1, 0.16, 0.2), 0.2, 0.6))
-			Models.part(vehicle, Models.box(Vector3(7.8, 3.6, 3.9) * s), Vector3(-2.2, 3.6, 0) * s, Models.material(Color(0.36, 0.38, 0.25), 0.95))
+			Models.part(vehicle, Models.box(Vector3(7.8, 3.6, 3.9) * s), Vector3(-2.2, 3.6, 0) * s,
+				surface(Models.material(Color(0.36, 0.38, 0.25), 0.95), CANVAS))   # branda
 		for x in [3.5, -1.0, -4.0]:
 			for side in [-1.0, 1.0]:
 				Models.part(vehicle, Models.cylinder(1.05 * s, 1.05 * s, 0.7 * s, 10), Vector3(x, 1.05, side * 1.9) * s,
@@ -580,4 +903,5 @@ static func camp_building(kind: String, m: float) -> Node3D:
 		Models.part(root, Models.box(Vector3(2.2, 0.12, 1.0) * m), Vector3(0, 2.5, 3.2) * m, Models.material(wall.darkened(0.35), 0.9))
 		Models.part(root, Models.box(Vector3(2.0, 0.25, 0.8) * m), Vector3(0, 0.12, 3.2) * m, Models.material(Color(0.4, 0.39, 0.35), 0.95))
 		Models.part(root, Models.box(Vector3(0.6, 1.5, 0.6) * m), Vector3(5.0, 4.3, -1.2) * m, Models.material(Color(0.36, 0.3, 0.26), 0.9))
+	skin(root, m)
 	return root
