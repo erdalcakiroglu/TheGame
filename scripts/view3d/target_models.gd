@@ -26,6 +26,7 @@ const CAMO := 8
 
 static var _apron_texture: ImageTexture
 static var _scorch_texture: ImageTexture
+static var _merged := {}   # Blender modelli araç: "yol|araç|grup|malzeme|düz" → birleşik ağ
 
 
 ## size: katalogdaki görsel boyut (yarı genişlik). Yıkılacak parçalar "fall" etiketi taşır (hasar sırası 1–4).
@@ -210,6 +211,18 @@ static func _rest_box(root: Node3D, node: Node3D) -> AABB:
 	return box
 
 
+## Parçanın yalnız kendi ağlarının dinlenme kutusu (alt gruplar, ör. kuledeki namlu, hariç).
+static func _body_box(root: Node3D, node: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for child in node.get_children():
+		if child is MeshInstance3D:
+			var part_box: AABB = _rest_to_root(root, child) * (child as MeshInstance3D).mesh.get_aabb()
+			box = part_box if first else box.merge(part_box)
+			first = false
+	return box if not first else _rest_box(root, node)
+
+
 ## Sabit sözde rastlantı (0–1): görev tohumu gerekmez, aynı model hep aynı yıkılır.
 static func _hash(index: int, salt: int) -> float:
 	return fposmod(sin(float(index) * 12.9898 + float(salt) * 78.233) * 43758.5453, 1.0)
@@ -223,7 +236,7 @@ static func _plan_collapse(root: Node3D, node: Node3D, shape: String, s: float, 
 	var mode := str(node.get_meta("collapse", ""))
 	if mode == "":
 		var top_level := node.get_parent() == root
-		if node.name == "Turret" or node.name == "Dish":
+		if str(node.name).begins_with("Turret") or node.name == "Dish":
 			mode = "drop"
 		elif VEHICLES.has(shape):
 			mode = "bend" if box.position.y > 3.5 * s or not top_level else "wreck"
@@ -246,13 +259,17 @@ static func _plan_collapse(root: Node3D, node: Node3D, shape: String, s: float, 
 			var share := float(node.get_meta("cut_share", 0.22 + 0.3 * _hash(i, 1)))
 			cut = box.position.y + box.size.y * share
 		"drop":
-			var turn := _about(center, Basis(axis, float(node.get_meta("tilt", 0.35 + 0.5 * _hash(i, 3)))))
+			var tossed := VEHICLES.has(shape) and str(node.name).begins_with("Turret")
+			# Kopan kule kendi gövdesiyle yere oturur: içindeki namlu hesaba girmez (namlunun ucunda havada durmaz,
+			# namlu toprağa gömülebilir).
+			var body := _body_box(root, node) if tossed else box
+			var turn := _about(body.get_center(), Basis(axis, float(node.get_meta("tilt", 0.35 + 0.5 * _hash(i, 3)))))
 			var lowest := INF
 			for k in 8:
-				lowest = minf(lowest, (turn * box.get_endpoint(k)).y)
+				lowest = minf(lowest, (turn * body.get_endpoint(k)).y)
 			var slide := axis.cross(Vector3.UP) * box.size.y * 0.5
-			if VEHICLES.has(shape) and node.name == "Turret":   # araç kulesi patlamayla yana savrulur
-				slide = axis.cross(Vector3.UP).normalized() * maxf(box.size.x, box.size.z) * 0.9
+			if tossed:   # araç kulesi patlamayla aracın yanına savrulur
+				slide = axis.cross(Vector3.UP).normalized() * maxf(body.size.x, body.size.z) * 0.9
 			moved = Transform3D(Basis(), Vector3(slide.x, -lowest - box.size.y * 0.06, slide.z)) * turn
 			if node.has_meta("cut_share"):
 				cut = box.position.y + box.size.y * float(node.get_meta("cut_share"))
@@ -646,6 +663,9 @@ const KORKUT_PATH := "res://assets/models/ground/korkut.glb"
 const KORKUT_ELEVATION := 0.35   # beklerken namlu yükselişi (radyan)
 const KORKUT_GUN_LOW := -0.26     # namlu −15° … +85°
 const KORKUT_GUN_HIGH := 1.48
+## Batarya düzeni: araç, düğüm etiketi, yer (model birimi; kök görsel boyut 28 içinde), yön, namlunun yıkıldığı hasar sırası.
+const KORKUT_BATTERY := [["Weapon", "A", Vector3(-12.0, 0.0, -8.0), 0.25, 2], ["Weapon", "B", Vector3(12.0, 0.0, -6.0), -0.2, 3],
+	["Command", "", Vector3(1.0, 0.0, 14.0), 0.1, 0]]
 ## Modeldeki malzeme adı → renk, pürüz, metallik, yüzey.
 const VEHICLE_PAINT := {
 	"paint": [Color(0.66, 0.5, 0.25), 0.72, 0.1, CAMO],   # kum sarısı taban, kamuflaj lekeleri gölgelendiricide
@@ -659,9 +679,10 @@ const VEHICLE_PAINT := {
 
 
 ## Blender modelinden bir aracı kurar: gövde ("Hull", palet ve tekerlerle) ve dönen gruplar (önek → işaretçi).
-## at, yaw: aracın kök içindeki yeri ve yönü (model birimi, radyan). Dönüş: ad → düğüm.
+## at, yaw: aracın kök içindeki yeri ve yönü (model birimi, radyan). tag: bataryada düğüm adlarının sonuna eklenir
+## ("HullA", "TurretA"). Dönüş: grubun etiketsiz adı → düğüm.
 static func _model_vehicle(root: Node3D, path: String, vehicle_name: String, at: Vector3, yaw: float,
-		groups: Array) -> Dictionary:
+		groups: Array, tag := "") -> Dictionary:
 	var source: Node3D = (load(path) as PackedScene).instantiate()
 	var vehicle: Node3D = source.get_node(vehicle_name)
 	var origin: Vector3 = (vehicle.get_node(vehicle_name + "Origin") as Node3D).position
@@ -671,7 +692,7 @@ static func _model_vehicle(root: Node3D, path: String, vehicle_name: String, at:
 		if not child is MeshInstance3D:
 			markers[str(child.name)] = (child as Node3D).position
 	var hull := Node3D.new()
-	hull.name = "Hull"
+	hull.name = "Hull" + tag
 	hull.transform = placed
 	root.add_child(hull)
 	var nodes := {"Hull": hull}
@@ -679,33 +700,48 @@ static func _model_vehicle(root: Node3D, path: String, vehicle_name: String, at:
 	# Üst grup boşsa kökün çocuğudur.
 	for group in groups:
 		var holder := Node3D.new()
-		holder.name = group[0]
+		holder.name = group[0] + tag
 		var parent: Node3D = root if group[3] == "" else nodes[group[3]]
 		var at_marker: Vector3 = markers[group[2]]
 		var parent_at: Vector3 = Vector3.ZERO if group[3] == "" else markers[_group_marker(groups, group[3])]
 		holder.transform = (placed * Transform3D(Basis(), at_marker)) if group[3] == "" else Transform3D(Basis(), at_marker - parent_at)
 		parent.add_child(holder)
 		nodes[group[0]] = holder
+	# Aynı gruptaki aynı malzemeli parçalar tek ağda birleşir (çizim çağrısı az olur); birleşik ağ görevler arasında
+	# paylaşılır (_merged).
+	var buckets := {}
 	for child in vehicle.get_children():
 		var mesh := child as MeshInstance3D
-		if mesh == null:
+		if mesh == null or mesh.mesh.get_surface_count() == 0:
 			continue
-		var target: Node3D = hull
+		var group_name := "Hull"
 		var at_marker := Vector3.ZERO
 		var plain := false
 		for group in groups:
 			if str(mesh.name).begins_with(group[1]):
-				target = nodes[group[0]]
+				group_name = group[0]
 				at_marker = markers[group[2]]
 				plain = group.size() > 4 and group[4] == "plain"
 				break
-		var source_mat := mesh.mesh.surface_get_material(0) if mesh.mesh.get_surface_count() > 0 else null
-		var paint: Array = VEHICLE_PAINT.get(source_mat.resource_name if source_mat != null else "", VEHICLE_PAINT["paint"])
-		vehicle.remove_child(mesh)
-		mesh.owner = null
-		mesh.transform = Transform3D(Basis(), -at_marker)
-		mesh.material_override = surface(Models.material(paint[0], paint[1], paint[2]), PAINT if plain else paint[3])
-		target.add_child(mesh)
+		var source_mat := mesh.mesh.surface_get_material(0)
+		var mat_name := source_mat.resource_name if source_mat != null else ""
+		var key := "%s|%s|%s|%s|%s" % [path, vehicle_name, group_name, mat_name, plain]
+		if not buckets.has(key):
+			buckets[key] = {"group": group_name, "material": mat_name, "plain": plain,
+				"tool": null if _merged.has(key) else SurfaceTool.new()}
+		var tool: SurfaceTool = buckets[key]["tool"]
+		if tool != null:
+			tool.append_from(mesh.mesh, 0, Transform3D(Basis(), -at_marker))
+	for key in buckets:
+		var bucket: Dictionary = buckets[key]
+		if bucket["tool"] != null:
+			_merged[key] = (bucket["tool"] as SurfaceTool).commit()
+		var paint: Array = VEHICLE_PAINT.get(bucket["material"], VEHICLE_PAINT["paint"])
+		var part := MeshInstance3D.new()
+		part.name = "%s_%s" % [bucket["group"], bucket["material"]]
+		part.mesh = _merged[key]
+		part.material_override = surface(Models.material(paint[0], paint[1], paint[2]), PAINT if bucket["plain"] else paint[3])
+		(nodes[bucket["group"]] as Node3D).add_child(part)
 	source.free()
 	return nodes
 
@@ -717,22 +753,31 @@ static func _group_marker(groups: Array, name: String) -> String:
 	return ""
 
 
-## KORKUT Silah Sistemi Aracı (Blender modeli): paletli şasi, çok yüzlü kule ("Turret", uçağa döner), silah kolu ve iki
-## 35 mm namlu ("Gun", kulenin içinde yükselir), takip radarı ve elektro-optik ("Tracker"). Model yoksa eski kod çizimi.
+## KORKUT bataryası (Blender modeli, 2.0 YER-2): bir Komuta Kontrol Aracı (arkada; direkte dönen arama radarı "Dish")
+## ve iki Silah Sistemi Aracı (önde). Silah aracında paletli şasi, çok yüzlü kule ("Turret", uçağa döner), silah kolu
+## ve iki 35 mm namlu ("Gun", kulenin içinde yükselir), takip radarı ve elektro-optik ("Tracker"). Hasarda sırayla
+## birinci namlu ve arama radarı (2), kuleler ve ikinci namlu (3), araçlar (4). Model yoksa eski kod çizimi.
 static func _korkut(root: Node3D, s: float) -> void:
 	if not ResourceLoader.exists(KORKUT_PATH):
 		_korkut_code(root, s)
 		return
 	root.set_meta("unit", UNIT)
-	var nodes := _model_vehicle(root, KORKUT_PATH, "Weapon", Vector3.ZERO, 0.0,
-		[["Turret", "Turret", "TurretRing", ""], ["Gun", "Gun", "GunTrunnion", "Turret"], ["Tracker", "Tracker", "TrackerAxis", "Turret", "plain"]])
-	nodes["Hull"].set_meta("fall", 4)
-	nodes["Turret"].set_meta("fall", 3)
-	nodes["Gun"].set_meta("fall", 2)
-	nodes["Tracker"].set_meta("fall", 2)
-	set_aim(nodes["Turret"], "yaw", TURRET_RATE, 0.0)
-	set_aim(nodes["Gun"], "pitch", ELEVATION_RATE, KORKUT_ELEVATION, KORKUT_GUN_LOW, KORKUT_GUN_HIGH)
-	set_aim(nodes["Tracker"], "pitch", ELEVATION_RATE, 0.0, KORKUT_GUN_LOW, KORKUT_GUN_HIGH)
+	for spot in KORKUT_BATTERY:
+		if spot[0] == "Command":
+			var command := _model_vehicle(root, KORKUT_PATH, "Command", spot[2], spot[3], [["Dish", "Radar", "RadarAxis", ""]], spot[1])
+			command["Hull"].set_meta("fall", 4)
+			command["Dish"].set_meta("fall", 2)
+			continue
+		var nodes := _model_vehicle(root, KORKUT_PATH, "Weapon", spot[2], spot[3],
+			[["Turret", "Turret", "TurretRing", ""], ["Gun", "Gun", "GunTrunnion", "Turret"], ["Tracker", "Tracker", "TrackerAxis", "Turret", "plain"]],
+			spot[1])
+		nodes["Hull"].set_meta("fall", 4)
+		nodes["Turret"].set_meta("fall", 3)
+		nodes["Gun"].set_meta("fall", spot[4])
+		nodes["Tracker"].set_meta("fall", spot[4])
+		set_aim(nodes["Turret"], "yaw", TURRET_RATE, 0.0)
+		set_aim(nodes["Gun"], "pitch", ELEVATION_RATE, KORKUT_ELEVATION, KORKUT_GUN_LOW, KORKUT_GUN_HIGH)
+		set_aim(nodes["Tracker"], "pitch", ELEVATION_RATE, 0.0, KORKUT_GUN_LOW, KORKUT_GUN_HIGH)
 
 
 ## KORKUT (eski kod çizimi): paletli araç, iki 35 mm namlulu kule ve kule arkasında dönen arama radarı.

@@ -54,13 +54,14 @@ func _init() -> void:
 	var convoy: Node3D = TargetModels.build("convoy", 30.0)
 	var naval: Node3D = TargetModels.build("naval", 44.0)
 	_check("yapı kırılır, kule ve anten düşer, köprü çöker, gemi yan yatar, konvoy yerinde yanar",
-		halls.size() >= 4 and gun.get_node("Turret").get_meta("collapse") == "drop" and gun.get_node("Turret/Gun").get_meta("collapse") == "bend"
+		halls.size() >= 4 and gun.get_node("TurretA").get_meta("collapse") == "drop" and gun.get_node("TurretA/GunA").get_meta("collapse") == "bend"
+		and gun.get_node("Dish").get_meta("collapse") == "drop"
 		and _fallers(bridge).all(func(n): return n.get_meta("collapse") == "sag")
 		and _fallers(ship).any(func(n): return n.get_meta("collapse") == "list")
 		and _fallers(convoy).all(func(n): return n.get_meta("collapse") == "wreck")
 		and _fallers(naval).any(func(n): return n.get_meta("collapse") == "bend" and float(n.get_meta("tilt", 0.0)) > 1.0)
 		and _fallers(airfield).filter(func(n): return n.get_meta("collapse") == "wreck").size() == 3,
-		[halls.size(), gun.get_node("Turret").get_meta("collapse")])
+		[halls.size(), gun.get_node("TurretA").get_meta("collapse")])
 
 	TargetModels.apply_state(depot, 0)
 	_check("sağlamken kırık yok, parçalar yerinde", _meshes(depot).all(func(m): return _cut(m) >= TargetModels.NO_CUT)
@@ -89,13 +90,13 @@ func _init() -> void:
 	_check("sağlam durumda moloz yığını görünmez", piles.get_children().all(func(p): return not p.visible), [])
 
 	TargetModels.apply_state(gun, 3)
-	var turret: Node3D = gun.get_node("Turret")
+	var turret: Node3D = gun.get_node("TurretA")
 	var rest: Transform3D = turret.get_meta("rest")
 	_check("devrilen kule yere iner (KURALLAR §42)", TargetModels.is_fallen(turret, 3) and turret.position.y < rest.origin.y - 2.0
 		and turret.basis.y.normalized().dot(Vector3.UP) < 0.97 and not TargetModels.is_fallen(turret, 2), [turret.position, rest.origin])
 	var again: Node3D = TargetModels.build("air_defense", 28.0, "gun")
 	_check("yıkılış her seferinde aynı (görev tohumu gerekmez)",
-		(again.get_node("Turret").get_meta("down") as Transform3D).is_equal_approx(turret.get_meta("down")), [])
+		(again.get_node("TurretA").get_meta("down") as Transform3D).is_equal_approx(turret.get_meta("down")), [])
 
 	_aim_tests()
 
@@ -112,12 +113,17 @@ func _init() -> void:
 ## sıfırlamaz; yıkılan parça durur.
 func _aim_tests() -> void:
 	var korkut: Node3D = TargetModels.build("air_defense", 28.0, "gun")
-	var turret: Node3D = korkut.get_node_or_null("Turret")
-	var gun: Node3D = korkut.get_node_or_null("Turret/Gun")
-	var tracker: Node3D = korkut.get_node_or_null("Turret/Tracker")
+	var turret: Node3D = korkut.get_node_or_null("TurretA")
+	var gun: Node3D = korkut.get_node_or_null("TurretA/GunA")
+	var tracker: Node3D = korkut.get_node_or_null("TurretA/TrackerA")
 	_check("KORKUT Blender modelinden: gövde, kule, namlu, takip radarı",
-		korkut.get_node_or_null("Hull") != null and turret != null and gun != null and tracker != null
-		and korkut.find_children("*", "MeshInstance3D", true, false).size() > 80, [])
+		korkut.get_node_or_null("HullA") != null and turret != null and gun != null and tracker != null
+		and korkut.find_children("*", "MeshInstance3D", true, false).size() > 20, [])
+	var box := TargetModels._rest_box(korkut, korkut)
+	_check("KORKUT bataryası: iki silah aracı ve komuta aracı (dönen arama radarı), görsel boyut içinde",
+		korkut.get_node_or_null("HullB") != null and korkut.get_node_or_null("TurretB/GunB") != null
+		and korkut.get_node_or_null("Hull") != null and korkut.get_node_or_null("Dish") != null
+		and absf(box.position.x) < 28.0 and absf(box.end.x) < 28.0 and absf(box.position.z) < 28.0 and absf(box.end.z) < 28.0, box)
 	_check("beklerken namlu kalkık, kule önde", is_equal_approx(gun.rotation.x, TargetModels.KORKUT_ELEVATION)
 		and is_zero_approx(turret.rotation.y), [gun.rotation.x, turret.rotation.y])
 
@@ -131,8 +137,9 @@ func _aim_tests() -> void:
 	var barrel := (-to_root.basis.z).normalized()
 	var wanted := (point - to_root.origin).normalized()
 	var tracker_face := (-TargetModels._model_transform(korkut, tracker).basis.z).normalized()
-	_check("namlu ve takip radarı uçağa bakar", barrel.dot(wanted) > 0.995 and tracker_face.dot(wanted) > 0.99,
-		[barrel, wanted, tracker_face])
+	var other := TargetModels._model_transform(korkut, korkut.get_node("TurretB/GunB"))
+	_check("iki aracın namlusu ve takip radarı uçağa bakar", barrel.dot(wanted) > 0.995 and tracker_face.dot(wanted) > 0.99
+		and (-other.basis.z).normalized().dot((point - other.origin).normalized()) > 0.995, [barrel, wanted, tracker_face])
 	var yaw := turret.rotation.y
 	TargetModels.apply_state(korkut, 1)
 	_check("hafif hasar nişan açısını sıfırlamaz", is_equal_approx(turret.rotation.y, yaw)
@@ -146,6 +153,10 @@ func _aim_tests() -> void:
 	TargetModels.aim(korkut, Vector3(0, 80, -40), 2, 0.1, true)
 	_check("yıkılan namlu nişan almaz, kule dönmeyi sürdürür", gun.transform.is_equal_approx(fallen_gun)
 		and not is_equal_approx(turret.rotation.y, yaw), [])
+	TargetModels.apply_state(korkut, 3)
+	var body := TargetModels._body_box(korkut, turret)
+	var down_box: AABB = (turret.transform * (TargetModels._rest_to_root(korkut, turret).affine_inverse() * body))
+	_check("kopan kule kendi gövdesiyle yere oturur (namlunun ucunda havada durmaz)", absf(down_box.position.y) < 1.5, down_box)
 	var sungur: Node3D = TargetModels.build("air_defense", 26.0, "manpads")
 	_check("kod çizimi kuleler de aynı hızla döner", sungur.get_node("Turret").get_meta("aim", "") == "yaw", [])
 	korkut.free()
