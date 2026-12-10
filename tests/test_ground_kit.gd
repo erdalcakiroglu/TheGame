@@ -106,6 +106,7 @@ func _init() -> void:
 	_radar_tests()
 	_airfield_tests()
 	_naval_tests()
+	_bridge_tests()
 	_aim_tests()
 	_hisar_tests()
 	_hisar_o_tests()
@@ -311,6 +312,32 @@ func _naval_tests() -> void:
 	_check("devre dışıda ikinci gemi de batar, ambar kırık", ship_b.position.y < (ship_b.get_meta("rest") as Transform3D).origin.y - 0.5
 		and _cut(_meshes(naval.get_node("Shed"))[0]) < TargetModels.NO_CUT, [])
 	naval.free()
+
+
+## Köprü (Blender modeli, 2.0 YER-3): üç açıklık sırayla bir ucundan nehre iner; ayaklar ve kenar ayakları yerinde.
+func _bridge_tests() -> void:
+	var bridge: Node3D = TargetModels.build("bridge", 40.0)
+	var names := ["SpanW", "SpanM", "SpanE"]
+	var missing := names.filter(func(n): return bridge.get_node_or_null(n) == null)
+	_check("köprü modelinde üç açıklık, ayaklar ve kenar ayakları", missing.is_empty() and _meshes(bridge.get_node("Hull")).size() > 0, missing)
+	var span := TargetModels._rest_box(bridge, bridge.get_node("SpanW")).merge(TargetModels._rest_box(bridge, bridge.get_node("SpanE")))
+	var mid := TargetModels._rest_box(bridge, bridge.get_node("SpanM"))
+	_check("açıklıklar eski yerleşimde (~123 birim boy), orta açıklık kafesli (yüksek)", absf(span.size.x - 123.0) < 2.0
+		and mid.size.y > 15.0 and absf(mid.get_center().x) < 1.0, [span, mid])
+	var piers := TargetModels._rest_box(bridge, bridge.get_node("Hull"))
+	_check("ayaklar nehir yatağına iner, kök kıyı yüksekliğinde", piers.position.y < -40.0 and span.end.y > 0.0, piers)
+	_check("açıklıklar bir ucundan nehre iner (sag): orta, batı, doğu", names.all(func(n): return bridge.get_node(n).get_meta("collapse") == "sag")
+		and int(bridge.get_node("SpanM").get_meta("fall")) == 2 and int(bridge.get_node("SpanW").get_meta("fall")) == 3
+		and int(bridge.get_node("SpanE").get_meta("fall")) == 4, [])
+	var parts := 0
+	for n in names + ["Hull"]:
+		parts += _meshes(bridge.get_node(n)).size()
+	_check("aynı malzemeli parçalar birleşir (294 parça → en çok 40 çizim)", parts <= 40, parts)
+	TargetModels.apply_state(bridge, 2)
+	var m: Node3D = bridge.get_node("SpanM")
+	_check("orta hasarda orta açıklık nehre iner, yanlar yerinde", absf(m.basis.y.normalized().dot(Vector3.UP)) < 0.98
+		and bridge.get_node("SpanW").transform.is_equal_approx(bridge.get_node("SpanW").get_meta("rest")), m.basis)
+	bridge.free()
 
 
 ## KORKUT-3: kule, namlu ve takip radarı hızla sınırlı döner; hedef yokken namlu bekleme açısına iner; hasar açıyı

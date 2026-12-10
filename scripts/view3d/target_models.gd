@@ -619,6 +619,8 @@ const STRUCTURE_PAINT := {
 	"crane": [Color(0.78, 0.6, 0.12), 0.6, 0.3, PAINT],        # liman vinci sarısı
 	"cont_grey": [Color(0.45, 0.47, 0.46), 0.65, 0.3, SHEET, Vector3.RIGHT],
 	"green": [Color(0.1, 0.5, 0.2), 0.5, 0.1, PAINT],          # iskele feneri
+	"truss": [Color(0.33, 0.38, 0.36), 0.55, 0.4, PAINT],      # köprü kafesi (boyalı çelik)
+	"rail": [Color(0.62, 0.63, 0.6), 0.45, 0.6, PAINT],        # galvaniz korkuluk
 	"dark": [Color(0.07, 0.07, 0.07), 0.5, 0.45, PAINT],
 	"lamp": [Color(0.85, 0.85, 0.8), 0.3, 0.1, PAINT],
 	"red": [Color(0.6, 0.1, 0.08), 0.6, 0.1, PAINT],
@@ -1347,9 +1349,25 @@ static func _ship(parent: Node3D, s: float, at: Vector3, first: bool) -> void:
 	Models.part(ship, Models.box(Vector3(6, 1.2, 5) * s), Vector3(-12, 4.9, 0) * s, Models.material(grey.darkened(0.15), 0.6))   # dikey atış hücreleri
 
 
-## Köprü (KURALLAR §65): +X boyunca uzanan üç açıklıklı yol köprüsü; orta açıklıkta çelik kafes. Kök, kıyı
-## yüksekliğine konur (görüntü `span_gap`); ayaklar ve kenar ayakları nehir yatağına iner. Açıklıklar yıkılınca çöker.
+const BRIDGE_PATH := "res://assets/models/ground/bridge.glb"
+## Köprü açıklıkları (DEPOT_PARTS gibi): orta kafes açıklık önce, sonra batı, en son doğu açıklığı nehre iner.
+const BRIDGE_PARTS := [["SpanM", 2, "sag"], ["SpanW", 3, "sag"], ["SpanE", 4, "sag"]]
+
+
+## Köprü (KURALLAR §65; Blender modeli, 2.0 YER-3): +X boyunca üç açıklıklı iki şeritli karayolu köprüsü; dış
+## açıklıklar beton kirişli, ortadaki çelik Warren kafes; kaldırımlar, korkuluk, lambalar; iki kolonlu çekiç başlıklı
+## nehir ayakları, kanat duvarlı kenar ayakları. Kök kıyı yüksekliğine konur (görüntü `span_gap`); ayaklar nehir
+## yatağına, kenar ayakları kıyıya iner. Açıklıklar yıkılınca bir ucundan nehre iner. Model yoksa eski kod çizimi.
 static func _bridge(root: Node3D, s: float) -> void:
+	if not ResourceLoader.exists(BRIDGE_PATH):
+		_bridge_code(root, s)
+		return
+	root.set_meta("unit", UNIT)
+	_model_structure(root, BRIDGE_PATH, "Bridge", BRIDGE_PARTS)
+
+
+## Köprü: üç açıklıklı yol köprüsü, orta açıklıkta çelik kafes (eski kod çizimi).
+static func _bridge_code(root: Node3D, s: float) -> void:
 	var concrete := Models.material(Color(0.52, 0.5, 0.46), 0.9)
 	var asphalt := Color(0.16, 0.16, 0.17)
 	var steel := Color(0.36, 0.4, 0.44)
