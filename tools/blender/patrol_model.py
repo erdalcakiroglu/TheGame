@@ -17,7 +17,7 @@ devriye botlarındaki gibi:
 - "Wake": baş dalgası, gövde yanında köpük, kıçta dümen suyu ve iki yana açılan Kelvin dalgaları (oyun gemi
   durunca ya da batınca gizler).
 
-Gruplar (oyunda hasar sırası, target_models.gd › PATROL_PARTS): Dish (1, durur), Shorad (1), Mast, Rhib (2), Super,
+Gruplar (oyunda hasar sırası, target_models.gd › PATROL_PARTS): Dish (1, durur), Shorad, Mast, Rhib (2), Super,
 Barrel (3), Ship (4: yan yatıp batar). İç içe: Super, Barrel, Shorad, Rhib → Ship; Mast → Super; Dish → Mast.
 """
 import math

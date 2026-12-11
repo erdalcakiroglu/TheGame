@@ -399,6 +399,29 @@ func _spawn_air_defenses(mission_data: Dictionary) -> void:
 			defense.set_dormant(float(spawn["activation_range"]))
 		_air_defenses.append(defense)
 		_ground_objects.append(defense)
+	for host in _ground_objects.duplicate():
+		if not _air_defenses.has(host):
+			_spawn_onboard_defense(host)
+
+
+## Gemideki hava savunması (KURALLAR §67): hedef verisindeki `onboard_defense` savunmanın değerlerini
+## (`defense_id`, zorlukla) alır. Ayrıca vurulamaz: `_ground_objects`'e girmez, görev hedefi ya da ödül değildir.
+func _spawn_onboard_defense(host: Node2D) -> void:
+	var spec: Dictionary = catalog.get_ground_target(host.target_id).get("onboard_defense", {})
+	if spec.is_empty():
+		return
+	var data: Dictionary = catalog.get_air_defense(str(spec["defense_id"]))
+	var defense: Node2D = AirDefenseScene.instantiate()
+	_ground_objects_root.add_child(defense)
+	defense.setup(host.instance_id + "_defense", data, host.position)
+	defense.display_name = Texts.t("defense.onboard", [host.display_name, data["display_name"]])
+	var stats := DifficultyRules.defense_stats(data["game_stats"], catalog.get_difficulty(difficulty_id))
+	defense.configure(stats, catalog.settings.get("defense_degrade", {}))
+	defense.host = host
+	defense.host_min_hp_percent = float(spec["active_min_hp_percent"])
+	defense.follow_host()
+	host.onboard_defense = defense
+	_air_defenses.append(defense)
 
 
 func _spawn_ground_objects(mission_data: Dictionary) -> void:
@@ -420,6 +443,8 @@ func _setup_fog(mission_data: Dictionary, world_size: Vector2, fog_settings: Dic
 	for obj in _ground_objects:
 		obj.visible = _fog.is_revealed(obj.position)
 	_update_fog(false)
+	for defense in _air_defenses:
+		defense.follow_host()
 
 
 ## Sensör ve kamera ile sisi açar; yeni ortaya çıkan nesneyi duyurur.
@@ -567,6 +592,10 @@ func _miss_offset() -> Vector2:
 	return Vector2(42.0, 0.0).rotated(_shot_count * 2.4)
 
 
+func _onboard_defenses() -> Array:
+	return _air_defenses.filter(func(d): return d.is_onboard())
+
+
 func _find_ground_object(instance_id: String) -> Node2D:
 	for obj in _ground_objects:
 		if obj.instance_id == instance_id:
@@ -626,7 +655,7 @@ func save_and_exit() -> void:
 func capture() -> Dictionary:
 	var progress: Vector2i = _controller.get_objective_progress()
 	var targets := {}
-	for obj in _ground_objects:
+	for obj in _ground_objects + _onboard_defenses():
 		targets[obj.instance_id] = obj.to_save()
 	return {
 		"summary": {
@@ -660,9 +689,11 @@ func restore_state(state: Dictionary) -> void:
 	_defense_random.from_save(state["random"]["defense"])
 	_roster.from_save(state["roster"])
 	_aircraft.from_save(state["aircraft"])
-	for obj in _ground_objects:
+	for obj in _ground_objects + _onboard_defenses():
 		if (state["targets"] as Dictionary).has(obj.instance_id):
 			obj.from_save(state["targets"][obj.instance_id])
+	for defense in _onboard_defenses():
+		defense.follow_host()
 	_fog.from_save(state["fog"])
 	_combat.from_save(state["combat"], _find_ground_object)
 	_pending_swap = {}

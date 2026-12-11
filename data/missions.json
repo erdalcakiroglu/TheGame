@@ -238,7 +238,6 @@
         { "id": "ship_01", "target_id": "patrol_ship", "position": [3980, 3020], "patrol": { "to": [4200, 3420], "speed": 6 } }
       ],
       "air_defense_spawns": [
-        { "id": "defense_01", "defense_id": "hisar_a", "position": [3600, 3080] },
         { "id": "defense_02", "defense_id": "korkut", "position": [3700, 3160] },
         { "id": "defense_03", "defense_id": "sungur", "position": [3540, 3340] }
       ],

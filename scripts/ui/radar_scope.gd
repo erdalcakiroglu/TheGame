@@ -111,6 +111,11 @@ func _draw_contact(center: Vector2, object: Node2D) -> void:
 		var reach: float = _sight.effective_range(object, object.weapon_range)
 		if reach > 0.0:
 			_circle(center, at, reach * radius / scale_range, Color(DEFENSE_COLOR, 0.5), 1.0)
+	var onboard: Node2D = object.get("onboard_defense")   # gemideki savunma (KURALLAR §67)
+	if onboard != null and not onboard.is_disabled:
+		var reach: float = _sight.effective_range(onboard, onboard.weapon_range)
+		if reach > 0.0:
+			_circle(center, at, reach * radius / scale_range, Color(DEFENSE_COLOR, 0.5), 1.0)
 	var outside := at.length() > radius - 6.0
 	var spot := center + at.limit_length(radius - 6.0)
 	var half := 2.5 if outside else 4.0

@@ -35,6 +35,7 @@ func _init() -> void:
 	_test_lock()
 	_test_dormant()
 	_test_patrol()
+	_test_onboard()
 	_test_defense_hit_boundary()
 	_test_hit_chance_modifiers()
 	_test_disabled_states()
@@ -240,6 +241,51 @@ func _test_patrol() -> void:
 	b.patrol_step(60.0)
 	_check("adım boyu konumu değiştirmez", a.position.distance_to(b.position) < 0.01, [a.position, b.position])
 	for node in [aircraft, defense, a, b]:
+		node.free()
+
+
+## KURALLAR §67: gemideki savunma hedefin parçasıdır: hedefle hareket eder, görünürlüğünü alır, canı eşiğin altına
+## inince susar (geri açılmaz); değerleri verideki savunmadan gelir.
+func _test_onboard() -> void:
+	var naval: Dictionary = _catalog.get_ground_target("naval_base")
+	var patrol: Dictionary = _catalog.get_ground_target("patrol_ship")
+	_check("deniz üssü HİSAR A+, karakol gemisi SUNGUR değerleriyle; susma eşiği %25 ve %50",
+		naval["onboard_defense"]["defense_id"] == "hisar_a" and float(naval["onboard_defense"]["active_min_hp_percent"]) == 25.0
+		and patrol["onboard_defense"]["defense_id"] == "sungur" and float(patrol["onboard_defense"]["active_min_hp_percent"]) == 50.0,
+		[naval.get("onboard_defense"), patrol.get("onboard_defense")])
+	var ship: Node2D = load("res://scenes/entities/ground_object.tscn").instantiate()
+	ship.setup("ship_01", patrol, Vector2(1000, 1000))
+	ship.set_patrol(Vector2(1200, 1000), 10.0)
+	var defense: Node2D = AirDefenseScene.instantiate()
+	var data: Dictionary = _catalog.get_air_defense("sungur")
+	defense.setup("ship_01_defense", data, ship.position)
+	defense.configure(data["game_stats"])
+	defense.host = ship
+	defense.host_min_hp_percent = 50.0
+	var aircraft := _make_aircraft(Vector2(1000, 1500))
+	var random := StubRandom.new()
+	var system := AirDefenseSystem.new([defense], aircraft, random)
+	ship.patrol_step(5.0)
+	system.tick(0.1)
+	_check("gemiyle birlikte hareket eder", defense.position == ship.position and defense.is_onboard(), defense.position)
+	ship.visible = false
+	system.tick(0.1)
+	_check("gemi sis altındaysa savunma da görünmez", not defense.visible, [])
+	ship.visible = true
+	aircraft.position = ship.position + Vector2(0, 100)
+	random.next_roll = 0.0
+	system.tick(3.0)
+	system.tick(8.0)
+	_check("menzildeki uçağa kilitlenip ateş eder", aircraft.hp < aircraft.max_hp and random.calls > 0, [aircraft.hp, random.calls])
+	ship.apply_damage(int(ship.max_hp * 0.4))
+	system.tick(0.1)
+	_check("can %60: savunma çalışır", not defense.is_disabled, ship.hp)
+	ship.apply_damage(int(ship.max_hp * 0.15))
+	var calls: int = random.calls
+	system.tick(30.0)
+	_check("can %50'nin altı: savunma susar, ateş etmez, gemi hâlâ hedef", defense.is_disabled and random.calls == calls
+		and not ship.is_disabled, [ship.hp, defense.is_disabled])
+	for node in [ship, defense, aircraft]:
 		node.free()
 
 

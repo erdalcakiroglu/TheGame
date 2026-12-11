@@ -23,6 +23,7 @@ var _model := ""     # hava savunmasında araç modeli (gun, manpads, tracked, v
 var _size := 0.0
 var _soldiers := 0   # çevresindeki asker sayısı (yalnız görüntü, KURALLAR §58)
 var _buildings: Array = []   # çevresindeki kışla ve yatakhaneler (yalnız görüntü, KURALLAR §58)
+var onboard_defense: Node2D = null   # gemideki hava savunması (KURALLAR §67); yoksa null
 var patrol_speed := 0.0   # 0 ise sabit
 var _patrol_from := Vector2.ZERO
 var _patrol_to := Vector2.ZERO

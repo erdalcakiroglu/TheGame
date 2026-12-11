@@ -16,6 +16,7 @@ const AltitudeControl := preload("res://scripts/ui/altitude_control.gd")
 const AltitudeSystem := preload("res://scripts/systems/altitude_system.gd")
 const Models := preload("res://scripts/view3d/models.gd")
 const GroundTargetView := preload("res://scripts/view3d/ground_target_view.gd")
+const OnboardDefenseView := preload("res://scripts/view3d/onboard_defense_view.gd")
 const CampLayout := preload("res://scripts/view3d/camp_layout.gd")
 const Effects3D := preload("res://scripts/view3d/effects_3d.gd")
 const GroundRing := preload("res://scripts/view3d/ground_ring.gd")
@@ -53,6 +54,7 @@ var sight: RefCounted         # SightRules
 var coverage: Node3D
 var overlay_clearing := OverlayClearing.new()   # örtüler hedeflerin çevresinde saydamlaşır (KURALLAR §66)
 var target_views := {}        # instance_id -> GroundTargetView
+var onboard_views := {}       # gemideki savunmanın instance_id -> OnboardDefenseView (KURALLAR §67)
 var camp_spots: Array = []    # hedeflerin çevresindeki kışla ve yatakhaneler (CampLayout)
 var range_rings := {}         # mühimmat_id -> GroundRing
 var fog_3d: MeshInstance3D    # keşfedilmemiş alanın örtüsü
@@ -424,6 +426,8 @@ func refresh_view() -> void:
 	_target_marker.visible = _aircraft.state == _aircraft.State.MOVING and _aircraft.phase != _aircraft.Phase.MANUAL
 	for view in target_views.values():
 		view.update(game_delta)
+	for view in onboard_views.values():
+		view.update(game_delta)
 	_update_range_rings()
 	_update_sensor_rings()
 	var focus: Variant = null
@@ -613,6 +617,12 @@ func _setup_targets() -> void:
 		view.add_highlight(highlight)
 		view.visible = object.visible
 		target_views[object.instance_id] = view
+	for defense in _air_defenses:
+		if defense.is_onboard():
+			var onboard: Node3D = OnboardDefenseView.new()
+			world.add_child(onboard)
+			onboard.setup(defense, sight, aircraft_view)
+			onboard_views[defense.instance_id] = onboard
 
 
 ## Beton zemin, ayak izindeki en yüksek noktaya oturur: arazi üstünden taşmaz.
@@ -801,7 +811,7 @@ func _advance_crash(delta: float) -> void:
 
 ## Savunma ateşi: tespit edilmemiş savunmanın mühimmatı çizilmez, yerini belli etmez (KURALLAR §23).
 func _on_defense_effect(result: Dictionary) -> void:
-	var view: Node3D = target_views.get(str(result["defense_id"]))
+	var view: Node3D = target_views.get(str(result["defense_id"]), onboard_views.get(str(result["defense_id"])))
 	if view == null:
 		return
 	var hit: bool = result["hit"]

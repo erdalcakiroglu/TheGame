@@ -18,6 +18,11 @@ var activation_range := 0.0
 var sensor_damage := 0    # sensöre (radar ya da kızılötesi kamera) gelen hasar (KURALLAR §55)
 var launcher_damage := 0  # rampaya (fırlatıcı) gelen hasar
 
+## Gemideki savunma (KURALLAR §67): bir yer hedefinin (gemi, deniz üssü) parçasıdır; ayrıca vurulamaz, hedefle
+## birlikte hareket eder ve hedefin canı `host_min_hp_percent`in altına inince susar.
+var host: Node2D = null
+var host_min_hp_percent := 0.0
+
 var _base_range := 0.0
 var _base_interval := 0.0
 var _base_lock := 0.0
@@ -88,6 +93,20 @@ func _apply_degrade() -> void:
 	var lock_before := lock_seconds
 	lock_seconds = _base_lock * (1.0 + float(_degrade["lock_gain"]) * slower)
 	lock_left += lock_seconds - lock_before   # süren kilit de uzar
+
+
+## Gemideki savunma hedefin yerini ve görünürlüğünü alır; hedef yeterince hasar görünce susar (geri açılmaz).
+func follow_host() -> void:
+	if host == null:
+		return
+	position = host.position
+	visible = host.visible
+	is_disabled = is_disabled or host.is_disabled or host.get_hp_percent() < host_min_hp_percent
+
+
+## Gemideki savunma mı (ayrıca vurulamaz)?
+func is_onboard() -> bool:
+	return host != null
 
 
 ## Savunmayı kapalı başlatır; araç `radius` içine girince AirDefenseSystem açar.

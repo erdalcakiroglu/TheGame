@@ -1369,13 +1369,13 @@ const PATROL_PATH := "res://assets/models/ground/patrol.glb"
 ## Devriye gemisi grupları (DEPOT_PARTS gibi); iç içe gruplar PATROL_PARENTS'ta, üst grup listede önce gelir. Radar
 ## durur (1); direk sancağa devrilir (2); köprü katı kırılır, namlu sarkar (3); gemi yan yatıp batar (4).
 const PATROL_PARTS := [["Ship", 4, "list", 0.3], ["Super", 3, "cut", 0.3], ["Mast", 2, "bend", 0.7, Vector3.RIGHT],
-	["Dish", 1, "stop"], ["Barrel", 3, "bend", 0.25, Vector3.FORWARD], ["Shorad", 1, "wreck"], ["Rhib", 2, "wreck"]]
+	["Dish", 1, "stop"], ["Barrel", 3, "bend", 0.25, Vector3.FORWARD], ["Shorad", 2, "wreck"], ["Rhib", 2, "wreck"]]
 const PATROL_SINK := 2.0   # m: batan gemi yan yatıp bu kadar oturur (görüntü ayrıca 3 birim indirir); üst yapı su üstünde kalır
 const PATROL_PARENTS := {"Super": "Ship", "Mast": "Super", "Dish": "Mast", "Barrel": "Ship", "Shorad": "Ship", "Rhib": "Ship"}
 
 
 ## Devriye gemisi (KURALLAR §65; Blender modeli, 2.0 YER-4): +X yönünde giden 32 m hızlı devriye botu; dönen yüzey arama
-## radarı ("Dish"), baş topu, kısa menzilli hava savunma fırlatıcısı (yalnız görünüm), kıçta bot. "Wake" (dümen suyu)
+## radarı ("Dish"), baş topu, kısa menzilli hava savunma fırlatıcısı (KURALLAR §67: ateş eder; orta hasarda yıkılır ve susar), kıçta bot. "Wake" (dümen suyu)
 ## yıkılmaz; görüntü gemi durunca ya da batınca gizler (ground_target_view.gd). Model yoksa eski kod çizimi.
 static func _patrol(root: Node3D, s: float) -> void:
 	if not ResourceLoader.exists(PATROL_PATH):

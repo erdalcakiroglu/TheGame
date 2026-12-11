@@ -798,7 +798,7 @@ Değerler `data/missions.json`. Dört görevin süresi 1200 sn; zor görevlerde 
 | Görev | Derece | Hedefler | Savunmalar (2D koordinatı) |
 |---|---|---|---|
 | 11. Kıyı Keşfi | kolay, keşif | 2 depo, radar, komuta | KORKUT (3560, 2760), SUNGUR (1690, 2580) |
-| 12. Körfez Limanı | orta | deniz üssü, depo, radar (güney yarımadası) | HİSAR A+ (3600, 3080), KORKUT (3700, 3160), SUNGUR (3540, 3340) |
+| 12. Körfez Limanı | orta | deniz üssü, depo, radar (güney yarımadası) | KORKUT (3700, 3160), SUNGUR (3540, 3340); gemilerde HİSAR A+ ve SUNGUR (§67; karadaki HİSAR A+ (3600, 3080) 11 Aralık 2026'da kalktı) |
 | 13. Vadi Baskını | zor | komuta, radar, 2 depo (iki sıradağın arası) | HİSAR O+ (3250, 2120), KORKUT gizli (2700, 2100; 320), KORKUT (3020, 2140), KORKUT (3480, 2180), SUNGUR (3880, 2120) |
 | 14. Cephe Harekâtı | zor | 2 depo, 2 radar, 2 komuta (batı, kuzey ovası, kuzey burnu, doğu, doğu adası) | SİPER (4300, 720), HİSAR O+ (4900, 2300), HİSAR A+ (4100, 800), KORKUT devriye (3550, 1150) ↔ (3750, 1050), KORKUT (1200, 1700), KORKUT (5050, 2450), SUNGUR (1750, 2200), SUNGUR (5120, 3300) |
 
@@ -848,3 +848,26 @@ Yalnızca görünümdür; keşif, görüş ve vuruş kuralları değişmez. Değ
 - **Saldırı kamerası (§57'nin görünümü):** kamera, hedef–uçak doğrultusunun 30° yanında, takip uzaklığının 1,3 katı geride ve doğrultunun 0,45 oranında üstündedir; böylece uçak hedefin önüne geçmez. Bakış noktası hedeften uçağa doğru yolun %15'indedir. Görüş açısı hedefi (70 birimlik pay) ve uçağı (16 birimlik pay) %15 boşlukla kadrajda tutacak kadar daralır; en dar 26°, en geniş takip kamerasının açısı (62°). Saldırı bitince takip kamerasına yumuşakça döner.
 - **Hedef vurgusu:** yer hedefleri ve savunmaların bütün parçalarına bakışa yan duran yüzlerde artan sıcak beyaz bir ışık eklenir (kenar ışığı; güç 0,35, keskinlik 4, ek ışık payı 0). Duvarlar, zemin kenarları ve araç yanları araziden ayrışır; biçim değişmez. Koyu kenar çizgisi denendi ve bırakıldı: küçük parçaları (pist çizgileri, konvoy araçları) koyu lekeye çeviriyordu.
 - **Bilinen eksik:** gece görüş örtüsünün kırmızısı karanlık arazinin üstünde çok baskın kalır (bu değişiklikten önce de böyleydi).
+
+## 67. Gemilerde hava savunması (2.0, kullanıcı kararı, 11 Aralık 2026: "Görünüm + gerçek ateş", değerler "önerin ile devam et", denge "b")
+Değerler `data/ground_targets.json` › `onboard_defense` ve `data/air_defense.json`. Görünüm YER-3 (deniz üssü) ve YER-4 (karakol gemisi) modellerindedir.
+
+| Gemi | Gerçek karşılığı | Oyun değerleri | Susar |
+|---|---|---|---|
+| Deniz üssündeki hava savunmalı gemi (dikey atış hücreleri) | fırkateyn tipi deniz füzesi (gerçekte ~50 km; sıkıştırmayla ~913 birim olurdu, denge için kısaltıldı) | HİSAR A+ (`hisar_a`): menzil 500, tavan 10.000 m, radar, 10 sn, %65, hasar 30, kilit 3 sn | deniz üssünün canı %25'in altında (ağır hasar; gemi yan yatar) |
+| Karakol gemisi (kıçtaki fırlatıcı) | gemiye bağlı kısa menzilli füze | SUNGUR (`sungur`): menzil 360, tavan 4.000 m, kızılötesi, 8 sn, %55, hasar 25, kilit 2 sn | geminin canı %50'nin altında (orta hasar; fırlatıcı yıkılır) |
+
+- **Hedefin parçasıdır:** gemideki savunma ayrıca vurulamaz, canı yoktur, görev hedefi değildir ve ödül vermez; hedefin canı eşiğin altına inince susar ve bir daha açılmaz. Hedefle birlikte hareket eder (karakol gemisinin devriyesi), görünürlüğü hedefinkidir (sis altındaysa uyarı verir ama yerini göstermez, §21).
+- Öteki her kural kara savunmalarıyla aynıdır: kilitlenme (§31), tavan, radar izi ve isabet şansı (§55), zorluk (§30), TEHDİT ve KİLİTLENİYOR uyarıları, radar ekranındaki menzil dairesi, 3D görüş çizgisi ve görüş örtüsü (§42). Füze geminin direk hizasından çıkar.
+- Hedef bilgisinde "Hava savunması: menzili …" satırı, sustuktan sonra "Hava savunması: sustu" yazar. Ateş mesajı savunmayı "Deniz üssü hava savunması (HİSAR A+)" diye adlandırır.
+- **Görevler:** 12. Körfez Limanı (iki gemi de), Girit Limanı (yalnız deniz üssü; ölçülmedi). Körfez Limanı'nda karadaki HİSAR A+ (3600, 3080) kaldırıldı: limanı gemideki füze korur (seçenek B).
+- **Denge ölçümü** (§64'teki otomatik oyuncu, 6 seed, yüksek irtifa, açık hava; Körfez Limanı, kazanma oranı / görev başına kaybedilen uçak):
+
+| Durum | TB2 | ANKA | AKINCI | ANKA-3 | KIZILELMA | AKSUNGUR |
+|---|---|---|---|---|---|---|
+| Gemi savunması yok (önce) | %100 / 1,0 | %83 / 1,7 | — | — | — | — |
+| Gemilerde savunma + karadaki HİSAR A+ (denendi) | %100 / 1,7 | %33 / 2,7 | %100 / 0 | %100 / 0 | %100 / 0 | %100 / 0 |
+| **Seçilen (B):** gemilerde savunma, karadaki HİSAR A+ yok | %100 / 0,3 | %100 / 0,3 | %100 / 0 | %100 / 0 | %100 / 0 | %100 / 0 |
+
+- Ölçümde farkı deniz üssünün gemisi yarattı; karakol gemisinin SUNGUR'u yüksekten uçan otomatik oyuncuya ulaşmaz (alçaktan uçan oyuncuyu vurabilir). İlk hasarda susan gemi (%75) TB2 %100 / 1,3, ANKA %50 / 2,2; gemide yalnız yakın savunma topu (KORKUT değerleri) gemisizle aynı sonucu verdi. En uzun görev 382 sn (sınır 1200).
+- **Bilinen eksik:** fırlatıcı ve dikey atış hücreleri uçağa dönmez (ateş görünümü kara savunmasınınkiyle aynıdır).

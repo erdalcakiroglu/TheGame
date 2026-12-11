@@ -372,10 +372,10 @@ func _patrol_tests() -> void:
 		and hull.end.y > 28.0 and hull.end.y < 34.0, hull)
 	_check("dönen radar direğin tepesindeki 'Dish' (görüntü onu döndürür)",
 		ship.find_child("Dish*", true, false) == ship.get_node("Ship/Super/Mast/Dish"), [])
-	var order := {"Ship/Super/Mast/Dish": [1, "stop"], "Ship/Shorad": [1, "wreck"], "Ship/Super/Mast": [2, "bend"],
+	var order := {"Ship/Super/Mast/Dish": [1, "stop"], "Ship/Shorad": [2, "wreck"], "Ship/Super/Mast": [2, "bend"],
 		"Ship/Rhib": [2, "wreck"], "Ship/Super": [3, "cut"], "Ship/Barrel": [3, "bend"], "Ship": [4, "list"]}
 	var wrong := order.keys().filter(func(n): return [int(ship.get_node(n).get_meta("fall")), ship.get_node(n).get_meta("collapse")] != order[n])
-	_check("hasar sırası: radar durur ve fırlatıcı (1), direk ve bot (2), köprü ve namlu (3), gemi batar (4)", wrong.is_empty(), wrong)
+	_check("hasar sırası: radar durur (1), fırlatıcı, direk ve bot (2), köprü ve namlu (3), gemi batar (4)", wrong.is_empty(), wrong)
 	_check("dümen suyu yıkılmaz, köpük ince ve su yüzeyinde", not ship.get_node("Wake").has_meta("fall")
 		and TargetModels._rest_box(ship, ship.get_node("Wake")).end.y < 1.0 and TargetModels._rest_box(ship, ship.get_node("Wake")).position.x < -80.0,
 		TargetModels._rest_box(ship, ship.get_node("Wake")))

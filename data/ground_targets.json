@@ -44,6 +44,7 @@
       "id": "naval_base",
       "sprite_id": "",
       "max_hp": 180,
+      "onboard_defense": {"defense_id": "hisar_a", "active_min_hp_percent": 25},
       "visual": { "shape": "naval", "size": 44, "color": "7f8c96", "outline_color": "1b1b1b", "soldiers": 14, "buildings": ["barracks", "dormitory"] },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
@@ -83,6 +84,7 @@
       "id": "patrol_ship",
       "sprite_id": "",
       "max_hp": 120,
+      "onboard_defense": {"defense_id": "sungur", "active_min_hp_percent": 50},
       "visual": { "shape": "ship", "size": 40, "color": "75808a", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },

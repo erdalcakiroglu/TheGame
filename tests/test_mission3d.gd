@@ -846,6 +846,20 @@ func _content(catalog: RefCounted) -> void:
 					var end: Vector3 = convoy_view._model.global_transform * Vector3(x * 2.5, 0, 0)
 					off.append(end.y - scene.terrain.get_surface(Vector2(end.x, end.z)))
 				_check("%s: konvoyun iki ucu zemine oturur (eğimde yatar)" % id, off.all(func(d): return absf(d) < 0.5), off)
+		# KURALLAR §67: gemideki hava savunması gemiyle kurulur; vurulamaz (yer nesnesi değil), 3D'de görüş çizgisi
+		# görünümü vardır ve görev kaydına yazılır.
+		var hosts: Array = scene._ground_objects.filter(func(o): return o.get_shape() in ["ship", "naval"])
+		if not hosts.is_empty():
+			var onboard: Array = scene._air_defenses.filter(func(d): return d.is_onboard())
+			var saved: Dictionary = scene.capture()["state"]["targets"]
+			var wrong := []
+			for host in hosts:
+				var defense: Node2D = host.onboard_defense
+				if defense == null or defense.host != host or scene._ground_objects.has(defense) \
+						or not scene.onboard_views.has(defense.instance_id) or not saved.has(defense.instance_id):
+					wrong.append(host.instance_id)
+			_check("%s: her gemi hedefinde hava savunması var, vurulamaz, 3D görünümü ve kaydı var" % id,
+				onboard.size() == hosts.size() and wrong.is_empty(), [hosts.size(), onboard.size(), wrong])
 		scene.queue_free()
 		await process_frame
 

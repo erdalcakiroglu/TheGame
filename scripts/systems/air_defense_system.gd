@@ -35,6 +35,7 @@ func _init(defenses: Array, aircraft: Node2D, random_service: RefCounted) -> voi
 
 func tick(game_delta: float) -> void:
 	for defense in _defenses:
+		defense.follow_host()   # gemideki savunma (KURALLAR §67): yer, görünürlük ve susma hedeften
 		if defense.is_disabled:
 			defense.reset_lock()
 			continue
