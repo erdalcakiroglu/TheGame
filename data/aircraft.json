@@ -248,6 +248,37 @@
         "range_color": "7fe3ff",
         "sensor_color": "fff3a0"
       }
+    },
+    {
+      "id": "uav_hasandag",
+      "engine_sound": "engine_jet",
+      "altitude": { "ceiling_m": 18300, "mid_height": 220, "high_height": 560 },
+      "price": 1600,
+      "sprite_id": "",
+      "game_stats": {
+        "hp": 120,
+        "energy": 100,
+        "move_speed": 70,
+        "energy_per_second": 0.0625,
+        "service_seconds": 10.0,
+        "low_energy_threshold": 20,
+        "equipment_slots": 0,
+        "radar_signature": 1.0
+      },
+      "sensors": { "scan_radius": 1200, "camera_range": 1000, "camera_angle_deg": 65 },
+      "flight": { "turn_rate_deg": 48, "loiter_speed": 42, "takeoff_distance": 160, "final_length": 400, "landing_speed": 30, "slowdown_distance": 450, "rollout_distance": 90, "return_reserve_energy": 8 },
+      "instrument_display": { "speed_scale": 8.2, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
+      "equipment_ids": [],
+      "visual": {
+        "shape": "hasandag",
+        "size": 44,
+        "color": "e4e8ec",
+        "outline_color": "1b1b1b",
+        "selection_color": "ffd60a",
+        "target_color": "ffd60a",
+        "range_color": "7fe3ff",
+        "sensor_color": "fff3a0"
+      }
     }
   ]
 }

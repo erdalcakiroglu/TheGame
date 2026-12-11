@@ -63,9 +63,10 @@ model_kit.COLORS.update(COLORS)
 model_kit.AO_DISTANCE = 4.0
 model_kit.AO_SAMPLES = 48
 
-HANGARS = [("Hangar1", (88, 0, -67), (24, 8, 24), 6.5, False),
-           ("Hangar2", (91, 0, -18), (44, 13.5, 68), 9.0, True),
-           ("Hangar3", (91, 0, 51), (44, 13.5, 68), 9.0, True)]
+EDGE = 55.0   # pist kenarı (base_model.gd › EDGE); yapıların x yeri buna göredir
+HANGARS = [("Hangar1", (EDGE + 56, 0, -134), (24, 8, 24), 6.5, False),
+           ("Hangar2", (EDGE + 59, 0, -60), (44, 14.5, 112), 13.0, True),
+           ("Hangar3", (EDGE + 59, 0, 60), (44, 14.5, 112), 13.0, True)]
 
 
 def V(*a):
@@ -396,14 +397,14 @@ def main():
     marker("AirbaseOrigin", (0, 0, 0), root)
     for name, at, size, rise, open_ in HANGARS:
         hangar(name, at, size, rise, open_, root)
-    tower((-64, 0, 62), root)
-    radar((-46, 0, 68), root)
-    fuel((-64, 0, 30), root)
-    barracks((-61, 0, -34), root)
-    fire_station((-61, 0, -84), root)
-    for k, at in enumerate([(48, 0, -84), (66, 0, 15), (104, 0, -84)]):
+    tower((-EDGE - 32, 0, 62), root)
+    radar((-EDGE - 14, 0, 68), root)
+    fuel((-EDGE - 32, 0, 30), root)
+    barracks((-EDGE - 29, 0, -34), root)
+    fire_station((-EDGE - 29, 0, -84), root)
+    for k, at in enumerate([(EDGE + 19, 0, -144), (EDGE + 34, 0, 0), (EDGE + 72, 0, -144)]):
         flood_mast("Flood%d" % k, at, root)
-    for k, at in enumerate([(-81, 0, -104), (118, 0, -104), (-81, 0, 88), (118, 0, 88)]):
+    for k, at in enumerate([(-EDGE - 49, 0, -148), (EDGE + 86, 0, -148), (-EDGE - 49, 0, 122), (EDGE + 86, 0, 122)]):
         watchtower("Watch%d" % k, at, root)
     bake_ao()
     # Üs biriminden metreye (oyun metre × 2,5 kurar)

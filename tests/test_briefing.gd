@@ -130,6 +130,15 @@ func _equipment() -> void:
 		and recon.validation_label.text == Texts.t("prep.recon_no_ammo"), recon.validation_label.text)
 	recon.set_mission("three_targets")
 	_check("görev saldırıya değişince sıfır ekipman yine engeller", recon.start_button.disabled, null)
+	var state := _state()
+	var unarmed: String = state.add_aircraft(_catalog, "uav_hasandag")["uid"]
+	SaveService.save(state)
+	var strike: Node = await _open("three_targets", unarmed)
+	_check("silahsız uçak saldırı görevine çıkamaz, nedeni yazılır", strike.aircraft_uid == unarmed and strike.munition_rows.is_empty()
+		and strike.start_button.disabled and strike.start_button.get_block_reason() == Texts.t("prep.unarmed_aircraft"),
+		strike.start_button.get_block_reason())
+	strike.set_mission("archipelago_recon")
+	_check("silahsız uçak keşif görevine çıkar", strike.aircraft_uid == unarmed and not strike.start_button.disabled, strike.start_button.get_block_reason())
 
 
 ## Kredi sınırı: eldeki krediden fazla bedelli yükleme yapılamaz (kullanılırsa ödenir; eski kural).

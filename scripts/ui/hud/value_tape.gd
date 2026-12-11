@@ -52,6 +52,13 @@ func set_value(new_value: float, shown := "") -> void:
 	queue_redraw()
 
 
+## Büyük sayının yazı boyu: şeride sığmayan uzun sayı (ör. "18.300") kesilmesin diye küçülür.
+func _value_size(width: float) -> int:
+	var full := HudStyle.px(HudStyle.VALUE_SIZE)
+	var wide := get_theme_default_font().get_string_size(value_text, HORIZONTAL_ALIGNMENT_LEFT, -1, full).x
+	return full if wide <= width else maxi(1, floori(full * width / wide))
+
+
 func _draw() -> void:
 	if _font == null:
 		_font = get_theme_default_font()
@@ -63,7 +70,7 @@ func _draw() -> void:
 	# Başlık, değer ve birim (dikey ortada)
 	var middle := size.y * 0.5
 	_text(Vector2(text_x, middle - HudStyle.px(28)), caption, HudStyle.px(HudStyle.SMALL_SIZE), HudStyle.SECONDARY, text_w, align)
-	_text(Vector2(text_x, middle + HudStyle.px(14)), value_text, HudStyle.px(HudStyle.VALUE_SIZE), color, text_w, align)
+	_text(Vector2(text_x, middle + HudStyle.px(14)), value_text, _value_size(text_w), color, text_w, align)
 	_text(Vector2(text_x, middle + HudStyle.px(36)), unit, HudStyle.px(HudStyle.SMALL_SIZE), HudStyle.SECONDARY, text_w, align)
 	if compact:
 		return

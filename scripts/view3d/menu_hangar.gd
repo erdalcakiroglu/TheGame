@@ -13,7 +13,7 @@ const LOOK_HEIGHT := 2.0
 const SWAY_SECONDS := 70.0
 const SWAY_DEGREES := 9.0
 const FRAME_SHIFT := 0.2   # uçak sağ tarafta görünsün (sol taraf menüye ayrılır); uzaklığa oranla
-const AIRCRAFT_SPOT := Vector3(94, 0, -20)   # ana hangarın içi
+const AIRCRAFT_SPOT := BaseModel.HANGAR_END + Vector3(4, 0, -2)   # ana hangarın içi
 const AIRCRAFT_YAW := 2.1   # burun kameraya üç çeyrek açıyla döner (radyan; 0 = -z)
 const HANGAR_FLOOR := 0.64
 
@@ -97,7 +97,7 @@ func _lights(shadows: bool) -> void:
 	sun.shadow_enabled = shadows
 	add_child(sun)
 	var spot := SpotLight3D.new()   # uçağın üstünde sahne ışığı
-	spot.position = AIRCRAFT_SPOT + Vector3(-4, 12.5, 0)   # iç tavanın (13.5) altında
+	spot.position = AIRCRAFT_SPOT + Vector3(-4, 12.5, 0)   # iç tavanın (14.5) altında
 	spot.rotation = Vector3(-PI / 2.0, 0, 0)
 	spot.light_color = Color(0.92, 0.96, 1.0)
 	spot.light_energy = 14.0

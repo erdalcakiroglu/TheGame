@@ -147,6 +147,21 @@ Oyunda gerçek ad ve üretici adı geçmez (KURALLAR §69); bu başlık yalnız 
 
 - Görünüm: uydu anteni kamburlu burun, uçta belirgin yukarı kıvrık kanatçık, yukarı V kuyruk ve karın yüzgeci, itici pervane. Pal sayısı (oyunda 3), kamburun ve takımın biçimi fotoğrafla doğrulanmadı.
 
+### HASANDAĞ — gerçek örneği Northrop Grumman RQ-4B Global Hawk (A, C)
+Oyunda gerçek ad ve üretici adı geçmez (KURALLAR §69); bu başlık yalnız kaynak kaydıdır. Kaynaklar: ABD Hava Kuvvetleri bilgi sayfası (A; arama özetinden okundu: tavan ve havada kalış) https://www.af.mil/About-Us/Fact-Sheets/Display/Article/104516/rq-4-global-hawk/, https://www.airandspaceforces.com/weapons/rq-4 (C: ölçüler, ağırlık, yük), https://migflug.com/aircraft/rq-4-global-hawk/ (C: seyir hızı). Erişim: 11 Aralık 2026.
+
+| Bilgi | Değer |
+|---|---|
+| Azami kalkış ağırlığı | 14.628 kg (32.250 lb) |
+| Faydalı yük | 1.360 kg (3.000 lb), yalnız algılayıcı; silah taşımaz |
+| Havada kalış | 30+ saat (rekor 34,3 saat) |
+| Hız | 570 km/sa (310 knot) seyir (C; resmi sayfada arama özetinde yok) |
+| Servis tavanı | 18.300 m (60.000 ft) |
+| Motor | Tek turbofan |
+| Kanat açıklığı / uzunluk / yükseklik | 39,9 m / 14,5 m / 4,7 m |
+
+- Görünüm: alçaktan bağlı, çeyrek veterde ~5–6° ok açılı, ~2° yukarı açılı kanat; yatayla ~50° açılı V kuyruk; motor sırtta. Kaporta, takım, radar kaportası ve boya dağılımı fotoğrafla doğrulanmadı.
+
 ### Platform mühimmat listeleri (C, doğrulanmadı)
 Kartlardaki "Mühimmat" satırları `yapilacaklar.txt` notlarından gelir. Üretici sayfaları çoğunlukla yalnızca mühimmat sınıflarını yazar; ad ad eşleştirme **doğrulanmamıştır**. Oyunda hangi uçağın neyi taşıdığı ayrı bir oyun kararıdır (KURALLAR §34).
 
@@ -212,6 +227,7 @@ Kaynak: ASELSAN veri sayfası (MGEO-TOLUN/E001/04-2023): https://wwwcdn.aselsan.
 - **AKSUNGUR seyir hızı:** hesapta 130 knot (Wikipedia 250 km/sa, C; https://en.wikipedia.org/wiki/TAI_Aksungur). Air Recognition 180 km/sa (C) verir; bununla oyun hızı TB2'nin altına düşerdi. Havada kalış 50 saat (B). Kullanıcı kararı, 10 Aralık 2026.
 - **AĞRI hızı:** hesapta 210 knot (üreticinin azami hızı; seyir yayımlanmaz), havada kalış 40 saat (B). Kullanıcı kararı, 11 Aralık 2026.
 - **ALADAĞ:** hesapta 150 knot (280 km/sa, tek ikincil kaynak) ve 20 saat (kaynaklar 20–32 saat; düşük değer). Kullanıcı kararı, 11 Aralık 2026.
+- **HASANDAĞ:** hesapta 310 knot ve 32 saat (kaynak "30+ saat", rekor 34,3 saat). Kullanıcı kararı, 11 Aralık 2026 (uçuş 1600 sn).
 - **Akıncı:** hesapta 175 knot ve 24 saat (`yapilacaklar.txt`). Baykar sayfası 150–240 knot ve 20+ saat yazar (§1); kart üretici değerini gösterir.
 
 ## 3. Açık kalanlar

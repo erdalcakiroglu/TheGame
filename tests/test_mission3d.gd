@@ -108,8 +108,8 @@ func _init() -> void:
 	var runway: Vector2 = Vector2.UP.rotated(aircraft._runway_angle)
 	var base_point: Vector2 = aircraft.get_base_position()
 	_check("pistin iki ucu ve kenarı üs sayılır, pist dışı sayılmaz", aircraft.is_base_point(base_point + runway * 225.0)
-		and aircraft.is_base_point(base_point - runway * 120.0) and aircraft.is_base_point(base_point + runway * 100.0 + runway.orthogonal() * 37.0)
-		and not aircraft.is_base_point(base_point + runway * 100.0 + runway.orthogonal() * 55.0)
+		and aircraft.is_base_point(base_point - runway * 120.0) and aircraft.is_base_point(base_point + runway * 100.0 + runway.orthogonal() * 60.0)
+		and not aircraft.is_base_point(base_point + runway * 100.0 + runway.orthogonal() * 75.0)
 		and not aircraft.is_base_point(base_point + runway * 250.0), [])
 	aircraft.command_move(base_point + runway * 225.0)
 	_check("pistin ucuna tıklayınca inişe döner", aircraft.phase == aircraft.Phase.APPROACH and aircraft._target == base_point,
@@ -194,7 +194,7 @@ func _init() -> void:
 
 	# Uçağın tavanı: Yüksek kademe her uçakta kendi servis tavanıdır
 	var ceilings := {"uav_01": 6100, "uav_scout": 9100, "uav_aladag": 9900, "uav_heavy": 12200, "uav_aksungur": 12200, "uav_agri": 12200, "uav_anka3": 12200,
-		"uav_kizilelma": 13700}   # tavana göre sıralı
+		"uav_kizilelma": 13700, "uav_hasandag": 18300}   # tavana göre sıralı
 	var wrong: Array = []
 	var top := 0.0
 	for type in ceilings:
@@ -1247,6 +1247,40 @@ func _content(catalog: RefCounted) -> void:
 				view.update(view.position.y, 0.5)
 			var al_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
 			_check("ALADAĞ yerde takım tam açılır", view.get_gear_state() == 0.0 and al_down and view._gear.visible, view.get_gear_state())
+			# HASANDAĞ (HASANDAĞ-3): iki kanatçık, iki yukarı V dümeni; beş teker (ana bacaklarda çift), dört ışık, beş katlanır parça
+			view.rebuild("uav_hasandag", "X", view._scale_factor)
+			var ha_kinds: Array = view._controls.map(func(c: Dictionary) -> String: return str(c["kind"]))
+			ha_kinds.sort()
+			_check("HASANDAĞ modelinde kanatçıklar, V kuyruk dümenleri, beş teker, dört ışık, katlanır takım; silah istasyonu yok",
+				view._smooth and ha_kinds == ["aileron", "aileron", "vtail", "vtail"] and view._wheels.size() == 5
+				and view._lights.size() == 4 and view._retract.size() == 5 and view._stations.is_empty(), [ha_kinds, view._wheels.size(), view._lights.size(), view._retract.size()])
+			var ha_right := true
+			for control: Dictionary in view._controls:
+				var moved: Vector3 = Basis(control["axis"], 0.3 * float(control["sign"])) * Vector3(0, 0, 0.5)
+				ha_right = ha_right and moved.y > 0.0
+			_check("HASANDAĞ kumanda yüzeylerinde artı sapma firar kenarını yukarı götürür", ha_right, view._controls.size())
+			view._steer_surfaces(0.0, deg_to_rad(8.0), true, 1.0)   # tırmanış
+			_check("HASANDAĞ tırmanışta iki V kuyruk dümeni birlikte yukarı", view._controls.all(
+				func(c: Dictionary) -> bool: return c["kind"] != "vtail" or view._deflections[view._controls.find(c)] > 0.0), view._deflections)
+			view._steer_surfaces(deg_to_rad(30.0), 0.0, true, 1.0)   # sola yatış ve dönüş
+			var ha_turn := true
+			for i in view._controls.size():
+				var c: Dictionary = view._controls[i]
+				if c["kind"] == "aileron":
+					ha_turn = ha_turn and (view._deflections[i] > 0.0 if float(c["side"]) < 0.0 else view._deflections[i] < 0.0)
+				else:   # V dümenleri: firar kenarı sola gider (menteşenin arkasındaki nokta -x yönünde)
+					var moved: Vector3 = Basis(c["axis"], view._deflections[i] * float(c["sign"])) * Vector3(0, 0, 0.5)
+					ha_turn = ha_turn and moved.x < 0.0
+			_check("HASANDAĞ sola dönüşte sol kanatçık yukarı, sağ aşağı, V dümenlerinin firar kenarı sola", ha_turn, view._deflections)
+			aircraft.phase = aircraft.Phase.ENROUTE
+			for i in 30:
+				view.update(view.position.y, 0.2)
+			_check("HASANDAĞ seyirde takım katlanır ve gizlenir", view.get_gear_state() == 1.0 and not view._gear.visible, view.get_gear_state())
+			aircraft.phase = aircraft.Phase.PARKED
+			for i in 12:
+				view.update(view.position.y, 0.5)
+			var ha_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
+			_check("HASANDAĞ yerde takım tam açılır", view.get_gear_state() == 0.0 and ha_down and view._gear.visible, view.get_gear_state())
 		scene.queue_free()
 		await process_frame
 	_check("yağmurda deniz kabarır ve köpürür, açık ve sisli havada sakindir", sea_states["rain"][0] > sea_states["cloudy"][0]

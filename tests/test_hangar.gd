@@ -26,7 +26,7 @@ func _init() -> void:
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
 	Texts.load_locale("tr")
 	_check("hangar yolu pistten hangarın içine gider", BaseModel.hangar_pose(0.0)["point"] == Vector3.ZERO
-		and BaseModel.hangar_pose(1.0)["point"].is_equal_approx(Vector3(90, 0, -18)), BaseModel.hangar_pose(1.0))
+		and BaseModel.hangar_pose(1.0)["point"].is_equal_approx(BaseModel.HANGAR_END), BaseModel.hangar_pose(1.0))
 	_base_layout()
 	_base_buildings()
 	await _swap()

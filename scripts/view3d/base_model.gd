@@ -24,28 +24,36 @@ const BUILDING_PAINT := {
 	"fire_red": [Color(0.62, 0.06, 0.04), 0.5, 0.2, TargetModels.PAINT],
 }
 
-## Pist genişliği: en geniş uçak (AKSUNGUR, ~61 birim kanat açıklığı; önce AKINCI 50) pistin üstüne sığar (1.9,
-## kullanıcı isteği; 2.0 AKSUNGUR ile 60'tan 64'e).
-const RUNWAY_WIDTH := 64.0
+## Pist genişliği: en geniş uçak (HASANDAĞ, ~100 birim kanat açıklığı; önce BOLKAR 61) pistin üstüne sığar (1.9,
+## kullanıcı isteği; 2.0 HASANDAĞ ile 64'ten 110'a).
+const RUNWAY_WIDTH := 110.0
 const EDGE := RUNWAY_WIDTH / 2.0   # pist kenarı (x); taksi yolu ağızları ve yan yapılar buna göre yerleşir
 ## Uçağın izlediği yollar (üs eksenlerinde; 2.0, kullanıcı isteği: S kavisi ve pistte U dönüşü yok). Giriş: üs
 ## noktasından tek bir çeyrek kavisle sağa dönüp A taksi yolundan ana hangara (2) girer. Çıkış: hangar 3'ten C taksi
 ## yolu boyunca batıya gider, tek bir çeyrek kavisle sağa dönüp pist eksenine oturur ve üs noktasına kalkış yönünde
 ## (-z) gelir. Yolların iki yanı en geniş uçağın kanat açıklığı kadar boş tutulur (`obstacles`).
 const TURN_RADIUS := 18.0
-const HANGAR_END := Vector3(90, 0, -18)   # ana hangarın (2) içi: giriş yolunun sonu
-const EXIT_START := Vector3(90, 0, 51)    # hangar 3'ün içi: çıkış yolunun başı
+const HANGAR_END := Vector3(EDGE + 58.0, 0, -60)   # ana hangarın (2) içi: giriş yolunun sonu
+const EXIT_START := Vector3(EDGE + 58.0, 0, 60)    # hangar 3'ün içi: çıkış yolunun başı
 const PATH_STEP := 0.75   # yaylardaki nokta aralığı: yön değişimi adım başına 2 dereceyi geçmez
 ## Hangarlar: merkez, boyut (derinlik x, duvar yüksekliği y, genişlik z), kemer yüksekliği. 2 (giriş) ve 3 (çıkış)
-## açıktır ve en büyük uçağı (AKSUNGUR) alır; 1 küçük ve kapalıdır.
+## açıktır ve en büyük uçağı (HASANDAĞ) alır; 1 küçük ve kapalıdır.
 const HANGARS := [
-	{"at": Vector3(88, 0, -67), "size": Vector3(24, 8, 24), "rise": 6.5, "open": false},
-	{"at": Vector3(91, 0, -18), "size": Vector3(44, 13.5, 68), "rise": 9.0, "open": true},
-	{"at": Vector3(91, 0, 51), "size": Vector3(44, 13.5, 68), "rise": 9.0, "open": true},
+	{"at": Vector3(EDGE + 56.0, 0, -134), "size": Vector3(24, 8, 24), "rise": 6.5, "open": false},
+	{"at": Vector3(EDGE + 59.0, 0, HANGAR_END.z), "size": Vector3(44, 14.5, 112), "rise": 13.0, "open": true},
+	{"at": Vector3(EDGE + 59.0, 0, EXIT_START.z), "size": Vector3(44, 14.5, 112), "rise": 13.0, "open": true},
 ]
+## Üs alanı: çitin doğu ve batı kenarı (x), kuzey ve güney ucu (z); apron uzunluğu (z).
+const FENCE_EAST := EDGE + 86.0
+const FENCE_WEST := -(EDGE + 49.0)
+const FENCE_NORTH := -148.0
+const FENCE_SOUTH := 122.0
+const APRON_EAST := EDGE + 74.0
+const APRON_NORTH := -146.0
+const APRON_SOUTH := 119.0
 ## A, B ve C bağlantı yolları: eksen z değeri, genişlik ve konum tabelasının z değeri (tabelalar uçak yollarının dışında).
-const TAXIWAYS := [{"z": -18.0, "width": 24.0, "sign": -56.0}, {"z": -70.0, "width": 14.0, "sign": -81.0},
-	{"z": 51.0, "width": 24.0, "sign": 15.0}]
+const TAXIWAYS := [{"z": HANGAR_END.z, "width": 24.0, "sign": -6.0}, {"z": -134.0, "width": 14.0, "sign": -123.0},
+	{"z": EXIT_START.z, "width": 24.0, "sign": 6.0}]
 
 const ASPHALT := Color(0.09, 0.095, 0.1)
 const SHOULDER := Color(0.17, 0.17, 0.16)
@@ -135,11 +143,11 @@ static func path_pose(path: Array[Vector3], ratio: float) -> Dictionary:
 
 
 ## Giriş yolu (üs eksenlerinde, sık noktalı): üs noktasından kalkış yönünde (-z) başlar, tek çeyrek kavisle sağa
-## dönüp A eksenine (z = -18) oturur ve hangar 2'ye düz gider.
+## dönüp A eksenine (z = -60) oturur ve hangar 2'ye düz gider.
 static func hangar_path() -> Array[Vector3]:
 	if not _entry_path.is_empty():
 		return _entry_path
-	var path: Array[Vector3] = [Vector3.ZERO]
+	var path: Array[Vector3] = [Vector3.ZERO, Vector3(0, 0, HANGAR_END.z + TURN_RADIUS)]
 	_arc(path, Vector3.FORWARD, TURN_RADIUS, -PI / 2.0)
 	path[-1] = Vector3(TURN_RADIUS, 0, HANGAR_END.z)   # hesap yuvarlamasını temizler
 	path.append(HANGAR_END)
@@ -190,24 +198,25 @@ func build(runway_length: float, heading_deg := 0.0, rates := {}) -> void:
 	for i in HANGARS.size():
 		var spec: Dictionary = HANGARS[i]
 		_hangar(spec["at"], i + 1, spec["size"], spec["rise"], spec["open"])
-	_tower(Vector3(-64, 0, 62))   # kule ve radar pistin batısında: doğu yanı iki büyük hangar doldurur
-	_radar_mast(Vector3(-46, 0, 68))
-	_fuel(Vector3(-64, 0, 30))
-	_barracks(Vector3(-61, 0, -34))
-	_fire_station(Vector3(-61, 0, -84))
-	for at in [Vector3(48, 0, -84), Vector3(66, 0, 15), Vector3(104, 0, -84)]:
+	_tower(Vector3(-EDGE - 32.0, 0, 62))   # kule ve radar pistin batısında: doğu yanı iki büyük hangar doldurur
+	_radar_mast(Vector3(-EDGE - 14.0, 0, 68))
+	_fuel(Vector3(-EDGE - 32.0, 0, 30))
+	_barracks(Vector3(-EDGE - 29.0, 0, -34))
+	_fire_station(Vector3(-EDGE - 29.0, 0, -84))
+	for at in [Vector3(EDGE + 19.0, 0, -144), Vector3(EDGE + 34.0, 0, 0), Vector3(EDGE + 72.0, 0, -144)]:
 		_flood_mast(at)
-	for at in [Vector3(-81, 0, -104), Vector3(118, 0, -104), Vector3(-81, 0, 88), Vector3(118, 0, 88)]:
+	for at in [Vector3(FENCE_WEST, 0, FENCE_NORTH), Vector3(FENCE_EAST, 0, FENCE_NORTH),
+			Vector3(FENCE_WEST, 0, FENCE_SOUTH), Vector3(FENCE_EAST, 0, FENCE_SOUTH)]:
 		_watchtower(at)
 	# Araçlar uçak yolunun dışındaki park alanlarında durur
-	_parking(Vector3(59, 0, -80), Vector2(26, 10))
-	_truck(Vector3(-49, 0, -10), PI / 2.0)
-	_truck(Vector3(64, 0, -80), PI / 2.0)
-	_truck(Vector3(-49, 0, 4), PI / 2.0)
-	_fire_truck(Vector3(-44, 0, -84), -PI / 2.0)
-	_tug(Vector3(64, 0, -57), 0.0)
-	_munition_cart(Vector3(48, 0, -80), 0.0)
-	_munition_cart(Vector3(53, 0, -80), 0.0)
+	_parking(Vector3(EDGE + 27.0, 0, -120), Vector2(20, 8))
+	_truck(Vector3(-EDGE - 17.0, 0, -10), PI / 2.0)
+	_truck(Vector3(EDGE + 31.0, 0, -120), PI / 2.0)
+	_truck(Vector3(-EDGE - 17.0, 0, 4), PI / 2.0)
+	_fire_truck(Vector3(-EDGE - 12.0, 0, -84), -PI / 2.0)
+	_tug(Vector3(EDGE + 33.0, 0, -143), PI / 2.0)
+	_munition_cart(Vector3(EDGE + 19.0, 0, -120), 0.0)
+	_munition_cart(Vector3(EDGE + 22.8, 0, -120), 0.0)
 	_fence()
 	_commit()
 
@@ -379,22 +388,33 @@ func _taxiways() -> void:
 
 func _apron() -> void:
 	var west := EDGE + 15.0   # apronun pist tarafı
-	_box(Vector3(106.0 - west, 0.4, 174), Vector3((106.0 + west) / 2.0, 0.4, 0), CONCRETE, GROUND)   # z -87..87
+	var wide := APRON_EAST - west
+	var middle := (APRON_EAST + west) / 2.0
+	var deep := APRON_SOUTH - APRON_NORTH
+	var centre := (APRON_NORTH + APRON_SOUTH) / 2.0
+	_box(Vector3(wide, 0.4, deep), Vector3(middle, 0.4, centre), CONCRETE, GROUND)
 	for k in range(1, 5):   # beton plaka derzleri
-		_box(Vector3(0.25, 0.04, 174), Vector3(west + k * (106.0 - west) / 5.0, 0.61, 0), JOINT, GROUND)
-	for k in range(1, 14):
-		_box(Vector3(106.0 - west, 0.04, 0.25), Vector3((106.0 + west) / 2.0, 0.61, -87 + k * 12.5), JOINT, GROUND)
+		_box(Vector3(0.25, 0.04, deep), Vector3(west + k * wide / 5.0, 0.61, centre), JOINT, GROUND)
+	for k in range(1, int(deep / 12.5) + 1):
+		_box(Vector3(wide, 0.04, 0.25), Vector3(middle, 0.61, APRON_NORTH + k * 12.5), JOINT, GROUND)
 	# Apron kenar çizgisi; taksi yolu ağızları açık
-	for span in [[-86.5, -77.0], [-63.0, -30.0], [-6.0, 39.0], [63.0, 86.5]]:
-		var length: float = span[1] - span[0]
-		_box(Vector3(0.5, 0.1, length), Vector3(west + 1.2, 0.66, span[0] + length / 2.0), YELLOW, GROUND)
+	var from := APRON_NORTH + 0.5
+	for t in [1, 0, 2]:   # kuzeyden güneye: B, A, C
+		_apron_edge(west, from, float(TAXIWAYS[t]["z"]) - float(TAXIWAYS[t]["width"]) / 2.0)
+		from = float(TAXIWAYS[t]["z"]) + float(TAXIWAYS[t]["width"]) / 2.0
+	_apron_edge(west, from, APRON_SOUTH - 0.5)
 	# B kolundan küçük hangara (1) giriş çizgisi
-	_line(Vector3(EDGE + 25.0, 0, -70), Vector3(EDGE + 25.0, 0, (HANGARS[0]["at"] as Vector3).z), 0.66)
+	_line(Vector3(EDGE + 25.0, 0, float(TAXIWAYS[1]["z"])), Vector3(EDGE + 25.0, 0, (HANGARS[0]["at"] as Vector3).z), 0.66)
 	for i in [0]:
 		var at: Vector3 = HANGARS[i]["at"]
 		var door := at.x - (HANGARS[i]["size"] as Vector3).x / 2.0
 		_line(Vector3(EDGE + 24.7, 0, at.z), Vector3(door - 1.0, 0, at.z), 0.66)
 		_box(Vector3(0.6, 0.1, 6), Vector3(door - 3.0, 0.66, at.z), YELLOW, GROUND)   # duruş çizgisi
+
+
+func _apron_edge(west: float, from: float, to: float) -> void:
+	if to > from:
+		_box(Vector3(0.5, 0.1, to - from), Vector3(west + 1.2, 0.66, (from + to) / 2.0), YELLOW, GROUND)
 
 
 ## Araç park alanı: beyaz çerçeve.
@@ -676,21 +696,24 @@ func _wheels(put: Callable, positions: Array, track: float, radius := 1.1) -> vo
 
 ## Pistin iki ucu açık kalır; çit yalnızca yanlarda ve geride.
 func _fence() -> void:
-	for x in [-81.0, 118.0]:
-		_block(Vector3(x, 0, -8), Vector2(0.5, 192))
-	_block(Vector3(-63.0, 0, 88), Vector2(36, 0.5))
-	_block(Vector3(81.5, 0, 88), Vector2(73, 0.5))
-	for x in [-81.0, 118.0]:
-		for i in 20:
-			_box(Vector3(0.5, 3.4, 0.5), Vector3(x, 1.7, -104.0 + i * 192.0 / 19.0), STEEL.darkened(0.35))
+	var length := FENCE_SOUTH - FENCE_NORTH
+	var middle := (FENCE_NORTH + FENCE_SOUTH) / 2.0
+	var open := EDGE + 15.0   # pist ekseninden bu uzaklığa kadar güney kenar açıktır
+	_block(Vector3((FENCE_WEST - open) / 2.0, 0, FENCE_SOUTH), Vector2(-open - FENCE_WEST, 0.5))
+	_block(Vector3((FENCE_EAST + open) / 2.0, 0, FENCE_SOUTH), Vector2(FENCE_EAST - open, 0.5))
+	var side_posts := roundi(length / 10.0)
+	for x in [FENCE_WEST, FENCE_EAST]:
+		_block(Vector3(x, 0, middle), Vector2(0.5, length))
+		for i in side_posts + 1:
+			_box(Vector3(0.5, 3.4, 0.5), Vector3(x, 1.7, FENCE_NORTH + i * length / side_posts), STEEL.darkened(0.35))
 		for y in [1.6, 3.0]:
-			_box(Vector3(0.2, 0.2, 192), Vector3(x, y, -8), STEEL.darkened(0.35))
-	var gap := (118.0 + 81.0) / 17.0
-	for i in 18:
-		var x := -81.0 + i * gap
-		if absf(x) > EDGE + 15.0:
-			_box(Vector3(0.5, 3.4, 0.5), Vector3(x, 1.7, 88), STEEL.darkened(0.35))
-			_box(Vector3(gap, 0.2, 0.2), Vector3(x, 3.0, 88), STEEL.darkened(0.35))
+			_box(Vector3(0.2, 0.2, length), Vector3(x, y, middle), STEEL.darkened(0.35))
+	for span in [[FENCE_WEST, -open], [open, FENCE_EAST]]:
+		var wide: float = span[1] - span[0]
+		var posts := roundi(wide / 12.0)
+		for i in posts + 1:
+			_box(Vector3(0.5, 3.4, 0.5), Vector3(span[0] + i * wide / posts, 1.7, FENCE_SOUTH), STEEL.darkened(0.35))
+		_box(Vector3(wide, 0.2, 0.2), Vector3(span[0] + wide / 2.0, 3.0, FENCE_SOUTH), STEEL.darkened(0.35))
 
 
 # --- Yardımcılar -----------------------------------------------------------------------------------------------

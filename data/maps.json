@@ -9,7 +9,7 @@
       "base_radius": 60,
       "runway_heading_deg": 0,
       "runway_length": 360,
-      "runway_click_width": 80,
+      "runway_click_width": 126,
       "spawn_points": [
         { "id": "base", "position": [1024, 1450] }
       ],
@@ -66,7 +66,7 @@
       "base_radius": 60,
       "runway_heading_deg": 90,
       "runway_length": 360,
-      "runway_click_width": 80,
+      "runway_click_width": 126,
       "spawn_points": [
         { "id": "base", "position": [225, 1755] }
       ],
@@ -134,7 +134,7 @@
       "base_radius": 60,
       "runway_heading_deg": 90,
       "runway_length": 360,
-      "runway_click_width": 80,
+      "runway_click_width": 126,
       "spawn_points": [
         {
           "id": "base",
@@ -880,7 +880,7 @@
       "base_radius": 60,
       "runway_heading_deg": 0,
       "runway_length": 360,
-      "runway_click_width": 80,
+      "runway_click_width": 126,
       "spawn_points": [
         {
           "id": "base",

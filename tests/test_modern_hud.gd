@@ -82,6 +82,13 @@ func _init() -> void:
 		[hud.speed_tape.value_text, panel.speed_kmh])
 	_check("irtifa şeridi panel irtifasını gösterir", panel.get_value_text("altitude").begins_with(hud.altitude_tape.value_text)
 		and panel.altitude > 0.0, [hud.altitude_tape.value_text, panel.get_value_text("altitude")])
+	var tall: Control = hud.altitude_tape
+	var shown_before: String = tall.value_text
+	tall.value_text = "18.300"
+	var room: float = tall.size.x - HudStyle.px(tall.SCALE_WIDTH) - HudStyle.px(10)
+	var drawn: float = tall.get_theme_default_font().get_string_size("18.300", HORIZONTAL_ALIGNMENT_LEFT, -1, tall._value_size(room)).x
+	_check("beş haneli irtifa şeride sığar", drawn <= room, [drawn, room])
+	tall.value_text = shown_before
 	_check("yön şeridi panel yönünü gösterir", hud.heading_tape.get_text() == "%03d°" % panel.heading_deg,
 		[hud.heading_tape.get_text(), panel.heading_deg])
 	_check("uçuş durumu paneldeki durumla aynı", hud.flight_state_label.text == panel.get_value_text("state"),

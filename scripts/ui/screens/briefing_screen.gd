@@ -569,7 +569,7 @@ func start_block_reason() -> String:
 	if aircraft_uid == "":
 		return Texts.t("briefing.blocked_no_aircraft")
 	if LoadoutRules.count(loadout) == 0 and not _is_recon():
-		return Texts.t("prep.need_one")
+		return Texts.t("prep.unarmed_aircraft" if _equipment.is_empty() else "prep.need_one")
 	return ""
 
 
