@@ -1,6 +1,6 @@
 extends RefCounted
 ## Yer hedeflerinin çevresindeki kışla ve yatakhanelerin yerleşimi (KURALLAR §58). Yalnızca görüntüdür.
-## Bina hedefin çevresinde düz ve kuru bir yere, kapısı hedefe bakacak biçimde oturur. Deniz, dik yamaç,
+## Bina hedefin çevresinde düz ve kuru bir yere, kapısı hedefe bakacak biçimde oturur. Deniz, nehir, dik yamaç,
 ## üs, diğer hedefler ve diğer binalar atlanır. Yerleşim sıradan türetilir; rastgelelik yoktur.
 
 const GOLDEN := 2.399963
@@ -48,6 +48,13 @@ static func _try(terrain: RefCounted, object: Node2D, size: float, ring: float, 
 	for spot in placed:
 		if center.distance_to(spot["position"]) < radius + float(spot["radius"]) + float(settings["spacing"]):
 			return {}
+	# Nehir yatağı ve kıyı şevi (yarım genişliğin `river_clearance` katı) atlanır.
+	for river in terrain.rivers:
+		var path: PackedVector2Array = river["path"]
+		var widths: PackedFloat32Array = river["width"]
+		for n in mini(int(river["mouth"]), path.size()):
+			if center.distance_to(path[n]) < widths[n] * float(settings["river_clearance"]) + radius:
+				return {}
 	# Kapı (+Z) hedefe bakar; uzun kenar hedefin çevresine teğettir.
 	var to_target: Vector2 = (object.position - center).normalized()
 	var yaw := atan2(to_target.x, to_target.y)
