@@ -162,6 +162,24 @@ Oyunda gerçek ad ve üretici adı geçmez (KURALLAR §69); bu başlık yalnız 
 
 - Görünüm: alçaktan bağlı, çeyrek veterde ~5–6° ok açılı, ~2° yukarı açılı kanat; yatayla ~50° açılı V kuyruk; motor sırtta. Kaporta, takım, radar kaportası ve boya dağılımı fotoğrafla doğrulanmadı.
 
+### HONAZ — gerçek örneği Kratos XQ-58A Valkyrie (A, C)
+Oyunda gerçek ad ve üretici adı geçmez (KURALLAR §69); bu başlık yalnız kaynak kaydıdır. Kaynaklar: ABD Hava Kuvvetleri Ulusal Müzesi bilgi sayfası (A) https://www.nationalmuseum.af.mil/Visit/Museum-Exhibits/Fact-Sheets/Display/Article/3209939/kratos-xq-58a-valkyrie/, üretici bilgi föyü (A; arama özetinden okundu) https://www.kratosdefense.com/-/media/k/pdf/usd/xq-58a-valkyrie.pdf, https://www.airforce-technology.com/projects/xq-58a-valkyrie-unmanned-aerial-vehicle/ (C: paraşütle toplama), https://designation-systems.net/dusrm/app2/q-58.html (C: kaynakların değerleri biraz ayrışır). Erişim: 11 Aralık 2026.
+
+| Bilgi | Değer |
+|---|---|
+| Azami kalkış ağırlığı | 2.722 kg (6.000 lb); boş ~1.130 kg (2.500 lb) |
+| Menzil | ~5.500 km (3.000 deniz mili; bazı kaynaklarda 4.700) |
+| Hız | Seyir 0,72 Mach, azami 0,85 Mach (kaynağa göre) |
+| Servis tavanı | 13.700 m (45.000 ft) |
+| Motor | Tek turbofan |
+| Kanat açıklığı / uzunluk | 8,2 m / 9,1 m (bazı kaynaklarda 6,7 m / 8,8 m) |
+| Kalkış / iniş | Rampadan roket destekli kalkış; paraşütle toplama |
+| Yük | İç yuva ve kanat altı istasyon |
+
+- Oyun hesabı: seyir 0,72 Mach deniz seviyesinde ~473 knot (oyun hızı 87); havada kalış menzil ÷ seyir ≈ 6,4 sa (uçuş 715 sn).
+- Roketli kalkış bir test uçuşunun fotoğrafında görülür; paraşütle toplama ikincil kaynakta yazar. İnişte hava yastığı kullanıldığı bilgisi kaynaklarda **doğrulanmadı**; oyunda inişte hasar yoktur (KURALLAR §70).
+- Görünüm (HONAZ-0 kod çizimi): yanları keskin kenarlı yamuk kesitli gövde, sırtta tek hava girişi, ok açılı kanat, dışa yatık V kuyruk; ölçüler fotoğrafla doğrulanmadı.
+
 ### Platform mühimmat listeleri (C, doğrulanmadı)
 Kartlardaki "Mühimmat" satırları `yapilacaklar.txt` notlarından gelir. Üretici sayfaları çoğunlukla yalnızca mühimmat sınıflarını yazar; ad ad eşleştirme **doğrulanmamıştır**. Oyunda hangi uçağın neyi taşıdığı ayrı bir oyun kararıdır (KURALLAR §34).
 

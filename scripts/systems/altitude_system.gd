@@ -23,6 +23,7 @@ var _aircraft: Node2D
 var _terrain: RefCounted      # get_surface(Vector2) verir
 var _ground_level := 0.0      # kalkıştaki yükseklik: göstergede 0 m
 var _was_airborne := false
+var _descent_from := -1.0     # paraşüt açıldığındaki yükseklik; -1: paraşütte değil (KURALLAR §70)
 
 
 func _init(aircraft: Node2D, terrain: RefCounted, settings: Dictionary, offset := 3.0) -> void:
@@ -133,6 +134,19 @@ func tick(game_delta: float) -> void:
 		manual_height = -1.0
 		set_level(int(_settings["start_altitude"]))
 	_was_airborne = airborne
+	var descent: float = _aircraft.get_descent_ratio() if airborne else -1.0
+	if descent >= 0.0:   # paraşüt: açıldığı yükseklikten sabit hızla yere iner
+		if _descent_from < 0.0:
+			_descent_from = altitude
+		var previous := altitude
+		altitude = maxf(lerpf(_descent_from, ground, descent), ground)
+		vertical_speed = (altitude - previous) / game_delta
+		_aircraft.runway_height = altitude - ground
+		if terrain_warning:
+			terrain_warning = false
+			terrain_warning_changed.emit(false)
+		return
+	_descent_from = -1.0
 	var lift: float = _aircraft.get_visual_lift() if airborne else 0.0
 	var gliding: bool = airborne and _aircraft.get_glide_distance() >= 0.0
 	var plan := _plan() if airborne and not gliding else {}
@@ -243,7 +257,8 @@ func _plan() -> Dictionary:
 ## Görev kaydı (SAVE-01).
 func to_save() -> Dictionary:
 	return {"level": level, "manual_height": manual_height, "altitude": altitude, "vertical_speed": vertical_speed,
-		"terrain_warning": terrain_warning, "ground_level": _ground_level, "was_airborne": _was_airborne}
+		"terrain_warning": terrain_warning, "ground_level": _ground_level, "was_airborne": _was_airborne,
+		"descent_from": _descent_from}
 
 
 func from_save(data: Dictionary) -> void:
@@ -254,3 +269,4 @@ func from_save(data: Dictionary) -> void:
 	terrain_warning = bool(data["terrain_warning"])
 	_ground_level = float(data["ground_level"])
 	_was_airborne = bool(data["was_airborne"])
+	_descent_from = float(data.get("descent_from", -1.0))   # 2.0 HONAZ: eski kayıtlarda yok

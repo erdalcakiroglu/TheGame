@@ -166,6 +166,7 @@ func _ready() -> void:
 	if aircraft_name != "":
 		_aircraft.display_name = aircraft_name
 	_aircraft.set_runway(float(map_data["runway_heading_deg"]), float(map_data["runway_length"]), float(map_data["runway_click_width"]))
+	_aircraft.set_recovery_zone(float(map_data["recovery_zone"]["side"]), float(map_data["recovery_zone"]["radius"]))
 	_aircraft.set_loadout(loadout)
 	var prices := {}
 	for munition in catalog.get_all_munitions():
@@ -490,6 +491,9 @@ func _connect_event_log(combat: RefCounted, aircraft_data: Dictionary, mission_s
 		_event_log.record(_clock.elapsed, aircraft_id, "returning_started", {"energy": int(_aircraft.energy)}))
 	_aircraft.serviced.connect(func():
 		_event_log.record(_clock.elapsed, aircraft_id, "serviced", {"landing_energy": int(_aircraft.landing_energy)}))
+	_aircraft.parachute_opened.connect(func():
+		_event_log.record(_clock.elapsed, aircraft_id, "parachute_opened", {"energy": int(_aircraft.energy)}))
+	_aircraft.recovered.connect(func(): _event_log.record(_clock.elapsed, aircraft_id, "recovered", {}))
 	_aircraft.disabled.connect(func():
 		_event_log.record(_clock.elapsed, aircraft_id, "aircraft_disabled", {}))
 	for obj in _ground_objects:
@@ -545,6 +549,7 @@ func _setup_sfx(combat: RefCounted, hud: Node) -> void:
 		if _plays_down_sound_on_disable():
 			_cues.after(_defense_flight_time() if _aircraft.disabled_reason == "hp" else 0.0, sfx.play.bind("aircraft_down")))
 	_aircraft.serviced.connect(func(): sfx.play("select"))
+	_aircraft.launched.connect(func(): sfx.play("launch"))   # rampadan roket ateşlendi (KURALLAR §70)
 	combat.attack_launched.connect(func(_result: Dictionary): sfx.play("launch"))
 	combat.attack_resolved.connect(func(result: Dictionary):
 		sfx.play("error" if not result["ok"] else ("hit" if result["hit"] else "miss")))

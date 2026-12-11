@@ -279,6 +279,39 @@
         "range_color": "7fe3ff",
         "sensor_color": "fff3a0"
       }
+    },
+    {
+      "id": "uav_honaz",
+      "engine_sound": "engine_jet",
+      "altitude": { "ceiling_m": 13700, "mid_height": 190, "high_height": 500 },
+      "price": 1000,
+      "sprite_id": "",
+      "game_stats": {
+        "hp": 70,
+        "energy": 100,
+        "move_speed": 87,
+        "energy_per_second": 0.13986,
+        "service_seconds": 10.0,
+        "low_energy_threshold": 20,
+        "equipment_slots": 6,
+        "radar_signature": 0.6
+      },
+      "sensors": { "scan_radius": 260, "camera_range": 600, "camera_angle_deg": 55 },
+      "flight": { "turn_rate_deg": 50, "loiter_speed": 52, "takeoff_distance": 160, "final_length": 400, "landing_speed": 34, "slowdown_distance": 450, "rollout_distance": 90, "return_reserve_energy": 8 },
+      "launch": { "boost_seconds": 2.5 },
+      "recovery": { "release_height": 70, "deploy_seconds": 0.8, "descent_seconds": 8, "wind_drift": 0.15, "collect_seconds": 20 },
+      "instrument_display": { "speed_scale": 10.07, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
+      "equipment_ids": ["light", "tolun"],
+      "visual": {
+        "shape": "honaz",
+        "size": 28,
+        "color": "b8c0c8",
+        "outline_color": "1b1b1b",
+        "selection_color": "ffd60a",
+        "target_color": "ffd60a",
+        "range_color": "7fe3ff",
+        "sensor_color": "fff3a0"
+      }
     }
   ]
 }

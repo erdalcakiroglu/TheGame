@@ -78,6 +78,8 @@ func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_setting
 	aircraft.loadout_changed.connect(_build_munition_buttons)
 	aircraft.service_started.connect(func(seconds: float): _show_message(Texts.t("aircraft.service_started", [ceili(seconds)])))
 	aircraft.serviced.connect(func(): _show_message(Texts.t("aircraft.serviced")))
+	aircraft.parachute_opened.connect(func(): _show_message(Texts.t("aircraft.parachute")))
+	aircraft.recovery_started.connect(func(seconds: float): _show_message(Texts.t("aircraft.recovery_started", [ceili(seconds)])))
 	aircraft.ammo_shortage.connect(func(): _show_message(Texts.t("aircraft.ammo_shortage")))
 	aircraft.state_changed.connect(func(_s): _refresh_card())
 	aircraft.selected_changed.connect(func(_s): _refresh_card())
@@ -325,8 +327,12 @@ func _refresh_card() -> void:
 		state_key = "state.disabled"
 	var state_text := Texts.t(state_key)
 	if _aircraft.state == _aircraft.State.SERVICING:
-		state_text = Texts.t("state.hangar" if _aircraft.get_hangar_progress() >= 0.0 else "state.servicing",
-			[ceili(_aircraft.get_service_remaining())])
+		var key := "state.servicing"
+		if _aircraft.get_hangar_progress() >= 0.0:
+			key = "state.hangar"
+		elif _aircraft.is_collecting():
+			key = "state.recovery"
+		state_text = Texts.t(key, [ceili(_aircraft.get_service_remaining())])
 	_card_label.text = Texts.t("hud.card", [_aircraft.display_name, state_text, _aircraft.hp, _aircraft.max_hp, int(_aircraft.energy)])
 
 

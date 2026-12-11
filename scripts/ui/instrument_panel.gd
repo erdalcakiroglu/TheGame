@@ -218,7 +218,9 @@ func _state_key() -> String:
 		_aircraft.State.RETURNING:
 			return "returning"
 		_aircraft.State.SERVICING:
-			return "hangar" if _aircraft.get_hangar_progress() >= 0.0 else "servicing"
+			if _aircraft.get_hangar_progress() >= 0.0:
+				return "hangar"
+			return "recovery" if _aircraft.is_collecting() else "servicing"
 		_aircraft.State.DISABLED:
 			return "disabled"
 	return "ready" if _aircraft.is_docked() else "loiter"

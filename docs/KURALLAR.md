@@ -168,7 +168,7 @@ Değerler `data/aircraft.json` (`energy`, `energy_per_second`, `low_energy_thres
 - **Başarısızlık nedenleri:** araç düştü (can 0), enerji bitti, süre doldu (900 sn oyun zamanı = 15 dk), oyuncu "Görevi Bırak"ı onayladı (onay penceresi açıkken oyun durur, vazgeçilince önceki hıza döner). İlk gerçekleşen koşul görevi bitirir. Süre tam dolduğu anda araç hedefler bitmiş şekilde üsteyse görev başarılıdır.
 - **Puan (yalnızca başarıda):** devre dışı hedef × 100 + hayatta kalma bonusu 50 + son inişteki (ikmalden önceki) enerji × 1 (tam sayıya aşağı yuvarlanır). Başarısız görevde puan 0.
 - **Sonuç ekranı:** başarı/başarısızlık ve nedeni, süre, kalan can, kalan enerji, devre dışı hedef, kullanılan ekipman, puan ve seed. Seçenekler: Tekrar Dene (aynı yükleme ve hava, yeni görev), Hazırlığa Dön, Ana Menü.
-- **Uçuş süresi (uçağa göre güncel değerler §34 "Uçuş değerleri"nde):** 1.9'da gerçek havada kalışa göre yeniden oranlandı (kullanıcı kararı). Bir sorti: TB2 1200 sn, ANKA 1549 sn, Akıncı 1386 sn, ANKA-3 894 sn, Kızılelma 490 sn, AKSUNGUR 2000 sn, AĞRI 1789 sn, ALADAĞ 1265 sn, HASANDAĞ 1600 sn.
+- **Uçuş süresi (uçağa göre güncel değerler §34 "Uçuş değerleri"nde):** 1.9'da gerçek havada kalışa göre yeniden oranlandı (kullanıcı kararı). Bir sorti: TB2 1200 sn, ANKA 1549 sn, Akıncı 1386 sn, ANKA-3 894 sn, Kızılelma 490 sn, AKSUNGUR 2000 sn, AĞRI 1789 sn, ALADAĞ 1265 sn, HASANDAĞ 1600 sn, HONAZ 715 sn.
 
 ## 18. Ses efektleri (0.1.0)
 
@@ -330,6 +330,7 @@ Değerler `data/aircraft.json` ve `data/munitions.json` içindedir. Can, hasar, 
 | AĞRI (`uav_agri`) | 150 | 58 | 100 | 18 | 450 / 800 (65°) | 1300 | TEMREN-C, TEMREN-L, TEMREN-T, KEMENT |
 | ALADAĞ (`uav_aladag`) | 110 | 49 | 100 | 12 | 300 / 750 (60°) | 800 | TEMREN-C, TEMREN-L, KEMENT |
 | HASANDAĞ (`uav_hasandag`) | 120 | 70 | 100 | 0 (silahsız) | 1200 / 1000 (65°) | 1600 | — |
+| HONAZ (`uav_honaz`) | 70 | 87 | 100 | 6 | 260 / 600 (55°) | 1000 | TEMREN-C, YAYLIM |
 
 ### Uçuş değerleri (kullanıcı kararı, 4 Aralık 2026)
 Gerçek değerler **karekökle sıkıştırılır**: oyun hızı = 40 × √(seyir hızı / 100 knot), uçuş süresi = 1200 sn × √(havada kalış / 18 saat) (1.9, kullanıcı kararı, 6 Aralık 2026: önce 400 sn idi; TB2 artık 20 dakikalık görevi tek depoyla uçar). Panel hızı gerçek km/sa yazar (`speed_scale`), "uçuş süresi" ise kalan gerçek saniyedir. Enerji her uçakta 100'dür (dolu depo); süre `energy_per_second` = 100 / uçuş süresi ile ayarlanır. Üs ekranı ve bilgi kartı enerji yerine uçuş süresini dakika olarak yazar. Bekleme, iniş ve dönüş hızları seyir hızıyla orantılandı; dönüş yarıçapları değişmedi.
@@ -345,6 +346,7 @@ Gerçek değerler **karekökle sıkıştırılır**: oyun hızı = 40 × √(sey
 | AĞRI | 210 knot (üreticinin azami hızı) | 40 sa | 58 | 1789 sn | 389 km/sa |
 | ALADAĞ | 150 knot (280 km/sa, ikincil kaynak) | 20 sa | 49 | 1265 sn | 278 km/sa |
 | HASANDAĞ | 310 knot | 32 sa | 70 | 1600 sn | 574 km/sa |
+| HONAZ | 473 knot (0,72 Mach) | 6,4 sa (3.000 deniz mili ÷ seyir) | 87 | 715 sn | 876 km/sa |
 
 AKSUNGUR (2.0, kullanıcı kararı, 10 Aralık 2026): can, yuva, tarama/kamera ve fiyat soyut değerlerdir (çift motor; altı istasyon; SAR/GMTI radar ve EO/IR; ANKA ile Akıncı arasında). Dönüş 40°/sn (yarıçap TB2 ile aynı), bekleme 28, iniş 23, kalkış 120, radar izi 1,0, `engine_prop`.
 
@@ -353,6 +355,8 @@ AĞRI (2.0 AĞRI-0, kullanıcı kararı, 11 Aralık 2026; değerler onaylandı):
 ALADAĞ (2.0 ALADAĞ-0, kullanıcı kararı, 11 Aralık 2026; değerler onaylandı): gerçek örneği tek turboproplu orta MALE sınıfı İHA'dır (ölçü ve kaynaklar `docs/TEKNIK_BILGILER.md` › ALADAĞ). Can 110, yuva 12 (altı istasyon), tarama/kamera 300 / 750 (60°) ve fiyat 800 soyut değerlerdir (TB2 ile AKSUNGUR arası; ucuz, orta yüklü). Hesapta seyir 150 knot (280 km/sa; tek ikincil kaynak) ve havada kalış 20 saat (kaynaklar 20 ile 32 saat arasında ayrışır; düşük değer seçildi). Tavan 9.900 m: Orta / Yüksek kademe ANKA (9.100 m) ile Akıncı (12.200 m) arasından ara değerlendi (165 / 435). Dönüş 43°/sn (yarıçap TB2 ile aynı, ~65 birim), bekleme 29, iniş 25, kalkış 120, radar izi 1,0, `engine_prop`, mühimmat TEMREN-C, TEMREN-L, KEMENT (`light`, `standard`, `teber`). Kanat açıklığı 20,5 m olduğundan pist ve üs değişmedi. Denge ölçümü (otomatik oyuncu, 14 görev, 1 seed, yüksek irtifa): 13 kazanma, 14 uçak kaybı (TB2 11 / 18, AKSUNGUR 13 / 9); kaybedilen tek görev Cephe Harekâtı.
 
 HASANDAĞ (2.0 HASANDAĞ-0, kullanıcı kararı, 11 Aralık 2026; değerler onaylandı): gerçek örneği çok yüksekten uçan, tek jet motorlu, silahsız keşif İHA'sıdır (HALE; ölçü ve kaynaklar `docs/TEKNIK_BILGILER.md` › HASANDAĞ). **Silahsızdır** (0 yuva, mühimmat listesi boş): yalnız keşif görevine çıkar. Üstünlüğü: en geniş tarama (1200, kamera 1000, 65°), en yüksek tavan (18.300 m: KORKUT, SUNGUR, HİSAR A+ ve HİSAR O+ Yüksek kademede yetişemez; yalnız SİPER, tavanı 20.000 m, tehdittir) ve uzun uçuş (1600 sn). Can 120 ve fiyat 1600 soyut değerlerdir. Hesapta seyir 310 knot ve havada kalış 32 saat (oyun süresi 1200 × √(32 / 18) = 1600 sn). Orta / Yüksek kademe 220 / 560 (öteki uçakların tavan–yükseklik çizgisi uzatıldı). Dönüş 48°/sn (yarıçap ~84 birim: geniş kanatlı, ağır dönen uçak), bekleme 42, iniş 30, kalkış 160, yavaşlama 450, radar izi 1,0, `engine_jet`. Denge ölçümü: otomatik oyuncu (3 keşif görevi, yüksek irtifa) 3 kazanma, 0 uçak kaybı; görevler 58–83 sn sürdü (Akıncı 130–156 sn, Kızılelma 70–116 sn): keşif görevleri bu uçakla çok kısalıyor. Geniş üs arazisi öteki uçakların sonuçlarını değiştirmedi (TB2 ve Akıncı 14 görevde öncekiyle aynı).
+
+HONAZ (2.0 HONAZ-0, kullanıcı kararı, 11 Aralık 2026; değerler onaylandı, kalkış ve iniş kuralı "devam et"): gerçek örneği jet motorlu, gizlilik için biçimlendirilmiş, ucuz "sadık kanat" İHA'sıdır (ölçü ve kaynaklar `docs/TEKNIK_BILGILER.md` › HONAZ). **En hızlı uçaktır** (87; panelde 876 km/sa) ama canı en düşüktür (70) ve kısa uçar (715 sn). Yuva 6 (iç yuva ve kanat altı: bir YAYLIM ile iki TEMREN-C), tarama/kamera 260 / 600 (55°), fiyat 1000 ve radar izi 0,6 (§55; SÜPHAN 0,7, MUNZUR-3 0,5) soyut değerlerdir. Hesapta seyir 0,72 Mach (473 knot) ve havada kalış 3.000 deniz mili menzilin seyir hızına bölümü (6,4 sa). Tavan 13.700 m (Kızılelma ile aynı, 190 / 500). Dönüş 50°/sn (seyirde yarıçap ~100 birim), bekleme 52, paraşüt açma hızı 34 (`landing_speed`), `engine_jet`. **Pist kullanmaz:** rampadan roketle kalkar, paraşütle toplama alanına iner (§70).
 
 Kaynaklar ve üretici sayfalarıyla farklar: `docs/TEKNIK_BILGILER.md` §4.
 
@@ -389,7 +393,7 @@ Her görevin `data/missions.json` içinde `objective` alanı vardır: `strike` (
 
 ## 38. Ses seviyesi ve motor sesi (0.7, iş paketi 2)
 - Ana menüde ve görev ekranında "Ses" kaydırıcısı (0–100, varsayılan `audio_settings.default_volume_percent`). Seçim `user://options.json` dosyasında saklanır; "Yeni Oyun" sıfırlamaz. M tuşu geçici olarak susturur.
-- Motor sesi kodla üretilir (`data/sounds.json` › `engines`): `engine_prop` (TB2, ANKA, Akıncı, AKSUNGUR, AĞRI, ALADAĞ) ve `engine_jet` (ANKA-3, Kızılelma, HASANDAĞ); uçak `engine_sound` ile seçer.
+- Motor sesi kodla üretilir (`data/sounds.json` › `engines`): `engine_prop` (TB2, ANKA, Akıncı, AKSUNGUR, AĞRI, ALADAĞ) ve `engine_jet` (ANKA-3, Kızılelma, HASANDAĞ, HONAZ); uçak `engine_sound` ile seçer.
 - Motor yalnızca araç pistte hareket ederken veya havadayken duyulur; perde hıza göre `min_pitch`–`max_pitch` arasında değişir. Duraklatma, devre dışı kalma ve sessizlikte susar. Zaman hızlandırma perdeyi değiştirmez.
 
 ## 39. Uçak siluetleri ve efektler (0.7, iş paketi 3)
@@ -459,6 +463,7 @@ Ayarlar `data/view3d.json` içindedir. Kademeler ve tırmanma 1.1'de, savunma ve
 | AĞRI | 12.200 m (40.000 ft) | 180 / 480 |
 | ALADAĞ | 9.900 m (32.500 ft) | 165 / 435 |
 | HASANDAĞ | 18.300 m (60.000 ft) | 220 / 560 |
+| HONAZ | 13.700 m (45.000 ft) | 190 / 500 |
 
 Fark etme ve sensör çarpanları kademeye bağlıdır, uçağa göre değişmez. GDD'deki "gerçek performans modellenmez" ilkesinin tek istisnası bu tavan sıralamasıdır.
 
@@ -921,6 +926,7 @@ Oyuncunun gördüğü gerçek ürün ve üretici adları (Baykar, TUSAŞ, Aselsa
 | `uav_agri` | — (2.0'da eklendi; gerçek örneği TEKNIK_BILGILER'de) | AĞRI |
 | `uav_aladag` | — (2.0'da eklendi; gerçek örneği TEKNIK_BILGILER'de) | ALADAĞ |
 | `uav_hasandag` | — (2.0'da eklendi; gerçek örneği TEKNIK_BILGILER'de) | HASANDAĞ |
+| `uav_honaz` | — (2.0'da eklendi; gerçek örneği TEKNIK_BILGILER'de) | HONAZ |
 | `korkut` | KORKUT | YEDİGEN |
 | `sungur` | SUNGUR | ÇOLPAN |
 | `hisar_a` | HİSAR A+ | SÜHEYL-A |
@@ -934,3 +940,17 @@ Oyuncunun gördüğü gerçek ürün ve üretici adları (Baykar, TUSAŞ, Aselsa
 - Adlar 11 Aralık 2026'da web'de tarandı; hiçbiri bir İHA, füze ya da hava savunma ürünü adı olarak çıkmadı (ÇAKIL, ÇAKIR seyir füzesine yakın olduğu için elendi). Bu bir marka araştırması değildir; yayından önce resmî marka sorgusu yapılmalıdır.
 - Bilgi kartlarından "Üretici" satırı kaldırıldı; "Mühimmat" satırları gerçek ürün adları yerine sınıf adlarıyla yazılır (ör. "lazer güdümlü mini akıllı mühimmatlar, 70 mm güdümlü roketler"). Teknik değerler (ağırlık, kanat açıklığı, havada kalış …) aynı kalır. Kartın dipnotu üretici kaynağını anmaz; bilgilerin temsilî olduğunu ve benzer sınıf araçlardan derlendiğini yazar.
 - Yeni metin ve veri eklerken gerçek ürün adı kullanılmaz.
+
+## 70. HONAZ: rampadan kalkış ve paraşütle iniş (2.0 HONAZ-0, kullanıcı kararı, 11 Aralık 2026: "devam et")
+Yalnız HONAZ için geçerlidir; diğer uçakların kalkış ve inişi (§25) değişmez. Değerler `data/aircraft.json` (`uav_honaz` › `launch`, `recovery`, `flight.landing_speed`) ve `data/maps.json` (`recovery_zone`) içindedir. Basitleştirilmiş oyun hareketidir.
+- **Bekleme:** HONAZ'ın iniş takımı yoktur. Pistte, üs noktasında duran tekerlekli bir fırlatma rampasının üstünde bekler. Üste uçak değişiminde (§51) hangardan bu rampayla çıkar; süre ve yol aynıdır.
+- **Kalkış:** ilk hareket komutunda roket ateşlenir (ses: atış sesi). Uçak pist yönünde fırlar, `boost_seconds` (2,5 sn) içinde durgun hâlden seyir hızına (87) eşit ivmeyle çıkar (bu sürede ~109 birim yol) ve kalkış payı boyunca en alçak kademeye tırmanır. Pist başından `takeoff_distance` (160) birim sonra hedefe döner. Roket ücretsizdir.
+- **Toplama alanı:** pistin solunda (kalkış yönüne göre), üs noktasına `side` (150) birim uzakta, batı çitinin dışında, `radius` (35) birim yarıçaplı düz alan (üs düzlüğünün içi). Üsse ve piste verilen komut gibi, bu alana verilen komut da üsse dönüştür.
+- **Yaklaşma:** üsse dönen HONAZ piste hizalanmaz; her yönden doğrudan alana gider, yaklaşma yüksekliğine (§42) alçalır ve paraşüt açma noktasına son `slowdown_distance` (450) birimde seyir hızından açma hızına (`landing_speed`, 34) yavaşlar. Açma noktası alanın rüzgâr üstündedir: rüzgârın paraşütü sürükleyeceği yol kadar geride.
+- **Pas geçme:** uçak açma noktasına yerden `release_height` (70) birimden yüksekte gelirse ya da noktanın yakınından (bekleme dönüş yarıçapının 3 katı) 45°'den fazla sapmış geçiyorsa paraşüt açılmaz: düz uzaklaşır, dönüş yarıçapının 5 katı açılınca geri döner ve yeniden gelir. Bu, noktanın çevresinde sonsuz daire çizmeyi önler (yüksekten dönen uçak alçalırken bir iki tur atabilir).
+- **Paraşüt:** açma noktasına süzülme yolu kadar kala, ona 20°'den az sapmayla yönelmişse motor durur, paraşüt açılır; uçak `descent_seconds` (8 sn) içinde sabit hızla yere iner. Yatay hız `deploy_seconds` (0,8 sn) zaman sabitiyle söner, rüzgâr hızının `wind_drift` (0,15) katı kadar sürüklenir; iniş noktası alanın yarı yarıçapından dışarı düşecekse yol oraya çekilir: uçak hep alana iner. Paraşütteyken komut verilemez, elle yönlendirilemez ve enerji harcanmaz. İnişte hasar almaz.
+- **Toplama:** yere inince `collect_seconds` (20 sn) toplama süresi işler; uçak bu sürede alanda yatar. Sonra rampayla üs noktasına getirilir ve normal ikmal (10 sn) başlar: yeniden uçuşa hazır olmak toplam 30 sn sürer (diğer uçaklarda 10 sn). Bu sürede hareket, atış, uçak ve mühimmat değişimi yoktur; durum satırı "Toplama (n sn)" yazar.
+- **Görev sonu:** hedefler tamamsa görev uçak yere değdiği anda kazanılır; toplama beklenmez. Puandaki iniş enerjisi yere değdiği andaki enerjidir.
+- **Otomatik dönüş:** kural aynıdır (§25); dönüş enerjisi pist yaklaşması yerine doğrudan toplama alanına olan yol ve bir tam dönüş payıyla hesaplanır.
+- **Kayıt:** paraşüt inişi, pas geçme ve toplama süresi görev kaydına yazılır; eski kayıtlar açılmaya devam eder (eksik alanlar "paraşüt yok, toplama yok" sayılır). Olay kaydına `parachute_opened` ve `recovered` yazılır.
+- **Görünüm:** 2.0 HONAZ-0'da uçak kod çizimidir; rampa, roket alevi, paraşüt ve toplama alanı işareti sonraki iş paketindedir (HONAZ-1..3). Paraşüt şimdilik görünmez: uçak alana süzülerek iner.

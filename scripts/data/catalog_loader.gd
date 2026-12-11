@@ -22,7 +22,7 @@ const DEFAULT_PATHS := {
 	"weather": "res://data/weather.json",
 	"sounds": "res://data/sounds.json",
 }
-const AIRCRAFT_SHAPES := ["tb2", "anka", "akinci", "flying_wing", "delta_canard", "aksungur", "agri", "aladag", "hasandag"]
+const AIRCRAFT_SHAPES := ["tb2", "anka", "akinci", "flying_wing", "delta_canard", "aksungur", "agri", "aladag", "hasandag", "honaz"]
 const WEATHER_EFFECTS := ["none", "clouds", "rain", "fog"]
 const SOUND_WAVEFORMS := ["sine", "square", "triangle", "noise"]
 const SOUND_FADES := ["linear", "none"]
@@ -319,6 +319,16 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 		_check_number(flight, "slowdown_distance", fctx, 0.0, INF, false, true)
 		_check_number(flight, "rollout_distance", fctx, 0.0, INF, false, true)
 		_check_number(flight, "return_reserve_energy", fctx, 0.0, INF)
+	if a.has("launch"):   # rampadan roketli kalkış (KURALLAR §70)
+		var launch := _get_dict(a, "launch", ctx)
+		_check_number(launch, "boost_seconds", ctx + " › launch", 0.0, INF, false, true)
+	if a.has("recovery"):   # paraşütle iniş ve toplama (KURALLAR §70)
+		var recovery := _get_dict(a, "recovery", ctx)
+		var rctx := ctx + " › recovery"
+		for key in ["release_height", "deploy_seconds", "descent_seconds"]:
+			_check_number(recovery, key, rctx, 0.0, INF, false, true)
+		_check_number(recovery, "wind_drift", rctx, 0.0, INF)
+		_check_number(recovery, "collect_seconds", rctx, 0.0, INF)
 	var instruments := _get_dict(a, "instrument_display", ctx)
 	if not instruments.is_empty():
 		var ictx := ctx + " › instrument_display"
@@ -381,6 +391,10 @@ func _validate_map(m: Dictionary, ctx: String) -> void:
 	_check_number(m, "runway_heading_deg", ctx, 0.0, 360.0)
 	_check_number(m, "runway_length", ctx, 0.0, INF, false, true)
 	_check_number(m, "runway_click_width", ctx, 0.0, INF, false, true)
+	var zone := _get_dict(m, "recovery_zone", ctx)   # paraşütle inen uçağın toplama alanı (KURALLAR §70)
+	if not zone.is_empty():
+		_check_number(zone, "side", ctx + " › recovery_zone", 0.0, INF, false, true)
+		_check_number(zone, "radius", ctx + " › recovery_zone", 0.0, INF, false, true)
 	_validate_spawn_points(m, ctx, size_ok)
 	var visual := _get_dict(m, "visual", ctx)
 	if not visual.is_empty():

@@ -7,7 +7,8 @@ extends Node2D
 enum State { READY, MOVING, RETURNING, DISABLED, SERVICING }
 ## Uçuş aşaması. READY durumu yerde (PARKED) veya havada bekleme (LOITER) olabilir.
 ## MANUAL: oyuncu fareyle yönlendiriyor (durum MOVING). ROLLOUT: teker koydu, pistte yavaşlıyor.
-enum Phase { PARKED, TAKEOFF, ENROUTE, LOITER, APPROACH, FINAL, MANUAL, ORBIT, ROLLOUT }
+## DESCENT: paraşütle iniyor (yalnız paraşütle inen uçak, KURALLAR §70). Kayıtta sayı olarak tutulur: sona eklenir.
+enum Phase { PARKED, TAKEOFF, ENROUTE, LOITER, APPROACH, FINAL, MANUAL, ORBIT, ROLLOUT, DESCENT }
 
 const SUBSTEP_SECONDS := 1.0 / 60.0   # uçuş sabit adımla ilerler: yol kare hızından bağımsız
 const ARRIVE_RADIUS := 6.0      # hedef noktaya "vardı" sayılan uzaklık
@@ -23,6 +24,11 @@ const LANDING_ANGLE := 25.0     # inişte izin verilen yön sapması (derece)
 const EDGE_MARGIN := 160.0      # elle uçarken harita kenarına bu kadar yaklaşınca içeri dönülür
 const ROLLOUT_MIN_SPEED := 1.5  # pistte yavaşlarken en düşük hız: durma noktasına sürünerek yaklaşmaz
 const ORBIT_LEAD := 0.55        # atak dairesinde daire üstünde bu kadar ilerideki noktaya yönelir (radyan)
+const RELEASE_TOLERANCE := 8.0  # paraşüt açma noktasına "vardı" sayılan uzaklık payı (KURALLAR §70)
+const RELEASE_ANGLE := 20.0     # paraşüt açılırken nişana izin verilen yön sapması (derece)
+const RECOVERY_MISS_ANGLE := 45.0   # nişana bu açıdan fazla sapmış ve yakınsa kaçırmış sayılır
+const RECOVERY_MISS_TURNS := 3.0    # "yakın": bekleme dönüş yarıçapının bu katı
+const RECOVERY_OUT_TURNS := 5.0     # pas geçince nişandan bu kadar dönüş yarıçapı uzaklaşıp geri döner
 
 
 signal selected_changed(is_selected: bool)
@@ -43,6 +49,10 @@ signal ammo_shortage   # ikmalde kredi yetmediği için mühimmat eksik yüklend
 signal hangar_started(seconds: float)
 signal hangar_change   # hangar ziyaretinin ortası: eski uçak içeride, yenisi çıkacak (KURALLAR §51)
 signal loadout_changed   # mühimmat türleri değişti: arayüz düğmeleri yeniden kurulur
+signal launched          # rampadan roketli kalkış başladı (KURALLAR §70)
+signal parachute_opened  # paraşüt açıldı: uçak toplama alanına iniyor
+signal recovery_started(seconds: float)   # paraşütle yere indi: toplama süresi başladı
+signal recovered         # toplama bitti: uçak rampada, üs noktasında; ikmal başlar
 
 var aircraft_id := ""
 var display_name := ""
@@ -105,6 +115,17 @@ var sensors: Dictionary = {}   # sis açma değerleri: scan_radius, camera_range
 var _munition_ranges: Dictionary = {}   # mühimmat_id -> menzil (yalnızca çizim için)
 var _munition_min_ranges: Dictionary = {}
 var range_factor := 1.0   # yüksekliğin menzil çarpanı (yalnızca çizim ve bilgi; atış kuralı SightRules'tan okur)
+## Rampadan kalkış ve paraşütle iniş (KURALLAR §70; aircraft.json › launch, recovery; maps.json › recovery_zone).
+var _boost_seconds := 0.0      # > 0: roket bu sürede durgun hâlden seyir hızına çıkarır
+var _recovery: Dictionary = {} # boş değilse uçak piste değil, toplama alanına paraşütle iner
+var _zone_side := 0.0          # toplama alanının merkezi: üs noktasının bu kadar solunda (kalkış yönüne göre)
+var _zone_radius := 0.0
+var _phase_time := 0.0         # kalkışta roketin, paraşütte inişin geçen süresi
+var _collect_left := 0.0       # yere indikten sonra kalan toplama süresi; 0: toplama yok
+var _descent_from := Vector2.ZERO
+var _descent_velocity := Vector2.ZERO   # paraşüt açıldığındaki yatay hız
+var _descent_fix := Vector2.ZERO        # iniş noktasını alanın içine çeken düzeltme (iniş boyunca yayılır)
+var _recovery_outbound := false         # paraşüt açılamadı: dışarı uçup yeniden geliyor (pas geçme)
 
 
 ## Araç üssün (başlangıç noktasının) üzerinde başlar; üs yarıçapı içindeyken "üste" sayılır.
@@ -134,6 +155,8 @@ func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vecto
 	_rollout_distance = float(flight["rollout_distance"])
 	_approach_distance = _rollout_distance + _final_length + BASE_TURN_BACK * _move_speed / _turn_rate
 	_return_reserve = float(flight["return_reserve_energy"])
+	_boost_seconds = float(aircraft_data.get("launch", {}).get("boost_seconds", 0.0))
+	_recovery = aircraft_data.get("recovery", {})
 	_base_position = start_position
 	phase = Phase.PARKED
 	rotation = _runway_angle
@@ -145,7 +168,7 @@ func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vecto
 
 ## Uçak yalnızca yerde, sağlamken ve hangar ziyaretinde değilken değiştirilebilir.
 func can_visit_hangar() -> bool:
-	return not is_disabled and phase == Phase.PARKED and _hangar_total <= 0.0
+	return not is_disabled and phase == Phase.PARKED and _hangar_total <= 0.0 and _collect_left <= 0.0
 
 
 ## Hangar ziyareti (ikmalin yerine geçer). from 0: eski uçak girer (ortada `hangar_change`) ve yenisi çıkar;
@@ -186,6 +209,8 @@ func reconfigure(aircraft_data: Dictionary, new_name: String, new_hp: int) -> vo
 	_flight_time = 0.0
 	manual_turn = 0.0
 	_landing = false
+	_phase_time = 0.0
+	_collect_left = 0.0
 	if state == State.DISABLED:
 		_set_state(State.READY)
 	setup(aircraft_data, _base_position, _world_rect.size, _base_radius)
@@ -293,6 +318,12 @@ func get_ground_speed(direction: Vector2, airspeed := -1.0) -> float:
 func get_airspeed() -> float:
 	if phase == Phase.LOITER or (phase == Phase.ORBIT and _on_orbit()):
 		return _loiter_speed
+	if phase == Phase.TAKEOFF and uses_launcher():   # roket: durgun hâlden seyir hızına (KURALLAR §70)
+		return _move_speed * clampf(_phase_time / _boost_seconds, 0.0, 1.0)
+	if phase == Phase.DESCENT:
+		return _descent_step(_phase_time).length()
+	if phase == Phase.APPROACH and uses_recovery():
+		return _recovery_approach_speed()
 	if phase == Phase.ROLLOUT:
 		var left := maxf(0.0, get_landing_distance())
 		return maxf(ROLLOUT_MIN_SPEED, _landing_speed * sqrt(clampf(left / _rollout_distance, 0.0, 1.0)))
@@ -306,6 +337,8 @@ func get_airspeed() -> float:
 func get_current_speed() -> float:
 	if is_disabled or not is_airborne():
 		return 0.0
+	if phase == Phase.DESCENT:   # paraşütte rüzgâr sürüklemesi hıza dahildir
+		return get_airspeed()
 	return get_ground_speed(get_forward(), get_airspeed())
 
 
@@ -392,9 +425,40 @@ func get_base_position() -> Vector2:
 	return _base_position
 
 
-## Nokta üs dairesinde ya da pistin üzerindeyse true: oraya verilen komut üsse dönüştür (KURALLAR §25).
+## Nokta üs dairesinde ya da pistin üzerindeyse (paraşütle inen uçakta toplama alanında da) true: oraya verilen
+## komut üsse dönüştür (KURALLAR §25, §70).
 func is_base_point(point: Vector2) -> bool:
-	return point.distance_to(_base_position) <= _base_radius or is_over_runway(point)
+	return point.distance_to(_base_position) <= _base_radius or is_over_runway(point) \
+		or (uses_recovery() and point.distance_to(get_recovery_point()) <= _zone_radius)
+
+
+## Toplama alanı (maps.json › recovery_zone): merkezi üs noktasının `side` birim solunda (kalkış yönüne göre).
+func set_recovery_zone(side: float, radius: float) -> void:
+	_zone_side = side
+	_zone_radius = radius
+
+
+## Uçak piste değil, toplama alanına paraşütle iner (KURALLAR §70).
+func uses_recovery() -> bool:
+	return not _recovery.is_empty()
+
+
+## Rampadan roketle kalkar (KURALLAR §70).
+func uses_launcher() -> bool:
+	return _boost_seconds > 0.0
+
+
+func get_recovery_point() -> Vector2:
+	return _base_position + _runway_direction().orthogonal() * _zone_side
+
+
+func get_recovery_radius() -> float:
+	return _zone_radius
+
+
+## Yere indikten sonra toplanıyor (hareket, atış, uçak ve mühimmat değişimi yok).
+func is_collecting() -> bool:
+	return _collect_left > 0.0
 
 
 ## Nokta pist şeridinin üzerinde mi (üs noktasının 0,35 boy gerisinden 0,65 boy ilerisine, tıklama şeridi genişliğinde).
@@ -416,8 +480,8 @@ func command_move(target: Vector2) -> bool:
 	if state == State.SERVICING:
 		move_blocked.emit("servicing")
 		return false
-	if phase == Phase.ROLLOUT:
-		move_blocked.emit("landing")
+	if phase == Phase.ROLLOUT or phase == Phase.DESCENT:
+		move_blocked.emit("parachute" if phase == Phase.DESCENT else "landing")
 		return false
 	if not _world_rect.has_point(target):
 		move_rejected.emit(target)
@@ -430,11 +494,15 @@ func command_move(target: Vector2) -> bool:
 			return false
 		rotation = _runway_angle
 		_flight_time = 0.0
+		_phase_time = 0.0
 		phase = Phase.TAKEOFF
+		if uses_launcher():
+			launched.emit()
 	elif phase != Phase.TAKEOFF:
 		phase = Phase.APPROACH if to_base else Phase.ENROUTE
 	_landing = to_base
 	_approach_stage = ApproachStage.ROUTE
+	_recovery_outbound = false
 	manual_turn = 0.0
 	_orbit_radius = 0.0
 	_target = _base_position if to_base else target
@@ -489,7 +557,7 @@ func _on_orbit() -> bool:
 ## Elle yönlendirme yalnızca havada: kalkış, pistte yavaşlama, iniş sonrası ikmal ve otomatik dönüş sırasında yapılamaz.
 func can_steer() -> bool:
 	return not is_disabled and is_airborne() and phase != Phase.TAKEOFF and phase != Phase.ROLLOUT \
-		and state != State.RETURNING and state != State.SERVICING
+		and phase != Phase.DESCENT and state != State.RETURNING and state != State.SERVICING
 
 
 ## Otomatik rotayı bırakıp elle yönlendirmeye geçer. turn: -1 … 1, dönüş hızının payı.
@@ -511,6 +579,11 @@ func command_steer(turn: float) -> bool:
 ## Araç havadayken enerji zamanla sürekli azalır; dönüşe yetecek kadar kalınca otomatik üsse döner,
 ## 0 olunca devre dışı kalır. Üse inince ikmal `service_seconds` oyun zamanı sürer (KURALLAR §17).
 func tick(game_delta: float) -> void:
+	if state == State.SERVICING and _collect_left > 0.0:
+		_collect_left -= game_delta
+		if _collect_left <= 0.000001:
+			_finish_collect()
+		return
 	if state == State.SERVICING:
 		_service_left -= game_delta
 		if _change_pending and get_hangar_progress() >= 0.5 - 0.000001:
@@ -540,11 +613,18 @@ func get_visual_lift() -> float:
 		return clampf(position.distance_to(_base_position) / _takeoff_distance, 0.0, 1.0)
 	if phase == Phase.ROLLOUT:
 		return 0.0
+	if phase == Phase.DESCENT:
+		return 1.0 - get_descent_ratio()
+	if uses_recovery():   # toplama alanına yaklaşırken yaklaşma yüksekliğinde kalır; alçalma paraşütledir
+		return 1.0
 	var remaining := get_landing_distance()
 	return 1.0 if remaining < 0.0 else clampf((remaining - _rollout_distance) / _slowdown_distance, 0.0, 1.0)
 
 
 func _fly(dt: float) -> void:
+	if phase == Phase.DESCENT:   # paraşütte motor durmuştur: enerji harcanmaz
+		_descend(dt)
+		return
 	var speed := get_ground_speed(get_forward(), get_airspeed())
 	var needed := dt * _energy_per_second
 	if needed >= energy - 0.000001:   # enerji yetmiyor: yettiği yere kadar gider, düşer
@@ -561,6 +641,8 @@ func _fly(dt: float) -> void:
 			_steer(_orbit_aim(), speed, dt)
 		Phase.MANUAL:
 			_fly_manual(speed, dt)
+		Phase.APPROACH when uses_recovery():
+			_recovery_steer(speed, dt)
 		Phase.APPROACH:
 			var aim := _approach_aim()
 			if _approach_stage == ApproachStage.BASE_TURN:
@@ -576,6 +658,8 @@ func _fly(dt: float) -> void:
 	if phase != Phase.ROLLOUT:
 		position += get_forward() * speed * dt
 	_set_energy(energy - needed)
+	if phase == Phase.TAKEOFF:
+		_phase_time += dt
 	match phase:
 		Phase.TAKEOFF:
 			if position.distance_to(_base_position) >= _takeoff_distance:
@@ -588,6 +672,9 @@ func _fly(dt: float) -> void:
 		Phase.ORBIT:
 			if state == State.MOVING and _on_orbit():
 				_set_state(State.READY)
+		Phase.APPROACH when uses_recovery():
+			if _can_deploy():
+				_deploy()
 		Phase.APPROACH:
 			if _on_final_course():
 				phase = Phase.FINAL
@@ -726,6 +813,8 @@ func get_glide_distance() -> float:
 
 ## Teker koyma noktası: pist başı.
 func get_touchdown_point() -> Vector2:
+	if uses_recovery():   # paraşütle inen uçakta toplama alanı (yaklaşma yüksekliği buna göre)
+		return get_recovery_point()
 	return _base_position - _runway_direction() * _rollout_distance
 
 
@@ -749,6 +838,118 @@ func _roll(step: float) -> void:
 	rotation = rotate_toward(rotation, _runway_angle, _turn_rate * step / maxf(1.0, _landing_speed))
 
 
+## Paraşüt açma noktasının nişanı: alan merkezinin rüzgâr üstü (iniş boyunca sürüklenme kadar geride).
+func _recovery_aim() -> Vector2:
+	return get_recovery_point() - _drift() * float(_recovery["descent_seconds"])
+
+
+## Paraşüt açıldıktan sonra uçağın kendi hızıyla süzüleceği yol (açma hızında).
+func _release_glide() -> float:
+	var tau := float(_recovery["deploy_seconds"])
+	return _landing_speed * tau * (1.0 - exp(-float(_recovery["descent_seconds"]) / tau))
+
+
+## Paraşütün rüzgârla yatay sürüklenme hızı.
+func _drift() -> Vector2:
+	return _wind_to * float(_recovery["wind_drift"])
+
+
+## Toplama alanına yaklaşma: nişana yönelir. Nişanı kaçırırsa (çok yüksekte geldi ya da yanından geçiyor) düz
+## uzaklaşır; bekleme dönüş yarıçapının RECOVERY_OUT_TURNS katı uzaklaşınca geri dönüp yeniden gelir. Böylece
+## nişanın çevresinde sonsuza kadar daire çizmez.
+func _recovery_steer(speed: float, dt: float) -> void:
+	var to_aim := _recovery_aim() - position
+	var turn_radius := _landing_speed / _turn_rate
+	if _recovery_outbound:
+		if to_aim.length() >= RECOVERY_OUT_TURNS * turn_radius:
+			_recovery_outbound = false
+		return
+	var off_course := to_aim.length() > 0.5 and rad_to_deg(absf(get_forward().angle_to(to_aim))) > RECOVERY_MISS_ANGLE
+	var too_high := to_aim.length() <= _release_glide() + RELEASE_TOLERANCE and runway_height > float(_recovery["release_height"])
+	if (off_course and to_aim.length() < RECOVERY_MISS_TURNS * turn_radius) or too_high:
+		_recovery_outbound = true
+		return
+	_steer(_recovery_aim(), speed, dt)
+
+
+## Nişana süzülme yolu kadar kala, ona yönelmiş ve yeterince alçaktaysa paraşüt açılır; değilse dolaşıp yeniden gelir.
+func _can_deploy() -> bool:
+	if _recovery_outbound:
+		return false
+	var to_aim := _recovery_aim() - position
+	if to_aim.length() > _release_glide() + RELEASE_TOLERANCE or runway_height > float(_recovery["release_height"]):
+		return false
+	return to_aim.length() < 0.5 or rad_to_deg(absf(get_forward().angle_to(to_aim))) <= RELEASE_ANGLE
+
+
+## Paraşüt açılır: motor durur, uçak `descent_seconds` içinde yere iner. Yatay hız `deploy_seconds` zaman
+## sabitiyle söner, rüzgâr sürükler; iniş noktası alanın yarı yarıçapının dışına düşecekse yol oraya çekilir.
+func _deploy() -> void:
+	phase = Phase.DESCENT
+	_phase_time = 0.0
+	manual_turn = 0.0
+	_descent_from = position
+	_descent_velocity = get_forward() * _recovery_approach_speed()
+	var seconds := float(_recovery["descent_seconds"])
+	var landing := position + _descent_offset(seconds)
+	var center := get_recovery_point()
+	_descent_fix = center + (landing - center).limit_length(_zone_radius * 0.5) - landing
+	parachute_opened.emit()
+
+
+## Toplama alanına yaklaşırken hız: açma noktasına son `slowdown_distance` birimde seyir hızından paraşüt açma
+## hızına (`landing_speed`) iner.
+func _recovery_approach_speed() -> float:
+	var left := maxf(0.0, position.distance_to(_recovery_aim()) - _release_glide())
+	return lerpf(_landing_speed, _move_speed, clampf(left / _slowdown_distance, 0.0, 1.0))
+
+
+## Paraşüt açıldıktan t saniye sonra yatay yer değiştirme (düzeltme hariç).
+func _descent_offset(t: float) -> Vector2:
+	var tau := float(_recovery["deploy_seconds"])
+	return _descent_velocity * tau * (1.0 - exp(-t / tau)) + _drift() * t
+
+
+## Paraşüt açıldıktan t saniye sonra yatay hız (düzeltme hariç).
+func _descent_step(t: float) -> Vector2:
+	return _descent_velocity * exp(-t / float(_recovery["deploy_seconds"])) + _drift()
+
+
+func _descend(dt: float) -> void:
+	var seconds := float(_recovery["descent_seconds"])
+	_phase_time = minf(_phase_time + dt, seconds)
+	position = _descent_from + _descent_offset(_phase_time) + _descent_fix * smoothstep(0.0, 1.0, _phase_time / seconds)
+	if _phase_time >= seconds - 0.000001:
+		_touch_down()
+
+
+## Paraşütle inişin ilerlemesi (0 açıldı, 1 yerde); paraşütte değilse -1. Yükseklik sistemi buna göre alçaltır.
+func get_descent_ratio() -> float:
+	if phase != Phase.DESCENT:
+		return -1.0
+	return clampf(_phase_time / float(_recovery["descent_seconds"]), 0.0, 1.0)
+
+
+## Yere indi: iniş sayılır (görev bitebilir), toplama süresi başlar. Uçak toplanana kadar alanda yatar.
+func _touch_down() -> void:
+	phase = Phase.PARKED
+	_landing = false
+	needs_sortie = false
+	landing_energy = energy
+	_collect_left = maxf(float(_recovery["collect_seconds"]), 0.000001)
+	_set_state(State.SERVICING)
+	recovery_started.emit(float(_recovery["collect_seconds"]))
+
+
+## Toplama bitti: uçak rampayla üs noktasına getirilmiştir, ikmal başlar.
+func _finish_collect() -> void:
+	_collect_left = 0.0
+	position = _base_position
+	rotation = _runway_angle
+	recovered.emit()
+	_start_service()
+
+
 ## Pistte durdu: üse yerleşir, ikmal başlar.
 func _park() -> void:
 	position = _base_position
@@ -764,6 +965,10 @@ func _park() -> void:
 ## Teker koymaya kalan yol bundan `rollout_distance` kısadır.
 func get_landing_distance() -> float:
 	var turn_radius := _move_speed / _turn_rate
+	if uses_recovery():   # toplama alanına kalan yol; paraşütte 0
+		if phase == Phase.DESCENT:
+			return 0.0
+		return position.distance_to(_recovery_aim()) if phase == Phase.APPROACH else -1.0
 	if phase == Phase.ROLLOUT:
 		return maxf(0.0, -(position - _base_position).dot(_runway_direction()))
 	if phase == Phase.APPROACH:
@@ -776,8 +981,13 @@ func get_landing_distance() -> float:
 
 
 ## İkmalin kalan süresi (oyun saniyesi); ikmal yoksa 0.
+## Toplanıyorsa toplamanın ve ardından gelecek ikmalin toplamıdır.
 func get_service_remaining() -> float:
-	return maxf(0.0, _service_left) if state == State.SERVICING else 0.0
+	if state != State.SERVICING:
+		return 0.0
+	if _collect_left > 0.0:
+		return _collect_left + _service_seconds
+	return maxf(0.0, _service_left)
 
 
 ## İkmal süresince araç hareket edemez ve atış yapamaz.
@@ -834,6 +1044,8 @@ func _set_energy(value: float) -> void:
 ## Üsse inişle dönmek için gereken enerji tahmini: yaklaşma yolu + dönüş payı, karşı rüzgarla.
 func get_return_energy() -> float:
 	var path := position.distance_to(get_approach_point()) + _approach_distance + TAU * _move_speed / _turn_rate
+	if uses_recovery():   # piste hizalanmaz: doğrudan toplama alanına, bir dönüş payıyla (KURALLAR §70)
+		path = position.distance_to(get_recovery_point()) + TAU * _move_speed / _turn_rate
 	var wind_factor := maxf(_wind_min_factor, 1.0 - _wind_effect * _wind_to.length())
 	# İnişteki yavaşlama bölümü daha uzun sürer (ortalama hız kadar).
 	var slow_part := minf(path, _slowdown_distance)
@@ -891,6 +1103,9 @@ func to_save() -> Dictionary:
 		"manual_turn": manual_turn, "landing": _landing, "approach_stage": int(_approach_stage),
 		"side": _side, "turn_sign": _turn_sign, "runway_height": runway_height, "flight_time": _flight_time,
 		"target": [_target.x, _target.y], "orbit_center": [_orbit_center.x, _orbit_center.y], "orbit_radius": _orbit_radius,
+		"phase_time": _phase_time, "collect_left": _collect_left, "descent_from": [_descent_from.x, _descent_from.y],
+		"descent_velocity": [_descent_velocity.x, _descent_velocity.y], "descent_fix": [_descent_fix.x, _descent_fix.y],
+		"recovery_outbound": _recovery_outbound,
 	}
 
 
@@ -924,6 +1139,13 @@ func from_save(data: Dictionary) -> void:
 	_target = Vector2(float(data["target"][0]), float(data["target"][1]))
 	_orbit_center = Vector2(float(data["orbit_center"][0]), float(data["orbit_center"][1]))
 	_orbit_radius = float(data["orbit_radius"])
+	# Paraşüt ve toplama (2.0 HONAZ): eski kayıtlarda yoktur.
+	_phase_time = float(data.get("phase_time", 0.0))
+	_collect_left = float(data.get("collect_left", 0.0))
+	_descent_from = _vector(data.get("descent_from", [0.0, 0.0]))
+	_descent_velocity = _vector(data.get("descent_velocity", [0.0, 0.0]))
+	_descent_fix = _vector(data.get("descent_fix", [0.0, 0.0]))
+	_recovery_outbound = bool(data.get("recovery_outbound", false))
 	state = int(data["state"]) as State
 	# Arayüz kayıttaki duruma göre yenilenir (yeni bir oyun olayı duyurulmaz).
 	loadout_changed.emit()
@@ -933,6 +1155,10 @@ func from_save(data: Dictionary) -> void:
 	energy_changed.emit(energy, max_energy)
 	state_changed.emit(state)
 	selected_changed.emit(is_selected)
+
+
+func _vector(value: Variant) -> Vector2:
+	return Vector2(float(value[0]), float(value[1]))
 
 
 func _int_map(value: Variant) -> Dictionary:

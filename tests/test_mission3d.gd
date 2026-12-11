@@ -194,7 +194,7 @@ func _init() -> void:
 
 	# Uçağın tavanı: Yüksek kademe her uçakta kendi servis tavanıdır
 	var ceilings := {"uav_01": 6100, "uav_scout": 9100, "uav_aladag": 9900, "uav_heavy": 12200, "uav_aksungur": 12200, "uav_agri": 12200, "uav_anka3": 12200,
-		"uav_kizilelma": 13700, "uav_hasandag": 18300}   # tavana göre sıralı
+		"uav_kizilelma": 13700, "uav_honaz": 13700, "uav_hasandag": 18300}   # tavana göre sıralı
 	var wrong: Array = []
 	var top := 0.0
 	for type in ceilings:
