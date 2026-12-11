@@ -9,6 +9,8 @@ const CampLayout := preload("res://scripts/view3d/camp_layout.gd")
 const Models := preload("res://scripts/view3d/models.gd")
 
 const DISH_SPEED := 0.9   # rad / oyun saniyesi
+const CONVOY_HALF_LENGTH := 15.0   # m: konvoy modelinde ilk ve son aracın orta noktaları arası yarı boy (yaklaşık)
+const CONVOY_HALF_WIDTH := 1.0     # m: teker izi yarı genişliği
 
 var target: Node2D        # GroundObject
 var shown_state := 0
@@ -144,6 +146,27 @@ func _follow_target() -> void:
 		_model.rotation.y = atan2(-heading.y, heading.x)
 	if target.get_shape() == "ship":
 		_model.position.y = -3.0 if shown_state >= 4 else 0.0   # batan gemi
+	elif target.get_shape() == "convoy":
+		_lie_on_ground(at)
+	var wake := _model.get_node_or_null("Wake")   # dümen suyu yalnız giden gemide
+	if wake != null:
+		wake.visible = target.is_moving() and shown_state < 4
+
+
+## Konvoy eğimli yolda öne-arkaya ve yana yatar: araç dizisinin uçlarındaki ve yanlarındaki zemin yüksekliğine göre.
+## Kök ortadaki zemindedir; model ortalama yüksekliğe oturur. Yalnız görüntü.
+func _lie_on_ground(at: Vector2) -> void:
+	var yaw := _model.rotation.y
+	var forward := Vector2(cos(yaw), -sin(yaw))
+	var side := Vector2(sin(yaw), cos(yaw))   # modelin +z yönü
+	var half_length := CONVOY_HALF_LENGTH * float(_model.get_meta("unit", TargetModels.UNIT))
+	var half_width := CONVOY_HALF_WIDTH * float(_model.get_meta("unit", TargetModels.UNIT))
+	var front: float = _motion_terrain.get_surface(at + forward * half_length)
+	var back: float = _motion_terrain.get_surface(at - forward * half_length)
+	var right: float = _motion_terrain.get_surface(at + side * half_width)
+	var left: float = _motion_terrain.get_surface(at - side * half_width)
+	_model.rotation = Vector3(-atan2(right - left, half_width * 2.0), yaw, atan2(front - back, half_length * 2.0))
+	_model.position.y = (front + back) * 0.5 - position.y
 	if shown_state >= 2:
 		_effects.set_smoke(target.instance_id, global_position + Vector3(0, 8, 0), shown_state - 1)
 

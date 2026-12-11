@@ -67,9 +67,7 @@ static func build(shape: String, size: float, model := "") -> Node3D:
 		"airfield":
 			_airfield(root, s)
 		"ship":
-			_ship(root, s, Vector3.ZERO, false)
-			Models.part(root, Models.box(Vector3(22, 0.12, 7) * s), Vector3(-34, 0.15, 0) * s,
-				Models.material(Color(0.88, 0.93, 0.95), 0.9))   # dümen suyu
+			_patrol(root, s)
 		"convoy":
 			_convoy(root, s)
 		_:
@@ -239,6 +237,7 @@ static func _hash(index: int, salt: int) -> float:
 ## cut: üstü düzensiz kırılır, yerinde kalır; drop: kopup yere düşer; bend: dibinden eğilir;
 ## wreck: araç yerinde çöker; list: gemi yan yatıp batar; sag: köprü açıklığı bir ucundan nehre iner;
 ## stop: yerinde kalır (dönen parça durur, taşıyıcısı yıkılınca onunla gider).
+## list için isteğe bağlı: "tilt" (yatma açısı), "sink" (oturma derinliği).
 ## İsteğe bağlı: "fall_axis" (kök uzayında devrilme ekseni), "bend_origin" (bend parçanın kendi dönme noktasından).
 static func _plan_collapse(root: Node3D, node: Node3D, shape: String, s: float, i: int) -> void:
 	var box := _rest_box(root, node)
@@ -291,7 +290,8 @@ static func _plan_collapse(root: Node3D, node: Node3D, shape: String, s: float, 
 				* _about(low, Basis(Vector3.UP, (_hash(i, 4) - 0.5) * 0.4) * Basis(axis, 0.05 + 0.06 * _hash(i, 3)))
 		"list":
 			var side := 1.0 if _hash(i, 5) > 0.5 else -1.0
-			moved = Transform3D(Basis(), Vector3(0, -box.size.y * 0.35, 0)) * _about(center, Basis(Vector3.RIGHT, 0.32 * side))
+			var sink := float(node.get_meta("sink", box.size.y * 0.35))   # isteğe bağlı: oturma derinliği (kök birimi)
+			moved = Transform3D(Basis(), Vector3(0, -sink, 0)) * _about(center, Basis(Vector3.RIGHT, float(node.get_meta("tilt", 0.32)) * side))
 		"sag":
 			var end := box.end.x if _hash(i, 5) > 0.5 else box.position.x
 			var drop := 18.0 * s
@@ -624,6 +624,9 @@ const STRUCTURE_PAINT := {
 	"dark": [Color(0.07, 0.07, 0.07), 0.5, 0.45, PAINT],
 	"lamp": [Color(0.85, 0.85, 0.8), 0.3, 0.1, PAINT],
 	"red": [Color(0.6, 0.1, 0.08), 0.6, 0.1, PAINT],
+	"anti": [Color(0.42, 0.12, 0.09), 0.8, 0.0, PAINT],         # su altı zehirli boya
+	"tube": [Color(0.18, 0.19, 0.2), 0.8, 0.0, PAINT],          # botun şişme yakası
+	"foam": [Color(0.86, 0.9, 0.92), 0.9, 0.0, PAINT],          # dümen suyu köpüğü
 }
 ## Depo grupları: ad (= parça öneki), hasar sırası, yıkılış biçimi, [kırılma payı ya da devrilme açısı], [devrilme ekseni].
 ## Önek sırası önemlidir: ilk uyan grup alır ("ContTop", "Cont"dan önce). Sığınak kapısı öne, yere yatar.
@@ -649,13 +652,13 @@ static func _depot(root: Node3D, s: float) -> void:
 ## ekseni (kök uzayında)]. Biçim "appear": parça yıkılmaz, o hasar sırasından itibaren görünür (pistteki krater).
 ## holders: yıkılmayan taşıyıcı gruplar [ad, üst grup]; parents: parça adı → üst grup adı (üst grup önce gelmelidir).
 static func _model_structure(root: Node3D, path: String, structure: String, parts: Array, holders: Array = [],
-		parents: Dictionary = {}) -> Dictionary:
+		parents: Dictionary = {}, paint_table: Dictionary = STRUCTURE_PAINT) -> Dictionary:
 	var groups := []
 	for holder in holders:   # yıkılmayan taşıyıcı gruplar: [ad, üst grup] (deniz üssünde "Afloat")
 		groups.append([holder[0], holder[0], holder[0] + "Axis", holder[1]])
 	for part in parts:
 		groups.append([part[0], part[0], part[0] + "Axis", parents.get(part[0], "")])
-	var nodes := _model_vehicle(root, path, structure, Vector3.ZERO, 0.0, groups, "", STRUCTURE_PAINT)
+	var nodes := _model_vehicle(root, path, structure, Vector3.ZERO, 0.0, groups, "", paint_table)
 	for part in parts:
 		var node: Node3D = nodes[part[0]]
 		if part[2] == "appear":   # yıkılmaz, hasar sırası gelince görünür (krater)
@@ -1349,6 +1352,30 @@ static func _ship(parent: Node3D, s: float, at: Vector3, first: bool) -> void:
 	Models.part(ship, Models.box(Vector3(6, 1.2, 5) * s), Vector3(-12, 4.9, 0) * s, Models.material(grey.darkened(0.15), 0.6))   # dikey atış hücreleri
 
 
+const PATROL_PATH := "res://assets/models/ground/patrol.glb"
+## Devriye gemisi grupları (DEPOT_PARTS gibi); iç içe gruplar PATROL_PARENTS'ta, üst grup listede önce gelir. Radar
+## durur (1); direk sancağa devrilir (2); köprü katı kırılır, namlu sarkar (3); gemi yan yatıp batar (4).
+const PATROL_PARTS := [["Ship", 4, "list", 0.3], ["Super", 3, "cut", 0.3], ["Mast", 2, "bend", 0.7, Vector3.RIGHT],
+	["Dish", 1, "stop"], ["Barrel", 3, "bend", 0.25, Vector3.FORWARD], ["Shorad", 1, "wreck"], ["Rhib", 2, "wreck"]]
+const PATROL_SINK := 2.0   # m: batan gemi yan yatıp bu kadar oturur (görüntü ayrıca 3 birim indirir); üst yapı su üstünde kalır
+const PATROL_PARENTS := {"Super": "Ship", "Mast": "Super", "Dish": "Mast", "Barrel": "Ship", "Shorad": "Ship", "Rhib": "Ship"}
+
+
+## Devriye gemisi (KURALLAR §65; Blender modeli, 2.0 YER-4): +X yönünde giden 32 m hızlı devriye botu; dönen yüzey arama
+## radarı ("Dish"), baş topu, kısa menzilli hava savunma fırlatıcısı (yalnız görünüm), kıçta bot. "Wake" (dümen suyu)
+## yıkılmaz; görüntü gemi durunca ya da batınca gizler (ground_target_view.gd). Model yoksa eski kod çizimi.
+static func _patrol(root: Node3D, s: float) -> void:
+	if not ResourceLoader.exists(PATROL_PATH):
+		_ship(root, s, Vector3.ZERO, false)
+		var wake := Models.part(root, Models.box(Vector3(22, 0.12, 7) * s), Vector3(-34, 0.15, 0) * s,
+			Models.material(Color(0.88, 0.93, 0.95), 0.9))   # dümen suyu
+		wake.name = "Wake"
+		return
+	root.set_meta("unit", UNIT)
+	var nodes := _model_structure(root, PATROL_PATH, "Patrol", PATROL_PARTS, [["Wake", ""]], PATROL_PARENTS)
+	nodes["Ship"].set_meta("sink", PATROL_SINK * UNIT)
+
+
 const BRIDGE_PATH := "res://assets/models/ground/bridge.glb"
 ## Köprü açıklıkları (DEPOT_PARTS gibi): orta kafes açıklık önce, sonra batı, en son doğu açıklığı nehre iner.
 const BRIDGE_PARTS := [["SpanM", 2, "sag"], ["SpanW", 3, "sag"], ["SpanE", 4, "sag"]]
@@ -1454,8 +1481,36 @@ static func _jet(root: Node3D, s: float, at: Vector3, fall: int) -> void:
 	Models.part(jet, Models.box(Vector3(2.6, 0.8, 1.2) * s), Vector3(3.6, 1.2, 0) * s, Models.material(Color(0.12, 0.2, 0.26), 0.15, 0.6))
 
 
-## Konvoy: önde zırhlı araç, arkasında üç kamyon (+X yönünde gider). Her araç ayrı yıkılır.
+const CONVOY_PATH := "res://assets/models/ground/convoy.glb"
+## Konvoy araçları (DEPOT_PARTS gibi): her araç yerinde yanar; sıra eski çizimle aynı (ilk kamyon, tanker, öncü, son kamyon).
+const CONVOY_PARTS := [["TruckA", 1, "wreck"], ["Tanker", 2, "wreck"], ["Lead", 3, "wreck"], ["TruckC", 4, "wreck"]]
+## Konvoy: zeytin yeşili taban, koyu yeşil ve kara lekeler; branda kumaş.
+const CONVOY_PAINT := {
+	"paint": [Color(0.29, 0.32, 0.2), 0.72, 0.1, CAMO, [Color(0.2, 0.23, 0.14), Color(0.07, 0.075, 0.06)]],
+	"tarp": [Color(0.36, 0.37, 0.27), 0.95, 0.0, CANVAS],
+	"dark": [Color(0.07, 0.07, 0.07), 0.5, 0.45, PAINT],
+	"metal": [Color(0.3, 0.3, 0.28), 0.55, 0.5, PAINT],
+	"rubber": [Color(0.05, 0.05, 0.045), 0.95, 0.0, RUBBER],
+	"glass": [Color(0.02, 0.05, 0.08), 0.08, 0.8, WINDOW],
+	"grille": [Color(0.09, 0.09, 0.08), 0.8, 0.3, PAINT],
+	"lamp": [Color(0.85, 0.85, 0.8), 0.3, 0.1, PAINT],
+	"red": [Color(0.6, 0.1, 0.08), 0.6, 0.1, PAINT],
+}
+
+
+## Konvoy (KURALLAR §65; Blender modeli, 2.0 YER-4): +X yönünde sık düzende giden dört araç: önde mayına karşı korumalı
+## zırhlı 4x4 (tavanda silah istasyonu), brandalı yük kamyonu, yakıt tankeri, brandalı yük kamyonu. Model yoksa eski
+## kod çizimi.
 static func _convoy(root: Node3D, s: float) -> void:
+	if not ResourceLoader.exists(CONVOY_PATH):
+		_convoy_code(root, s)
+		return
+	root.set_meta("unit", UNIT)
+	_model_structure(root, CONVOY_PATH, "Convoy", CONVOY_PARTS, [], {}, CONVOY_PAINT)
+
+
+## Konvoy: önde zırhlı araç, arkasında üç kamyon (+X yönünde gider). Her araç ayrı yıkılır (eski kod çizimi).
+static func _convoy_code(root: Node3D, s: float) -> void:
 	var olive := Color(0.3, 0.33, 0.2)
 	for i in 4:
 		var vehicle := Node3D.new()

@@ -107,6 +107,8 @@ func _init() -> void:
 	_airfield_tests()
 	_naval_tests()
 	_bridge_tests()
+	_patrol_tests()
+	_convoy_tests()
 	_aim_tests()
 	_hisar_tests()
 	_hisar_o_tests()
@@ -338,6 +340,62 @@ func _bridge_tests() -> void:
 	_check("orta hasarda orta açıklık nehre iner, yanlar yerinde", absf(m.basis.y.normalized().dot(Vector3.UP)) < 0.98
 		and bridge.get_node("SpanW").transform.is_equal_approx(bridge.get_node("SpanW").get_meta("rest")), m.basis)
 	bridge.free()
+
+
+## Devriye gemisi (Blender modeli, 2.0 YER-4): iç içe gruplar, ölçü, su hattı, dönen radar, hasar sırası, batış.
+func _patrol_tests() -> void:
+	var ship: Node3D = TargetModels.build("ship", 40.0)
+	var paths := ["Ship", "Ship/Super", "Ship/Super/Mast", "Ship/Super/Mast/Dish", "Ship/Barrel", "Ship/Shorad", "Ship/Rhib", "Wake"]
+	var missing := paths.filter(func(n): return ship.get_node_or_null(n) == null)
+	_check("devriye gemisi modelinde gövde, üst yapı, direk, radar, top, hava savunma, bot ve dümen suyu", missing.is_empty(), missing)
+	var hull := TargetModels._rest_box(ship, ship.get_node("Ship"))
+	_check("32 m gemi görsel boyuta sığar, omurga su altında, direk tepesi ~12 m", absf(hull.size.x - 80.0) < 3.0
+		and hull.position.x > -41.0 and hull.end.x < 41.0 and hull.size.z < 18.0 and hull.position.y < -3.0
+		and hull.end.y > 28.0 and hull.end.y < 34.0, hull)
+	_check("dönen radar direğin tepesindeki 'Dish' (görüntü onu döndürür)",
+		ship.find_child("Dish*", true, false) == ship.get_node("Ship/Super/Mast/Dish"), [])
+	var order := {"Ship/Super/Mast/Dish": [1, "stop"], "Ship/Shorad": [1, "wreck"], "Ship/Super/Mast": [2, "bend"],
+		"Ship/Rhib": [2, "wreck"], "Ship/Super": [3, "cut"], "Ship/Barrel": [3, "bend"], "Ship": [4, "list"]}
+	var wrong := order.keys().filter(func(n): return [int(ship.get_node(n).get_meta("fall")), ship.get_node(n).get_meta("collapse")] != order[n])
+	_check("hasar sırası: radar durur ve fırlatıcı (1), direk ve bot (2), köprü ve namlu (3), gemi batar (4)", wrong.is_empty(), wrong)
+	_check("dümen suyu yıkılmaz, köpük ince ve su yüzeyinde", not ship.get_node("Wake").has_meta("fall")
+		and TargetModels._rest_box(ship, ship.get_node("Wake")).end.y < 1.0 and TargetModels._rest_box(ship, ship.get_node("Wake")).position.x < -80.0,
+		TargetModels._rest_box(ship, ship.get_node("Wake")))
+	var parts := _meshes(ship).size()
+	_check("aynı malzemeli parçalar birleşir (269 parça → en çok 40 çizim)", parts <= 40, parts)
+	TargetModels.apply_state(ship, 2)
+	var mast: Node3D = ship.get_node("Ship/Super/Mast")
+	_check("orta hasarda direk devrilir, gemi yüzer", absf(mast.basis.y.normalized().dot(Vector3.UP)) < 0.9
+		and ship.get_node("Ship").transform.is_equal_approx(ship.get_node("Ship").get_meta("rest")), mast.basis)
+	TargetModels.apply_state(ship, 4)
+	var hulk: Node3D = ship.get_node("Ship")
+	var rest: Transform3D = hulk.get_meta("rest")
+	_check("devre dışıda gemi yan yatar ve oturur (2 m), batmaz: köprü katı su üstünde", hulk.position.y < rest.origin.y - 1.0
+		and absf(hulk.basis.y.normalized().dot(Vector3.UP)) < 0.97 and absf(float(hulk.get_meta("sink")) - 2.0 * TargetModels.UNIT) < 0.01,
+		[hulk.position, hulk.get_meta("sink")])
+	ship.free()
+
+
+## Konvoy (Blender modeli, 2.0 YER-4): dört gerçek ölçülü araç, öncü önde, kamuflaj ve branda, her araç yerinde yanar.
+func _convoy_tests() -> void:
+	var convoy: Node3D = TargetModels.build("convoy", 30.0)
+	var names := ["Lead", "TruckA", "Tanker", "TruckC"]
+	var missing := names.filter(func(n): return convoy.get_node_or_null(n) == null)
+	_check("konvoy modelinde öncü zırhlı araç, iki yük kamyonu ve tanker", missing.is_empty(), missing)
+	var lead := TargetModels._rest_box(convoy, convoy.get_node("Lead"))
+	var last := TargetModels._rest_box(convoy, convoy.get_node("TruckC"))
+	var all := TargetModels._rest_box(convoy, convoy)
+	_check("öncü önde (+x), son kamyon en arkada; konvoy ~32 m, araçlar ~2,5 m geniş", lead.position.x > 20.0 and last.end.x < -20.0
+		and absf(all.size.x - 81.0) < 4.0 and all.size.z < 8.0 and all.position.y > -0.5, all)
+	var order := {"TruckA": 1, "Tanker": 2, "Lead": 3, "TruckC": 4}
+	_check("hasar sırası eskisi gibi: ilk kamyon, tanker, öncü, son kamyon; hepsi yerinde yanar",
+		names.all(func(n): return int(convoy.get_node(n).get_meta("fall")) == order[n] and convoy.get_node(n).get_meta("collapse") == "wreck"), [])
+	_check("araçlar kamuflajlı, kamyonlarda branda", _has_surface(convoy, TargetModels.CAMO) and _has_surface(convoy.get_node("TruckA"), TargetModels.CANVAS)
+		and _has_surface(convoy, TargetModels.RUBBER) and _has_surface(convoy, TargetModels.WINDOW), [])
+	TargetModels.apply_state(convoy, 1)
+	_check("hafif hasarda yalnız ilk kamyon yanar", not convoy.get_node("TruckA").transform.is_equal_approx(convoy.get_node("TruckA").get_meta("rest"))
+		and convoy.get_node("Lead").transform.is_equal_approx(convoy.get_node("Lead").get_meta("rest")), [])
+	convoy.free()
 
 
 ## KORKUT-3: kule, namlu ve takip radarı hızla sınırlı döner; hedef yokken namlu bekleme açısına iner; hasar açıyı

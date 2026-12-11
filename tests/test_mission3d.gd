@@ -831,6 +831,21 @@ func _content(catalog: RefCounted) -> void:
 				var tip: Vector3 = afloat.global_position + afloat.global_basis.x.normalized() * 90.0 * object.get_visual_size() / 36.0
 				_check("%s: deniz üssünün iskelesi ve gemileri denizde" % id, absf(afloat.global_position.y) < 0.01
 					and scene.terrain.get_height(Vector2(tip.x, tip.z)) < -2.0, [afloat.global_position, tip])
+			# 2.0 YER-4: giden gemide dümen suyu görünür; konvoy eğimli yolda iki ucuyla zemine oturur.
+			if object.get_shape() == "ship":
+				var ship_view: Node3D = scene.target_views[object.instance_id]
+				ship_view.update(0.0)
+				var wake: Node3D = ship_view._model.get_node_or_null("Wake")
+				_check("%s: devriye gemisi yüzeyde, giderken dümen suyu görünür" % id, wake != null and wake.visible == object.is_moving()
+					and absf(ship_view._model.global_position.y) < 0.01, [object.is_moving(), ship_view._model.global_position])
+			if object.get_shape() == "convoy":
+				var convoy_view: Node3D = scene.target_views[object.instance_id]
+				convoy_view.update(0.0)
+				var off := []
+				for x in [-15.0, 15.0]:
+					var end: Vector3 = convoy_view._model.global_transform * Vector3(x * 2.5, 0, 0)
+					off.append(end.y - scene.terrain.get_surface(Vector2(end.x, end.z)))
+				_check("%s: konvoyun iki ucu zemine oturur (eğimde yatar)" % id, off.all(func(d): return absf(d) < 0.5), off)
 		scene.queue_free()
 		await process_frame
 
