@@ -179,6 +179,7 @@ Oyunda bu gerçek ad ve üretici satırıyla görünür (KURALLAR §69, 2.0 AD-G
 - Oyun hesabı: seyir 0,72 Mach deniz seviyesinde ~473 knot (oyun hızı 87); havada kalış menzil ÷ seyir ≈ 6,4 sa (uçuş 715 sn).
 - Roketli kalkış bir test uçuşunun fotoğrafında görülür; paraşütle toplama ikincil kaynakta yazar. İnişte hava yastığı kullanıldığı bilgisi kaynaklarda **doğrulanmadı**; oyunda inişte hasar yoktur (KURALLAR §70).
 - Görünüm (HONAZ-1 Blender modeli): yanları keskin kenarlı düz yüzlü gövde, sırtta tek hava girişi, ok açılı kanat (hücum kenarı ~30°), dışa ~40° yatık V kuyruk, lüle altında raf; boy ve açıklık kaynaktaki gibi, kesit ve kuyruk ölçüleri fotoğraftan tahmindir (doğrulanmadı). Yükseklik kaynaklarda yok (model ~1,7 m).
+- Kalkış ve iniş donanımı (HONAZ-2..3): kaynaklara göre roket destekli kalkış römork üstündeki bir fırlatıcıdan yapılır; iniş paraşütle, karından açılan hava yastıklarının üstüne olur (2019'daki üçüncü uçuşta yastık sistemi arızalanıp uçak hasar gördü, dördüncü uçuşta düzeltildi). Oyundaki rampa eğimi (12°), römork, güçlendiricinin yeri ve boyu ile gölgelik çapı (16 m) fotoğraflardan tahmindir (doğrulanmadı). Kaynak: flightglobal.com › kratos-xq-58a-valkyrie-damaged-during-landing; nationalmuseum.af.mil › Kratos XQ-58A Valkyrie.
 
 ### Platform mühimmat listeleri (C, doğrulanmadı)
 Kartlardaki "Mühimmat" satırları `yapilacaklar.txt` notlarından gelir. Üretici sayfaları çoğunlukla yalnızca mühimmat sınıflarını yazar; ad ad eşleştirme **doğrulanmamıştır**. Oyunda hangi uçağın neyi taşıdığı ayrı bir oyun kararıdır (KURALLAR §34).

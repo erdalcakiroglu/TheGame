@@ -86,7 +86,7 @@ func show_aircraft(type_id: String, title: String, model_scale: float) -> bool:
 		model = null
 	if not AircraftCatalog.BUILDERS.has(type_id):
 		return false
-	model = AircraftCatalog.build(type_id, title)
+	model = AircraftCatalog.build_display(type_id, title)
 	model.scale = Vector3.ONE * model_scale
 	add_child(model)
 	var bounds := body_bounds(model)

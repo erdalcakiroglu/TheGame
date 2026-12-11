@@ -38,7 +38,7 @@ func build(type_id: String, title: String, model_scale: float, level: Dictionary
 	add_child(base)
 	base.build(360.0)
 	if AircraftCatalog.BUILDERS.has(type_id):
-		aircraft = AircraftCatalog.build(type_id, title)
+		aircraft = AircraftCatalog.build_display(type_id, title)
 		aircraft.scale = Vector3.ONE * model_scale
 		aircraft.position = AIRCRAFT_SPOT + Vector3(0, HANGAR_FLOOR + float(aircraft.get_meta("ground_height", 0.0)) * model_scale, 0)
 		aircraft.rotation.y = AIRCRAFT_YAW

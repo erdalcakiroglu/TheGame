@@ -48,6 +48,22 @@ var _retract: Array = []           # katlanır takım (model: pivot, axis, angle
 var _gear_state := 0.0             # 0 açık (aşağıda), 1 tam katlı
 var _fixed_gear := false           # gerçekte sabit takım (TB2): uçuşta da görünür
 var _stowed_visible := false       # katlı takım yuvada yarı açık kalır (ANKA): tam katlıyken de görünür
+var ground_height := Callable()    # Vector2 → zemin yüksekliği (sahne verir): rampanın üs noktasındaki yeri
+var wind_to := Vector2.ZERO        # rüzgârın estiği yön: yere inen paraşüt rüzgâr altına serilir
+# Rampadan kalkış ve paraşütle iniş donanımı (KURALLAR §70; catalog.gd › recovery_parts). Yalnızca görünümdür.
+var _launcher: Node3D              # fırlatma römorku: uçak üstündeyken onunla gider, kalkınca üs noktasında kalır
+var _launcher_placed := false
+var _booster: Node3D               # gövdedeki roket güçlendirici; yanınca bırakılır
+var _spent: Node3D                 # bırakılan güçlendirici (düşüyor ya da yerde)
+var _spent_motion := {}            # velocity, floor, left, landed
+var _parachute: Node3D
+var _airbags: Node3D
+var _laid_canopy: Node3D           # toplama süresince yere serili paraşüt
+var _seat_lift := 0.0              # rampada gövde merkezinin yerdeki duruştan yüksekliği (dünya birimi)
+var _seat_pitch := 0.0             # rampanın eğimi (radyan, burun yukarı)
+var _bag_lift := 0.0               # hava yastıkları şişince gövdenin yükselmesi
+var _chute_time := 0.0             # paraşüt açılalı geçen oyun süresi
+var _was_collecting := false
 
 
 func setup(aircraft: Node2D, type_id: String, title: String, scale_factor: float, store_scale := {}) -> void:
@@ -104,6 +120,43 @@ func _load_body(type_id: String, title: String, scale_factor: float) -> void:
 	_stations = body.find_children("Station*", "Node3D", false, false)
 	_stations.sort_custom(func(a, b): return absf(a.position.x) < absf(b.position.x) - 0.01 \
 		or (is_equal_approx(absf(a.position.x), absf(b.position.x)) and a.position.x < b.position.x))
+	_setup_recovery(type_id, body)
+
+
+## Rampa, güçlendirici, paraşüt, hava yastıkları ve yere serilen paraşüt (KURALLAR §70). Römork ve serili paraşüt
+## dünyada durur (top_level); paraşüt ve yastıklar gövdenin çocuğudur (sınır kutusundan sonra eklenir).
+func _setup_recovery(type_id: String, body: Node3D) -> void:
+	for node in [_launcher, _laid_canopy, _spent]:
+		if node != null and is_instance_valid(node):
+			node.queue_free()
+	_launcher = null
+	_laid_canopy = null
+	_spent = null
+	_parachute = null
+	_airbags = null
+	_launcher_placed = false
+	_chute_time = 0.0
+	_was_collecting = false
+	_booster = body.get_node_or_null("Booster")
+	var parts: Dictionary = AircraftModels.recovery_parts(type_id)
+	if parts.is_empty():
+		_seat_lift = 0.0
+		_seat_pitch = 0.0
+		_bag_lift = 0.0
+		return
+	_launcher = parts["launcher"]
+	_laid_canopy = parts["laid_canopy"]
+	for node: Node3D in [_launcher, _laid_canopy]:
+		node.top_level = true
+		add_child(node)
+	_launcher.visible = false
+	_parachute = parts["parachute"]
+	_airbags = parts["airbags"]
+	body.add_child(_parachute)
+	body.add_child(_airbags)
+	_seat_lift = float(parts["seat_height"]) * _scale_factor - rest
+	_seat_pitch = deg_to_rad(float(parts["seat_pitch_deg"]))
+	_bag_lift = maxf(0.0, float(parts["airbag_depth"]) * _scale_factor - 0.5)
 
 
 ## Kalan mühimmatı istasyonlara dizer: büyükler içte, istasyondan fazlası görünmez (gövdede iç yuvalı
@@ -162,7 +215,8 @@ func update(altitude: float, game_delta: float) -> void:
 	_last_rotation = _aircraft.rotation
 	_last_altitude = altitude
 	var moved := Vector2(position.x, position.z).distance_to(_aircraft.position)
-	position = Vector3(_aircraft.position.x, altitude, _aircraft.position.y)
+	var lift := _update_recovery(altitude, game_delta) if _launcher != null else 0.0
+	position = Vector3(_aircraft.position.x, altitude + lift, _aircraft.position.y)
 	if _smooth:
 		_roll_wheels(moved)
 		_blink(Time.get_ticks_msec() / 1000.0)
@@ -179,10 +233,122 @@ func update(altitude: float, game_delta: float) -> void:
 	for propeller in _propellers:
 		propeller.get_node("Blur").visible = _aircraft.is_airborne()
 	if _exhaust != null:
-		_exhaust.visible = _aircraft.is_airborne()
+		_exhaust.visible = _aircraft.is_airborne() and _aircraft.phase != _aircraft.Phase.DESCENT   # paraşütte motor durur
 		_flicker += game_delta
 		var pulse := 0.16 * sin(_flicker * 43.0) + 0.08 * sin(_flicker * 97.0)
 		_exhaust.scale = Vector3(1.0 + pulse * 0.25, 1.0 + pulse * 0.25, 1.0 + pulse)   # alev boyu titrer, lüle sabit
+
+
+## Rampadan kalkış ve paraşütle iniş görünümü (KURALLAR §70). Gövdenin yerdeki duruşa göre yükselmesini döndürür.
+## Rampada: gövde römorkun üstünde, burnu rampa eğiminde. Kalkışta: roket alevi yanar, uçak ray eğimiyle yükselir
+## (yükseklik sistemi onu geçene dek); yanma bitince güçlendirici düşer. Paraşütte: gölgelik açılıp şişer, uçak düz
+## asılı iner, hava yastıkları şişer. Toplamada: uçak yastıkların üstünde yatar, paraşüt rüzgâr altına serilir.
+func _update_recovery(altitude: float, dt: float) -> float:
+	var collecting: bool = _aircraft.is_collecting()
+	var on_launcher: bool = not _aircraft.is_airborne() and not collecting
+	if on_launcher:
+		_place_launcher(Vector3(_aircraft.position.x, altitude - rest, _aircraft.position.y), -_aircraft.rotation)
+	elif ground_height.is_valid():
+		var base: Vector2 = _aircraft.get_base_position()
+		_place_launcher(Vector3(base.x, float(ground_height.call(base)), base.y), -_aircraft.get_runway_rotation())
+	var boost: float = _aircraft.get_boost_ratio()
+	var burning := boost >= 0.0 and boost < 1.0
+	if _booster != null:
+		if _booster.visible and not on_launcher and not burning and _aircraft.phase == _aircraft.Phase.TAKEOFF:
+			_drop_booster()
+		_booster.visible = on_launcher or burning
+		var flame: Node3D = _booster.get_node("Flame")
+		flame.visible = burning
+		if burning:
+			var pulse := 1.0 + 0.12 * sin(_flicker * 61.0) + 0.06 * sin(_flicker * 137.0)
+			flame.scale = Vector3(1.0, 1.0, pulse)
+	_advance_spent(dt)
+	var descent: float = _aircraft.get_descent_ratio()
+	_parachute.visible = descent >= 0.0
+	if descent >= 0.0:
+		_chute_time += dt
+		var reach := clampf(_chute_time / 0.5, 0.0, 1.0)            # ipler uzanır
+		var spread := smoothstep(0.15, 1.3, _chute_time)              # gölgelik şişer
+		var breathe := 1.0 + 0.025 * sin(_chute_time * 3.7)
+		var width := lerpf(0.06, 1.0, spread) * breathe
+		_parachute.scale = Vector3(width, lerpf(0.15, 1.0, reach), width)
+	else:
+		_chute_time = 0.0
+	var inflate := 1.0 if collecting else (smoothstep(0.25, 0.6, descent) if descent >= 0.0 else 0.0)
+	_airbags.visible = inflate > 0.0
+	_airbags.scale = Vector3(maxf(inflate, 0.01), maxf(inflate, 0.01), 1.0)
+	if collecting and not _was_collecting:
+		_lay_canopy(altitude - rest)
+	_laid_canopy.visible = collecting
+	_was_collecting = collecting
+	if on_launcher:
+		_pitch = _seat_pitch
+		_bank = 0.0
+		return _seat_lift
+	if _aircraft.phase == _aircraft.Phase.TAKEOFF and _launcher_placed:
+		var travelled: float = _aircraft.position.distance_to(_aircraft.get_base_position())
+		var rail := _seat_lift + travelled * tan(_seat_pitch)
+		var lift := maxf(0.0, rail - (altitude - _launcher.transform.origin.y - rest))
+		if lift > 0.0:
+			_pitch = maxf(_pitch, _seat_pitch)
+		return lift
+	if descent >= 0.0:   # düz asılı iner
+		_bank = move_toward(_bank, 0.0, dt)
+		_pitch = move_toward(_pitch, 0.0, dt * 0.5)
+	return _bag_lift * inflate
+
+
+func _place_launcher(at: Vector3, yaw: float) -> void:
+	_launcher.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * _scale_factor), at)
+	_launcher.visible = true
+	_launcher_placed = true
+
+
+## Yanması biten güçlendirici gövdeden ayrılır: uçağın hızının bir kısmıyla ilerleyip takla atarak düşer, yerde
+## bir süre kalır ve kaybolur.
+func _drop_booster() -> void:
+	if _spent != null and is_instance_valid(_spent):
+		_spent.queue_free()
+	var body: Node3D = get_node("Body")
+	_spent = _booster.duplicate() as Node3D
+	_spent.get_node("Flame").free()
+	_spent.name = "SpentBooster"
+	_spent.top_level = true
+	add_child(_spent)
+	_spent.transform = transform * body.transform * _booster.transform
+	var forward: Vector2 = _aircraft.get_forward() * _aircraft.get_airspeed() * 0.8
+	_spent_motion = {"velocity": Vector3(forward.x, -2.0, forward.y), "floor": _launcher.transform.origin.y + 0.4,
+		"left": 8.0, "landed": false}
+
+
+func _advance_spent(dt: float) -> void:
+	if _spent == null or dt <= 0.0:
+		return
+	_spent_motion["left"] = float(_spent_motion["left"]) - dt
+	if float(_spent_motion["left"]) <= 0.0:
+		_spent.queue_free()
+		_spent = null
+		return
+	if _spent_motion["landed"]:
+		return
+	var velocity: Vector3 = _spent_motion["velocity"]
+	velocity.y -= 30.0 * dt
+	velocity.x *= exp(-0.5 * dt)
+	velocity.z *= exp(-0.5 * dt)
+	_spent_motion["velocity"] = velocity
+	_spent.position += velocity * dt
+	_spent.rotate_object_local(Vector3.RIGHT, -2.2 * dt)   # burun aşağı takla
+	if _spent.position.y <= float(_spent_motion["floor"]):
+		_spent.position.y = float(_spent_motion["floor"])
+		_spent_motion["landed"] = true
+
+
+## Yere inen uçağın paraşütü rüzgâr altına (rüzgâr yoksa kuyruğun arkasına) serilir; örtünün -z yönü uçağa bakar.
+func _lay_canopy(floor: float) -> void:
+	var away: Vector2 = wind_to.normalized() if wind_to != Vector2.ZERO else -_aircraft.get_forward()
+	var center: Vector2 = _aircraft.position + away * 12.0 * _scale_factor
+	_laid_canopy.transform = Transform3D(Basis(Vector3.UP, atan2(away.x, away.y)).scaled(Vector3.ONE * _scale_factor),
+		Vector3(center.x, floor, center.y))
 
 
 ## Yumuşak hareket (KURALLAR §39): yatış dönüş hızına bağlı ama en çok `bank_rate_deg` hızla değişir; kalkışta
@@ -349,6 +515,13 @@ func advance_fall(delta: float) -> void:
 func set_ground_pose(at: Vector3, yaw: float) -> void:
 	position = at
 	rotation = Vector3(0, yaw, 0)
+	if _launcher != null:   # rampalı uçak römorkunun üstünde taşınır
+		_place_launcher(at - Vector3(0, rest, 0), yaw)
+		position.y += _seat_lift
+		rotation.x = _seat_pitch
+		_pitch = _seat_pitch
+		if _booster != null:
+			_booster.visible = true
 	_gear.visible = true
 	_gear_state = 0.0
 	_apply_gear()
@@ -488,6 +661,22 @@ func get_sensor_point() -> Vector3:
 func get_damage_point(back := 0.0) -> Vector3:
 	var body: Node3D = get_node("Body")
 	return body.global_transform * (_damage_local + Vector3(0, 0, _body_length * back))
+
+
+## Roket alevi yanıyor mu (kalkışta güçlendirici ateşte).
+func is_boosting() -> bool:
+	return _booster != null and _booster.visible and _booster.get_node("Flame").visible
+
+
+## Güçlendirici lülesinin dünyadaki yeri (duman buradan çıkar).
+func get_booster_point() -> Vector3:
+	var body: Node3D = get_node("Body")
+	return body.global_transform * (_booster.transform * (_booster.get_node("Flame") as Node3D).position)
+
+
+## Römorkun dünyadaki yeri; rampasız uçakta ya da henüz yerleşmediyse INF.
+func get_launcher_point() -> Vector3:
+	return _launcher.transform.origin if _launcher != null and _launcher_placed else Vector3.INF
 
 
 ## Jet alevinin dünyadaki yeri.

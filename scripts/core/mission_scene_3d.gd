@@ -33,6 +33,7 @@ const FlightHud := preload("res://scripts/ui/flight_hud.gd")
 const TargetReticle := preload("res://scripts/ui/target_reticle.gd")
 const RadarScope := preload("res://scripts/ui/radar_scope.gd")
 const BaseModel := preload("res://scripts/view3d/base_model.gd")
+const RecoveryZoneView := preload("res://scripts/view3d/recovery_zone_view.gd")
 
 const WEATHER_VISUAL_SALT := 0x5A5A5A   # görsel rastgelelik akışı, oyun zarlarından ayrı
 const CLICK_SLOP := 6.0   # sol düğme bu kadar piksel oynadıysa tık değil kamera sürüklemesidir
@@ -49,6 +50,8 @@ var _damage_wait := 0.0
 var _crash_wait := 0.0
 var radar_scope: Control
 var _dust_wait := 0.0
+var _boost_wait := 0.0
+var recovery_zone: Node3D   # paraşütle inen uçağın toplama alanı işareti (KURALLAR §70)
 var effects_3d: Node3D
 var sight: RefCounted         # SightRules
 var coverage: Node3D
@@ -121,6 +124,7 @@ func _ready() -> void:
 	effects_3d.ground_height = terrain.get_surface
 	aircraft_view = AircraftView.new()
 	aircraft_view.motion = view_settings["aircraft_motion"]
+	aircraft_view.ground_height = terrain.get_surface
 	add_child(aircraft_view)
 	var type_id: String = _aircraft.aircraft_id
 	aircraft_view.setup(_aircraft, type_id, str(catalog.get_aircraft(type_id)["display_name"]),
@@ -137,6 +141,10 @@ func _ready() -> void:
 	coverage = CoverageView.new()
 	world.add_child(coverage)
 	coverage.setup(_air_defenses, sight, terrain, altitude, view_settings, overlay_clearing.make_material(CoverageView.COLOR))
+	recovery_zone = RecoveryZoneView.new()
+	world.add_child(recovery_zone)
+	recovery_zone.build(_aircraft.get_recovery_point(), float(map_data["recovery_zone"]["radius"]), terrain.get_surface)
+	recovery_zone.visible = _aircraft.uses_recovery()
 	aircraft_view.update(altitude.altitude, 0.0)
 	camera_rig = CameraRig.new()
 	add_child(camera_rig)
@@ -148,6 +156,7 @@ func _ready() -> void:
 	_connect_altitude()
 	_setup_steering()
 	_connect_crash()
+	_aircraft.launched.connect(_on_launch_blast)
 	if fog_3d != null:
 		var daytime: Dictionary = _view_settings["daytime"]
 		Daytime.shade_cover(daytime, _resolve_daytime(), fog_3d.material_override)
@@ -166,6 +175,7 @@ func _on_aircraft_changed(aircraft_data: Dictionary) -> void:
 	aircraft_view.rebuild(str(aircraft_data["id"]), str(aircraft_data["display_name"]), float(_view_settings["model_scale"]))
 	aircraft_view.visible = true
 	aircraft_view.set_body_visible(not camera_rig.inside)
+	recovery_zone.visible = _aircraft.uses_recovery()
 	altitude.reconfigure(_view_settings, aircraft_view.rest)
 	sight.set_settings(_view_settings)
 	coverage.set_levels(_view_settings)
@@ -205,6 +215,8 @@ func _get_map_data(map_id: String) -> Dictionary:
 
 func _setup_weather_3d(map_seed: int) -> void:
 	world.set_wind(_wind_to)
+	aircraft_view.wind_to = _wind_to
+	recovery_zone.set_wind(_wind_to)
 	var look: Dictionary = (_view_settings.get("weather", {}) as Dictionary).get(weather_id, {})
 	effects_3d.drift = Vector3(_wind_to.x, 0, _wind_to.y) * float(catalog.get_weather(weather_id)["wind"]["speed"]) * 0.4
 	if look.is_empty():
@@ -274,6 +286,11 @@ func _update_aircraft_effects(game_delta: float) -> void:
 	_update_damage_trail(game_delta)
 	if not _aircraft.is_airborne():
 		return
+	if aircraft_view.is_boosting():   # roket dumanı: arkada kalın beyaz iz (KURALLAR §70)
+		_boost_wait = maxf(_boost_wait - game_delta, -0.1)
+		while _boost_wait <= 0.0:
+			_boost_wait += 0.025
+			effects_3d.trail_smoke(aircraft_view.get_booster_point(), 1)
 	var ground: Vector3 = world.ground(_aircraft.position)
 	_dust_wait -= game_delta
 	if _dust_wait <= 0.0 and _aircraft.is_over_runway(_aircraft.position) \
@@ -763,6 +780,18 @@ func _impact_point(view: Node3D, hit: bool) -> Vector3:
 ## Uçak düşerse patlar ve enkazı tüter; vurulduysa patlama gelen mühimmatın varışını bekler.
 ## Devre dışı kalan uçak (KURALLAR §48): havadaysa savunma mühimmatı varınca isabet alır, yanarak ve
 ## dönerek yere düşer, yerde patlar ve tüter. Yerdeyse olduğu yerde patlar.
+## Roket ateşlenince rampanın arkasında toz ve duman bulutu kalkar (yalnızca görünüm).
+func _on_launch_blast() -> void:
+	var at: Vector3 = aircraft_view.get_launcher_point()
+	if at == Vector3.INF:
+		return
+	var nozzle: Vector3 = aircraft_view.get_booster_point()
+	var wet: bool = weather_3d != null and weather_3d.rain != null
+	for i in 3:
+		effects_3d.dust(Vector3(nozzle.x, at.y + 2.0, nozzle.z), wet)
+		effects_3d.trail_smoke(nozzle, 1)
+
+
 func _connect_crash() -> void:
 	_aircraft.disabled.connect(func():
 		var shot_down: bool = _aircraft.disabled_reason == "hp"

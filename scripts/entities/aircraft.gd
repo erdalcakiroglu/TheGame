@@ -448,6 +448,18 @@ func uses_launcher() -> bool:
 	return _boost_seconds > 0.0
 
 
+## Roketin yanma ilerlemesi (0 ateşlendi, 1 bitti); rampadan kalkışta değilse -1. Yalnız görünüm okur.
+func get_boost_ratio() -> float:
+	if not uses_launcher() or phase != Phase.TAKEOFF:
+		return -1.0
+	return clampf(_phase_time / _boost_seconds, 0.0, 1.0)
+
+
+## Pistin kalkış yönü (rotation değeri): üs noktasında bekleyen uçak bu yöne bakar.
+func get_runway_rotation() -> float:
+	return _runway_angle
+
+
 func get_recovery_point() -> Vector2:
 	return _base_position + _runway_direction().orthogonal() * _zone_side
 

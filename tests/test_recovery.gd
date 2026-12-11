@@ -7,6 +7,7 @@ const AltitudeSystem := preload("res://scripts/systems/altitude_system.gd")
 const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
 const AircraftScene := preload("res://scenes/entities/aircraft.tscn")
 const AircraftCatalog := preload("res://scripts/view3d/aircraft/catalog.gd")
+const AircraftView := preload("res://scripts/view3d/aircraft_view.gd")
 
 const BASE := Vector2(1024, 1450)
 const STEP := 0.05
@@ -35,6 +36,8 @@ func _init() -> void:
 	_test_altitude()
 	_test_other_aircraft()
 	_test_model()
+	_test_view()
+	_test_display()
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -281,6 +284,89 @@ func _test_model() -> void:
 		and model.get_meta("controls").size() == 4 and model.get_meta("lights").size() == 4
 		and model.find_children("Station*", "Node3D", true, false).is_empty(), meshes.size())
 	model.free()
+
+
+## Görünüm (2.0 HONAZ-2..3): rampa, roket alevi ve güçlendirici, paraşüt, hava yastıkları, serili paraşüt.
+func _test_view() -> void:
+	var a := _honaz()
+	a.set_wind(24.0, 315.0, 0.005, 0.5)
+	var view: Node3D = AircraftView.new()
+	view.motion = ViewSettings.read()["aircraft_motion"]
+	view.ground_height = func(_point: Vector2) -> float: return 9.0
+	view.wind_to = Vector2(1, 0)
+	view.setup(a, "uav_honaz", "HONAZ", 2.5)
+	var parked: float = 9.0 + view.rest   # yerdeki duruşun yüksekliği
+	var seat := 9.0 + 2.05 * 2.5          # rampada gövde merkezi
+	view.update(parked, 0.0)
+	var launcher: Node3D = view._launcher
+	_check("rampada: römork uçağın altında, gövde ray üstünde, burun 12° kalkık, güçlendirici takılı, alev sönük",
+		launcher != null and launcher.visible and launcher.transform.origin.is_equal_approx(Vector3(BASE.x, 9.0, BASE.y))
+		and absf(view.position.y - seat) < 0.01 and absf(view.rotation.x - deg_to_rad(12.0)) < 0.001
+		and view._booster.visible and not view.is_boosting() and not view._parachute.visible and not view._airbags.visible,
+		[view.position, view.rotation, launcher.transform.origin if launcher != null else null])
+	a.command_move(BASE + Vector2(0, -800))
+	a.tick(0.5)
+	view.update(parked + 2.0, 0.5)
+	_check("kalkışta roket alevi yanar, römork üs noktasında kalır, uçak ray eğimiyle yükselir",
+		view.is_boosting() and launcher.transform.origin.is_equal_approx(Vector3(BASE.x, 9.0, BASE.y))
+		and view.position.y > seat and view._pitch >= deg_to_rad(12.0) - 0.001, [view.position.y, view._pitch])
+	_run(a, func(): return a.get_boost_ratio() >= 1.0, 5.0)
+	view.update(parked + 40.0, 0.1)
+	_check("yanma bitince güçlendirici bırakılır ve düşer, alev söner", not view._booster.visible and not view.is_boosting()
+		and view._spent != null and not view._spent.get_node_or_null("Flame"), view._spent)
+	for i in 30:
+		view.update(parked + 40.0, 0.1)
+	_check("bırakılan güçlendirici yere düşüp kalır, sonra kaybolur", view._spent != null and view._spent_motion["landed"]
+		and absf(view._spent.position.y - 9.4) < 0.01, view._spent_motion)
+	for i in 60:
+		view.update(parked + 40.0, 0.1)
+	_check("yerdeki güçlendirici süre dolunca silinir", view._spent == null, [])
+	_run(a, func(): return a.phase == a.Phase.LOITER, 60.0)
+	a.command_move(a.get_recovery_point())
+	_run(a, func(): return a.phase == a.Phase.DESCENT, 200.0)
+	view.update(parked + 60.0, 0.1)
+	var early: Vector3 = view._parachute.scale
+	_check("paraşüt açılınca görünür, gölgelik küçük başlar; jet izi söner", view._parachute.visible and early.x < 0.2
+		and not view._exhaust.visible, early)
+	for i in 20:
+		view.update(parked + 50.0, 0.1)
+	_check("gölgelik iki saniyede tam açılır", view._parachute.scale.x > 0.95 and view._parachute.scale.y == 1.0, view._parachute.scale)
+	_run(a, func(): return a.get_descent_ratio() > 0.7, 10.0)
+	view.update(parked + 10.0, 0.1)
+	_check("yere yaklaşırken hava yastıkları şişer, uçak düz asılı", view._airbags.visible and view._airbags.scale.y > 0.99
+		and absf(view._bank) < 0.2, [view._airbags.scale, view._bank])
+	_run(a, func(): return a.is_collecting(), 10.0)
+	view.update(parked, 0.1)
+	var laid: Node3D = view._laid_canopy
+	_check("toplamada: uçak yastıkların üstünde yatar, paraşüt rüzgâr altına serili, römork üs noktasında",
+		not view._parachute.visible and laid.visible and laid.transform.origin.x > a.position.x + 20.0
+		and absf(view.position.y - (parked + view._bag_lift)) < 0.01 and view._bag_lift > 0.0
+		and launcher.transform.origin.is_equal_approx(Vector3(BASE.x, 9.0, BASE.y)) and not view._booster.visible,
+		[laid.transform.origin, view.position, a.position])
+	a.tick(20.0)
+	view.update(parked, 0.1)
+	_check("toplama bitince uçak yeni güçlendiriciyle rampada, serili paraşüt ve yastıklar kalkar", not a.is_collecting()
+		and absf(view.position.y - seat) < 0.01 and view._booster.visible and not laid.visible and not view._airbags.visible
+		and Vector2(view.position.x, view.position.z) == BASE, view.position)
+	view.rebuild("uav_01", "X", 2.5)
+	_check("pistten kalkan uçağa geçince rampa ve paraşüt donanımı kalkar", view._launcher == null and view._parachute == null
+		and launcher.is_queued_for_deletion(), [])
+	view.free()
+	a.free()
+
+
+## Hangar ve önizleme: HONAZ römorkun üstünde burnu kalkık; diğer uçaklar değişmez.
+func _test_display() -> void:
+	var display: Node3D = AircraftCatalog.build_display("uav_honaz", "HONAZ")
+	var body: Node3D = display.get_child(1)
+	_check("HONAZ hangarda rampa römorkunun üstünde, burnu kalkık, güçlendirici takılı", display.get_node_or_null("Launcher") != null
+		and float(display.get_meta("ground_height")) == 0.0 and is_equal_approx(body.position.y, 2.05)
+		and is_equal_approx(body.rotation.x, deg_to_rad(12.0)) and body.get_node("Booster").visible, body.position)
+	display.free()
+	var other: Node3D = AircraftCatalog.build_display("uav_01", "TB2")
+	_check("diğer uçaklar hangarda kendi takımı üstünde", other.get_node_or_null("Gear") != null
+		and other.get_node_or_null("Launcher") == null, [])
+	other.free()
 
 
 func _check(name: String, ok: bool, info: Variant) -> void:
