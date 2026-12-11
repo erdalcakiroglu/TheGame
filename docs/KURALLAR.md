@@ -327,10 +327,10 @@ Değerler `data/aircraft.json` ve `data/munitions.json` içindedir. Can, hasar, 
 | TUSAŞ ANKA-3 (`uav_anka3`) | 90 | 63 | 100 | 10 | 260 / 600 (55°) | 1500 | Teber-82, TOLUN |
 | Bayraktar Kızılelma (`uav_kizilelma`) | 110 | 79 | 100 | 12 | 260 / 600 (55°) | 1800 | hepsi |
 | TUSAŞ AKSUNGUR (`uav_aksungur`) | 130 | 46 | 100 | 14 | 600 / 800 (65°) | 900 | MAM-C, MAM-L, Teber-82 |
-| AĞRI (`uav_agri`) | 150 | 58 | 100 | 18 | 450 / 800 (65°) | 1300 | TEMREN-C, TEMREN-L, TEMREN-T, KEMENT |
-| ALADAĞ (`uav_aladag`) | 110 | 49 | 100 | 12 | 300 / 750 (60°) | 800 | TEMREN-C, TEMREN-L, KEMENT |
+| AĞRI (`uav_agri`) | 150 | 58 | 100 | 18 | 450 / 800 (65°) | 1300 | MAM-C, MAM-L, MAM-T, Teber-82 |
+| ALADAĞ (`uav_aladag`) | 110 | 49 | 100 | 12 | 300 / 750 (60°) | 800 | MAM-C, MAM-L, Teber-82 |
 | HASANDAĞ (`uav_hasandag`) | 120 | 70 | 100 | 0 (silahsız) | 1200 / 1000 (65°) | 1600 | — |
-| HONAZ (`uav_honaz`) | 70 | 87 | 100 | 6 | 260 / 600 (55°) | 1000 | TEMREN-C, YAYLIM |
+| HONAZ (`uav_honaz`) | 70 | 87 | 100 | 6 | 260 / 600 (55°) | 1000 | MAM-C, TOLUN |
 
 ### Uçuş değerleri (kullanıcı kararı, 4 Aralık 2026)
 Gerçek değerler **karekökle sıkıştırılır**: oyun hızı = 40 × √(seyir hızı / 100 knot), uçuş süresi = 1200 sn × √(havada kalış / 18 saat) (1.9, kullanıcı kararı, 6 Aralık 2026: önce 400 sn idi; TB2 artık 20 dakikalık görevi tek depoyla uçar). Panel hızı gerçek km/sa yazar (`speed_scale`), "uçuş süresi" ise kalan gerçek saniyedir. Enerji her uçakta 100'dür (dolu depo); süre `energy_per_second` = 100 / uçuş süresi ile ayarlanır. Üs ekranı ve bilgi kartı enerji yerine uçuş süresini dakika olarak yazar. Bekleme, iniş ve dönüş hızları seyir hızıyla orantılandı; dönüş yarıçapları değişmedi.
@@ -350,13 +350,13 @@ Gerçek değerler **karekökle sıkıştırılır**: oyun hızı = 40 × √(sey
 
 AKSUNGUR (2.0, kullanıcı kararı, 10 Aralık 2026): can, yuva, tarama/kamera ve fiyat soyut değerlerdir (çift motor; altı istasyon; SAR/GMTI radar ve EO/IR; ANKA ile Akıncı arasında). Dönüş 40°/sn (yarıçap TB2 ile aynı), bekleme 28, iniş 23, kalkış 120, radar izi 1,0, `engine_prop`.
 
-AĞRI (2.0 AĞRI-0, kullanıcı kararı, 11 Aralık 2026; değerler onaylandı): gerçek örneği uzun kanatlı, tek turboproplu büyük MALE sınıfı İHA'dır (ölçü ve kaynaklar `docs/TEKNIK_BILGILER.md` › AĞRI; oyunda gerçek ad kullanılmaz, §69). Can 150, yuva 18 (dokuz istasyon, en ağır yük), tarama/kamera 450 / 800 (65°) ve fiyat 1300 soyut değerlerdir (Akıncı'dan dayanıklı ve uzun uçar, AKSUNGUR kadar geniş taramaz). Seyir hızı üreticide yayımlanmaz; hesapta üreticinin azami hızı 210 knot kullanıldı. Dönüş 48°/sn (yarıçap Akıncı ile aynı, ~69 birim), bekleme 35, iniş 29, kalkış 120 (hızla orantılı), radar izi 1,0, `engine_prop`, mühimmat TEMREN-C, TEMREN-L, TEMREN-T, KEMENT (`light`, `standard`, `heavy`, `teber`). Kanat açıklığı 24 m (AKSUNGUR ile aynı) olduğundan pist ve üs değişmedi. Denge ölçümü (otomatik oyuncu, 14 görev, 1 seed, yüksek irtifa): 14 görevin 14'ü kazanıldı, 4 uçak kaybedildi (Akıncı da 14 / 4; AKSUNGUR 13 / 9); görevler Akıncı'dan çoğunlukla daha kısa sürdü (en uzun 448 sn, Akıncı 480).
+AĞRI (2.0 AĞRI-0, kullanıcı kararı, 11 Aralık 2026; değerler onaylandı): gerçek örneği uzun kanatlı, tek turboproplu büyük MALE sınıfı İHA'dır (ölçü ve kaynaklar `docs/TEKNIK_BILGILER.md` › AĞRI; oyunda gerçek ad kullanılmaz, §69). Can 150, yuva 18 (dokuz istasyon, en ağır yük), tarama/kamera 450 / 800 (65°) ve fiyat 1300 soyut değerlerdir (Akıncı'dan dayanıklı ve uzun uçar, AKSUNGUR kadar geniş taramaz). Seyir hızı üreticide yayımlanmaz; hesapta üreticinin azami hızı 210 knot kullanıldı. Dönüş 48°/sn (yarıçap Akıncı ile aynı, ~69 birim), bekleme 35, iniş 29, kalkış 120 (hızla orantılı), radar izi 1,0, `engine_prop`, mühimmat MAM-C, MAM-L, MAM-T, Teber-82 (`light`, `standard`, `heavy`, `teber`). Kanat açıklığı 24 m (AKSUNGUR ile aynı) olduğundan pist ve üs değişmedi. Denge ölçümü (otomatik oyuncu, 14 görev, 1 seed, yüksek irtifa): 14 görevin 14'ü kazanıldı, 4 uçak kaybedildi (Akıncı da 14 / 4; AKSUNGUR 13 / 9); görevler Akıncı'dan çoğunlukla daha kısa sürdü (en uzun 448 sn, Akıncı 480).
 
-ALADAĞ (2.0 ALADAĞ-0, kullanıcı kararı, 11 Aralık 2026; değerler onaylandı): gerçek örneği tek turboproplu orta MALE sınıfı İHA'dır (ölçü ve kaynaklar `docs/TEKNIK_BILGILER.md` › ALADAĞ). Can 110, yuva 12 (altı istasyon), tarama/kamera 300 / 750 (60°) ve fiyat 800 soyut değerlerdir (TB2 ile AKSUNGUR arası; ucuz, orta yüklü). Hesapta seyir 150 knot (280 km/sa; tek ikincil kaynak) ve havada kalış 20 saat (kaynaklar 20 ile 32 saat arasında ayrışır; düşük değer seçildi). Tavan 9.900 m: Orta / Yüksek kademe ANKA (9.100 m) ile Akıncı (12.200 m) arasından ara değerlendi (165 / 435). Dönüş 43°/sn (yarıçap TB2 ile aynı, ~65 birim), bekleme 29, iniş 25, kalkış 120, radar izi 1,0, `engine_prop`, mühimmat TEMREN-C, TEMREN-L, KEMENT (`light`, `standard`, `teber`). Kanat açıklığı 20,5 m olduğundan pist ve üs değişmedi. Denge ölçümü (otomatik oyuncu, 14 görev, 1 seed, yüksek irtifa): 13 kazanma, 14 uçak kaybı (TB2 11 / 18, AKSUNGUR 13 / 9); kaybedilen tek görev Cephe Harekâtı.
+ALADAĞ (2.0 ALADAĞ-0, kullanıcı kararı, 11 Aralık 2026; değerler onaylandı): gerçek örneği tek turboproplu orta MALE sınıfı İHA'dır (ölçü ve kaynaklar `docs/TEKNIK_BILGILER.md` › ALADAĞ). Can 110, yuva 12 (altı istasyon), tarama/kamera 300 / 750 (60°) ve fiyat 800 soyut değerlerdir (TB2 ile AKSUNGUR arası; ucuz, orta yüklü). Hesapta seyir 150 knot (280 km/sa; tek ikincil kaynak) ve havada kalış 20 saat (kaynaklar 20 ile 32 saat arasında ayrışır; düşük değer seçildi). Tavan 9.900 m: Orta / Yüksek kademe ANKA (9.100 m) ile Akıncı (12.200 m) arasından ara değerlendi (165 / 435). Dönüş 43°/sn (yarıçap TB2 ile aynı, ~65 birim), bekleme 29, iniş 25, kalkış 120, radar izi 1,0, `engine_prop`, mühimmat MAM-C, MAM-L, Teber-82 (`light`, `standard`, `teber`). Kanat açıklığı 20,5 m olduğundan pist ve üs değişmedi. Denge ölçümü (otomatik oyuncu, 14 görev, 1 seed, yüksek irtifa): 13 kazanma, 14 uçak kaybı (TB2 11 / 18, AKSUNGUR 13 / 9); kaybedilen tek görev Cephe Harekâtı.
 
 HASANDAĞ (2.0 HASANDAĞ-0, kullanıcı kararı, 11 Aralık 2026; değerler onaylandı): gerçek örneği çok yüksekten uçan, tek jet motorlu, silahsız keşif İHA'sıdır (HALE; ölçü ve kaynaklar `docs/TEKNIK_BILGILER.md` › HASANDAĞ). **Silahsızdır** (0 yuva, mühimmat listesi boş): yalnız keşif görevine çıkar. Üstünlüğü: en geniş tarama (1200, kamera 1000, 65°), en yüksek tavan (18.300 m: KORKUT, SUNGUR, HİSAR A+ ve HİSAR O+ Yüksek kademede yetişemez; yalnız SİPER, tavanı 20.000 m, tehdittir) ve uzun uçuş (1600 sn). Can 120 ve fiyat 1600 soyut değerlerdir. Hesapta seyir 310 knot ve havada kalış 32 saat (oyun süresi 1200 × √(32 / 18) = 1600 sn). Orta / Yüksek kademe 220 / 560 (öteki uçakların tavan–yükseklik çizgisi uzatıldı). Dönüş 48°/sn (yarıçap ~84 birim: geniş kanatlı, ağır dönen uçak), bekleme 42, iniş 30, kalkış 160, yavaşlama 450, radar izi 1,0, `engine_jet`. Denge ölçümü: otomatik oyuncu (3 keşif görevi, yüksek irtifa) 3 kazanma, 0 uçak kaybı; görevler 58–83 sn sürdü (Akıncı 130–156 sn, Kızılelma 70–116 sn): keşif görevleri bu uçakla çok kısalıyor. Geniş üs arazisi öteki uçakların sonuçlarını değiştirmedi (TB2 ve Akıncı 14 görevde öncekiyle aynı).
 
-HONAZ (2.0 HONAZ-0, kullanıcı kararı, 11 Aralık 2026; değerler onaylandı, kalkış ve iniş kuralı "devam et"): gerçek örneği jet motorlu, gizlilik için biçimlendirilmiş, ucuz "sadık kanat" İHA'sıdır (ölçü ve kaynaklar `docs/TEKNIK_BILGILER.md` › HONAZ). **En hızlı uçaktır** (87; panelde 876 km/sa) ama canı en düşüktür (70) ve kısa uçar (715 sn). Yuva 6 (iç yuva ve kanat altı: bir YAYLIM ile iki TEMREN-C), tarama/kamera 260 / 600 (55°), fiyat 1000 ve radar izi 0,6 (§55; SÜPHAN 0,7, MUNZUR-3 0,5) soyut değerlerdir. Hesapta seyir 0,72 Mach (473 knot) ve havada kalış 3.000 deniz mili menzilin seyir hızına bölümü (6,4 sa). Tavan 13.700 m (Kızılelma ile aynı, 190 / 500). Dönüş 50°/sn (seyirde yarıçap ~100 birim), bekleme 52, paraşüt açma hızı 34 (`landing_speed`), `engine_jet`. **Pist kullanmaz:** rampadan roketle kalkar, paraşütle toplama alanına iner (§70).
+HONAZ (2.0 HONAZ-0, kullanıcı kararı, 11 Aralık 2026; değerler onaylandı, kalkış ve iniş kuralı "devam et"): gerçek örneği jet motorlu, gizlilik için biçimlendirilmiş, ucuz "sadık kanat" İHA'sıdır (ölçü ve kaynaklar `docs/TEKNIK_BILGILER.md` › HONAZ). **En hızlı uçaktır** (87; panelde 876 km/sa) ama canı en düşüktür (70) ve kısa uçar (715 sn). Yuva 6 (iç yuva ve kanat altı: bir TOLUN ile iki MAM-C), tarama/kamera 260 / 600 (55°), fiyat 1000 ve radar izi 0,6 (§55; SÜPHAN 0,7, MUNZUR-3 0,5) soyut değerlerdir. Hesapta seyir 0,72 Mach (473 knot) ve havada kalış 3.000 deniz mili menzilin seyir hızına bölümü (6,4 sa). Tavan 13.700 m (Kızılelma ile aynı, 190 / 500). Dönüş 50°/sn (seyirde yarıçap ~100 birim), bekleme 52, paraşüt açma hızı 34 (`landing_speed`), `engine_jet`. **Pist kullanmaz:** rampadan roketle kalkar, paraşütle toplama alanına iner (§70).
 
 Kaynaklar ve üretici sayfalarıyla farklar: `docs/TEKNIK_BILGILER.md` §4.
 
@@ -912,34 +912,33 @@ Görev konumları 2D döneminde küçük işaretlere göre seçilmişti; 3D mode
 - En büyük kaydırmalar: Takımada Keşfi komuta 144 birim, Liman Baskını KORKUT 120 (kayalık sırttan düzlüğe), Batı Dağları komuta 110 (nehir kenarından), Kalkanı Del komuta 109 (dağ eteğinden); diğerleri 6–72 birim. Sis bölgeleri yerinde kaldı; taşınan hedefler yine içindedir.
 - **Denge ölçümü** (otomatik oyuncu, 14 görev × 6 uçak, 1 seed, yüksek irtifa): kazanma 76 → 76, kaybedilen uçak 56 → 57. Değişen yalnız üç oyun: Kalkanı Del'de TB2 ve AKSUNGUR (kazanma aynı, kayıp yer değiştirdi), Vadi Baskını'nda ANKA-3 bir uçak fazla kaybetti. Görev süreleri en çok 14 sn değişti.
 
-## 69. Ürün adlarının maskelenmesi (2.0 AD-MASKE, kullanıcı kararı, 11 Aralık 2026: kurgusal özel adlar, yalnız adlar, "devam et")
-Oyuncunun gördüğü gerçek ürün ve üretici adları (Baykar, TUSAŞ, Aselsan, Roketsan ürünleri) kurgusal adlarla değiştirildi. Ticari yayında marka izni riskini kaldırmak içindir. Değişen yalnızca metinlerdir (`data/locales/*.json`): 3D görünüm, oyun değerleri, kod içi kimlikler (`uav_01`, `korkut` …), dosya adları ve eski kayıtlar aynı kalır. Bu belgedeki önceki bölümler eski adları teknik başvuru olarak kullanır; oyundaki karşılıkları aşağıdadır.
+## 69. Ürün adları (2.0 AD-GERÇEK, kullanıcı kararı, 11 Aralık 2026: "platform isimlerini orjinalleri ile değiştirelim"; hepsi, yeni dört İHA dahil, üretici satırı geri)
+Aynı gün yapılan maskeleme (2.0 AD-MASKE: gerçek ürün adları yerine kurgusal adlar) kaldırıldı. Oyuncunun gördüğü adlar yeniden gerçek ürün adlarıdır: uçaklar, hava savunma sistemleri ve mühimmatlar. Bilgi kartlarında "Üretici" satırı ve gerçek mühimmat adları geri geldi; kartın dipnotu yeniden üretici sayfalarını ve açık kaynakları anar. 2.0'da eklenen dört İHA da gerçek adlarıyla ve üretici satırıyla görünür. Değişen yalnızca metinlerdir (`data/locales/*.json`): 3D görünüm, oyun değerleri, kod içi kimlikler, dosya adları ve eski kayıtlar aynı kalır.
 
-| Kimlik | Eski ad | Oyundaki ad |
-|---|---|---|
-| `uav_01` | Bayraktar TB2 | KAÇKAR |
-| `uav_scout` | TUSAŞ ANKA | MUNZUR |
-| `uav_anka3` | TUSAŞ ANKA-3 | MUNZUR-3 |
-| `uav_heavy` | Bayraktar Akıncı | ERCİYES |
-| `uav_kizilelma` | Bayraktar Kızılelma | SÜPHAN |
-| `uav_aksungur` | TUSAŞ AKSUNGUR | BOLKAR |
-| `uav_agri` | — (2.0'da eklendi; gerçek örneği TEKNIK_BILGILER'de) | AĞRI |
-| `uav_aladag` | — (2.0'da eklendi; gerçek örneği TEKNIK_BILGILER'de) | ALADAĞ |
-| `uav_hasandag` | — (2.0'da eklendi; gerçek örneği TEKNIK_BILGILER'de) | HASANDAĞ |
-| `uav_honaz` | — (2.0'da eklendi; gerçek örneği TEKNIK_BILGILER'de) | HONAZ |
-| `korkut` | KORKUT | YEDİGEN |
-| `sungur` | SUNGUR | ÇOLPAN |
-| `hisar_a` | HİSAR A+ | SÜHEYL-A |
-| `hisar_o` | HİSAR O+ | SÜHEYL-O |
-| `siper` | SİPER | DEMİRKAZIK |
-| `light` / `standard` / `heavy` | MAM-C / MAM-L / MAM-T | TEMREN-C / TEMREN-L / TEMREN-T |
-| `teber` | Teber-82 | KEMENT |
-| `tolun` | TOLUN | YAYLIM |
+| Kimlik | Oyundaki ad | Geliştirme adı (kod ve belgeler) | Kaldırılan kurgusal ad |
+|---|---|---|---|
+| `uav_01` | Bayraktar TB2 | TB2 | KAÇKAR |
+| `uav_scout` | TUSAŞ ANKA | ANKA | MUNZUR |
+| `uav_anka3` | TUSAŞ ANKA-3 | ANKA-3 | MUNZUR-3 |
+| `uav_heavy` | Bayraktar Akıncı | Akıncı | ERCİYES |
+| `uav_kizilelma` | Bayraktar Kızılelma | Kızılelma | SÜPHAN |
+| `uav_aksungur` | TUSAŞ AKSUNGUR | AKSUNGUR | BOLKAR |
+| `uav_agri` | MQ-9B SkyGuardian (General Atomics Aeronautical Systems) | AĞRI | — |
+| `uav_aladag` | Wing Loong II (Chengdu Aircraft Industry Group) | ALADAĞ | — |
+| `uav_hasandag` | RQ-4B Global Hawk (Northrop Grumman) | HASANDAĞ | — |
+| `uav_honaz` | XQ-58A Valkyrie (Kratos Defense & Security Solutions) | HONAZ | — |
+| `korkut` | KORKUT | KORKUT | YEDİGEN |
+| `sungur` | SUNGUR | SUNGUR | ÇOLPAN |
+| `hisar_a` | HİSAR A+ | HİSAR A+ | SÜHEYL-A |
+| `hisar_o` | HİSAR O+ | HİSAR O+ | SÜHEYL-O |
+| `siper` | SİPER | SİPER | DEMİRKAZIK |
+| `light` / `standard` / `heavy` | MAM-C / MAM-L / MAM-T | MAM-C / MAM-L / MAM-T | TEMREN-C / TEMREN-L / TEMREN-T |
+| `teber` | Teber-82 | Teber-82 | KEMENT |
+| `tolun` | TOLUN | TOLUN | YAYLIM |
 
-- Uçaklar Anadolu dağlarının, düşman savunmaları eski Türkçe yıldız adlarının adını taşır (Yedigen: Büyükayı, Çolpan: Çoban Yıldızı, Süheyl: Kanopus, Demirkazık: Kutup Yıldızı); temren ok ucu, kement kement ipi, yaylım toplu atıştır.
-- Adlar 11 Aralık 2026'da web'de tarandı; hiçbiri bir İHA, füze ya da hava savunma ürünü adı olarak çıkmadı (ÇAKIL, ÇAKIR seyir füzesine yakın olduğu için elendi). Bu bir marka araştırması değildir; yayından önce resmî marka sorgusu yapılmalıdır.
-- Bilgi kartlarından "Üretici" satırı kaldırıldı; "Mühimmat" satırları gerçek ürün adları yerine sınıf adlarıyla yazılır (ör. "lazer güdümlü mini akıllı mühimmatlar, 70 mm güdümlü roketler"). Teknik değerler (ağırlık, kanat açıklığı, havada kalış …) aynı kalır. Kartın dipnotu üretici kaynağını anmaz; bilgilerin temsilî olduğunu ve benzer sınıf araçlardan derlendiğini yazar.
-- Yeni metin ve veri eklerken gerçek ürün adı kullanılmaz.
+- Yeni dört İHA'nın oyundaki adı kısa ürün adıdır; üretici kartın "Üretici" satırındadır. Kod, dosya ve belgelerde geliştirme adları (AĞRI, ALADAĞ, HASANDAĞ, HONAZ) kalır. HONAZ'ın kuyruğunda adın yalnız ilk sözcüğü yazar (XQ-58A); diğer uçaklar tam adı gövde yanına yazar.
+- Bu belgenin ve ROADMAP'in AD-MASKE ile AD-GERÇEK arasında yazılmış bölümlerinde kurgusal adlar geçebilir; karşılıkları yukarıdaki tablodadır.
+- **Risk:** gerçek ürün ve üretici adları marka hakkına konu olabilir. Ticari yayından önce ad ve görünüm kullanımı için izin ya da hukuki görüş alınmalıdır (GDD §1). Maskelemeye dönmek gerekirse kurgusal adlar tablodadır.
 
 ## 70. HONAZ: rampadan kalkış ve paraşütle iniş (2.0 HONAZ-0, kullanıcı kararı, 11 Aralık 2026: "devam et")
 Yalnız HONAZ için geçerlidir; diğer uçakların kalkış ve inişi (§25) değişmez. Değerler `data/aircraft.json` (`uav_honaz` › `launch`, `recovery`, `flight.landing_speed`) ve `data/maps.json` (`recovery_zone`) içindedir. Basitleştirilmiş oyun hareketidir.

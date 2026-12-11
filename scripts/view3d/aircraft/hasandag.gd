@@ -82,7 +82,7 @@ static func _build_model(title: String) -> Node3D:
 	model.remove_child(gear)
 	root.add_child(gear)
 	var hull: MeshInstance3D = model.get_node("Fuselage")
-	Kit.side_names(root, hull.mesh, title, 0.10, -3.0, 0.36, Color(0.07, 0.08, 0.1))
+	Kit.side_names(root, hull.mesh, title, 0.10, -2.6, 0.30, Color(0.07, 0.08, 0.1))   # uzun ad burnun kıvrımına girmesin
 	var nozzle: Vector3 = (model.get_node("Nozzle") as Node3D).position
 	Kit.exhaust(root, nozzle, NOZZLE_RADIUS, false)   # art yakıcı yok
 	Kit.lamps(root, MODEL_LAMP_TIP)
@@ -160,7 +160,7 @@ static func _build_code(title: String) -> Node3D:
 	var edge := Kit.skin(Color(0.05, 0.055, 0.065))
 	var hull := Kit.fuselage(FUSELAGE)
 	Kit.add(root, hull, skin)
-	Kit.side_names(root, hull, title, 0.10, -3.0, 0.36, Color(0.07, 0.08, 0.1))
+	Kit.side_names(root, hull, title, 0.10, -2.6, 0.30, Color(0.07, 0.08, 0.1))
 	for side in [-1.0, 1.0]:
 		Kit.wing(root, WING, side, pale, edge)
 		# Yukarı V kuyruk yüzeyleri (dümen-irtifa)

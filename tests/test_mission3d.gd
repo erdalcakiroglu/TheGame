@@ -1281,6 +1281,35 @@ func _content(catalog: RefCounted) -> void:
 				view.update(view.position.y, 0.5)
 			var ha_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
 			_check("HASANDAĞ yerde takım tam açılır", view.get_gear_state() == 0.0 and ha_down and view._gear.visible, view.get_gear_state())
+			# HONAZ (HONAZ-1): iki kanatçık, iki V kuyruk dümeni, dört ışık; takım ve kanat altı istasyonu yok
+			view.rebuild("uav_honaz", "X", view._scale_factor)
+			var ho_kinds: Array = view._controls.map(func(c: Dictionary) -> String: return str(c["kind"]))
+			ho_kinds.sort()
+			_check("HONAZ modelinde kanatçıklar, V kuyruk dümenleri, dört ışık; teker, katlanır takım ve istasyon yok",
+				view._smooth and ho_kinds == ["aileron", "aileron", "vtail", "vtail"] and view._wheels.is_empty()
+				and view._lights.size() == 4 and view._retract.is_empty() and view._stations.is_empty(),
+				[ho_kinds, view._wheels.size(), view._lights.size(), view._retract.size(), view._stations.size()])
+			var ho_right := true
+			for control: Dictionary in view._controls:
+				var moved: Vector3 = Basis(control["axis"], 0.3 * float(control["sign"])) * Vector3(0, 0, 0.5)
+				ho_right = ho_right and moved.y > 0.0
+			_check("HONAZ kumanda yüzeylerinde artı sapma firar kenarını yukarı götürür", ho_right, view._controls.size())
+			view._steer_surfaces(deg_to_rad(30.0), 0.0, true, 1.0)   # sola yatış ve dönüş
+			var ho_turn := true
+			for i in view._controls.size():
+				var c: Dictionary = view._controls[i]
+				if c["kind"] == "aileron":
+					ho_turn = ho_turn and (view._deflections[i] > 0.0 if float(c["side"]) < 0.0 else view._deflections[i] < 0.0)
+				else:
+					var moved: Vector3 = Basis(c["axis"], view._deflections[i] * float(c["sign"])) * Vector3(0, 0, 0.5)
+					ho_turn = ho_turn and moved.x < 0.0
+			_check("HONAZ sola dönüşte sol kanatçık yukarı, sağ aşağı, V dümenlerinin firar kenarı sola", ho_turn, view._deflections)
+			aircraft.phase = aircraft.Phase.ENROUTE
+			view.update(view.position.y, 0.2)
+			aircraft.phase = aircraft.Phase.PARKED
+			view.update(view.position.y, 0.2)
+			_check("HONAZ görünümü takımsız güncellenir; jet izi yerde söner", view._exhaust != null and not view._exhaust.visible,
+				view._exhaust)
 		scene.queue_free()
 		await process_frame
 	_check("yağmurda deniz kabarır ve köpürür, açık ve sisli havada sakindir", sea_states["rain"][0] > sea_states["cloudy"][0]

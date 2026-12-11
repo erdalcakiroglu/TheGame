@@ -24,7 +24,7 @@ const BUILDING_PAINT := {
 	"fire_red": [Color(0.62, 0.06, 0.04), 0.5, 0.2, TargetModels.PAINT],
 }
 
-## Pist genişliği: en geniş uçak (HASANDAĞ, ~100 birim kanat açıklığı; önce BOLKAR 61) pistin üstüne sığar (1.9,
+## Pist genişliği: en geniş uçak (HASANDAĞ, ~100 birim kanat açıklığı; önce AKSUNGUR 61) pistin üstüne sığar (1.9,
 ## kullanıcı isteği; 2.0 HASANDAĞ ile 64'ten 110'a).
 const RUNWAY_WIDTH := 110.0
 const EDGE := RUNWAY_WIDTH / 2.0   # pist kenarı (x); taksi yolu ağızları ve yan yapılar buna göre yerleşir

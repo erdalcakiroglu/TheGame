@@ -116,7 +116,7 @@ Kaynak: https://tusas.com/en/products/uav/high-payload-capacity-uas/aksungur (A)
 - Seyir hızı TUSAŞ'ta yayımlanmaz. İkincil kaynaklar: 250 km/sa ≈ 130 knot (Wikipedia, C); 180 km/sa (Air Recognition, Paris 2023, TUSAŞ'a atfen, C).
 
 ### AĞRI — gerçek örneği General Atomics MQ-9B SkyGuardian (A, B)
-Oyunda gerçek ad ve üretici adı geçmez (KURALLAR §69); bu başlık yalnız kaynak kaydıdır. Kaynak: https://www.ga-asi.com/remotely-piloted-aircraft/mq-9b (A) ve veri sayfaları https://ga-asi.com/remotely-piloted-aircraft/pdf/mq9b-skyguardian-datasheet-032026.pdf, https://www.ga-asi.com/images/products/aircraft_systems/pdf/mq9b-skyguardian-datasheet-02012023.pdf (B; arama özetinden okundu). Erişim: 11 Aralık 2026.
+Oyunda bu gerçek ad ve üretici satırıyla görünür (KURALLAR §69, 2.0 AD-GERÇEK). Kaynak: https://www.ga-asi.com/remotely-piloted-aircraft/mq-9b (A) ve veri sayfaları https://ga-asi.com/remotely-piloted-aircraft/pdf/mq9b-skyguardian-datasheet-032026.pdf, https://www.ga-asi.com/images/products/aircraft_systems/pdf/mq9b-skyguardian-datasheet-02012023.pdf (B; arama özetinden okundu). Erişim: 11 Aralık 2026.
 
 | Bilgi | Değer |
 |---|---|
@@ -133,7 +133,7 @@ Oyunda gerçek ad ve üretici adı geçmez (KURALLAR §69); bu başlık yalnız 
 - Görünüm: uydu anteni kamburlu burun, düz uzun kanat ve uçta yukarı kıvrık kanatçık, yukarı V kuyruk ve karın yüzgeci, dört palli itici pervane. Dört pal: pervane üreticisinin sertifika haberi (C), https://txtav.com/en/journey/articles/mccauley/mccauley-uav-propeller-receives-faa-certification. Kanat ucu kıvrımı, kamburun biçimi ve takımın yeri fotoğrafla doğrulanmadı.
 
 ### ALADAĞ — gerçek örneği CAIG Wing Loong II (C)
-Oyunda gerçek ad ve üretici adı geçmez (KURALLAR §69); bu başlık yalnız kaynak kaydıdır. Üreticinin İngilizce ürün sayfası bulunamadı; değerler ikincil kaynaklardan (C): https://en.wikipedia.org/wiki/CAIG_Wing_Loong_II, https://www.armyrecognition.com/w94y, https://migflug.com/aircraft/wing-loong-ii/, https://www.globalsecurity.org/military//world//china//wing-loong-2.htm. Erişim: 11 Aralık 2026.
+Oyunda bu gerçek ad ve üretici satırıyla görünür (KURALLAR §69, 2.0 AD-GERÇEK). Üreticinin İngilizce ürün sayfası bulunamadı; değerler ikincil kaynaklardan (C): https://en.wikipedia.org/wiki/CAIG_Wing_Loong_II, https://www.armyrecognition.com/w94y, https://migflug.com/aircraft/wing-loong-ii/, https://www.globalsecurity.org/military//world//china//wing-loong-2.htm. Erişim: 11 Aralık 2026.
 
 | Bilgi | Değer |
 |---|---|
@@ -148,7 +148,7 @@ Oyunda gerçek ad ve üretici adı geçmez (KURALLAR §69); bu başlık yalnız 
 - Görünüm: uydu anteni kamburlu burun, uçta belirgin yukarı kıvrık kanatçık, yukarı V kuyruk ve karın yüzgeci, itici pervane. Pal sayısı (oyunda 3), kamburun ve takımın biçimi fotoğrafla doğrulanmadı.
 
 ### HASANDAĞ — gerçek örneği Northrop Grumman RQ-4B Global Hawk (A, C)
-Oyunda gerçek ad ve üretici adı geçmez (KURALLAR §69); bu başlık yalnız kaynak kaydıdır. Kaynaklar: ABD Hava Kuvvetleri bilgi sayfası (A; arama özetinden okundu: tavan ve havada kalış) https://www.af.mil/About-Us/Fact-Sheets/Display/Article/104516/rq-4-global-hawk/, https://www.airandspaceforces.com/weapons/rq-4 (C: ölçüler, ağırlık, yük), https://migflug.com/aircraft/rq-4-global-hawk/ (C: seyir hızı). Erişim: 11 Aralık 2026.
+Oyunda bu gerçek ad ve üretici satırıyla görünür (KURALLAR §69, 2.0 AD-GERÇEK). Kaynaklar: ABD Hava Kuvvetleri bilgi sayfası (A; arama özetinden okundu: tavan ve havada kalış) https://www.af.mil/About-Us/Fact-Sheets/Display/Article/104516/rq-4-global-hawk/, https://www.airandspaceforces.com/weapons/rq-4 (C: ölçüler, ağırlık, yük), https://migflug.com/aircraft/rq-4-global-hawk/ (C: seyir hızı). Erişim: 11 Aralık 2026.
 
 | Bilgi | Değer |
 |---|---|
@@ -163,7 +163,7 @@ Oyunda gerçek ad ve üretici adı geçmez (KURALLAR §69); bu başlık yalnız 
 - Görünüm: alçaktan bağlı, çeyrek veterde ~5–6° ok açılı, ~2° yukarı açılı kanat; yatayla ~50° açılı V kuyruk; motor sırtta. Kaporta, takım, radar kaportası ve boya dağılımı fotoğrafla doğrulanmadı.
 
 ### HONAZ — gerçek örneği Kratos XQ-58A Valkyrie (A, C)
-Oyunda gerçek ad ve üretici adı geçmez (KURALLAR §69); bu başlık yalnız kaynak kaydıdır. Kaynaklar: ABD Hava Kuvvetleri Ulusal Müzesi bilgi sayfası (A) https://www.nationalmuseum.af.mil/Visit/Museum-Exhibits/Fact-Sheets/Display/Article/3209939/kratos-xq-58a-valkyrie/, üretici bilgi föyü (A; arama özetinden okundu) https://www.kratosdefense.com/-/media/k/pdf/usd/xq-58a-valkyrie.pdf, https://www.airforce-technology.com/projects/xq-58a-valkyrie-unmanned-aerial-vehicle/ (C: paraşütle toplama), https://designation-systems.net/dusrm/app2/q-58.html (C: kaynakların değerleri biraz ayrışır). Erişim: 11 Aralık 2026.
+Oyunda bu gerçek ad ve üretici satırıyla görünür (KURALLAR §69, 2.0 AD-GERÇEK). Kaynaklar: ABD Hava Kuvvetleri Ulusal Müzesi bilgi sayfası (A) https://www.nationalmuseum.af.mil/Visit/Museum-Exhibits/Fact-Sheets/Display/Article/3209939/kratos-xq-58a-valkyrie/, üretici bilgi föyü (A; arama özetinden okundu) https://www.kratosdefense.com/-/media/k/pdf/usd/xq-58a-valkyrie.pdf, https://www.airforce-technology.com/projects/xq-58a-valkyrie-unmanned-aerial-vehicle/ (C: paraşütle toplama), https://designation-systems.net/dusrm/app2/q-58.html (C: kaynakların değerleri biraz ayrışır). Erişim: 11 Aralık 2026.
 
 | Bilgi | Değer |
 |---|---|
@@ -178,7 +178,7 @@ Oyunda gerçek ad ve üretici adı geçmez (KURALLAR §69); bu başlık yalnız 
 
 - Oyun hesabı: seyir 0,72 Mach deniz seviyesinde ~473 knot (oyun hızı 87); havada kalış menzil ÷ seyir ≈ 6,4 sa (uçuş 715 sn).
 - Roketli kalkış bir test uçuşunun fotoğrafında görülür; paraşütle toplama ikincil kaynakta yazar. İnişte hava yastığı kullanıldığı bilgisi kaynaklarda **doğrulanmadı**; oyunda inişte hasar yoktur (KURALLAR §70).
-- Görünüm (HONAZ-0 kod çizimi): yanları keskin kenarlı yamuk kesitli gövde, sırtta tek hava girişi, ok açılı kanat, dışa yatık V kuyruk; ölçüler fotoğrafla doğrulanmadı.
+- Görünüm (HONAZ-1 Blender modeli): yanları keskin kenarlı düz yüzlü gövde, sırtta tek hava girişi, ok açılı kanat (hücum kenarı ~30°), dışa ~40° yatık V kuyruk, lüle altında raf; boy ve açıklık kaynaktaki gibi, kesit ve kuyruk ölçüleri fotoğraftan tahmindir (doğrulanmadı). Yükseklik kaynaklarda yok (model ~1,7 m).
 
 ### Platform mühimmat listeleri (C, doğrulanmadı)
 Kartlardaki "Mühimmat" satırları `yapilacaklar.txt` notlarından gelir. Üretici sayfaları çoğunlukla yalnızca mühimmat sınıflarını yazar; ad ad eşleştirme **doğrulanmamıştır**. Oyunda hangi uçağın neyi taşıdığı ayrı bir oyun kararıdır (KURALLAR §34).

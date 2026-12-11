@@ -64,7 +64,7 @@ func _test_values() -> void:
 		float(stats["move_speed"]) == 87.0 and absf(100.0 / float(stats["energy_per_second"]) - 715.0) < 1.0
 		and int(stats["hp"]) == 70 and int(stats["equipment_slots"]) == 6 and float(stats["radar_signature"]) == 0.6
 		and int(data["price"]) == 1000, stats)
-	_check("HONAZ: tavan 13.700 m, mühimmat TEMREN-C ve YAYLIM, tarama 260 / kamera 600",
+	_check("HONAZ: tavan 13.700 m, mühimmat MAM-C ve TOLUN, tarama 260 / kamera 600",
 		int(data["altitude"]["ceiling_m"]) == 13700 and data["equipment_ids"] == ["light", "tolun"]
 		and int(data["sensors"]["scan_radius"]) == 260 and int(data["sensors"]["camera_range"]) == 600, data["altitude"])
 	_check("roket 2,5 sn; paraşüt 8 sn; toplama 20 sn", float(data["launch"]["boost_seconds"]) == 2.5
@@ -276,7 +276,10 @@ func _test_other_aircraft() -> void:
 func _test_model() -> void:
 	var model: Node3D = AircraftCatalog.build("uav_honaz", "HONAZ")
 	var meshes := model.find_children("*", "MeshInstance3D", true, false)
-	_check("HONAZ kod çizimi kurulur", meshes.size() > 5 and is_equal_approx(float(model.get_meta("ground_height")), 0.5), meshes.size())
+	_check("HONAZ modeli kurulur: düz karın, takım yok (boş Gear düğümü), dört kumanda yüzeyi, dört ışık", meshes.size() > 40
+		and is_equal_approx(float(model.get_meta("ground_height")), 0.44) and model.get_node("Gear").get_child_count() == 0
+		and model.get_meta("controls").size() == 4 and model.get_meta("lights").size() == 4
+		and model.find_children("Station*", "Node3D", true, false).is_empty(), meshes.size())
 	model.free()
 
 
