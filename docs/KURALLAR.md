@@ -885,3 +885,28 @@ Görev konumları 2D döneminde küçük işaretlere göre seçilmişti; 3D mode
 - **Kaydırılanlar** (2D koordinatı, eski → yeni): İlk Sorti depo (850, 1150) → (833, 1156); Korunan Komuta komuta (1100, 700) → (1086, 712), devriye HİSAR A+ 6 birim batıya; Takımada Baskını HİSAR A+ (1180, 760) → (1184, 764); Takımada Keşfi depo (430, 480) → (412, 504), komuta (980, 720) → (1056, 842), ikinci depo (1440, 1320) → (1437, 1338), HİSAR A+ → (1154, 764), SİPER (1280, 700) → (1315, 733); Girit Keşfi depo (2120, 2668) → (2106, 2628), radar (2792, 2468) → (2818, 2519), KORKUT → (2764, 2514), SUNGUR → (3436, 2634); Liman Baskını depo (2490, 2335) → (2475, 2353), HİSAR A+ → (2585, 2409), KORKUT → (2578, 2374); Batı Dağları komuta (880, 2330) → (985, 2362), depo (560, 2280) → (583, 2274), KORKUT → (921, 2382), SUNGUR → (583, 2318); Ova Baskını depo → (2106, 2628), radar (2440, 2700) → (2449, 2716), KORKUT → (2150, 2728), SUNGUR → (1984, 2604); Kalkanı Del radar (2800, 2490) → (2832, 2541), komuta (2760, 2520) → (2704, 2613), HİSAR A+ → (2715, 2526), KORKUT'lar → (2778, 2572) ve (2875, 2402), SUNGUR → (2814, 2440), HİSAR O+ → (3368, 2635); Kıyı Keşfi KORKUT → (3542, 2760); Vadi Baskını HİSAR O+ → (3221, 2129), KORKUT'lar → (3020, 2152) ve (3489, 2196); Cephe Harekâtı devriye KORKUT'un rotası havaalanının güneyine alındı: (3598, 1204) ↔ (3798, 1104).
 - En büyük kaydırmalar: Takımada Keşfi komuta 144 birim, Liman Baskını KORKUT 120 (kayalık sırttan düzlüğe), Batı Dağları komuta 110 (nehir kenarından), Kalkanı Del komuta 109 (dağ eteğinden); diğerleri 6–72 birim. Sis bölgeleri yerinde kaldı; taşınan hedefler yine içindedir.
 - **Denge ölçümü** (otomatik oyuncu, 14 görev × 6 uçak, 1 seed, yüksek irtifa): kazanma 76 → 76, kaybedilen uçak 56 → 57. Değişen yalnız üç oyun: Kalkanı Del'de TB2 ve AKSUNGUR (kazanma aynı, kayıp yer değiştirdi), Vadi Baskını'nda ANKA-3 bir uçak fazla kaybetti. Görev süreleri en çok 14 sn değişti.
+
+## 69. Ürün adlarının maskelenmesi (2.0 AD-MASKE, kullanıcı kararı, 11 Aralık 2026: kurgusal özel adlar, yalnız adlar, "devam et")
+Oyuncunun gördüğü gerçek ürün ve üretici adları (Baykar, TUSAŞ, Aselsan, Roketsan ürünleri) kurgusal adlarla değiştirildi. Ticari yayında marka izni riskini kaldırmak içindir. Değişen yalnızca metinlerdir (`data/locales/*.json`): 3D görünüm, oyun değerleri, kod içi kimlikler (`uav_01`, `korkut` …), dosya adları ve eski kayıtlar aynı kalır. Bu belgedeki önceki bölümler eski adları teknik başvuru olarak kullanır; oyundaki karşılıkları aşağıdadır.
+
+| Kimlik | Eski ad | Oyundaki ad |
+|---|---|---|
+| `uav_01` | Bayraktar TB2 | KAÇKAR |
+| `uav_scout` | TUSAŞ ANKA | MUNZUR |
+| `uav_anka3` | TUSAŞ ANKA-3 | MUNZUR-3 |
+| `uav_heavy` | Bayraktar Akıncı | ERCİYES |
+| `uav_kizilelma` | Bayraktar Kızılelma | SÜPHAN |
+| `uav_aksungur` | TUSAŞ AKSUNGUR | BOLKAR |
+| `korkut` | KORKUT | YEDİGEN |
+| `sungur` | SUNGUR | ÇOLPAN |
+| `hisar_a` | HİSAR A+ | SÜHEYL-A |
+| `hisar_o` | HİSAR O+ | SÜHEYL-O |
+| `siper` | SİPER | DEMİRKAZIK |
+| `light` / `standard` / `heavy` | MAM-C / MAM-L / MAM-T | TEMREN-C / TEMREN-L / TEMREN-T |
+| `teber` | Teber-82 | KEMENT |
+| `tolun` | TOLUN | YAYLIM |
+
+- Uçaklar Anadolu dağlarının, düşman savunmaları eski Türkçe yıldız adlarının adını taşır (Yedigen: Büyükayı, Çolpan: Çoban Yıldızı, Süheyl: Kanopus, Demirkazık: Kutup Yıldızı); temren ok ucu, kement kement ipi, yaylım toplu atıştır.
+- Adlar 11 Aralık 2026'da web'de tarandı; hiçbiri bir İHA, füze ya da hava savunma ürünü adı olarak çıkmadı (ÇAKIL, ÇAKIR seyir füzesine yakın olduğu için elendi). Bu bir marka araştırması değildir; yayından önce resmî marka sorgusu yapılmalıdır.
+- Bilgi kartlarından "Üretici" satırı kaldırıldı; "Mühimmat" satırları gerçek ürün adları yerine sınıf adlarıyla yazılır (ör. "lazer güdümlü mini akıllı mühimmatlar, 70 mm güdümlü roketler"). Teknik değerler (ağırlık, kanat açıklığı, havada kalış …) aynı kalır. Kartın dipnotu üretici kaynağını anmaz; bilgilerin temsilî olduğunu ve benzer sınıf araçlardan derlendiğini yazar.
+- Yeni metin ve veri eklerken gerçek ürün adı kullanılmaz.

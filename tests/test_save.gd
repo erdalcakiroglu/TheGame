@@ -401,12 +401,12 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	_check("taşınamayan mühimmat eklenemez", prep.loadout.is_empty(), prep.loadout)
 	prep.aircraft_info_button.pressed.emit()
 	var text: String = prep._info_card.get_body_text()
-	_check("araç bilgi kartı: teknik bilgi, oyun değeri, kilit, not", prep._info_card.visible and prep._info_card.title == "TUSAŞ ANKA-3"
-		and text.contains("Azami kalkış ağırlığı: 7.250 kg") and text.contains("Can 90 · hız 63") and text.contains("bu uçağa menzili %50") and text.contains("doğrulanmamıştır"), text)
+	_check("araç bilgi kartı: teknik bilgi, oyun değeri, kilit, not", prep._info_card.visible and prep._info_card.title == "MUNZUR-3"
+		and text.contains("Azami kalkış ağırlığı: 7.250 kg") and text.contains("Can 90 · hız 63") and text.contains("bu uçağa menzili %50") and text.contains("temsilîdir"), text)
 	prep._info_card.hide()
 	prep.munition_rows["tolun"]["info"].pressed.emit()
 	text = prep._info_card.get_body_text()
-	_check("mühimmat bilgi kartı", prep._info_card.title == "TOLUN" and text.contains("Menzil: 102 km") and text.contains("menzil 1300"), text)
+	_check("mühimmat bilgi kartı", prep._info_card.title == "YAYLIM" and text.contains("Menzil: 102 km") and text.contains("menzil 1300"), text)
 	prep._info_card.hide()
 	SceneFlow.start_mission(self, catalog, {"teber": 1}, "clear", "three_targets", "ac_4")
 	for i in 3:

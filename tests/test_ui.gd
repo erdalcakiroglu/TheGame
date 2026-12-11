@@ -186,10 +186,10 @@ func _init() -> void:
 	aircraft.select_munition("light")
 	aircraft.position = target.position + Vector2(170, 0)   # asgari menzil (130) ile alçaktaki azami (216) arası
 	info.refresh()
-	_check("menzilde yazar", info.get_text().contains("MAM-C: menzilde"), info.get_text())
+	_check("menzilde yazar", info.get_text().contains("TEMREN-C: menzilde"), info.get_text())
 	aircraft.position = target.position + Vector2(500, 0)
 	info.refresh()
-	_check("menzil dışı yazar", info.get_text().contains("MAM-C: menzil dışı"), info.get_text())
+	_check("menzil dışı yazar", info.get_text().contains("TEMREN-C: menzil dışı"), info.get_text())
 	scene.inspect_at(_screen_of(scene, defense))
 	_check("savunma bilgisi", info.get_text().contains("Menzili 360, tavan 4000 m, isabet %55, hasar 25"), info.get_text())
 	scene.inspect_at(_screen_of(scene, defense) + Vector2(400, 200))

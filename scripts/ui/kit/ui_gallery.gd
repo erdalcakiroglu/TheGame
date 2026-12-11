@@ -142,10 +142,10 @@ func _cards(parent: Control) -> void:
 	grid.add_theme_constant_override("h_separation", UiTokens.px(UiTokens.SPACE_L))
 	grid.add_theme_constant_override("v_separation", UiTokens.px(UiTokens.SPACE_L))
 	_section(parent, "CARDS · normal / hover / selected / disabled (placeholder thumbnails)").add_child(grid)
-	var specs := [["UAV-01", "Bayraktar TB2", StatusChip.Kind.READY, "READY", ""],
-		["UAV-07", "TUSAŞ ANKA", StatusChip.Kind.READY, "READY", ""],
-		["UAV-12", "Bayraktar AKINCI", StatusChip.Kind.READY, "READY", ""],
-		["UAV-32", "TUSAŞ ANKA-3", StatusChip.Kind.MAINTENANCE, "MAINTENANCE · 1 DAY", "In maintenance for 1 more day."]]
+	var specs := [["UAV-01", "KAÇKAR", StatusChip.Kind.READY, "READY", ""],
+		["UAV-07", "MUNZUR", StatusChip.Kind.READY, "READY", ""],
+		["UAV-12", "ERCİYES", StatusChip.Kind.READY, "READY", ""],
+		["UAV-32", "MUNZUR-3", StatusChip.Kind.MAINTENANCE, "MAINTENANCE · 1 DAY", "In maintenance for 1 more day."]]
 	for i in specs.size():
 		var spec: Array = specs[i]
 		var card := SelectableCard.new()

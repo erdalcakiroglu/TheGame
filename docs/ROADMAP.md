@@ -171,6 +171,8 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **2.0 HARİTA-YER (kullanıcı onayı, 11 Aralık 2026: "onayliyorum"):** haritalardaki bütün yer nesneleri (hedefler, savunmalar, kışla ve yatakhaneler, devriye rotaları) 3D modellerin gerçek izleriyle denetlendi; üst üste binen, nehre, dik yamaca düşen ve kaidesi açıkta kalan yapılar ile nesnelerin içinden geçen iki devriye rotası `data/missions.json`'da en yakın uygun yere kaydırıldı (KURALLAR §68); kamp binaları nehirden kaçınır (§58). Kabul: `tests/test_map_layout.gd` on dört görevde sorunsuz; tüm test takımı 1976 test, 0 hata; otomatik oyuncu (84 oyun) kazanma 76 → 76, uçak kaybı 56 → 57.
 
+**2.0 AD-MASKE (kullanıcı kararı, 11 Aralık 2026):** oyun şimdilik yalnız PC'de sürer (mobil ve reklam ertelendi). Oyuncunun gördüğü gerçek ürün ve üretici adları kurgusal adlarla değiştirildi (KURALLAR §69); görünüm, değerler, kimlikler ve kayıtlar aynı kalır. Kabul: Türkçe ve İngilizce metinlerde gerçek ürün adı yok; tüm test takımı geçer. Sonraki paket: dünyadan güncel İHA'ların envantere eklenmesi (aday listesi ve değerler önce onaya sunulur; adlar baştan kurgusal).
+
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
 ## 5. Riskler
