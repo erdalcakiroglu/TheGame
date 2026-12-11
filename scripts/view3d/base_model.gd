@@ -7,6 +7,22 @@ extends Node3D
 const Models := preload("res://scripts/view3d/models.gd")
 const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 const Texts := preload("res://scripts/core/texts.gd")
+const TargetModels := preload("res://scripts/view3d/target_models.gd")
+
+## Üs binalarının Blender modeli (2.0 YER-5): hangarlar, kule, radar, yakıt sahası, kışla, itfaiye, aydınlatma direkleri
+## ve gözetleme kuleleri. Model metre ölçüsündedir; kurulurken × TargetModels.UNIT (2,5) üs birimine çıkar. Yerler, yer
+## izleri ve kapı yükseklikleri kod çizimiyle aynıdır; yazılar, ışıklar, hangar içi, pist ve araçlar kodda kalır.
+## Model yoksa binalar eski kod çizimiyle kurulur.
+const BUILDINGS_PATH := "res://assets/models/ground/airbase.glb"
+## Üs binalarına özgü malzemeler (TargetModels.STRUCTURE_PAINT'e eklenir): ad → renk, pürüz, metallik, yüzey, [oluk ekseni].
+const BUILDING_PAINT := {
+	"clad_x": [Color(0.5, 0.49, 0.44), 0.55, 0.35, TargetModels.SHEET, Vector3.RIGHT],   # hangar yan duvarı: dik oluklar
+	"clad_z": [Color(0.5, 0.49, 0.44), 0.55, 0.35, TargetModels.SHEET, Vector3.BACK],    # ön ve arka duvar, alınlık
+	"hangar_roof": [Color(0.32, 0.35, 0.35), 0.5, 0.4, TargetModels.SHEET, Vector3.RIGHT],  # kemer çatı: oluk eğri boyunca
+	"hangar_door": [Color(0.4, 0.43, 0.44), 0.5, 0.4, TargetModels.SHEET, Vector3.BACK], # sürgülü kapı kanadı
+	"fire_door": [Color(0.62, 0.06, 0.04), 0.45, 0.3, TargetModels.SHEET, Vector3.UP],   # seksiyonel kapı: yatay paneller
+	"fire_red": [Color(0.62, 0.06, 0.04), 0.5, 0.2, TargetModels.PAINT],
+}
 
 ## Pist genişliği: en geniş uçak (AKSUNGUR, ~61 birim kanat açıklığı; önce AKINCI 50) pistin üstüne sığar (1.9,
 ## kullanıcı isteği; 2.0 AKSUNGUR ile 60'tan 64'e).
@@ -85,6 +101,7 @@ var _radar: Node3D            # dönen hava trafik radarı başlığı
 var _strobe: Node3D           # yaklaşma ışıklarında piste doğru koşan çakar
 var _strobe_points: Array[Vector3] = []
 var _beacon: Node3D           # kule tepesindeki yanıp sönen engel ışığı
+var _modelled := false        # binalar Blender modelinden kuruldu (kodda yalnızca yazı, ışık ve iç donanım)
 static var _exit_path: Array[Vector3] = []
 static var _entry_path: Array[Vector3] = []
 
@@ -169,6 +186,7 @@ func build(runway_length: float, heading_deg := 0.0, rates := {}) -> void:
 	_papi(middle + runway_length / 2.0 - 64.0)
 	_taxiways()
 	_apron()
+	_buildings()
 	for i in HANGARS.size():
 		var spec: Dictionary = HANGARS[i]
 		_hangar(spec["at"], i + 1, spec["size"], spec["rise"], spec["open"])
@@ -208,6 +226,20 @@ func _process(delta: float) -> void:
 	if _beacon != null:
 		var blink := maxf(float(_rates.get("blink_seconds", 1.0)), 0.1)
 		_beacon.visible = fmod(_time, blink) < blink * 0.5
+
+
+## Bina modelini "Buildings" düğümüne kurar; radar başlığı ("RadarHead") ayrı düğümdür ve döner.
+func _buildings() -> void:
+	_modelled = ResourceLoader.exists(BUILDINGS_PATH)
+	if not _modelled:
+		return
+	var holder := Node3D.new()
+	holder.name = "Buildings"
+	add_child(holder)
+	var nodes := TargetModels._model_vehicle(holder, BUILDINGS_PATH, "Airbase", Vector3.ZERO, 0.0,
+		[["RadarHead", "RadarHead", "RadarHeadAxis", ""]], "", TargetModels.STRUCTURE_PAINT.merged(BUILDING_PAINT))
+	TargetModels.skin(holder, TargetModels.UNIT)
+	_radar = nodes["RadarHead"]
 
 
 # --- Pist --------------------------------------------------------------------------------------------------------
@@ -389,24 +421,9 @@ func _hangar(at: Vector3, number: int, size: Vector3, rise: float, open: bool) -
 	var half := size.z / 2.0
 	var height := size.y
 	var door := size.z - 6.0
-	var bays := int(size.x / 6.0)
-	for s in [-1.0, 1.0]:
-		_box(Vector3(size.x, height, 0.6), at + Vector3(0, height / 2.0, s * (half - 0.3)), WALL)
-		_box(Vector3(size.x * 0.6, 1.4, 0.1), at + Vector3(0, height * 0.68, s * (half + 0.05)), GLASS, PANE)
-		for k in bays + 1:   # duvar payandaları
-			_box(Vector3(0.5, height + 0.2, 0.3), at + Vector3(front + 0.4 + k * (size.x - 0.8) / bays, height / 2.0 + 0.1,
-				s * (half + 0.1)), WALL.darkened(0.12))
-	_box(Vector3(0.6, height, size.z), at + Vector3(-front - 0.3, height / 2.0, 0), WALL)
-	_arch(at + Vector3(0, height, 0), size.x + 0.6, half + 0.2, rise, ROOF, WALL.lightened(0.06))
-	for k in int(size.x / 4.0):   # çatı birleşim kuşakları
-		_arch(at + Vector3(front + 2.0 + k * 4.0, height, 0), 0.35, half + 0.3, rise + 0.1, ROOF.darkened(0.25), ROOF.darkened(0.25))
-	_box(Vector3(0.9, 0.8, door + 2.0), at + Vector3(front - 0.3, height - 0.4, 0), STEEL, SHINY)   # kapı rayı
-	var door_height := height - 0.8
+	if not _modelled:
+		_hangar_shell(at, size, rise, open)
 	if open:
-		for s in [-1.0, 1.0]:
-			_box(Vector3(0.6, height, 3), at + Vector3(front + 0.3, height / 2.0, s * (half - 1.5)), WALL)
-			_box(Vector3(0.5, door_height, 2.4), at + Vector3(front - 0.3, door_height / 2.0, s * (half + 1.4)), DOOR, METAL)
-		_box(Vector3(0.6, 0.8, door), at + Vector3(front + 0.3, height - 0.4, 0), WALL)
 		_box(Vector3(size.x - 1.2, 0.04, size.z - 1.2), at + Vector3(0, 0.62, 0), FLOOR, GROUND)
 		_box(Vector3(size.x - 1.2, 0.04, 0.4), at + Vector3(0, 0.65, 0), YELLOW, GROUND)
 		_box(Vector3(size.x - 0.6, 0.3, size.z - 0.6), at + Vector3(0, height, 0), ROOF.darkened(0.3))   # iç tavan
@@ -426,6 +443,39 @@ func _hangar(at: Vector3, number: int, size: Vector3, rise: float, open: bool) -
 		for z in [half - 5.6, half - 4.2, half - 2.8]:
 			_box(Vector3(0.9, 2.2, 1.2), at + Vector3(back + 0.4, 1.7, z), RED)
 	else:
+		_block(at, Vector2(size.x + 1.0, size.z + 1.0))
+	for k in int(door / 1.25):   # kapı önü sarı-siyah tehlike şeridi
+		_box(Vector3(1.0, 0.05, 1.25), at + Vector3(front - 0.6, 0.64, -door / 2.0 + (k + 0.5) * 1.25), YELLOW if k % 2 == 0 else DARK,
+			GROUND)
+	Kit.lettering(self, Texts.t("airbase.hangar", [number]), at + Vector3(front - 0.45, height + rise * 0.4, 0), Vector3(0, 0, 1),
+		Vector3.UP, clampf(size.z / 13.0, 2.0, 3.6), PAINT)
+
+
+## Hangar duvarları, kemer çatı ve kapılar (eski kod çizimi; model yoksa).
+func _hangar_shell(at: Vector3, size: Vector3, rise: float, open: bool) -> void:
+	var front := -size.x / 2.0
+	var half := size.z / 2.0
+	var height := size.y
+	var door := size.z - 6.0
+	var bays := int(size.x / 6.0)
+	for s in [-1.0, 1.0]:
+		_box(Vector3(size.x, height, 0.6), at + Vector3(0, height / 2.0, s * (half - 0.3)), WALL)
+		_box(Vector3(size.x * 0.6, 1.4, 0.1), at + Vector3(0, height * 0.68, s * (half + 0.05)), GLASS, PANE)
+		for k in bays + 1:   # duvar payandaları
+			_box(Vector3(0.5, height + 0.2, 0.3), at + Vector3(front + 0.4 + k * (size.x - 0.8) / bays, height / 2.0 + 0.1,
+				s * (half + 0.1)), WALL.darkened(0.12))
+	_box(Vector3(0.6, height, size.z), at + Vector3(-front - 0.3, height / 2.0, 0), WALL)
+	_arch(at + Vector3(0, height, 0), size.x + 0.6, half + 0.2, rise, ROOF, WALL.lightened(0.06))
+	for k in int(size.x / 4.0):   # çatı birleşim kuşakları
+		_arch(at + Vector3(front + 2.0 + k * 4.0, height, 0), 0.35, half + 0.3, rise + 0.1, ROOF.darkened(0.25), ROOF.darkened(0.25))
+	_box(Vector3(0.9, 0.8, door + 2.0), at + Vector3(front - 0.3, height - 0.4, 0), STEEL, SHINY)   # kapı rayı
+	var door_height := height - 0.8
+	if open:
+		for s in [-1.0, 1.0]:
+			_box(Vector3(0.6, height, 3), at + Vector3(front + 0.3, height / 2.0, s * (half - 1.5)), WALL)
+			_box(Vector3(0.5, door_height, 2.4), at + Vector3(front - 0.3, door_height / 2.0, s * (half + 1.4)), DOOR, METAL)
+		_box(Vector3(0.6, 0.8, door), at + Vector3(front + 0.3, height - 0.4, 0), WALL)
+	else:
 		_box(Vector3(0.6, height, size.z), at + Vector3(front + 0.3, height / 2.0, 0), WALL)
 		var panels := int(door / 5.0)
 		var panel := door / panels
@@ -435,33 +485,28 @@ func _hangar(at: Vector3, number: int, size: Vector3, rise: float, open: bool) -
 			for rib in [-0.33, 0.0, 0.33]:
 				_box(Vector3(0.12, door_height - 0.2, 0.15), at + Vector3(front - 0.36, door_height / 2.0, z + rib * panel),
 					DOOR.darkened(0.25), METAL)
-		_block(at, Vector2(size.x + 1.0, size.z + 1.0))
-	for k in int(door / 1.25):   # kapı önü sarı-siyah tehlike şeridi
-		_box(Vector3(1.0, 0.05, 1.25), at + Vector3(front - 0.6, 0.64, -door / 2.0 + (k + 0.5) * 1.25), YELLOW if k % 2 == 0 else DARK,
-			GROUND)
-	Kit.lettering(self, Texts.t("airbase.hangar", [number]), at + Vector3(front - 0.45, height + rise * 0.4, 0), Vector3(0, 0, 1),
-		Vector3.UP, clampf(size.z / 13.0, 2.0, 3.6), PAINT)
 
 
 func _tower(at: Vector3) -> void:
 	_block(at, Vector2(16.8, 14.8))
-	_box(Vector3(16, 6, 14), at + Vector3(0, 3, 0), WALL)
-	_box(Vector3(16.8, 0.8, 14.8), at + Vector3(0, 6.3, 0), ROOF, METAL)
-	_box(Vector3(16.2, 1.6, 10), at + Vector3(0, 3.4, 0), GLASS, PANE)
-	_box(Vector3(0.2, 2.6, 2.2), at + Vector3(-8.05, 1.9, 4.5), DARK)   # giriş
-	_box(Vector3(1.2, 0.2, 3.0), at + Vector3(-8.6, 3.3, 4.5), ROOF, METAL)
-	_box(Vector3(6, 18, 6), at + Vector3(0, 15, 0), WALL.lightened(0.1))
-	for y in [10.0, 15.0, 20.0]:   # merdiven pencereleri
-		_box(Vector3(0.1, 1.6, 1.0), at + Vector3(-3.05, y, 0), GLASS, PANE)
-	_add(_cylinder(7.2, 6.0, 1.0, 8), Transform3D(Basis(), at + Vector3(0, 24.4, 0)), CONCRETE)
-	_add(_cylinder(7.25, 7.25, 1.0, 8), Transform3D(Basis(), at + Vector3(0, 25.4, 0)), STEEL.darkened(0.2), SHINY)  # korkuluk
-	_add(_cylinder(6.4, 5.0, 4.4, 8), Transform3D(Basis(), at + Vector3(0, 27.0, 0)), GLASS, PANE)
-	_add(_cylinder(4.0, 7.4, 1.6, 8), Transform3D(Basis(), at + Vector3(0, 30.0, 0)), ROOF, METAL)
-	_add(_cylinder(0.2, 0.35, 9.0, 6), Transform3D(Basis(), at + Vector3(0, 35.0, 0)), STEEL, SHINY)
-	_box(Vector3(2.4, 1.2, 2.0), at + Vector3(5.5, 7.3, -4.5), STEEL.darkened(0.15), SHINY)   # klima
-	var dish := Basis(Vector3.RIGHT, -0.6)
-	_add(_cylinder(1.4, 0.3, 0.5, 12), Transform3D(dish, at + Vector3(5.5, 8.0, 4.0)), PAINT)
-	Kit.lettering(self, Texts.t("airbase.tower"), at + Vector3(-5.7, 6.75, 0), Vector3(0, 0, 1), Vector3.RIGHT, 2.4, PAINT)
+	if not _modelled:
+		_box(Vector3(16, 6, 14), at + Vector3(0, 3, 0), WALL)
+		_box(Vector3(16.8, 0.8, 14.8), at + Vector3(0, 6.3, 0), ROOF, METAL)
+		_box(Vector3(16.2, 1.6, 10), at + Vector3(0, 3.4, 0), GLASS, PANE)
+		_box(Vector3(0.2, 2.6, 2.2), at + Vector3(-8.05, 1.9, 4.5), DARK)   # giriş
+		_box(Vector3(1.2, 0.2, 3.0), at + Vector3(-8.6, 3.3, 4.5), ROOF, METAL)
+		_box(Vector3(6, 18, 6), at + Vector3(0, 15, 0), WALL.lightened(0.1))
+		for y in [10.0, 15.0, 20.0]:   # merdiven pencereleri
+			_box(Vector3(0.1, 1.6, 1.0), at + Vector3(-3.05, y, 0), GLASS, PANE)
+		_add(_cylinder(7.2, 6.0, 1.0, 8), Transform3D(Basis(), at + Vector3(0, 24.4, 0)), CONCRETE)
+		_add(_cylinder(7.25, 7.25, 1.0, 8), Transform3D(Basis(), at + Vector3(0, 25.4, 0)), STEEL.darkened(0.2), SHINY)  # korkuluk
+		_add(_cylinder(6.4, 5.0, 4.4, 8), Transform3D(Basis(), at + Vector3(0, 27.0, 0)), GLASS, PANE)
+		_add(_cylinder(4.0, 7.4, 1.6, 8), Transform3D(Basis(), at + Vector3(0, 30.0, 0)), ROOF, METAL)
+		_add(_cylinder(0.2, 0.35, 9.0, 6), Transform3D(Basis(), at + Vector3(0, 35.0, 0)), STEEL, SHINY)
+		_box(Vector3(2.4, 1.2, 2.0), at + Vector3(5.5, 7.3, -4.5), STEEL.darkened(0.15), SHINY)   # klima
+		var dish := Basis(Vector3.RIGHT, -0.6)
+		_add(_cylinder(1.4, 0.3, 0.5, 12), Transform3D(dish, at + Vector3(5.5, 8.0, 4.0)), PAINT)
+	_roof_lettering(Texts.t("airbase.tower"), at + Vector3(-5.7, 6.75, 0), Vector3(0, 0, 1), Vector3.RIGHT, 2.4, 13.0, PAINT)
 	_beacon = Node3D.new()
 	_beacon.name = "TowerBeacon"
 	_beacon.position = at + Vector3(0, 39.8, 0)
@@ -474,6 +519,8 @@ func _tower(at: Vector3) -> void:
 ## Kule yanındaki hava trafik radarı; anten başlığı döner.
 func _radar_mast(at: Vector3) -> void:
 	_block(at, Vector2(8, 8))   # dönen anten dahil
+	if _modelled:
+		return   # başlık _buildings içinde kuruldu
 	_box(Vector3(5, 0.6, 5), at + Vector3(0, 0.3, 0), CONCRETE, GROUND)
 	for x in [-1.4, 1.4]:
 		for z in [-1.4, 1.4]:
@@ -494,20 +541,21 @@ func _radar_mast(at: Vector3) -> void:
 
 func _fuel(at: Vector3) -> void:
 	_block(at, Vector2(27, 35))
-	_box(Vector3(26, 0.5, 34), at + Vector3(0, 0.4, 0), CONCRETE, GROUND)
-	for x in [-13.0, 13.0]:   # taşma duvarı
-		_box(Vector3(0.5, 1.3, 34), at + Vector3(x, 0.9, 0), CONCRETE.lightened(0.15))
-	for z in [-17.0, 17.0]:
-		_box(Vector3(26.5, 1.3, 0.5), at + Vector3(0, 0.9, z), CONCRETE.lightened(0.15))
-	for z in [-10.0, 0.0, 10.0]:
-		_add(_cylinder(3.4, 3.4, 18.0, 16), Transform3D(Basis(Vector3(0, 0, 1), PI / 2.0), at + Vector3(-2, 4.4, z)),
-			Color(0.66, 0.66, 0.6), SHINY)
-		for x in [-8.0, 4.0]:
-			_box(Vector3(1.2, 2.4, 5), at + Vector3(x, 1.5, z), DARK)
-		_box(Vector3(18.4, 0.7, 0.7), at + Vector3(-2, 7.9, z), RED)
-		_box(Vector3(0.6, 4.2, 0.6), at + Vector3(7.3, 2.6, z + 2.0), STEEL, SHINY)   # dolum borusu
-	_box(Vector3(0.8, 0.8, 24), at + Vector3(7.3, 1.0, 0), STEEL, SHINY)
-	_box(Vector3(3, 2.6, 4), at + Vector3(10.0, 1.95, -12.5), WALL.darkened(0.1))   # pompa odası
+	if not _modelled:
+		_box(Vector3(26, 0.5, 34), at + Vector3(0, 0.4, 0), CONCRETE, GROUND)
+		for x in [-13.0, 13.0]:   # taşma duvarı
+			_box(Vector3(0.5, 1.3, 34), at + Vector3(x, 0.9, 0), CONCRETE.lightened(0.15))
+		for z in [-17.0, 17.0]:
+			_box(Vector3(26.5, 1.3, 0.5), at + Vector3(0, 0.9, z), CONCRETE.lightened(0.15))
+		for z in [-10.0, 0.0, 10.0]:
+			_add(_cylinder(3.4, 3.4, 18.0, 16), Transform3D(Basis(Vector3(0, 0, 1), PI / 2.0), at + Vector3(-2, 4.4, z)),
+				Color(0.66, 0.66, 0.6), SHINY)
+			for x in [-8.0, 4.0]:
+				_box(Vector3(1.2, 2.4, 5), at + Vector3(x, 1.5, z), DARK)
+			_box(Vector3(18.4, 0.7, 0.7), at + Vector3(-2, 7.9, z), RED)
+			_box(Vector3(0.6, 4.2, 0.6), at + Vector3(7.3, 2.6, z + 2.0), STEEL, SHINY)   # dolum borusu
+		_box(Vector3(0.8, 0.8, 24), at + Vector3(7.3, 1.0, 0), STEEL, SHINY)
+		_box(Vector3(3, 2.6, 4), at + Vector3(10.0, 1.95, -12.5), WALL.darkened(0.1))   # pompa odası
 	Kit.lettering(self, Texts.t("airbase.fuel"), at + Vector3(10.6, 0.68, 4.0), Vector3(0, 0, -1), Vector3.LEFT, 2.2, YELLOW)
 
 
@@ -515,34 +563,38 @@ func _barracks(at: Vector3) -> void:
 	for z in [-16.0, 6.0]:
 		var here := at + Vector3(0, 0, z)
 		_block(here, Vector2(19, 13))
+		if _modelled:
+			continue
 		_box(Vector3(18, 5, 12), here + Vector3(0, 2.5, 0), WALL.darkened(0.15))
 		_box(Vector3(19, 0.8, 13), here + Vector3(0, 5.3, 0), RED.darkened(0.35))
 		_box(Vector3(18.2, 1.4, 9), here + Vector3(0, 3.0, 0), GLASS, PANE)
 		_box(Vector3(0.2, 2.4, 1.8), here + Vector3(9.05, 1.2, 0), DARK)   # kapı
 		_box(Vector3(1.6, 0.3, 3.0), here + Vector3(9.8, 0.15, 0), CONCRETE.lightened(0.1), GROUND)
 		_box(Vector3(2.2, 1.0, 1.6), here + Vector3(-4.0, 6.2, 3.0), STEEL.darkened(0.15), SHINY)   # klima
-	Kit.lettering(self, Texts.t("airbase.barracks"), at + Vector3(2.0, 5.75, 6.0), Vector3(0, 0, -1), Vector3.LEFT, 3.0, PAINT)
+	_roof_lettering(Texts.t("airbase.barracks"), at + Vector3(2.0, 5.75, 6.0), Vector3(0, 0, -1), Vector3.LEFT, 3.0, 11.0, PAINT)
 
 
 ## Üç bölmeli itfaiye binası; kapıları piste bakar.
 func _fire_station(at: Vector3) -> void:
 	_block(at, Vector2(17, 23))
-	_box(Vector3(16, 6.5, 22), at + Vector3(0, 3.25, 0), WALL.lightened(0.05))
-	_box(Vector3(16.8, 0.6, 22.8), at + Vector3(0, 6.8, 0), ROOF, METAL)
-	for z in [-7.0, 0.0, 7.0]:
-		_box(Vector3(0.3, 4.8, 5.4), at + Vector3(8.05, 2.4, z), FIRE_RED, METAL)
-		for y in [1.2, 2.4, 3.6]:
-			_box(Vector3(0.1, 0.08, 5.2), at + Vector3(8.25, y, z), FIRE_RED.darkened(0.35), METAL)
-	_box(Vector3(0.2, 0.9, 20), at + Vector3(8.1, 5.6, 0), FIRE_RED)
+	if not _modelled:
+		_box(Vector3(16, 6.5, 22), at + Vector3(0, 3.25, 0), WALL.lightened(0.05))
+		_box(Vector3(16.8, 0.6, 22.8), at + Vector3(0, 6.8, 0), ROOF, METAL)
+		for z in [-7.0, 0.0, 7.0]:
+			_box(Vector3(0.3, 4.8, 5.4), at + Vector3(8.05, 2.4, z), FIRE_RED, METAL)
+			for y in [1.2, 2.4, 3.6]:
+				_box(Vector3(0.1, 0.08, 5.2), at + Vector3(8.25, y, z), FIRE_RED.darkened(0.35), METAL)
+		_box(Vector3(0.2, 0.9, 20), at + Vector3(8.1, 5.6, 0), FIRE_RED)
 	_box(Vector3(12, 0.08, 22), at + Vector3(14.0, 0.04, 0), CONCRETE, GROUND)   # çıkış alanı
-	Kit.lettering(self, Texts.t("airbase.fire"), at + Vector3(0, 7.15, 0), Vector3(0, 0, -1), Vector3.LEFT, 2.8, PAINT)
+	_roof_lettering(Texts.t("airbase.fire"), at + Vector3(0, 7.15, 0), Vector3(0, 0, -1), Vector3.LEFT, 2.8, 20.5, PAINT)
 
 
 ## Apron aydınlatma direği.
 func _flood_mast(at: Vector3) -> void:
 	_block(at, Vector2(4.4, 1.0))
-	_add(_cylinder(0.3, 0.5, 22.0, 8), Transform3D(Basis(), at + Vector3(0, 11, 0)), STEEL, SHINY)
-	_box(Vector3(4.4, 0.4, 0.4), at + Vector3(0, 22.0, 0), STEEL.darkened(0.2), SHINY)
+	if not _modelled:
+		_add(_cylinder(0.3, 0.5, 22.0, 8), Transform3D(Basis(), at + Vector3(0, 11, 0)), STEEL, SHINY)
+		_box(Vector3(4.4, 0.4, 0.4), at + Vector3(0, 22.0, 0), STEEL.darkened(0.2), SHINY)
 	for x in [-1.6, -0.55, 0.55, 1.6]:
 		_light(at + Vector3(x, 21.5, 0), LAMP, 0.8, Vector3(0.9, 0.5, 0.9))
 
@@ -550,16 +602,17 @@ func _flood_mast(at: Vector3) -> void:
 ## Çit köşesindeki gözetleme kulesi.
 func _watchtower(at: Vector3) -> void:
 	_block(at, Vector2(5, 5))
-	for x in [-1.6, 1.6]:
-		for z in [-1.6, 1.6]:
-			_box(Vector3(0.35, 7.2, 0.35), at + Vector3(x, 3.6, z), OLIVE.darkened(0.2))
-	_box(Vector3(3.6, 0.15, 0.15), at + Vector3(0, 3.5, -1.6), OLIVE.darkened(0.2))
-	_box(Vector3(4.4, 0.4, 4.4), at + Vector3(0, 7.2, 0), OLIVE.darkened(0.1))
-	_box(Vector3(4.4, 1.2, 4.4), at + Vector3(0, 8.0, 0), OLIVE)
-	for x in [-2.0, 2.0]:
-		_box(Vector3(0.25, 1.3, 0.25), at + Vector3(x, 9.25, 2.0), OLIVE)
-		_box(Vector3(0.25, 1.3, 0.25), at + Vector3(x, 9.25, -2.0), OLIVE)
-	_box(Vector3(5.0, 0.4, 5.0), at + Vector3(0, 10.1, 0), ROOF, METAL)
+	if not _modelled:
+		for x in [-1.6, 1.6]:
+			for z in [-1.6, 1.6]:
+				_box(Vector3(0.35, 7.2, 0.35), at + Vector3(x, 3.6, z), OLIVE.darkened(0.2))
+		_box(Vector3(3.6, 0.15, 0.15), at + Vector3(0, 3.5, -1.6), OLIVE.darkened(0.2))
+		_box(Vector3(4.4, 0.4, 4.4), at + Vector3(0, 7.2, 0), OLIVE.darkened(0.1))
+		_box(Vector3(4.4, 1.2, 4.4), at + Vector3(0, 8.0, 0), OLIVE)
+		for x in [-2.0, 2.0]:
+			_box(Vector3(0.25, 1.3, 0.25), at + Vector3(x, 9.25, 2.0), OLIVE)
+			_box(Vector3(0.25, 1.3, 0.25), at + Vector3(x, 9.25, -2.0), OLIVE)
+		_box(Vector3(5.0, 0.4, 5.0), at + Vector3(0, 10.1, 0), ROOF, METAL)
 
 
 # --- Araçlar ---------------------------------------------------------------------------------------------------
@@ -671,6 +724,12 @@ func _arch(base: Vector3, length: float, half_width: float, rise: float, roof: C
 		for i in sides:
 			fan.append_array(PackedInt32Array([0, i + 2, i + 1] if front else [0, i + 1, i + 2]))
 		_append(face, facing, fan, Transform3D(Basis(), base), cap, MATTE)
+
+
+## Çatıya yatırılmış yazı: uzun metin (dile göre) çatının parapet içine sığacak kadar küçülür. width: en fazla uzunluk.
+func _roof_lettering(text: String, center: Vector3, right: Vector3, up: Vector3, height: float, width: float, color: Color) -> void:
+	var wide := ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 128).x * height / (128.0 * 0.72)
+	Kit.lettering(self, text, center, right, up, height * minf(1.0, width / maxf(wide, 0.01)), color)
 
 
 ## Yüksek bir yapının ya da aracın yer izini kaydeder (dönük dikdörtgenin eksen hizalı sınırı).

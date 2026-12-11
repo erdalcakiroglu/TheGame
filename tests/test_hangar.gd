@@ -28,6 +28,7 @@ func _init() -> void:
 	_check("hangar yolu pistten hangarın içine gider", BaseModel.hangar_pose(0.0)["point"] == Vector3.ZERO
 		and BaseModel.hangar_pose(1.0)["point"].is_equal_approx(Vector3(90, 0, -18)), BaseModel.hangar_pose(1.0))
 	_base_layout()
+	_base_buildings()
 	await _swap()
 	await _replacement()
 	await _no_spare()
@@ -103,6 +104,70 @@ func _base_layout() -> void:
 			and size.z / 2.0 - 3.0 > half_span and absf(spot.z - at.z) < 0.01
 			and spot.x + half_length < at.x + size.x / 2.0 - 0.6 and spot.x - half_length > at.x - size.x / 2.0 - 4.0
 			and size.y - 0.8 > top, [half_span, half_length, top, size])
+	base.free()
+
+
+## Üs binalarının Blender modeli (2.0 YER-5): model kurulur, düz malzemeler yer malzemesine çevrilir, radar başlığı
+## döner; binalar yer izlerinin (engeller ve açık hangarlar) dışına taşmaz; açık hangarların kapı açıklığı boştur;
+## kemer çatının tepesi kod çizimiyle aynı yüksekliktedir.
+func _base_buildings() -> void:
+	_check("üs bina modeli var", ResourceLoader.exists(BaseModel.BUILDINGS_PATH), BaseModel.BUILDINGS_PATH)
+	var base: Node3D = BaseModel.new()
+	root.add_child(base)
+	base.build(360.0, 0.0, {"radar_rpm": 15.0})
+	var holder := base.get_node_or_null("Buildings") as Node3D
+	_check("binalar 'Buildings' düğümünde kurulur", holder != null, base.get_children())
+	if holder == null:
+		base.free()
+		return
+	var parts := holder.find_children("*", "MeshInstance3D", true, false)
+	var plain := parts.filter(func(n: Node) -> bool: return not (n as MeshInstance3D).material_override is ShaderMaterial)
+	_check("bina parçaları yer malzemesiyle boyanır", parts.size() > 10 and plain.is_empty(), [parts.size(), plain.size()])
+	var head: Node3D = base.get("_radar")
+	var before := head.global_basis if head != null else Basis()
+	if head != null:
+		base._process(1.0)
+	_check("radar başlığı modelden gelir ve döner", head != null and holder.is_ancestor_of(head)
+		and not head.find_children("*", "MeshInstance3D", true, false).is_empty()
+		and not head.global_basis.is_equal_approx(before), head)
+	var points := PackedVector3Array()
+	for part: MeshInstance3D in parts:
+		var to_base := base.global_transform.affine_inverse() * part.global_transform
+		for p in part.mesh.get_faces():
+			points.append(to_base * p)
+	var allowed: Array[Rect2] = []
+	for rect: Rect2 in base.obstacles:
+		allowed.append(rect.grow(1.5))
+	for spec: Dictionary in BaseModel.HANGARS:
+		var at: Vector3 = spec["at"]
+		var size: Vector3 = spec["size"]
+		allowed.append(Rect2(at.x - size.x / 2.0 - 2.0, at.z - size.z / 2.0 - 1.5, size.x + 3.5, size.z + 3.0))
+	var outside := []
+	for p in points:
+		if not allowed.any(func(r: Rect2) -> bool: return r.has_point(Vector2(p.x, p.z))):
+			outside.append(p)
+			if outside.size() > 5:
+				break
+	_check("binalar yer izlerinin dışına taşmaz", points.size() > 1000 and outside.is_empty(), outside)
+	for i in BaseModel.HANGARS.size():
+		var spec: Dictionary = BaseModel.HANGARS[i]
+		var at: Vector3 = spec["at"]
+		var size: Vector3 = spec["size"]
+		var front := at.x - size.x / 2.0
+		var top := 0.0
+		var in_door := []
+		var half_door := (size.z - 6.0) / 2.0 - 0.05
+		for p in points:
+			if absf(p.x - at.x) < size.x / 2.0 + 0.5 and absf(p.z - at.z) < size.z / 2.0 + 0.5:
+				top = maxf(top, p.y)
+			if spec["open"] and p.x > front - 1.0 and p.x < front + 0.7 and p.y > 0.7 and p.y < size.y - 0.85 \
+					and absf(p.z - at.z) < half_door:
+				in_door.append(p)
+		var rise: float = spec["rise"]
+		_check("hangar %d kemer tepesi kod çizimiyle aynı yükseklikte" % (i + 1),
+			top > size.y + rise - 0.1 and top < size.y + rise + 0.7, [top, size.y + rise])
+		if spec["open"]:
+			_check("hangar %d kapı açıklığı boş (yükseklik %.1f)" % [i + 1, size.y - 0.8], in_door.is_empty(), in_door.slice(0, 5))
 	base.free()
 
 
