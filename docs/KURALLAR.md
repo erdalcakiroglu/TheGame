@@ -168,7 +168,7 @@ Değerler `data/aircraft.json` (`energy`, `energy_per_second`, `low_energy_thres
 - **Başarısızlık nedenleri:** araç düştü (can 0), enerji bitti, süre doldu (900 sn oyun zamanı = 15 dk), oyuncu "Görevi Bırak"ı onayladı (onay penceresi açıkken oyun durur, vazgeçilince önceki hıza döner). İlk gerçekleşen koşul görevi bitirir. Süre tam dolduğu anda araç hedefler bitmiş şekilde üsteyse görev başarılıdır.
 - **Puan (yalnızca başarıda):** devre dışı hedef × 100 + hayatta kalma bonusu 50 + son inişteki (ikmalden önceki) enerji × 1 (tam sayıya aşağı yuvarlanır). Başarısız görevde puan 0.
 - **Sonuç ekranı:** başarı/başarısızlık ve nedeni, süre, kalan can, kalan enerji, devre dışı hedef, kullanılan ekipman, puan ve seed. Seçenekler: Tekrar Dene (aynı yükleme ve hava, yeni görev), Hazırlığa Dön, Ana Menü.
-- **Uçuş süresi (uçağa göre güncel değerler §34 "Uçuş değerleri"nde):** 1.9'da gerçek havada kalışa göre yeniden oranlandı (kullanıcı kararı). Bir sorti: TB2 1200 sn, ANKA 1549 sn, Akıncı 1386 sn, ANKA-3 894 sn, Kızılelma 490 sn, AKSUNGUR 2000 sn, AĞRI 1789 sn.
+- **Uçuş süresi (uçağa göre güncel değerler §34 "Uçuş değerleri"nde):** 1.9'da gerçek havada kalışa göre yeniden oranlandı (kullanıcı kararı). Bir sorti: TB2 1200 sn, ANKA 1549 sn, Akıncı 1386 sn, ANKA-3 894 sn, Kızılelma 490 sn, AKSUNGUR 2000 sn, AĞRI 1789 sn, ALADAĞ 1265 sn.
 
 ## 18. Ses efektleri (0.1.0)
 
@@ -328,6 +328,7 @@ Değerler `data/aircraft.json` ve `data/munitions.json` içindedir. Can, hasar, 
 | Bayraktar Kızılelma (`uav_kizilelma`) | 110 | 79 | 100 | 12 | 260 / 600 (55°) | 1800 | hepsi |
 | TUSAŞ AKSUNGUR (`uav_aksungur`) | 130 | 46 | 100 | 14 | 600 / 800 (65°) | 900 | MAM-C, MAM-L, Teber-82 |
 | AĞRI (`uav_agri`) | 150 | 58 | 100 | 18 | 450 / 800 (65°) | 1300 | TEMREN-C, TEMREN-L, TEMREN-T, KEMENT |
+| ALADAĞ (`uav_aladag`) | 110 | 49 | 100 | 12 | 300 / 750 (60°) | 800 | TEMREN-C, TEMREN-L, KEMENT |
 
 ### Uçuş değerleri (kullanıcı kararı, 4 Aralık 2026)
 Gerçek değerler **karekökle sıkıştırılır**: oyun hızı = 40 × √(seyir hızı / 100 knot), uçuş süresi = 1200 sn × √(havada kalış / 18 saat) (1.9, kullanıcı kararı, 6 Aralık 2026: önce 400 sn idi; TB2 artık 20 dakikalık görevi tek depoyla uçar). Panel hızı gerçek km/sa yazar (`speed_scale`), "uçuş süresi" ise kalan gerçek saniyedir. Enerji her uçakta 100'dür (dolu depo); süre `energy_per_second` = 100 / uçuş süresi ile ayarlanır. Üs ekranı ve bilgi kartı enerji yerine uçuş süresini dakika olarak yazar. Bekleme, iniş ve dönüş hızları seyir hızıyla orantılandı; dönüş yarıçapları değişmedi.
@@ -341,10 +342,13 @@ Gerçek değerler **karekökle sıkıştırılır**: oyun hızı = 40 × √(sey
 | Kızılelma | 390 knot (0,6 Mach) | 3 sa | 79 | 490 sn | 722 km/sa |
 | AKSUNGUR | 130 knot (ikincil kaynak) | 50 sa | 46 | 2000 sn | 241 km/sa |
 | AĞRI | 210 knot (üreticinin azami hızı) | 40 sa | 58 | 1789 sn | 389 km/sa |
+| ALADAĞ | 150 knot (280 km/sa, ikincil kaynak) | 20 sa | 49 | 1265 sn | 278 km/sa |
 
 AKSUNGUR (2.0, kullanıcı kararı, 10 Aralık 2026): can, yuva, tarama/kamera ve fiyat soyut değerlerdir (çift motor; altı istasyon; SAR/GMTI radar ve EO/IR; ANKA ile Akıncı arasında). Dönüş 40°/sn (yarıçap TB2 ile aynı), bekleme 28, iniş 23, kalkış 120, radar izi 1,0, `engine_prop`.
 
 AĞRI (2.0 AĞRI-0, kullanıcı kararı, 11 Aralık 2026; değerler onaylandı): gerçek örneği uzun kanatlı, tek turboproplu büyük MALE sınıfı İHA'dır (ölçü ve kaynaklar `docs/TEKNIK_BILGILER.md` › AĞRI; oyunda gerçek ad kullanılmaz, §69). Can 150, yuva 18 (dokuz istasyon, en ağır yük), tarama/kamera 450 / 800 (65°) ve fiyat 1300 soyut değerlerdir (Akıncı'dan dayanıklı ve uzun uçar, AKSUNGUR kadar geniş taramaz). Seyir hızı üreticide yayımlanmaz; hesapta üreticinin azami hızı 210 knot kullanıldı. Dönüş 48°/sn (yarıçap Akıncı ile aynı, ~69 birim), bekleme 35, iniş 29, kalkış 120 (hızla orantılı), radar izi 1,0, `engine_prop`, mühimmat TEMREN-C, TEMREN-L, TEMREN-T, KEMENT (`light`, `standard`, `heavy`, `teber`). Kanat açıklığı 24 m (AKSUNGUR ile aynı) olduğundan pist ve üs değişmedi. Denge ölçümü (otomatik oyuncu, 14 görev, 1 seed, yüksek irtifa): 14 görevin 14'ü kazanıldı, 4 uçak kaybedildi (Akıncı da 14 / 4; AKSUNGUR 13 / 9); görevler Akıncı'dan çoğunlukla daha kısa sürdü (en uzun 448 sn, Akıncı 480).
+
+ALADAĞ (2.0 ALADAĞ-0, kullanıcı kararı, 11 Aralık 2026; değerler onaylandı): gerçek örneği tek turboproplu orta MALE sınıfı İHA'dır (ölçü ve kaynaklar `docs/TEKNIK_BILGILER.md` › ALADAĞ). Can 110, yuva 12 (altı istasyon), tarama/kamera 300 / 750 (60°) ve fiyat 800 soyut değerlerdir (TB2 ile AKSUNGUR arası; ucuz, orta yüklü). Hesapta seyir 150 knot (280 km/sa; tek ikincil kaynak) ve havada kalış 20 saat (kaynaklar 20 ile 32 saat arasında ayrışır; düşük değer seçildi). Tavan 9.900 m: Orta / Yüksek kademe ANKA (9.100 m) ile Akıncı (12.200 m) arasından ara değerlendi (165 / 435). Dönüş 43°/sn (yarıçap TB2 ile aynı, ~65 birim), bekleme 29, iniş 25, kalkış 120, radar izi 1,0, `engine_prop`, mühimmat TEMREN-C, TEMREN-L, KEMENT (`light`, `standard`, `teber`). Kanat açıklığı 20,5 m olduğundan pist ve üs değişmedi. Denge ölçümü (otomatik oyuncu, 14 görev, 1 seed, yüksek irtifa): 13 kazanma, 14 uçak kaybı (TB2 11 / 18, AKSUNGUR 13 / 9); kaybedilen tek görev Cephe Harekâtı.
 
 Kaynaklar ve üretici sayfalarıyla farklar: `docs/TEKNIK_BILGILER.md` §4.
 
@@ -381,7 +385,7 @@ Her görevin `data/missions.json` içinde `objective` alanı vardır: `strike` (
 
 ## 38. Ses seviyesi ve motor sesi (0.7, iş paketi 2)
 - Ana menüde ve görev ekranında "Ses" kaydırıcısı (0–100, varsayılan `audio_settings.default_volume_percent`). Seçim `user://options.json` dosyasında saklanır; "Yeni Oyun" sıfırlamaz. M tuşu geçici olarak susturur.
-- Motor sesi kodla üretilir (`data/sounds.json` › `engines`): `engine_prop` (TB2, ANKA, Akıncı, AKSUNGUR, AĞRI) ve `engine_jet` (ANKA-3, Kızılelma); uçak `engine_sound` ile seçer.
+- Motor sesi kodla üretilir (`data/sounds.json` › `engines`): `engine_prop` (TB2, ANKA, Akıncı, AKSUNGUR, AĞRI, ALADAĞ) ve `engine_jet` (ANKA-3, Kızılelma); uçak `engine_sound` ile seçer.
 - Motor yalnızca araç pistte hareket ederken veya havadayken duyulur; perde hıza göre `min_pitch`–`max_pitch` arasında değişir. Duraklatma, devre dışı kalma ve sessizlikte susar. Zaman hızlandırma perdeyi değiştirmez.
 
 ## 39. Uçak siluetleri ve efektler (0.7, iş paketi 3)
@@ -405,6 +409,7 @@ Her görevin `data/missions.json` içinde `objective` alanı vardır: `strike` (
 - 2.0 AĞRI-1 (11 Aralık 2026): 3D'de AĞRI gövdesi Blender betiğinde kurulan modeldir (kanat 24 m, boy 11,7 m, yükseklik ~3,8 m; ölçüler üreticinin veri sayfasından, biçim açık kaynak bilgisinden; kullanıcının fotoğrafı yok). Kısa yuvarlak burun ve üstünde uydu anteni kamburu, ince uzun gövde; gövdenin ortasına oturan, hücum kenarı düz, firar kenarı uca doğru daralan uzun kanat ve uçta yukarı kıvrık kanatçık; yukarı V kuyruk ve altında dümenli karın yüzgeci; arkada dört palli itici pervane (pervane üreticisinin sertifika haberi); arka karında motor hava girişi, iki yanda egzoz; karında kamera topu; kanat başına dört istasyon. Kanat ucu kıvrımı, kamburun biçimi ve takımın yeri fotoğrafla doğrulanmadı. Yalnızca görünümdür; oyun değerleri değişmez.
 - 2.0 AĞRI-2 boya (11 Aralık 2026, yalnız görünüm): açık gri boya; V kuyruğun dış yüzlerinde Türk bayrağı, arka gövdenin iki yanında kokart (öteki uçaklar gibi). Firma yazısı, logosu ve kuyruk numarası konmaz.
 - 2.0 AĞRI-3 hareket (11 Aralık 2026, yalnız görünüm; değerler `view3d.json` › `aircraft_motion`): kanatçıklar yatışta zıt açılır; yukarı V kuyruğun iki dümeni tırmanışta birlikte yukarı, dönüşte firar kenarları dönüş yönüne; karın yüzgecindeki istikamet dümeni dönüş yönüne açılır. Kanat ucu kıvrımlarının tepesinde beyaz çakar, sırttaki soğutma girişinde ve karında kırmızı döner ışık vardır. İniş takımı öteki uçaklarla aynı süre ve sırayla katlanır: burun bacağı geriye, iki kapaklı karın yuvasına; ana bacaklar geriye ve içe arka karına (katlı teker motor hava girişinin arkasında kalır, takım havada gizlenir).
+- 2.0 ALADAĞ-1..3 (11 Aralık 2026, yalnız görünüm): 3D'de ALADAĞ gövdesi AĞRI ile aynı yapıda Blender betiğinde kurulan modeldir (kanat 20,5 m, boy 11 m, yükseklik 4,1 m; kullanıcının fotoğrafı yok). AĞRI'dan farkları: daha kısa kanat ve uçta belirgin (~0,8 m) yukarı kıvrık kanatçık, daha dik açılı ve yüksek V kuyruk, üç palli itici pervane, kanat başına üç istasyon, biraz daha açık gri boya. İşaretler, kumanda yüzeyleri, ışıklar ve katlanır takım AĞRI'daki gibidir. Pal sayısı, kamburun ve takımın biçimi fotoğrafla doğrulanmadı.
 - Efektler: atış izi, isabet, ıska, hedef/uçak patlaması, uçağa isabet parlaması. Yalnızca görseldir; isabet atış anında belirlenir.
 - Sis altında görülmemiş savunmanın atış izi çizilmez.
 - Uçak düşünce sonuç ekranı `ui_settings.wreck_delay_seconds` (4,5 sn; 1.9'da 1,5'ten yükseltildi, düşüş görülsün diye) sonra açılır; kayıt hemen yazılır.
@@ -447,6 +452,7 @@ Ayarlar `data/view3d.json` içindedir. Kademeler ve tırmanma 1.1'de, savunma ve
 | Kızılelma | 13.700 m (45.000 ft) | 190 / 500 |
 | AKSUNGUR | 12.200 m (40.000 ft) | 180 / 480 |
 | AĞRI | 12.200 m (40.000 ft) | 180 / 480 |
+| ALADAĞ | 9.900 m (32.500 ft) | 165 / 435 |
 
 Fark etme ve sensör çarpanları kademeye bağlıdır, uçağa göre değişmez. GDD'deki "gerçek performans modellenmez" ilkesinin tek istisnası bu tavan sıralamasıdır.
 
@@ -906,6 +912,7 @@ Oyuncunun gördüğü gerçek ürün ve üretici adları (Baykar, TUSAŞ, Aselsa
 | `uav_kizilelma` | Bayraktar Kızılelma | SÜPHAN |
 | `uav_aksungur` | TUSAŞ AKSUNGUR | BOLKAR |
 | `uav_agri` | — (2.0'da eklendi; gerçek örneği TEKNIK_BILGILER'de) | AĞRI |
+| `uav_aladag` | — (2.0'da eklendi; gerçek örneği TEKNIK_BILGILER'de) | ALADAĞ |
 | `korkut` | KORKUT | YEDİGEN |
 | `sungur` | SUNGUR | ÇOLPAN |
 | `hisar_a` | HİSAR A+ | SÜHEYL-A |

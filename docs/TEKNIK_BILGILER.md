@@ -132,6 +132,21 @@ Oyunda gerçek ad ve üretici adı geçmez (KURALLAR §69); bu başlık yalnız 
 - Seyir hızı üreticide yayımlanmaz; oyunda azami hız kullanılır (§4).
 - Görünüm: uydu anteni kamburlu burun, düz uzun kanat ve uçta yukarı kıvrık kanatçık, yukarı V kuyruk ve karın yüzgeci, dört palli itici pervane. Dört pal: pervane üreticisinin sertifika haberi (C), https://txtav.com/en/journey/articles/mccauley/mccauley-uav-propeller-receives-faa-certification. Kanat ucu kıvrımı, kamburun biçimi ve takımın yeri fotoğrafla doğrulanmadı.
 
+### ALADAĞ — gerçek örneği CAIG Wing Loong II (C)
+Oyunda gerçek ad ve üretici adı geçmez (KURALLAR §69); bu başlık yalnız kaynak kaydıdır. Üreticinin İngilizce ürün sayfası bulunamadı; değerler ikincil kaynaklardan (C): https://en.wikipedia.org/wiki/CAIG_Wing_Loong_II, https://www.armyrecognition.com/w94y, https://migflug.com/aircraft/wing-loong-ii/, https://www.globalsecurity.org/military//world//china//wing-loong-2.htm. Erişim: 11 Aralık 2026.
+
+| Bilgi | Değer |
+|---|---|
+| Azami kalkış ağırlığı | 4.200 kg |
+| Dış yük | 480 kg, 6 istasyon (kanat başına 3) |
+| Havada kalış | 20 saat (bazı kaynaklar 32 saat; biri "azami hızda 20, en çok 32" der) |
+| Seyir / azami hız | 280 km/sa (tek kaynak) / 370 km/sa |
+| Servis tavanı | 9.900 m (bir kaynak 9.000 m) |
+| Motor | Turboprop |
+| Kanat açıklığı / uzunluk / yükseklik | 20,5 m / 11 m / 4,1 m |
+
+- Görünüm: uydu anteni kamburlu burun, uçta belirgin yukarı kıvrık kanatçık, yukarı V kuyruk ve karın yüzgeci, itici pervane. Pal sayısı (oyunda 3), kamburun ve takımın biçimi fotoğrafla doğrulanmadı.
+
 ### Platform mühimmat listeleri (C, doğrulanmadı)
 Kartlardaki "Mühimmat" satırları `yapilacaklar.txt` notlarından gelir. Üretici sayfaları çoğunlukla yalnızca mühimmat sınıflarını yazar; ad ad eşleştirme **doğrulanmamıştır**. Oyunda hangi uçağın neyi taşıdığı ayrı bir oyun kararıdır (KURALLAR §34).
 
@@ -196,6 +211,7 @@ Kaynak: ASELSAN veri sayfası (MGEO-TOLUN/E001/04-2023): https://wwwcdn.aselsan.
 - **Kızılelma seyir hızı:** 0,6 Mach, hesapta 390 knot (deniz seviyesi karşılığı).
 - **AKSUNGUR seyir hızı:** hesapta 130 knot (Wikipedia 250 km/sa, C; https://en.wikipedia.org/wiki/TAI_Aksungur). Air Recognition 180 km/sa (C) verir; bununla oyun hızı TB2'nin altına düşerdi. Havada kalış 50 saat (B). Kullanıcı kararı, 10 Aralık 2026.
 - **AĞRI hızı:** hesapta 210 knot (üreticinin azami hızı; seyir yayımlanmaz), havada kalış 40 saat (B). Kullanıcı kararı, 11 Aralık 2026.
+- **ALADAĞ:** hesapta 150 knot (280 km/sa, tek ikincil kaynak) ve 20 saat (kaynaklar 20–32 saat; düşük değer). Kullanıcı kararı, 11 Aralık 2026.
 - **Akıncı:** hesapta 175 knot ve 24 saat (`yapilacaklar.txt`). Baykar sayfası 150–240 knot ve 20+ saat yazar (§1); kart üretici değerini gösterir.
 
 ## 3. Açık kalanlar
