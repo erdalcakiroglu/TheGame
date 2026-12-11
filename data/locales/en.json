@@ -534,7 +534,7 @@
   "data.munition.teber.summary": "Guidance kit fitted to the MK-82 bomb.",
   "data.munition.teber.rows": [["Weight *", "about 270 kg"], ["Range *", "2–28 km"], ["Guidance *", "INS/GPS + semi-active laser"], ["Base body *", "MK-82"], ["Length *", "2.6 m"]],
   "data.munition.tolun.name": "TOLUN",
-  "data.munition.tolun.summary": "250 lb class miniature bomb launched from stand-off range.",
+  "data.munition.tolun.summary": "GPS/INS-guided precision munition launched from stand-off range.",
   "data.munition.tolun.rows": [["Weight", "139 kg"], ["Range", "102 km (55 nautical miles)"], ["Guidance", "GPS/INS"], ["Effect", "Penetrates 1 m of reinforced concrete (from 30 nautical miles)"], ["Accuracy (CEP)", "under 10 m"], ["Diameter / length", "17 cm / 180 cm"]],
   "data.mission.first_sortie.name": "1. First Sortie",
   "data.mission.first_sortie.description": "Find the depot and the radar in an undefended area, disable them and return to base. Mission grade: easy.",

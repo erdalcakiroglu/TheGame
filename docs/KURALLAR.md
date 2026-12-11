@@ -25,6 +25,8 @@ Bu doküman GDD'deki soyut kuralları somutlaştırır. Tüm sayılar kurgusal v
 - Üsse inişte enerji ve mühimmat yeniden yüklenir (§17).
 
 ## 3. Mühimmat sınıfları
+> **1.7 ile değişti:** menziller §52'dedir (üretici değerinden türetilir), hava savunması §55'tedir. Aşağıdaki tablo ve "600" cümlesi 1.6 ve öncesinin kaydıdır.
+
 | Sınıf | Hasar | Temel isabet şansı | Menzil | Kapasite maliyeti |
 |---|---|---|---|---|
 | Hafif | 30 | %85 | 360 | 1 |
@@ -601,13 +603,13 @@ GDD §2'ye istisna: menziller üreticinin yayımladığı değerlerden türetili
 
 | Mühimmat | Yayımlanan | Azami (`range`) | Asgari (`min_range`) |
 |---|---|---|---|
-| MAM-C | 1–8 km | 360 | 45 |
-| MAM-L | 1–15 km | 500 | 35 |
+| MAM-C | 1–8 km | 360 | 130 |
+| MAM-L | 1–15 km | 500 | 130 |
 | MAM-T | İHA'dan 30+ km | 700 | 0 |
-| Teber-82 | 2–28 km | 680 | 50 |
+| Teber-82 | 2–28 km | 680 | 180 |
 | TOLUN | 102 km | 1300 | 0 |
 
-- **Azami menzil** yayımlanan azami değerin kareköküyle orantılıdır (MAM-L = 500 esas alınarak, yuvarlanmış). **Asgari menzil** azami menzile düz oranlıdır; yayımlanmayanlarda 0'dır.
+- **Azami menzil** yayımlanan azami değerin kareköküyle orantılıdır (MAM-L = 500 esas alınarak, yuvarlanmış). **Asgari menzil** de aynı karekök kuralıyla sıkıştırılır: 1 km = 130, 2 km = 180; yayımlanmayanlarda 0'dır (`data/view3d.json` › `range_scale`: 15 km = 500 birim). **Değişiklik (11 Aralık 2026, kullanıcı onayı):** önce asgari menzil azami menzile düz oranlıydı (MAM-C 45, MAM-L 35, Teber 50); aynı gerçek değer (1 km) iki mühimmatta farklı çıkıyordu.
 - **Yükseklik:** azami menzil Yüksek'te %100, Orta'da %85, Alçak'ta (ve yerde) %60; aradaki yüksekliklerde ara değer (`view3d.json` › `altitudes` › `weapon_range_factor`). Asgari menzil değişmez.
 - Asgari menzilden yakına atış reddedilir ("Çok yakın"), mühimmat harcanmaz. Seçili mühimmatın asgari menzili turuncu halkayla ve radarda gösterilir.
 - Hazırlık ekranı ve mühimmat düğmesi azami (Yüksek kademe) menzili yazar; halkalar ve hedef bilgisi o anki yüksekliğe göredir.
@@ -645,6 +647,7 @@ Değerler `data/air_defense.json`, `data/aircraft.json` (`radar_signature`) ve `
 - **Menzil sıkıştırması:** mühimmatla aynı (§52): gerçek km'nin karekökü, 15 km = 500 birim. Kaynaklar `docs/TEKNIK_BILGILER.md` §6.
 - Can, atış aralığı, isabet, hasar ve kilit **oyun denge değeridir**; yayımlanmış verilerden türetilmez. Zorluk (§30) isabeti ve atış aralığını her katmana aynı biçimde uygular (§30 tablosundaki mutlak sayılar HİSAR A+ örneğidir).
 - Asgari menzil ve asgari irtifa uygulanmaz.
+- **Eğik menzil (11 Aralık 2026, kullanıcı onayı):** savunmanın gerçek menzili eğik mesafedir; uçak yükseldikçe yerde ölçülen erişimi √(R² − h²) olur (R: gerçek menzil km, h: uçağın göstergedeki yüksekliği km). Hesap gerçek km'de yapılır, sonra §52'deki karekök kuralıyla geri sıkıştırılır (`sight_rules.gd` › `horizontal_reach`). Menzil halkası, radar ekranı, görüş örtüsü, kilit, ateş, TEHDİT uyarısı ve isabet şansının menzil payı bu erişimi kullanır. Radar izi çarpanı bundan sonra uygulanır. Örnekler (Yüksek kademe): HİSAR A+ TB2'ye (6.100 m) 500 → 478, ANKA'ya (9.100 m) 500 → 446; HİSAR O+ Akıncı'ya (12.200 m) 820 → 801; SİPER aynı yükseklikte 1300 → 1295; SUNGUR TB2 Orta'ya (3.050 m) 360 → 345. Alçak'ta (1.000 m) fark küçüktür: KORKUT 260 → 256, SUNGUR 360 → 358.
 - **Tavan:** uçağın göstergedeki yüksekliği savunmanın tavanından büyükse savunma onu göremez: kilit, ateş, etkinleşme, TEHDİT uyarısı, görüş çizgisi, görüş örtüsü ve radar ekranındaki menzil dairesi yoktur. Kademeler: Alçak 1.000 m, Orta tavanın yarısı, Yüksek uçağın tavanı.
 
 | Savunma | Ulaşabildiği uçuş seviyesi |

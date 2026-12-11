@@ -4,13 +4,13 @@
     {
       "id": "light",
       "class": "light",
-      "game_stats": { "damage": 30, "base_hit_chance": 85, "range": 360, "min_range": 45, "guidance": "laser", "speed": 90, "capacity_cost": 1, "credit_cost": 0 },
+      "game_stats": { "damage": 30, "base_hit_chance": 85, "range": 360, "min_range": 130, "guidance": "laser", "speed": 90, "capacity_cost": 1, "credit_cost": 0 },
       "effect_id": ""
     },
     {
       "id": "standard",
       "class": "standard",
-      "game_stats": { "damage": 60, "base_hit_chance": 80, "range": 500, "min_range": 35, "guidance": "laser", "speed": 90, "capacity_cost": 2, "credit_cost": 20 },
+      "game_stats": { "damage": 60, "base_hit_chance": 80, "range": 500, "min_range": 130, "guidance": "laser", "speed": 90, "capacity_cost": 2, "credit_cost": 20 },
       "effect_id": ""
     },
     {
@@ -22,7 +22,7 @@
     {
       "id": "teber",
       "class": "bomb",
-      "game_stats": { "damage": 180, "base_hit_chance": 75, "range": 680, "min_range": 50, "guidance": "gps", "speed": 80, "capacity_cost": 5, "credit_cost": 60 },
+      "game_stats": { "damage": 180, "base_hit_chance": 75, "range": 680, "min_range": 180, "guidance": "gps", "speed": 80, "capacity_cost": 5, "credit_cost": 60 },
       "effect_id": ""
     },
     {

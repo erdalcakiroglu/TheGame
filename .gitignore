@@ -10,8 +10,8 @@
 Thumbs.db
 .DS_Store
 
-# Terrain3D denemesi (kullanilmiyor, simdilik surumlenmez)
-addons/terrain_3d/
+# Terrain3D eklentisi surumlenir (3D arazi icin gerekli); Windows editor kilit kopyalari haric
+addons/terrain_3d/**/~*.TMP
 demo/
 build/
 /Godot_v*.exe/

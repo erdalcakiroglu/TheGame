@@ -8,6 +8,8 @@ var _terrain: RefCounted      # get_surface, has_line_of_sight
 var _altitude: RefCounted     # AltitudeSystem
 var _levels: Array
 var _mast_height := 10.0
+var _range_km := 15.0       # menzil sıkıştırmasının dayanağı (KURALLAR §52): reference_km = reference_units
+var _range_units := 500.0
 var _aim_height := 8.0
 
 
@@ -18,6 +20,8 @@ func _init(aircraft: Node2D, terrain: RefCounted, altitude_system: RefCounted, s
 	_levels = settings["altitudes"]
 	_mast_height = float(settings["defense_mast_height"])
 	_aim_height = float(settings["target_aim_height"])
+	_range_km = float(settings["range_scale"]["reference_km"])
+	_range_units = float(settings["range_scale"]["reference_units"])
 
 
 ## Uçak değişince kademe yükseklikleri de değişir.
@@ -70,7 +74,18 @@ func effective_range(defense: Node2D, reach: float, meters := -1.0) -> float:
 	var height: float = meters if meters >= 0.0 else _altitude.get_meters()
 	if height > defense.ceiling_m:
 		return 0.0
-	return reach * (_aircraft.radar_signature if defense.sensor == "radar" else 1.0)
+	return horizontal_reach(reach, height) * (_aircraft.radar_signature if defense.sensor == "radar" else 1.0)
+
+
+## Savunmanın `meters` yükseklikteki uçağa yere paralel erişimi (KURALLAR §55, eğik menzil): gerçek menzil eğik
+## mesafedir, uçak yükseldikçe yerde ölçülen erişim √(R² − h²) olur. Oyun menzili gerçek km'nin kareköküyle
+## sıkıştırıldığı için (§52) hesap km'de yapılır ve geri sıkıştırılır. `meters` verilmezse uçağın şu anki yüksekliği.
+func horizontal_reach(reach: float, meters := -1.0) -> float:
+	var height_km: float = (meters if meters >= 0.0 else _altitude.get_meters()) / 1000.0
+	var reach_km := _range_km * pow(reach / _range_units, 2.0)
+	if height_km >= reach_km:
+		return 0.0
+	return _range_units * sqrt(sqrt(reach_km * reach_km - height_km * height_km) / _range_km)
 
 
 ## Savunma uçağa şu an ulaşabiliyor mu (kilit, ateş, etkinleşme ve tehdit uyarısı için).

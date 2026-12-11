@@ -184,7 +184,7 @@ func _init() -> void:
 	aircraft.selected_munition_id = default_munition
 	_check("bilgi tıklaması araç seçimini korur", aircraft.is_selected, [])
 	aircraft.select_munition("light")
-	aircraft.position = target.position + Vector2(100, 0)
+	aircraft.position = target.position + Vector2(170, 0)   # asgari menzil (130) ile alçaktaki azami (216) arası
 	info.refresh()
 	_check("menzilde yazar", info.get_text().contains("MAM-C: menzilde"), info.get_text())
 	aircraft.position = target.position + Vector2(500, 0)

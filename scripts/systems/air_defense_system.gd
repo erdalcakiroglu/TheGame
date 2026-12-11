@@ -81,9 +81,13 @@ func _fire(defense: Node2D, distance: float) -> void:
 	})
 
 
-## Savunmanın bu uzaklıktaki uçağa şu anki isabet şansı (yüzde).
+## Savunmanın bu uzaklıktaki uçağa şu anki isabet şansı (yüzde). 3D'de menzilin ucu, uçağın yüksekliğindeki
+## yere paralel erişimdir (eğik menzil, KURALLAR §55).
 func current_hit_chance(defense: Node2D, distance: float) -> float:
-	return hit_chance(float(defense.hit_chance), str(defense.sensor), distance, float(defense.weapon_range),
+	var reach := float(defense.weapon_range)
+	if detector != null:
+		reach = detector.horizontal_reach(reach)
+	return hit_chance(float(defense.hit_chance), str(defense.sensor), distance, reach,
 		float(_aircraft.radar_signature), weather_modifiers, hit_rules)
 
 

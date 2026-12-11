@@ -134,7 +134,9 @@ func _test_each_munition_class() -> void:
 		var id: String = munition["id"]
 		var damage := int(munition["game_stats"]["damage"])
 		var target := _make_target("command_center", Vector2(1000, 1000))
-		var aircraft := _make_aircraft({id: 1}, Vector2(1000, 1100))
+		# asgari menzilin dışında (Teber 180) ama azami menzilin içinde
+		var gap := maxf(100.0, float(munition["game_stats"]["min_range"]) + 20.0)
+		var aircraft := _make_aircraft({id: 1}, Vector2(1000, 1000 + gap))
 		aircraft.select_munition(id)
 		var r: Dictionary = combat.request_attack(aircraft, target)
 		_check("%s: atış başarılı" % id, r["ok"], r)

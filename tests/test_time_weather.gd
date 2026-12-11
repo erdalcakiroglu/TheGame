@@ -28,6 +28,8 @@ func _init() -> void:
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
 	Texts.load_locale("tr")
 	FixedBalance.apply(_catalog)
+	for munition in _catalog.get_all_munitions():   # atışlar yakından yapılır; asgari menzil test_munitions'ta sınanır
+		munition["game_stats"]["min_range"] = 0
 	_test_weather_catalog()
 	_test_clock_basics()
 	_test_clock_scaling()

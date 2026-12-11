@@ -29,8 +29,8 @@ var _catalog: RefCounted
 func _init() -> void:
 	_catalog = CatalogLoader.new()
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
-	var expected := {"light": [360, 45, "laser"], "standard": [500, 35, "laser"], "heavy": [700, 0, "laser"],
-		"teber": [680, 50, "gps"], "tolun": [1300, 0, "gps"]}
+	var expected := {"light": [360, 130, "laser"], "standard": [500, 130, "laser"], "heavy": [700, 0, "laser"],
+		"teber": [680, 180, "gps"], "tolun": [1300, 0, "gps"]}
 	for id in expected:
 		var s: Dictionary = _catalog.get_munition(id)["game_stats"]
 		_check("KURALLAR §52 değerleri: %s" % id, [int(s["range"]), int(s["min_range"]), s["guidance"]] == expected[id], s)

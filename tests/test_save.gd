@@ -416,7 +416,13 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	var ranges := [current_scene.sight.effective_range(defense, defense.weapon_range, 1000.0),
 		current_scene.sight.effective_range(radar, radar.weapon_range, 1000.0),
 		current_scene.sight.effective_range(radar, radar.weapon_range, 11000.0)]
-	_check("ANKA-3: kızılötesi tam, radarlı yarı menzil, tavan üstü 0", ranges == [360.0, 250.0, 0.0], ranges)
+	# 1.000 m'de eğik menzil payı küçüktür: SUNGUR 358,5, HİSAR A+ 499,4 x 0,5 (KURALLAR §55)
+	_check("ANKA-3: kızılötesi tam, radarlı yarı menzil, tavan üstü 0", absf(ranges[0] - 358.5) < 0.5
+		and absf(ranges[1] - 249.7) < 0.5 and ranges[2] == 0.0, ranges)
+	var high: float = current_scene.sight.horizontal_reach(500.0, 9100.0)
+	_check("eğik menzil: 15 km'lik savunmanın 9.100 m'deki uçağa yerdeki erişimi √(15² − 9,1²) = 11,9 km → 446",
+		absf(high - 445.8) < 0.5 and current_scene.sight.horizontal_reach(500.0, 0.0) == 500.0
+		and current_scene.sight.horizontal_reach(500.0, 15000.0) == 0.0, high)
 
 
 ## Uçtan uca: hangardaki uçakla görev → hasar → kayıt → sonuç ekranı.
