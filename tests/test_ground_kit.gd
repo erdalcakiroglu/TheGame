@@ -7,6 +7,7 @@ extends SceneTree
 ## Çalıştırma: godot --headless --path . --script tests/test_ground_kit.gd
 
 const CampLayout := preload("res://scripts/view3d/camp_layout.gd")
+const SoldierGroup := preload("res://scripts/view3d/soldier_group.gd")
 const TargetModels := preload("res://scripts/view3d/target_models.gd")
 
 const SHAPES := [["depot", 36, ""], ["command", 40, ""], ["radar", 30, ""], ["naval", 44, ""], ["bridge", 40, ""],
@@ -118,6 +119,7 @@ func _init() -> void:
 	var barracks: Node3D = TargetModels.camp_building("barracks", 2.5)
 	_check("kışla da ortak malzemeyi kullanır", _meshes(barracks).all(func(m): return m.material_override is ShaderMaterial), [])
 	_camp_tests(barracks)
+	_soldier_tests()
 
 	for node in [depot, command, airfield, gun, bridge, ship, convoy, naval, again, barracks]:
 		node.free()
@@ -419,6 +421,19 @@ func _camp_tests(barracks: Node3D) -> void:
 	_check("ölçek (model_scale) uygulanır", absf(TargetModels._rest_box(big, big).size.x - TargetModels._rest_box(barracks, barracks).size.x * 2.0) < 0.1, [])
 	big.free()
 	dormitory.free()
+
+
+## Asker (Blender modeli, 2.0 YER-5): gövde ve tek bacak ağı; boy ~1,8 m, bacak kalçadan sarkar, ayak tabanı zeminde.
+func _soldier_tests() -> void:
+	SoldierGroup._body_mesh = null
+	SoldierGroup._build_meshes()
+	var body: AABB = SoldierGroup._body_mesh.get_aabb()
+	var leg: AABB = SoldierGroup._leg_mesh.get_aabb()
+	_check("asker Blender modelinden: tek yüzeyli gövde ve bacak (asker başına 3 çizim)",
+		SoldierGroup._body_mesh.get_surface_count() == 1 and SoldierGroup._leg_mesh.get_surface_count() == 1,
+		[SoldierGroup._body_mesh.get_surface_count(), SoldierGroup._leg_mesh.get_surface_count()])
+	_check("boy ~1,8 m (kask dahil), tüfek önde (-z), bacak kalçadan tabana 0,86 m", absf(body.end.y - 1.76) < 0.06
+		and body.position.z < -0.8 and absf(leg.end.y) < 0.1 and absf(leg.position.y + 0.86) < 0.03, [body, leg])
 
 
 ## KORKUT-3: kule, namlu ve takip radarı hızla sınırlı döner; hedef yokken namlu bekleme açısına iner; hasar açıyı

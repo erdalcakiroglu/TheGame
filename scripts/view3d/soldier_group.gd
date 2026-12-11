@@ -9,6 +9,11 @@ const UNIFORM := Color(0.34, 0.37, 0.25)
 const TROUSERS := Color(0.3, 0.32, 0.22)
 const GEAR := Color(0.22, 0.24, 0.17)
 const DARK := Color(0.08, 0.08, 0.08)
+const SOLDIER_PATH := "res://assets/models/ground/soldier.glb"
+## Blender modelinin malzemeleri (2.0 YER-5): ad → [renk, pürüzlülük]. Renk köşe rengine pişmiş ortam kapanmasıyla
+## çarpılarak yazılır; ağ tek yüzeydir (pürüzlülük ortak).
+const PAINT := {"uniform": [UNIFORM, 0.9], "gear": [GEAR, 0.85], "skin": [SKIN, 0.7], "dark": [DARK, 0.5],
+	"boot": [Color(0.18, 0.14, 0.1), 0.8]}
 
 static var _body_mesh: ArrayMesh
 static var _leg_mesh: ArrayMesh
@@ -165,6 +170,13 @@ func _place(soldier: Dictionary, facing: Vector2, moving: bool) -> void:
 static func _build_meshes() -> void:
 	if _body_mesh != null:
 		return
+	if ResourceLoader.exists(SOLDIER_PATH):   # Blender modeli: gövde ve tek bacak (kalça eklemi "LegHip")
+		var source: Node3D = (load(SOLDIER_PATH) as PackedScene).instantiate()
+		_body_mesh = _merge(source.get_node("Soldier"), Vector3.ZERO)
+		var leg: Node3D = source.get_node("SoldierLeg")
+		_leg_mesh = _merge(leg, (leg.get_node("LegHip") as Node3D).position)
+		source.free()
+		return
 	var body := SurfaceTool.new()
 	body.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_box(body, Vector3(0.44, 0.58, 0.26), Vector3(0, 1.17, 0), UNIFORM)        # gövde
@@ -182,6 +194,32 @@ static func _build_meshes() -> void:
 	_box(leg, Vector3(0.16, 0.72, 0.18), Vector3(0, -0.36, 0), TROUSERS)
 	_box(leg, Vector3(0.17, 0.14, 0.28), Vector3(0, -0.79, -0.04), DARK)       # bot
 	_leg_mesh = _commit(leg)
+
+
+## Modeldeki parçaları tek yüzeyli ağda birleştirir (asker başına az çizim çağrısı): malzemenin rengi pişmiş ortam
+## kapanmasıyla çarpılıp köşe rengine yazılır. origin ağın yeni sıfır noktasıdır.
+static func _merge(holder: Node3D, origin: Vector3) -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for child in holder.get_children():
+		var part := child as MeshInstance3D
+		if part == null or part.mesh.get_surface_count() == 0:
+			continue
+		var source_mat := part.mesh.surface_get_material(0)
+		var color: Color = PAINT.get(source_mat.resource_name if source_mat != null else "", PAINT["uniform"])[0]
+		var arrays := part.mesh.surface_get_arrays(0)
+		var place := Transform3D(Basis(), -origin) * part.transform
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var shades: Variant = arrays[Mesh.ARRAY_COLOR]
+		var indices: Variant = arrays[Mesh.ARRAY_INDEX]
+		var order: Array = Array(indices) if indices != null else range(points.size())
+		for i in order:
+			var ao: float = (shades as PackedColorArray)[i].r if shades != null else 1.0
+			surface.set_color(Color(color.r * ao, color.g * ao, color.b * ao))
+			surface.set_normal((place.basis * normals[i]).normalized())
+			surface.add_vertex(place * points[i])
+	return _commit(surface)
 
 
 static func _commit(surface: SurfaceTool) -> ArrayMesh:
