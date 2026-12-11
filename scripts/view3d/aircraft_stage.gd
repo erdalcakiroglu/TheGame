@@ -80,13 +80,14 @@ func build(glow: bool, shadows: bool, transparent := false) -> void:
 
 
 ## Modeli değiştirir. Bilinmeyen tipte false döner (önizleme boş kalır, akış durmaz).
-func show_aircraft(type_id: String, title: String, model_scale: float) -> bool:
+## on_launcher: rampalı uçak römorkunun üstünde gösterilir (hangar önizlemesi); false ise uçak tek başına (kart görseli).
+func show_aircraft(type_id: String, title: String, model_scale: float, on_launcher := true) -> bool:
 	if model != null:
 		model.queue_free()
 		model = null
 	if not AircraftCatalog.BUILDERS.has(type_id):
 		return false
-	model = AircraftCatalog.build_display(type_id, title)
+	model = AircraftCatalog.build_display(type_id, title) if on_launcher else AircraftCatalog.build(type_id, title)
 	model.scale = Vector3.ONE * model_scale
 	add_child(model)
 	var bounds := body_bounds(model)

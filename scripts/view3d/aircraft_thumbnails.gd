@@ -40,7 +40,7 @@ func render(type_ids: Array, model_scale: float) -> void:
 		stage.fit_aspect = CARD_ASPECT
 		viewport.add_child(stage)
 		stage.build(false, false, true)
-		if not stage.show_aircraft(str(type_id), "", model_scale):
+		if not stage.show_aircraft(str(type_id), "", model_scale, false):   # kartta uçak tek başına (rampasız)
 			viewport.queue_free()
 			continue
 		await RenderingServer.frame_post_draw

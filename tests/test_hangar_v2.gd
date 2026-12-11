@@ -79,6 +79,11 @@ func _stage() -> void:
 			wrong.append([type_id, bottom])
 	_check("her tip önizlemede kurulur ve zemine oturur", wrong.is_empty(), wrong)
 	_check("bilinmeyen tipte önizleme boş kalır", not stage.show_aircraft("yok", "", scale) and stage.model == null, null)
+	stage.show_aircraft("uav_honaz", "TEST", scale)
+	var on_ramp: bool = stage.model.get_node_or_null("Launcher") != null
+	stage.show_aircraft("uav_honaz", "TEST", scale, false)
+	_check("HONAZ önizlemede römorkun üstünde, kart görselinde tek başına", on_ramp
+		and stage.model.get_node_or_null("Launcher") == null and stage.model.get_node_or_null("Booster") != null, on_ramp)
 	stage.queue_free()
 
 
