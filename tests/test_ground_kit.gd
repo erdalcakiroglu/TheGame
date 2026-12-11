@@ -38,6 +38,20 @@ func _init() -> void:
 		_has_surface(depot, TargetModels.SHEET) and _has_surface(command, TargetModels.CANVAS)
 		and _has_surface(gun, TargetModels.RUBBER) and _has_surface(airfield, TargetModels.ASPHALT)
 		and _surface(depot.get_child(0)) == TargetModels.CONCRETE and _has_surface(command, TargetModels.WINDOW), [])
+	# Uzaklık sadeleştirmesi (YER-6): Blender modelinin birleşik ağları LOD taşır, üçgenleri değişmez
+	var lodded := 0
+	var parts := 0
+	var same := true
+	for mesh in _meshes(depot):
+		if mesh.mesh is ArrayMesh and mesh.mesh.has_meta("lods"):   # Blender modelinden birleşen ağlar
+			if mesh.mesh.get_faces().size() / 3 > 1000:   # sadeleşecek kadar büyük ağ
+				parts += 1
+				lodded += 1 if int(mesh.mesh.get_meta("lods", 0)) > 0 else 0
+	var flat := ArrayMesh.new()
+	flat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, (SphereMesh.new() as SphereMesh).get_mesh_arrays())
+	same = TargetModels._with_lods(flat).get_faces().size() == flat.get_faces().size()
+	_check("Blender modelinin büyük birleşik ağları uzaklık sadeleştirmesi (LOD) taşır, asıl ağ aynı kalır",
+		parts > 0 and lodded == parts and same, [parts, lodded, same])
 	var unit := float((depot.get_child(0).material_override as ShaderMaterial).get_shader_parameter("unit"))
 	_check("desen ölçeği metre cinsinden (model birimi / metre)", is_equal_approx(unit, 2.5), unit)
 

@@ -954,7 +954,7 @@ static func _model_vehicle(root: Node3D, path: String, vehicle_name: String, at:
 	for key in buckets:
 		var bucket: Dictionary = buckets[key]
 		if bucket["tool"] != null:
-			_merged[key] = (bucket["tool"] as SurfaceTool).commit()
+			_merged[key] = _with_lods((bucket["tool"] as SurfaceTool).commit())
 		var paint: Array = paint_table.get(bucket["material"], paint_table["paint"])
 		var part := MeshInstance3D.new()
 		part.name = "%s_%s" % [bucket["group"], bucket["material"]]
@@ -966,6 +966,17 @@ static func _model_vehicle(root: Node3D, path: String, vehicle_name: String, at:
 		(nodes[bucket["group"]] as Node3D).add_child(part)
 	source.free()
 	return nodes
+
+
+## Birleşik ağa uzaklık sadeleştirmesi (LOD) ekler: Godot ekranda küçülen ağı otomatik olarak az üçgenli sürümüyle
+## (gölgede de) çizer (2.0 YER-6).
+static func _with_lods(mesh: ArrayMesh) -> ArrayMesh:
+	var importer := ImporterMesh.new()
+	importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(0), [], {}, null, "", mesh.surface_get_format(0))
+	importer.generate_lods(25.0, 60.0, [])
+	var result := importer.get_mesh()
+	result.set_meta("lods", importer.get_surface_lod_count(0))   # test için: üretilen sadeleştirme düzeyi sayısı
+	return result
 
 
 static func _group_marker(groups: Array, name: String) -> String:
