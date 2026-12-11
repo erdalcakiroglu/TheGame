@@ -1179,6 +1179,40 @@ func _content(catalog: RefCounted) -> void:
 				view.update(view.position.y, 0.5)
 			var ak_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
 			_check("AKSUNGUR yerde takım tam açılır", view.get_gear_state() == 0.0 and ak_down and view._gear.visible, view.get_gear_state())
+			# AĞRI (AĞRI-3): iki kanatçık, iki yukarı V dümeni, karın yüzgecinde istikamet dümeni; üç teker, dört ışık, beş katlanır parça
+			view.rebuild("uav_agri", "X", view._scale_factor)
+			var ag_kinds: Array = view._controls.map(func(c: Dictionary) -> String: return str(c["kind"]))
+			ag_kinds.sort()
+			_check("AĞRI modelinde kanatçıklar, V kuyruk dümenleri ve karın dümeni, üç teker, dört ışık, katlanır takım",
+				view._smooth and ag_kinds == ["aileron", "aileron", "rudder", "vtail", "vtail"] and view._wheels.size() == 3
+				and view._lights.size() == 4 and view._retract.size() == 5, [ag_kinds, view._wheels.size(), view._lights.size(), view._retract.size()])
+			var ag_right := true
+			for control: Dictionary in view._controls:
+				var moved: Vector3 = Basis(control["axis"], 0.3 * float(control["sign"])) * Vector3(0, 0, 0.5)
+				ag_right = ag_right and (moved.x > 0.0 if control["kind"] == "rudder" else moved.y > 0.0)
+			_check("AĞRI kumanda yüzeylerinde artı sapma firar kenarını yukarı / sağa götürür", ag_right, view._controls.size())
+			view._steer_surfaces(0.0, deg_to_rad(8.0), true, 1.0)   # tırmanış
+			_check("AĞRI tırmanışta iki V kuyruk dümeni birlikte yukarı", view._controls.all(
+				func(c: Dictionary) -> bool: return c["kind"] != "vtail" or view._deflections[view._controls.find(c)] > 0.0), view._deflections)
+			view._steer_surfaces(deg_to_rad(30.0), 0.0, true, 1.0)   # sola yatış ve dönüş
+			var ag_turn := true
+			for i in view._controls.size():
+				var c: Dictionary = view._controls[i]
+				if c["kind"] == "aileron":
+					ag_turn = ag_turn and (view._deflections[i] > 0.0 if float(c["side"]) < 0.0 else view._deflections[i] < 0.0)
+				else:   # V dümenleri ve karın dümeni: firar kenarı sola gider (menteşenin arkasındaki nokta -x yönünde)
+					var moved: Vector3 = Basis(c["axis"], view._deflections[i] * float(c["sign"])) * Vector3(0, 0, 0.5)
+					ag_turn = ag_turn and moved.x < 0.0
+			_check("AĞRI sola dönüşte sol kanatçık yukarı, sağ aşağı, V ve karın dümenlerinin firar kenarı sola", ag_turn, view._deflections)
+			aircraft.phase = aircraft.Phase.ENROUTE
+			for i in 30:
+				view.update(view.position.y, 0.2)
+			_check("AĞRI seyirde takım katlanır ve gizlenir", view.get_gear_state() == 1.0 and not view._gear.visible, view.get_gear_state())
+			aircraft.phase = aircraft.Phase.PARKED
+			for i in 12:
+				view.update(view.position.y, 0.5)
+			var ag_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
+			_check("AĞRI yerde takım tam açılır", view.get_gear_state() == 0.0 and ag_down and view._gear.visible, view.get_gear_state())
 		scene.queue_free()
 		await process_frame
 	_check("yağmurda deniz kabarır ve köpürür, açık ve sisli havada sakindir", sea_states["rain"][0] > sea_states["cloudy"][0]

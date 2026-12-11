@@ -130,7 +130,7 @@ Oyunda gerçek ad ve üretici adı geçmez (KURALLAR §69); bu başlık yalnız 
 | Kanat açıklığı / uzunluk / yükseklik | 24 m / 11,6 m (2026 sayfası; 2023 sayfası 11,7 m) / 3,8 m (C) |
 
 - Seyir hızı üreticide yayımlanmaz; oyunda azami hız kullanılır (§4).
-- Görünüm (AĞRI-0 kod çizimi): uydu anteni kamburlu burun, düz uzun kanat, yukarı V kuyruk ve karın yüzgeci, üç palli itici pervane. Pal sayısı ve kanat ucu biçimi fotoğraflarla doğrulanmadı (Blender modeli aşamasında bakılacak).
+- Görünüm: uydu anteni kamburlu burun, düz uzun kanat ve uçta yukarı kıvrık kanatçık, yukarı V kuyruk ve karın yüzgeci, dört palli itici pervane. Dört pal: pervane üreticisinin sertifika haberi (C), https://txtav.com/en/journey/articles/mccauley/mccauley-uav-propeller-receives-faa-certification. Kanat ucu kıvrımı, kamburun biçimi ve takımın yeri fotoğrafla doğrulanmadı.
 
 ### Platform mühimmat listeleri (C, doğrulanmadı)
 Kartlardaki "Mühimmat" satırları `yapilacaklar.txt` notlarından gelir. Üretici sayfaları çoğunlukla yalnızca mühimmat sınıflarını yazar; ad ad eşleştirme **doğrulanmamıştır**. Oyunda hangi uçağın neyi taşıdığı ayrı bir oyun kararıdır (KURALLAR §34).
