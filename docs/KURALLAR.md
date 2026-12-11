@@ -168,7 +168,7 @@ Değerler `data/aircraft.json` (`energy`, `energy_per_second`, `low_energy_thres
 - **Başarısızlık nedenleri:** araç düştü (can 0), enerji bitti, süre doldu (900 sn oyun zamanı = 15 dk), oyuncu "Görevi Bırak"ı onayladı (onay penceresi açıkken oyun durur, vazgeçilince önceki hıza döner). İlk gerçekleşen koşul görevi bitirir. Süre tam dolduğu anda araç hedefler bitmiş şekilde üsteyse görev başarılıdır.
 - **Puan (yalnızca başarıda):** devre dışı hedef × 100 + hayatta kalma bonusu 50 + son inişteki (ikmalden önceki) enerji × 1 (tam sayıya aşağı yuvarlanır). Başarısız görevde puan 0.
 - **Sonuç ekranı:** başarı/başarısızlık ve nedeni, süre, kalan can, kalan enerji, devre dışı hedef, kullanılan ekipman, puan ve seed. Seçenekler: Tekrar Dene (aynı yükleme ve hava, yeni görev), Hazırlığa Dön, Ana Menü.
-- **Uçuş süresi (uçağa göre güncel değerler §34 "Uçuş değerleri"nde):** 1.9'da gerçek havada kalışa göre yeniden oranlandı (kullanıcı kararı). Bir sorti: TB2 1200 sn, ANKA 1549 sn, Akıncı 1386 sn, ANKA-3 894 sn, Kızılelma 490 sn, AKSUNGUR 2000 sn.
+- **Uçuş süresi (uçağa göre güncel değerler §34 "Uçuş değerleri"nde):** 1.9'da gerçek havada kalışa göre yeniden oranlandı (kullanıcı kararı). Bir sorti: TB2 1200 sn, ANKA 1549 sn, Akıncı 1386 sn, ANKA-3 894 sn, Kızılelma 490 sn, AKSUNGUR 2000 sn, AĞRI 1789 sn.
 
 ## 18. Ses efektleri (0.1.0)
 
@@ -327,6 +327,7 @@ Değerler `data/aircraft.json` ve `data/munitions.json` içindedir. Can, hasar, 
 | TUSAŞ ANKA-3 (`uav_anka3`) | 90 | 63 | 100 | 10 | 260 / 600 (55°) | 1500 | Teber-82, TOLUN |
 | Bayraktar Kızılelma (`uav_kizilelma`) | 110 | 79 | 100 | 12 | 260 / 600 (55°) | 1800 | hepsi |
 | TUSAŞ AKSUNGUR (`uav_aksungur`) | 130 | 46 | 100 | 14 | 600 / 800 (65°) | 900 | MAM-C, MAM-L, Teber-82 |
+| AĞRI (`uav_agri`) | 150 | 58 | 100 | 18 | 450 / 800 (65°) | 1300 | TEMREN-C, TEMREN-L, TEMREN-T, KEMENT |
 
 ### Uçuş değerleri (kullanıcı kararı, 4 Aralık 2026)
 Gerçek değerler **karekökle sıkıştırılır**: oyun hızı = 40 × √(seyir hızı / 100 knot), uçuş süresi = 1200 sn × √(havada kalış / 18 saat) (1.9, kullanıcı kararı, 6 Aralık 2026: önce 400 sn idi; TB2 artık 20 dakikalık görevi tek depoyla uçar). Panel hızı gerçek km/sa yazar (`speed_scale`), "uçuş süresi" ise kalan gerçek saniyedir. Enerji her uçakta 100'dür (dolu depo); süre `energy_per_second` = 100 / uçuş süresi ile ayarlanır. Üs ekranı ve bilgi kartı enerji yerine uçuş süresini dakika olarak yazar. Bekleme, iniş ve dönüş hızları seyir hızıyla orantılandı; dönüş yarıçapları değişmedi.
@@ -339,8 +340,11 @@ Gerçek değerler **karekökle sıkıştırılır**: oyun hızı = 40 × √(sey
 | ANKA-3 | 250 knot | 10 sa | 63 | 894 sn | 463 km/sa |
 | Kızılelma | 390 knot (0,6 Mach) | 3 sa | 79 | 490 sn | 722 km/sa |
 | AKSUNGUR | 130 knot (ikincil kaynak) | 50 sa | 46 | 2000 sn | 241 km/sa |
+| AĞRI | 210 knot (üreticinin azami hızı) | 40 sa | 58 | 1789 sn | 389 km/sa |
 
 AKSUNGUR (2.0, kullanıcı kararı, 10 Aralık 2026): can, yuva, tarama/kamera ve fiyat soyut değerlerdir (çift motor; altı istasyon; SAR/GMTI radar ve EO/IR; ANKA ile Akıncı arasında). Dönüş 40°/sn (yarıçap TB2 ile aynı), bekleme 28, iniş 23, kalkış 120, radar izi 1,0, `engine_prop`.
+
+AĞRI (2.0 AĞRI-0, kullanıcı kararı, 11 Aralık 2026; değerler onaylandı): gerçek örneği uzun kanatlı, tek turboproplu büyük MALE sınıfı İHA'dır (ölçü ve kaynaklar `docs/TEKNIK_BILGILER.md` › AĞRI; oyunda gerçek ad kullanılmaz, §69). Can 150, yuva 18 (dokuz istasyon, en ağır yük), tarama/kamera 450 / 800 (65°) ve fiyat 1300 soyut değerlerdir (Akıncı'dan dayanıklı ve uzun uçar, AKSUNGUR kadar geniş taramaz). Seyir hızı üreticide yayımlanmaz; hesapta üreticinin azami hızı 210 knot kullanıldı. Dönüş 48°/sn (yarıçap Akıncı ile aynı, ~69 birim), bekleme 35, iniş 29, kalkış 120 (hızla orantılı), radar izi 1,0, `engine_prop`, mühimmat TEMREN-C, TEMREN-L, TEMREN-T, KEMENT (`light`, `standard`, `heavy`, `teber`). Kanat açıklığı 24 m (AKSUNGUR ile aynı) olduğundan pist ve üs değişmedi. Denge ölçümü (otomatik oyuncu, 14 görev, 1 seed, yüksek irtifa): 14 görevin 14'ü kazanıldı, 4 uçak kaybedildi (Akıncı da 14 / 4; AKSUNGUR 13 / 9); görevler Akıncı'dan çoğunlukla daha kısa sürdü (en uzun 448 sn, Akıncı 480).
 
 Kaynaklar ve üretici sayfalarıyla farklar: `docs/TEKNIK_BILGILER.md` §4.
 
@@ -377,7 +381,7 @@ Her görevin `data/missions.json` içinde `objective` alanı vardır: `strike` (
 
 ## 38. Ses seviyesi ve motor sesi (0.7, iş paketi 2)
 - Ana menüde ve görev ekranında "Ses" kaydırıcısı (0–100, varsayılan `audio_settings.default_volume_percent`). Seçim `user://options.json` dosyasında saklanır; "Yeni Oyun" sıfırlamaz. M tuşu geçici olarak susturur.
-- Motor sesi kodla üretilir (`data/sounds.json` › `engines`): `engine_prop` (TB2, ANKA, Akıncı, AKSUNGUR) ve `engine_jet` (ANKA-3, Kızılelma); uçak `engine_sound` ile seçer.
+- Motor sesi kodla üretilir (`data/sounds.json` › `engines`): `engine_prop` (TB2, ANKA, Akıncı, AKSUNGUR, AĞRI) ve `engine_jet` (ANKA-3, Kızılelma); uçak `engine_sound` ile seçer.
 - Motor yalnızca araç pistte hareket ederken veya havadayken duyulur; perde hıza göre `min_pitch`–`max_pitch` arasında değişir. Duraklatma, devre dışı kalma ve sessizlikte susar. Zaman hızlandırma perdeyi değiştirmez.
 
 ## 39. Uçak siluetleri ve efektler (0.7, iş paketi 3)
@@ -439,6 +443,7 @@ Ayarlar `data/view3d.json` içindedir. Kademeler ve tırmanma 1.1'de, savunma ve
 | ANKA-3 | 12.200 m (40.000 ft) | 180 / 480 |
 | Kızılelma | 13.700 m (45.000 ft) | 190 / 500 |
 | AKSUNGUR | 12.200 m (40.000 ft) | 180 / 480 |
+| AĞRI | 12.200 m (40.000 ft) | 180 / 480 |
 
 Fark etme ve sensör çarpanları kademeye bağlıdır, uçağa göre değişmez. GDD'deki "gerçek performans modellenmez" ilkesinin tek istisnası bu tavan sıralamasıdır.
 
@@ -897,6 +902,7 @@ Oyuncunun gördüğü gerçek ürün ve üretici adları (Baykar, TUSAŞ, Aselsa
 | `uav_heavy` | Bayraktar Akıncı | ERCİYES |
 | `uav_kizilelma` | Bayraktar Kızılelma | SÜPHAN |
 | `uav_aksungur` | TUSAŞ AKSUNGUR | BOLKAR |
+| `uav_agri` | — (2.0'da eklendi; gerçek örneği TEKNIK_BILGILER'de) | AĞRI |
 | `korkut` | KORKUT | YEDİGEN |
 | `sungur` | SUNGUR | ÇOLPAN |
 | `hisar_a` | HİSAR A+ | SÜHEYL-A |

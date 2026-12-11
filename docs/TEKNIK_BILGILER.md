@@ -115,6 +115,23 @@ Kaynak: https://tusas.com/en/products/uav/high-payload-capacity-uas/aksungur (A)
 
 - Seyir hızı TUSAŞ'ta yayımlanmaz. İkincil kaynaklar: 250 km/sa ≈ 130 knot (Wikipedia, C); 180 km/sa (Air Recognition, Paris 2023, TUSAŞ'a atfen, C).
 
+### AĞRI — gerçek örneği General Atomics MQ-9B SkyGuardian (A, B)
+Oyunda gerçek ad ve üretici adı geçmez (KURALLAR §69); bu başlık yalnız kaynak kaydıdır. Kaynak: https://www.ga-asi.com/remotely-piloted-aircraft/mq-9b (A) ve veri sayfaları https://ga-asi.com/remotely-piloted-aircraft/pdf/mq9b-skyguardian-datasheet-032026.pdf, https://www.ga-asi.com/images/products/aircraft_systems/pdf/mq9b-skyguardian-datasheet-02012023.pdf (B; arama özetinden okundu). Erişim: 11 Aralık 2026.
+
+| Bilgi | Değer |
+|---|---|
+| Azami kalkış ağırlığı | 5.670 kg (12.500 lb) |
+| Dış yük | 2.155 kg, 9 istasyon |
+| Havada kalış | 40+ saat (yapılandırmaya göre değişir) |
+| Azami hız | 210 knot (KTAS) |
+| Servis tavanı | 40.000 ft |
+| Motor | Turboprop, 671 kW (C) |
+| Veri bağlantısı | Uydu (görüş hattı ötesi) |
+| Kanat açıklığı / uzunluk / yükseklik | 24 m / 11,6 m (2026 sayfası; 2023 sayfası 11,7 m) / 3,8 m (C) |
+
+- Seyir hızı üreticide yayımlanmaz; oyunda azami hız kullanılır (§4).
+- Görünüm (AĞRI-0 kod çizimi): uydu anteni kamburlu burun, düz uzun kanat, yukarı V kuyruk ve karın yüzgeci, üç palli itici pervane. Pal sayısı ve kanat ucu biçimi fotoğraflarla doğrulanmadı (Blender modeli aşamasında bakılacak).
+
 ### Platform mühimmat listeleri (C, doğrulanmadı)
 Kartlardaki "Mühimmat" satırları `yapilacaklar.txt` notlarından gelir. Üretici sayfaları çoğunlukla yalnızca mühimmat sınıflarını yazar; ad ad eşleştirme **doğrulanmamıştır**. Oyunda hangi uçağın neyi taşıdığı ayrı bir oyun kararıdır (KURALLAR §34).
 
@@ -178,6 +195,7 @@ Kaynak: ASELSAN veri sayfası (MGEO-TOLUN/E001/04-2023): https://wwwcdn.aselsan.
 - **Kızılelma tavanı:** oyunda ve kartta **45.000 ft** (kullanıcı kararı). Baykar'ın ürün sayfası 40.000 ft yazar (§1).
 - **Kızılelma seyir hızı:** 0,6 Mach, hesapta 390 knot (deniz seviyesi karşılığı).
 - **AKSUNGUR seyir hızı:** hesapta 130 knot (Wikipedia 250 km/sa, C; https://en.wikipedia.org/wiki/TAI_Aksungur). Air Recognition 180 km/sa (C) verir; bununla oyun hızı TB2'nin altına düşerdi. Havada kalış 50 saat (B). Kullanıcı kararı, 10 Aralık 2026.
+- **AĞRI hızı:** hesapta 210 knot (üreticinin azami hızı; seyir yayımlanmaz), havada kalış 40 saat (B). Kullanıcı kararı, 11 Aralık 2026.
 - **Akıncı:** hesapta 175 knot ve 24 saat (`yapilacaklar.txt`). Baykar sayfası 150–240 knot ve 20+ saat yazar (§1); kart üretici değerini gösterir.
 
 ## 3. Açık kalanlar

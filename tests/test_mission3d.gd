@@ -193,7 +193,7 @@ func _init() -> void:
 	rig.set_process(true)
 
 	# Uçağın tavanı: Yüksek kademe her uçakta kendi servis tavanıdır
-	var ceilings := {"uav_01": 6100, "uav_scout": 9100, "uav_heavy": 12200, "uav_aksungur": 12200, "uav_anka3": 12200,
+	var ceilings := {"uav_01": 6100, "uav_scout": 9100, "uav_heavy": 12200, "uav_aksungur": 12200, "uav_agri": 12200, "uav_anka3": 12200,
 		"uav_kizilelma": 13700}   # tavana göre sıralı
 	var wrong: Array = []
 	var top := 0.0
