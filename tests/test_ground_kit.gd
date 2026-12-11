@@ -6,6 +6,7 @@ extends SceneTree
 ## HİSAR O+ fırlatma aracı: kapalıyken kanister bloğu kasaya yatar, direk iner; açılınca dikilir (açılma).
 ## Çalıştırma: godot --headless --path . --script tests/test_ground_kit.gd
 
+const CampLayout := preload("res://scripts/view3d/camp_layout.gd")
 const TargetModels := preload("res://scripts/view3d/target_models.gd")
 
 const SHAPES := [["depot", 36, ""], ["command", 40, ""], ["radar", 30, ""], ["naval", 44, ""], ["bridge", 40, ""],
@@ -116,6 +117,7 @@ func _init() -> void:
 
 	var barracks: Node3D = TargetModels.camp_building("barracks", 2.5)
 	_check("kışla da ortak malzemeyi kullanır", _meshes(barracks).all(func(m): return m.material_override is ShaderMaterial), [])
+	_camp_tests(barracks)
 
 	for node in [depot, command, airfield, gun, bridge, ship, convoy, naval, again, barracks]:
 		node.free()
@@ -396,6 +398,27 @@ func _convoy_tests() -> void:
 	_check("hafif hasarda yalnız ilk kamyon yanar", not convoy.get_node("TruckA").transform.is_equal_approx(convoy.get_node("TruckA").get_meta("rest"))
 		and convoy.get_node("Lead").transform.is_equal_approx(convoy.get_node("Lead").get_meta("rest")), [])
 	convoy.free()
+
+
+## Kamp binaları (Blender modeli, 2.0 YER-5): taban ölçüsü yerleşim kuralıyla aynı, kapı +z, zeminden başlar.
+func _camp_tests(barracks: Node3D) -> void:
+	var dormitory: Node3D = TargetModels.camp_building("dormitory", 2.5)
+	_check("kışla ve yatakhane Blender modelinden (birleşik ağlar)", barracks.get_node_or_null("Hull") != null
+		and dormitory.get_node_or_null("Hull") != null and _meshes(barracks).size() <= 16 and _meshes(dormitory).size() <= 16,
+		[_meshes(barracks).size(), _meshes(dormitory).size()])
+	var wrong := []
+	for pair in [[barracks, "barracks", 4.2, 5.2], [dormitory, "dormitory", 6.5, 10.0]]:
+		var box := TargetModels._rest_box(pair[0], pair[0])
+		var foot: Vector2 = CampLayout.FOOTPRINT[pair[1]] * 2.5
+		# Saçak, basamak ve klimalar tabanın biraz dışına taşar; gövde tabana oturur.
+		if box.size.x < foot.x or box.size.x > foot.x + 3.0 or box.size.z < foot.y or box.size.z > foot.y + 7.0 \
+				or absf(box.position.y) > 0.05 or box.end.y < pair[2] * 2.5 or box.end.y > pair[3] * 2.5 or box.end.z < box.position.z * -1.0:
+			wrong.append([pair[1], box])
+	_check("taban ölçüsü yerleşimle aynı (kışla 16 x 5,6, yatakhane 13 x 6 m), zeminden başlar, kapı önü +z", wrong.is_empty(), wrong)
+	var big: Node3D = TargetModels.camp_building("barracks", 5.0)
+	_check("ölçek (model_scale) uygulanır", absf(TargetModels._rest_box(big, big).size.x - TargetModels._rest_box(barracks, barracks).size.x * 2.0) < 0.1, [])
+	big.free()
+	dormitory.free()
 
 
 ## KORKUT-3: kule, namlu ve takip radarı hızla sınırlı döner; hedef yokken namlu bekleme açısına iner; hasar açıyı

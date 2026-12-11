@@ -627,6 +627,8 @@ const STRUCTURE_PAINT := {
 	"anti": [Color(0.42, 0.12, 0.09), 0.8, 0.0, PAINT],         # su altı zehirli boya
 	"tube": [Color(0.18, 0.19, 0.2), 0.8, 0.0, PAINT],          # botun şişme yakası
 	"foam": [Color(0.86, 0.9, 0.92), 0.9, 0.0, PAINT],          # dümen suyu köpüğü
+	"stucco": [Color(0.66, 0.62, 0.53), 0.9, 0.0, CONCRETE],   # yatakhane sıvası
+	"frame": [Color(0.2, 0.21, 0.22), 0.6, 0.3, PAINT],         # pencere ve kapı çerçevesi
 }
 ## Depo grupları: ad (= parça öneki), hasar sırası, yıkılış biçimi, [kırılma payı ya da devrilme açısı], [devrilme ekseni].
 ## Önek sırası önemlidir: ilk uyan grup alır ("ContTop", "Cont"dan önce). Sığınak kapısı öne, yere yatar.
@@ -1535,10 +1537,29 @@ static func _convoy_code(root: Node3D, s: float) -> void:
 					Models.material(Color(0.08, 0.08, 0.08), 0.9), Vector3(PI / 2.0, 0, 0))
 
 
-## Hedefin çevresindeki kışla ("barracks") ve yatakhane ("dormitory"); yalnızca görüntü (KURALLAR §58).
+const CAMP_PATH := "res://assets/models/ground/camp.glb"
+
+
+## Hedefin çevresindeki kışla ("barracks") ve yatakhane ("dormitory"); yalnızca görüntü (KURALLAR §58). Blender modeli
+## (2.0 YER-5): kışla tek katlı, saçaklı beşik sac çatılı briket bina; yatakhane iki katlı, düz çatılı (parapet, su
+## deposu) betonarme bina. Model yoksa eski kod çizimi.
 ## m: metre başına birim (model_scale). Taban ölçüleri camp_layout.gd › FOOTPRINT ile aynıdır.
 ## Kapı +Z yüzündedir; zemin y = 0. Hasar görmez.
 static func camp_building(kind: String, m: float) -> Node3D:
+	if not ResourceLoader.exists(CAMP_PATH):
+		return _camp_building_code(kind, m)
+	var root := Node3D.new()
+	root.name = "Camp_" + kind
+	var nodes := _model_vehicle(root, CAMP_PATH, "Dormitory" if kind == "dormitory" else "Barracks", Vector3.ZERO, 0.0, [], "",
+		STRUCTURE_PAINT)
+	var hull: Node3D = nodes["Hull"]
+	hull.transform = Transform3D(Basis().scaled(Vector3.ONE * (m / UNIT)), Vector3.ZERO) * hull.transform   # model metre → m birim
+	skin(root, m)
+	return root
+
+
+## Kışla ve yatakhane (eski kod çizimi).
+static func _camp_building_code(kind: String, m: float) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Camp_" + kind
 	var dark := Color(0.1, 0.13, 0.16)
