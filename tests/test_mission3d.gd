@@ -160,6 +160,33 @@ func _init() -> void:
 	rig.reset()
 	rig.set_chase(true)
 
+	# Yüksekte takip kamerası dikleşir, önündeki yere bakar, görüşü biraz daralır; uçak ekranın alt yarısında kalır
+	var chase_settings: Dictionary = scene._view_settings["chase_camera"]
+	_check("yükseğe çıkmak için depoya uçar", aircraft.command_move(scene._find_ground_object("depot_01").position), aircraft.phase)
+	scene.altitude.set_level(2)
+	for i in 900:
+		_run(scene, 0.1)
+		rig._process(0.1)
+		if rig._ground_height > float(chase_settings["height_view"]["to"]) * 0.85:
+			break
+	for i in 30:
+		_run(scene, 0.1)
+		rig._process(0.1)
+	var high_look: Vector3 = -rig.camera.global_basis.z
+	var high_px: Vector2 = rig.camera.unproject_position(scene.aircraft_view.global_position)
+	_check("yüksekte takip kamerası dikleşir (21°'den dik), görüş daralır, uçak ekranın alt yarısında",
+		rig._ground_height > float(chase_settings["height_view"]["to"]) * 0.8 and high_look.y < -sin(deg_to_rad(30.0))
+		and rig.camera.fov < float(chase_settings["fov"]) - 5.0 and high_px.y > root.get_visible_rect().size.y * 0.5,
+		[rig._ground_height, high_look, rig.camera.fov, high_px])
+	scene.altitude.set_level(0)
+	aircraft.command_move(base_point + runway * 225.0)   # sonraki adımlar uçağı üste bekler
+	for i in 2500:
+		scene._advance(0.1)
+		scene.refresh_view()
+		if aircraft.is_docked() and aircraft.state == aircraft.State.READY and aircraft.energy == aircraft.max_energy:
+			break
+	_run(scene, 3.0)
+
 	# İçeriden görünüm: V takip → içeriden → kuş bakışı
 	rig._unhandled_input(_action(&"camera_toggle"))
 	rig._process(0.1)

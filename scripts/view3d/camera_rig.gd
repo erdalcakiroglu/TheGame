@@ -38,6 +38,7 @@ var _target_focus: Variant = null   # atakta izlenen hedef noktası (Vector3) ya
 var _last_target := Vector3.ZERO
 var target_blend := 0.0              # 0 normal takip … 1 hedef kadrajda
 var _sight_raise := 0.0              # hedef dağın arkasındayken kameraya eklenen, yumuşak değişen yükseklik
+var _ground_height := -1.0           # takip kamerasında uçağın yerden yumuşatılmış yüksekliği; -1: henüz ölçülmedi
 const TARGET_BLEND_RATE := 1.5
 const SIGHT_MARGIN := 8.0            # hedefe bakışta görüş çizgisinin araziden boşluğu
 const TARGET_BASE := 8.0             # nişan noktasının zeminden yüksekliği
@@ -184,8 +185,20 @@ func _apply(delta := -1.0) -> void:
 		yaw = _chase_yaw + _chase_offset
 		pitch = _chase_pitch
 		distance = _chase_distance
+	var height_share := _height_share(delta) if chase else 0.0
+	if height_share > 0.0:   # yükseldikçe kamera dikleşir: uçağın önündeki yer ekranın ortasına gelir
+		var view: Dictionary = _settings["height_view"]
+		pitch = minf(pitch + (deg_to_rad(float(view["pitch_deg"])) - deg_to_rad(float(_settings["pitch_deg"]))) * height_share, 1.3)
 	camera.fov = float(_settings["fov"]) if chase else OVERHEAD_FOV
+	if height_share > 0.0:   # yüksekte görüş açısı biraz daralır: yerdeki birimler büyür
+		camera.fov = lerpf(camera.fov, float(_settings["height_view"]["fov"]), height_share)
 	var at := focus + Vector3(0, sin(pitch), cos(pitch)).rotated(Vector3.UP, yaw) * distance
+	if height_share > 0.0:   # bakış uçaktan önündeki yere iner; uçak ekranın altında kalır, ilerisini örtmez
+		var view: Dictionary = _settings["height_view"]
+		var forward := Vector3(_aircraft.get_forward().x, 0, _aircraft.get_forward().y)
+		var ahead := _view.position + forward * _ground_height * float(view["aim_ahead"])
+		ahead.y = _terrain.get_surface(Vector2(ahead.x, ahead.z))
+		focus = focus.lerp(ahead, float(view["aim_share"]) * height_share)
 	if chase and target_blend > 0.0:
 		# Kamera hedeften uçağa uzanan doğrultuda uçağın arkasında ve biraz yukarıda: uçak hedefi kapatmaz,
 		# ekranın altında kalır; bakış hedef ile uçağın arasına döner.
@@ -218,6 +231,20 @@ func _apply(delta := -1.0) -> void:
 	if chase and target_blend > 0.0:
 		var smooth := target_blend * target_blend * (3.0 - 2.0 * target_blend)
 		camera.fov = lerpf(camera.fov, _attack_fov(at, focus), smooth)
+
+
+## Takip kamerasının yüksekliğe uyumu (0 alçak … 1 yüksek). Yükseklik yerden ölçülür ve yavaş değişir: dağ
+## sırtlarının üstünde kamera zıplamaz.
+func _height_share(delta: float) -> float:
+	if not _settings.has("height_view"):
+		return 0.0
+	var view: Dictionary = _settings["height_view"]
+	var height := maxf(_view.position.y - _terrain.get_surface(Vector2(_view.position.x, _view.position.z)), 0.0)
+	if _ground_height < 0.0 or delta < 0.0:
+		_ground_height = height
+	else:
+		_ground_height = lerpf(_ground_height, height, minf(1.0, delta * float(view["smooth"])))
+	return smoothstep(float(view["from"]), float(view["to"]), _ground_height)
 
 
 ## Atakta görüş açısı hedefi ve uçağı kadrajda tutacak kadar daralır: uzaktaki hedef büyük görünür.
