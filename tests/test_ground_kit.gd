@@ -628,29 +628,48 @@ func _siper_tests() -> void:
 func _samp_t_thaad_tests() -> void:
 	var samp: Node3D = TargetModels.build("air_defense", 44.0, "samp_t")
 	var block: Node3D = samp.get_node_or_null("Launcher")
-	var dish: Node3D = samp.get_node_or_null("Dish")
+	var dish: Node3D = samp.find_child("Dish*", true, false)
 	var box := TargetModels._rest_box(samp, samp)
-	_check("SAMP/T: sekiz kanisterli dik blok ve dönen Arabel radarı, görsel boyut içinde",
-		block != null and block.get_child_count() == 10 and dish != null
-		and absf(box.position.x) < 44.0 and absf(box.end.x) < 44.0 and absf(box.position.z) < 44.0 and absf(box.end.z) < 44.0, box)
+	var cans := block.find_children("LauncherCan*", "", true, false).size() if block != null else 0
+	_check("SAMP/T Blender modelinden: sekiz kanisterli blok, iki piston, ayaklar ve dönen Arabel anteni, görsel boyut içinde",
+		samp.get_node_or_null("Hull") != null and block != null and samp.get_node_or_null("RamL") != null
+		and samp.get_node_or_null("JackRR") != null and samp.get_node_or_null("HullR") != null and dish != null
+		and dish.name == "DishR" and samp.get_node_or_null("JackFLR") != null
+		and absf(box.position.x) < 44.0 and absf(box.end.x) < 44.0 and absf(box.position.z) < 44.0 and absf(box.end.z) < 44.0,
+		[cans, box])
+	var along := (TargetModels._model_transform(samp, block).basis * Vector3.UP).normalized()
+	_check("atışta blok dik", along.dot(Vector3.UP) > 0.99, along)
+	TargetModels.deploy(samp, false, 0, 0.1, true)
+	var lying := (TargetModels._model_transform(samp, block).basis * Vector3.UP).normalized()
+	_check("toplu düzende blok kasaya öne yatar (kanister dipleri arkada)", lying.dot(Vector3.FORWARD) > 0.99, lying)
+	TargetModels.deploy(samp, true, 0, 100.0)
+	_check("SAMP/T anteni katlı sayılmaz (döner)", not TargetModels.is_folded(dish), [])
 	TargetModels.apply_state(samp, 2)
-	_check("SAMP/T radarı 2. hasarda kopar, blok ayakta", TargetModels.is_fallen(dish, 2) and not TargetModels.is_fallen(block, 2), [])
+	_check("SAMP/T anteni 2. hasarda kopar, blok ayakta", TargetModels.is_fallen(dish, 2) and dish.get_meta("collapse") == "drop"
+		and not TargetModels.is_fallen(block, 2), [])
 	TargetModels.apply_state(samp, 3)
-	_check("SAMP/T bloğu 3. hasarda devrilir", TargetModels.is_fallen(block, 3), [])
+	var slumped := (TargetModels._model_transform(samp, block).basis * Vector3.UP).normalized()
+	_check("3. hasarda pistonlar çöker, blok öne yığılır", TargetModels.is_fallen(block, 3) and slumped.dot(Vector3.UP) < 0.5
+		and slumped.dot(Vector3.FORWARD) > 0.8, slumped)
 	samp.free()
 	var thaad: Node3D = TargetModels.build("thaad", 46.0)
-	var packs := thaad.find_children("Pack", "Node3D", true, false)
+	var packs := thaad.find_children("Pack*", "Node3D", false, false)
+	var antenna: Node3D = thaad.get_node_or_null("AntennaR")
 	var stages := {}
 	for node in _fallers(thaad):
 		stages[int(node.get_meta("fall"))] = true
 	var tbox := TargetModels._rest_box(thaad, thaad)
-	_check("THAAD: iki fırlatıcı (kalkık blok), radar ve römorklar; hasar 1–4 sırayla, görsel boyut içinde",
-		packs.size() == 2 and stages.keys().size() == 4 and thaad.find_child("Dish*", true, false) == null
+	_check("THAAD Blender modelinden: iki fırlatıcı (kalkık paket), AN/TPY-2 anteni, güç ünitesi; hasar 1–4, görsel boyut içinde",
+		packs.size() == 2 and antenna != null and thaad.get_node_or_null("HullP") != null and stages.keys().size() == 4
+		and thaad.find_child("Dish*", true, false) == null
 		and absf(tbox.position.x) < 46.0 and absf(tbox.end.x) < 46.0 and absf(tbox.position.z) < 46.0 and absf(tbox.end.z) < 46.0,
 		[packs.size(), stages.keys(), tbox])
 	var pack: Node3D = packs[0]
-	var tip := ((pack.get_parent() as Node3D).transform * pack.transform).basis * Vector3.FORWARD
-	_check("THAAD bloğu öne doğru kalkık (ateş etmez, yönü sabit)", tip.y > 0.5, tip)
+	var raised := (TargetModels._model_transform(thaad, pack).basis * Vector3(0.0, sin(deg_to_rad(110.0)), -cos(deg_to_rad(110.0)))).normalized()
+	_check("THAAD paketi dikeyi geçip hafif arkaya yatık (ateş etmez, yönü sabit)", raised.y > 0.9 and raised.z > 0.2, raised)
+	TargetModels.apply_state(thaad, 1)
+	_check("THAAD anteni 1. hasarda yatar, paketler ayakta", TargetModels.is_fallen(antenna, 1)
+		and packs.all(func(n): return not TargetModels.is_fallen(n, 1)), [])
 	TargetModels.apply_state(thaad, 4)
 	_check("THAAD 4. hasarda bütün parçalar yıkılır", _fallers(thaad).all(func(n): return TargetModels.is_fallen(n, 4)), [])
 	thaad.free()

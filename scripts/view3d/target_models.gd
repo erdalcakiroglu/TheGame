@@ -896,6 +896,53 @@ const SIPER_RADAR_AT := Vector3(10.0, 0.0, -2.0)
 const SIPER_RADAR_YAW := 0.1
 const SIPER_ELEVATION := 0.96        # bloğun atış yükselişi (55°); toplu düzende kasaya yatar
 const SIPER_PANEL_STOWED := 1.31     # radar paneli yürüyüşte geriye yatar (75°)
+## SAMP/T (2.0 SAMPT-1): Fransız üç tonlu kamuflaj (zeytin taban, kahverengi ve kara lekeler); kanister bloğu düz zeytin,
+## Arabel anten kutusu koyu.
+const SAMPT_PATH := "res://assets/models/ground/sampt.glb"
+const SAMPT_PAINT := {
+	"paint": [Color(0.27, 0.3, 0.19), 0.72, 0.1, CAMO, [Color(0.3, 0.22, 0.13), Color(0.06, 0.065, 0.055)]],
+	"canister": [Color(0.26, 0.29, 0.19), 0.7, 0.1, PAINT],
+	"antenna": [Color(0.1, 0.11, 0.11), 0.6, 0.3, PAINT],
+	"dark": [Color(0.07, 0.07, 0.07), 0.5, 0.45, PAINT],
+	"metal": [Color(0.32, 0.32, 0.3), 0.5, 0.55, PAINT],
+	"rubber": [Color(0.05, 0.05, 0.045), 0.95, 0.0, RUBBER],
+	"glass": [Color(0.02, 0.05, 0.08), 0.08, 0.8, WINDOW],
+	"grille": [Color(0.09, 0.09, 0.08), 0.8, 0.3, PAINT],
+	"seam": [Color(0.15, 0.16, 0.11), 0.8, 0.1, PAINT],
+}
+const SAMPT_LAUNCHER_AT := Vector3(-9.0, 0.0, 0.0)
+const SAMPT_RADAR_AT := Vector3(10.0, 0.0, -2.0)
+const SAMPT_RADAR_YAW := 0.1
+const SAMPT_ELEVATION := PI / 2.0    # blok atışta dik; toplu düzende kasaya yatar
+const SAMPT_RAM_STOWED := 0.26       # pistonlar yürüyüşte bloğun altına yatar
+## THAAD (2.0 THAAD-1): fırlatıcılar ve güç ünitesi çöl kumu, radar orman kamuflajı (zeytin, kahverengi, kara).
+const THAAD_PATH := "res://assets/models/ground/thaad.glb"
+const THAAD_PAINT := {
+	"paint": [Color(0.66, 0.57, 0.4), 0.72, 0.1, PAINT],
+	"canister": [Color(0.7, 0.62, 0.45), 0.65, 0.1, PAINT],
+	"aperture": [Color(0.72, 0.68, 0.58), 0.85, 0.0, PAINT],
+	"dark": [Color(0.07, 0.07, 0.07), 0.5, 0.45, PAINT],
+	"metal": [Color(0.32, 0.32, 0.3), 0.5, 0.55, PAINT],
+	"rubber": [Color(0.05, 0.05, 0.045), 0.95, 0.0, RUBBER],
+	"glass": [Color(0.02, 0.05, 0.08), 0.08, 0.8, WINDOW],
+	"grille": [Color(0.09, 0.09, 0.08), 0.8, 0.3, PAINT],
+	"seam": [Color(0.45, 0.39, 0.27), 0.8, 0.1, PAINT],
+}
+const THAAD_RADAR_PAINT := {
+	"paint": [Color(0.27, 0.3, 0.19), 0.72, 0.1, CAMO, [Color(0.3, 0.22, 0.13), Color(0.06, 0.065, 0.055)]],
+	"aperture": [Color(0.72, 0.68, 0.58), 0.85, 0.0, PAINT],
+	"dark": [Color(0.07, 0.07, 0.07), 0.5, 0.45, PAINT],
+	"metal": [Color(0.32, 0.32, 0.3), 0.5, 0.55, PAINT],
+	"rubber": [Color(0.05, 0.05, 0.045), 0.95, 0.0, RUBBER],
+	"glass": [Color(0.02, 0.05, 0.08), 0.08, 0.8, WINDOW],
+	"grille": [Color(0.09, 0.09, 0.08), 0.8, 0.3, PAINT],
+	"seam": [Color(0.13, 0.14, 0.09), 0.8, 0.1, PAINT],
+}
+## Batarya düzeni (model birimi; görsel boyut 46 içinde): fırlatıcı etiketi, yer, yön, paketin yıkıldığı hasar sırası.
+const THAAD_LAUNCHERS := [["A", Vector3(-12.0, 0.0, -6.0), 0.15, 2], ["B", Vector3(12.0, 0.0, -8.0), -0.1, 3]]
+const THAAD_RADAR_AT := Vector3(0.0, 0.0, 25.0)
+const THAAD_RADAR_YAW := PI / 2.0
+const THAAD_POWER_AT := Vector3(29.0, 0.0, 14.0)
 const HISAR_O_LAUNCHER_AT := Vector3(-7.0, 0.0, 1.0)
 const HISAR_O_RADAR_AT := Vector3(9.5, 0.0, -1.0)
 const HISAR_O_RADAR_YAW := 0.15
@@ -1241,10 +1288,44 @@ static func _siper_code(root: Node3D, s: float) -> void:
 const OLIVE_GREEN := Color(0.27, 0.31, 0.2)
 
 
-## SAMP/T bataryası (2.0 YENİ-SAVUNMA-0, kod çizimi; KURALLAR §71): fırlatma aracı 8x8 kamyon, arkasında dik duran
-## sekiz kanisterli blok ("Launcher": iki sıra, dörder). Yanında Arabel radarı: kamyon kasasında kabin ve üstünde
-## dönen kare panel ("Dish"). Hasarda radar paneli kopar (2), blok devrilir (3), araçlar yanar (4).
+## SAMP/T bataryası (Blender modeli, 2.0 SAMPT-1; KURALLAR §71): fırlatma aracı 8x8 kamyon, arkadan menteşeli, iki
+## pistonla dik kalkan sekiz kanisterli blok ("Launcher": yan yana dört, iki sıra), kabin arkasında üç ayaklı anten direği,
+## arkada A-çerçeveli ayaklar. Yanında Arabel radarı: 8x8 kamyonda büyük cihaz kabini, tavanda dönen koyu kutu anten
+## ("DishR"). Kapalıyken ya da yürürken blok kasaya yatar, pistonlar iner, ayaklar kalkar. Hasarda anten kopar (2),
+## pistonlar çöker ve blok öne yığılır (3), araçlar yanar (4).
 static func _samp_t(root: Node3D, s: float) -> void:
+	if not ResourceLoader.exists(SAMPT_PATH):
+		_samp_t_code(root, s)
+		return
+	root.set_meta("unit", UNIT)
+	var groups := [["Launcher", "Launcher", "LauncherAxis", ""], ["RamL", "RamL", "RamAxisL", ""], ["RamR", "RamR", "RamAxisR", ""]]
+	for jack in ["FL", "FR", "RL", "RR"]:
+		groups.append(["Jack" + jack, "Jack" + jack, "Jack" + jack, ""])
+	var nodes := _model_vehicle(root, SAMPT_PATH, "Sampt", SAMPT_LAUNCHER_AT, 0.0, groups, "", SAMPT_PAINT)
+	nodes["Hull"].set_meta("fall", 4)
+	# Ağır hasarda pistonlar çöker, dik blok menteşesinden öne, kasaya yığılır (hafif yana burkularak).
+	for item in [["Launcher", Vector3(1.0, 0.0, 0.12).normalized(), -1.2], ["RamL", Vector3.RIGHT, 0.5], ["RamR", Vector3.RIGHT, 0.5]]:
+		nodes[item[0]].set_meta("fall", 3)
+		nodes[item[0]].set_meta("collapse", "bend")
+		nodes[item[0]].set_meta("bend_origin", true)
+		nodes[item[0]].set_meta("fall_axis", item[1])
+		nodes[item[0]].set_meta("tilt", item[2])
+	set_deploy(nodes["Launcher"], "pitch", -SAMPT_ELEVATION, 0.18)   # ~8 sn'de dikilir
+	set_deploy(nodes["RamL"], "pitch", SAMPT_RAM_STOWED, 0.18)
+	set_deploy(nodes["RamR"], "pitch", SAMPT_RAM_STOWED, 0.18)
+	var radar_groups := [["Dish", "Radar", "RadarAxis", ""]]
+	for jack in ["FL", "FR", "RL", "RR"]:
+		radar_groups.append(["Jack" + jack, "Leg" + jack, "Leg" + jack, ""])
+	var radar := _model_vehicle(root, SAMPT_PATH, "SamptRadar", SAMPT_RADAR_AT, SAMPT_RADAR_YAW, radar_groups, "R", SAMPT_PAINT)
+	radar["Hull"].set_meta("fall", 4)
+	radar["Dish"].set_meta("fall", 2)
+	for jack in ["FL", "FR", "RL", "RR"]:
+		set_deploy(nodes["Jack" + jack], "lift", 0.6 * UNIT, 0.5)
+		set_deploy(radar["Jack" + jack], "lift", 0.6 * UNIT, 0.5)
+
+
+## Model dosyası yoksa eski kod çizimi.
+static func _samp_t_code(root: Node3D, s: float) -> void:
 	_truck(root, s, 12.0, 44.0, [-16.0, -9.5, 9.0, 15.5], OLIVE_GREEN)
 	var block := Node3D.new()
 	block.name = "Launcher"
@@ -1274,10 +1355,39 @@ static func _samp_t(root: Node3D, s: float) -> void:
 	_trim(panel, Vector3(7, 7, 0.3) * s, Vector3(0, 0, -0.7) * s, Color(0.2, 0.22, 0.2), 0.5, 0.3)
 
 
-## THAAD bataryası (2.0 YENİ-SAVUNMA-0, kod çizimi; KURALLAR §71): ateş etmeyen kara hedefi. İki fırlatma aracı (8x8
-## kamyon, arkada sekiz kanisterli, eğik kalkmış blok), AN/TPY-2 radarı (römorkta geriye yatık büyük sabit panel) ve
-## yanında soğutma ve güç römorku. Hasarda radar paneli devrilir (1), bloklar düşer (2, 3), araçlar yanar (4).
+## THAAD bataryası (Blender modeli, 2.0 THAAD-1; KURALLAR §71): ateş etmeyen kara hedefi. İki fırlatma aracı (HEMTT
+## tipi 8x8 kamyon; arkadan menteşeli, dikeyi geçip hafif arkaya yatan sekiz yuvarlak kanisterli paket "PackA/B"),
+## AN/TPY-2 radarı (römorkta geriye yatık büyük sabit anten "AntennaR", arkasında cihaz kabini) ve güç ünitesi römorku.
+## Hasarda anten öne devrilir (1), paketler kasaya devrilir (2, 3), güç ünitesi (3) ve araçlar yanar (4).
 static func _thaad(root: Node3D, s: float) -> void:
+	if not ResourceLoader.exists(THAAD_PATH):
+		_thaad_code(root, s)
+		return
+	root.set_meta("unit", UNIT)
+	for spot in THAAD_LAUNCHERS:
+		var nodes := _model_vehicle(root, THAAD_PATH, "Thaad", spot[1], spot[2], [["Pack", "Pack", "PackAxis", ""]], spot[0], THAAD_PAINT)
+		nodes["Hull"].set_meta("fall", 4)
+		# Paket menteşesinden öne, kasaya devrilir.
+		nodes["Pack"].set_meta("fall", spot[3])
+		nodes["Pack"].set_meta("collapse", "bend")
+		nodes["Pack"].set_meta("bend_origin", true)
+		nodes["Pack"].set_meta("fall_axis", Basis(Vector3.UP, spot[2]) * Vector3.RIGHT)
+		nodes["Pack"].set_meta("tilt", -1.35)
+	var radar := _model_vehicle(root, THAAD_PATH, "ThaadRadar", THAAD_RADAR_AT, THAAD_RADAR_YAW, [["Antenna", "Antenna", "AntennaHinge", ""]],
+		"R", THAAD_RADAR_PAINT)
+	radar["Hull"].set_meta("fall", 4)
+	# Anten hafif hasarda menteşesinden öne, yüzüstü yere doğru devrilir (arkasındaki kabin geriye yatmasına engel).
+	radar["Antenna"].set_meta("fall", 1)
+	radar["Antenna"].set_meta("collapse", "bend")
+	radar["Antenna"].set_meta("bend_origin", true)
+	radar["Antenna"].set_meta("fall_axis", Basis(Vector3.UP, THAAD_RADAR_YAW) * Vector3.RIGHT)
+	radar["Antenna"].set_meta("tilt", -1.45)
+	var power := _model_vehicle(root, THAAD_PATH, "ThaadPower", THAAD_POWER_AT, 0.0, [], "P", THAAD_PAINT)
+	power["Hull"].set_meta("fall", 3)
+
+
+## Model dosyası yoksa eski kod çizimi.
+static func _thaad_code(root: Node3D, s: float) -> void:
 	for spot in [[Vector3(-14, 0, -6), 0.15, 2], [Vector3(14, 0, -10), -0.1, 3]]:
 		var launcher := Node3D.new()
 		launcher.position = (spot[0] as Vector3) * s
@@ -1288,7 +1398,7 @@ static func _thaad(root: Node3D, s: float) -> void:
 		var pack := Node3D.new()
 		pack.name = "Pack"
 		pack.position = Vector3(0, 6.5, 17.0) * s
-		pack.rotation.x = 0.75   # arkadan menteşeli, öne doğru kalkık
+		pack.rotation.x = 1.92   # arkadan menteşeli, dikeyi geçip hafif arkaya yatar (110°)
 		pack.set_meta("fall", spot[2])
 		launcher.add_child(pack)
 		var canisters := _piece(pack, Models.box(Vector3(9, 6, 26) * s), Vector3(0, 3.0, -13.0) * s, Models.material(OLIVE_GREEN.lightened(0.06), 0.7, 0.15))
