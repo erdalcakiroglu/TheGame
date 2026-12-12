@@ -687,7 +687,10 @@ func _setup_fog_view() -> void:
 
 ## Sensör ve kameranın şu anki yükseklikte eriştiği alanın sınırı (arazi gölgesi örtüden okunur).
 func _update_sensor_rings() -> void:
-	if not _aircraft.is_airborne() or _aircraft.is_disabled:
+	# Tekerler yerdeyken (kalkış koşusunun başı, pistte yavaşlama) sensör çizimleri gösterilmez (KURALLAR §66).
+	var on_ground: bool = _aircraft.phase == _aircraft.Phase.ROLLOUT or (_aircraft.phase == _aircraft.Phase.TAKEOFF
+		and _aircraft.get_visual_lift() < float(_view_settings["sensor_view"]["min_lift"]))
+	if not _aircraft.is_airborne() or _aircraft.is_disabled or on_ground:
 		scan_ring.visible = false
 		camera_cone.visible = false
 		sensor_rays.visible = false

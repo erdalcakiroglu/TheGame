@@ -163,6 +163,11 @@ func _init() -> void:
 	# Yüksekte takip kamerası dikleşir, önündeki yere bakar, görüşü biraz daralır; uçak ekranın alt yarısında kalır
 	var chase_settings: Dictionary = scene._view_settings["chase_camera"]
 	_check("yükseğe çıkmak için depoya uçar", aircraft.command_move(scene._find_ground_object("depot_01").position), aircraft.phase)
+	_run(scene, 0.1)
+	var panel: Control = scene._hud.instrument_panel
+	_check("kalkış koşusunda durum \"Kalkışta\", sensör yelpazesi ve koni gizli", aircraft.phase == aircraft.Phase.TAKEOFF
+		and panel._state_key() == "takeoff" and not scene.sensor_rays.visible and not scene.camera_cone.visible
+		and not scene.scan_ring.visible, [aircraft.phase, panel._state_key(), scene.sensor_rays.visible])
 	scene.altitude.set_level(2)
 	for i in 900:
 		_run(scene, 0.1)
@@ -178,13 +183,19 @@ func _init() -> void:
 		rig._ground_height > float(chase_settings["height_view"]["to"]) * 0.8 and high_look.y < -sin(deg_to_rad(30.0))
 		and rig.camera.fov < float(chase_settings["fov"]) - 5.0 and high_px.y > root.get_visible_rect().size.y * 0.5,
 		[rig._ground_height, high_look, rig.camera.fov, high_px])
+	_check("havada durum seyir ya da bekleme, sensör yelpazesi ve koni görünür", ["moving", "loiter"].has(panel._state_key())
+		and scene.sensor_rays.visible and scene.camera_cone.visible, [panel._state_key(), scene.sensor_rays.visible])
 	scene.altitude.set_level(0)
 	aircraft.command_move(base_point + runway * 225.0)   # sonraki adımlar uçağı üste bekler
+	var rollout := []
 	for i in 2500:
 		scene._advance(0.1)
 		scene.refresh_view()
+		if aircraft.phase == aircraft.Phase.ROLLOUT and rollout.is_empty():
+			rollout = [panel._state_key(), scene.sensor_rays.visible, scene.camera_cone.visible, scene.scan_ring.visible]
 		if aircraft.is_docked() and aircraft.state == aircraft.State.READY and aircraft.energy == aircraft.max_energy:
 			break
+	_check("pistte yavaşlarken durum \"İnişte\", sensör yelpazesi ve koni gizli", rollout == ["landing", false, false, false], rollout)
 	_run(scene, 3.0)
 
 	# İçeriden görünüm: V takip → içeriden → kuş bakışı

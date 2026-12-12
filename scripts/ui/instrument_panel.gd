@@ -212,6 +212,13 @@ func _refresh_warnings() -> void:
 
 
 func _state_key() -> String:
+	# Kalkış koşusu ve son yaklaşma/pistte yavaşlama "seyir" değildir (KURALLAR §66).
+	if not _aircraft.is_disabled and _aircraft.state != _aircraft.State.SERVICING:
+		match _aircraft.phase:
+			_aircraft.Phase.TAKEOFF:
+				return "takeoff"
+			_aircraft.Phase.FINAL, _aircraft.Phase.ROLLOUT, _aircraft.Phase.DESCENT:
+				return "landing"
 	match _aircraft.state:
 		_aircraft.State.MOVING:
 			return "moving"

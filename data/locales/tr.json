@@ -455,6 +455,8 @@
   "panel.state_ready": "Üste",
   "panel.state_loiter": "Beklemede",
   "panel.state_moving": "Seyirde",
+  "panel.state_takeoff": "Kalkışta",
+  "panel.state_landing": "İnişte",
   "panel.state_returning": "Üsse dönüş",
   "panel.state_servicing": "İkmalde",
   "panel.state_disabled": "Devre dışı",

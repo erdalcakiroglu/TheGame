@@ -455,6 +455,8 @@
   "panel.state_ready": "At base",
   "panel.state_loiter": "Loitering",
   "panel.state_moving": "Cruising",
+  "panel.state_takeoff": "Taking off",
+  "panel.state_landing": "Landing",
   "panel.state_returning": "Returning",
   "panel.state_servicing": "Servicing",
   "panel.state_disabled": "Disabled",
