@@ -11,7 +11,7 @@ Güç ünitesi: iki dingilli römorkta jeneratör kutusu. Yalnızca ölçü ve b
 Birim metre, Godot koordinatı (burun −z, y yukarı). THAAD oyunda ateş etmeyen kara hedefidir: model atış düzenindedir
 ve açılıp kapanmaz.
 
-Fırlatıcı ("Thaad", x 0): "Pack*" (paket, "PackAxis"), gövde "Hull*". Radar ("ThaadRadar", x 8): "Antenna*" (anten,
+Fırlatıcı ("Thaad", x 0): "Pack*" (paket, "PackAxis"), "RamL/R*" (piston kovanı, "RamAxisL/R"), gövde "Hull*". Radar ("ThaadRadar", x 8): "Antenna*" (anten,
 "AntennaHinge"), gövde "Hull*". Güç ("ThaadPower", x 16): gövde "Hull*".
 """
 import math
@@ -147,13 +147,15 @@ def build_pack(parent):
 
 
 def build_rams(parent):
-    """İki kaldırma pistonu: kasadan paketin ön yüzüne."""
-    for side in (-1, 1):
+    """İki kaldırma pistonu: kasadan paketin ön yüzüne. Kovan ("RamL/R", ekseni "RamAxisL/R" dipte) ayrı parçadır;
+    mil paketin parçasıdır ("PackRamRod"): paket devrilince mil onunla kopar, kovan kasaya yatar."""
+    for side, tag in ((-1, "L"), (1, "R")):
         base = P(side * RAM_X, RAM_BASE.y, RAM_BASE.z)
         tip = W(RAM_AT, side * RAM_X, -0.10)
-        mid = base.lerp(tip, 0.55)
-        cylinder("HullRamSleeve%d" % side, base, mid, 0.12, "paint", parent, sides=12)
-        cylinder("HullRamRod%d" % side, mid, tip, 0.075, "metal", parent, sides=12)
+        mid = base.lerp(tip, 0.70)
+        marker("RamAxis" + tag, base, parent)
+        cylinder("Ram%sSleeve" % tag, base, mid, 0.12, "paint", parent, sides=12)
+        cylinder("PackRamRod" + tag, mid, tip, 0.075, "metal", parent, sides=12)
 
 
 def launcher_vehicle():

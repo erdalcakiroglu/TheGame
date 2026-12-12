@@ -943,6 +943,8 @@ const THAAD_LAUNCHERS := [["A", Vector3(-12.0, 0.0, -6.0), 0.15, 2], ["B", Vecto
 const THAAD_RADAR_AT := Vector3(0.0, 0.0, 25.0)
 const THAAD_RADAR_YAW := PI / 2.0
 const THAAD_POWER_AT := Vector3(29.0, 0.0, 14.0)
+const THAAD_PACK_TILT := -1.35      # hasarda paket menteşesinden öne döner
+const THAAD_RAM_TILT := -2.33       # piston kovanı dibinden öne, kasaya ~12° eğik yatar
 const HISAR_O_LAUNCHER_AT := Vector3(-7.0, 0.0, 1.0)
 const HISAR_O_RADAR_AT := Vector3(9.5, 0.0, -1.0)
 const HISAR_O_RADAR_YAW := 0.15
@@ -1358,21 +1360,24 @@ static func _samp_t_code(root: Node3D, s: float) -> void:
 ## THAAD bataryası (Blender modeli, 2.0 THAAD-1; KURALLAR §71): ateş etmeyen kara hedefi. İki fırlatma aracı (HEMTT
 ## tipi 8x8 kamyon; arkadan menteşeli, dikeyi geçip hafif arkaya yatan sekiz yuvarlak kanisterli paket "PackA/B"),
 ## AN/TPY-2 radarı (römorkta geriye yatık büyük sabit anten "AntennaR", arkasında cihaz kabini) ve güç ünitesi römorku.
-## Hasarda anten öne devrilir (1), paketler kasaya devrilir (2, 3), güç ünitesi (3) ve araçlar yanar (4).
+## Hasarda anten öne devrilir (1), paketler kasaya devrilir ve piston kovanları yatar (2, 3), güç ünitesi (3) ve
+## araçlar yanar (4).
 static func _thaad(root: Node3D, s: float) -> void:
 	if not ResourceLoader.exists(THAAD_PATH):
 		_thaad_code(root, s)
 		return
 	root.set_meta("unit", UNIT)
 	for spot in THAAD_LAUNCHERS:
-		var nodes := _model_vehicle(root, THAAD_PATH, "Thaad", spot[1], spot[2], [["Pack", "Pack", "PackAxis", ""]], spot[0], THAAD_PAINT)
+		var nodes := _model_vehicle(root, THAAD_PATH, "Thaad", spot[1], spot[2],
+			[["Pack", "Pack", "PackAxis", ""], ["RamL", "RamL", "RamAxisL", ""], ["RamR", "RamR", "RamAxisR", ""]], spot[0], THAAD_PAINT)
 		nodes["Hull"].set_meta("fall", 4)
-		# Paket menteşesinden öne, kasaya devrilir.
-		nodes["Pack"].set_meta("fall", spot[3])
-		nodes["Pack"].set_meta("collapse", "bend")
-		nodes["Pack"].set_meta("bend_origin", true)
-		nodes["Pack"].set_meta("fall_axis", Basis(Vector3.UP, spot[2]) * Vector3.RIGHT)
-		nodes["Pack"].set_meta("tilt", -1.35)
+		# Paket menteşesinden öne, kasaya devrilir; piston mili paketle kopar, kovanlar kasaya öne yatar.
+		for item in [["Pack", THAAD_PACK_TILT], ["RamL", THAAD_RAM_TILT], ["RamR", THAAD_RAM_TILT]]:
+			nodes[item[0]].set_meta("fall", spot[3])
+			nodes[item[0]].set_meta("collapse", "bend")
+			nodes[item[0]].set_meta("bend_origin", true)
+			nodes[item[0]].set_meta("fall_axis", Basis(Vector3.UP, spot[2]) * Vector3.RIGHT)
+			nodes[item[0]].set_meta("tilt", item[1])
 	var radar := _model_vehicle(root, THAAD_PATH, "ThaadRadar", THAAD_RADAR_AT, THAAD_RADAR_YAW, [["Antenna", "Antenna", "AntennaHinge", ""]],
 		"R", THAAD_RADAR_PAINT)
 	radar["Hull"].set_meta("fall", 4)

@@ -667,6 +667,18 @@ func _samp_t_thaad_tests() -> void:
 	var pack: Node3D = packs[0]
 	var raised := (TargetModels._model_transform(thaad, pack).basis * Vector3(0.0, sin(deg_to_rad(110.0)), -cos(deg_to_rad(110.0)))).normalized()
 	_check("THAAD paketi dikeyi geçip hafif arkaya yatık (ateş etmez, yönü sabit)", raised.y > 0.9 and raised.z > 0.2, raised)
+	# Piston kovanları paketle aynı aşamada kasaya öne yatar (mil paketle kopar): havada kalmaz.
+	var rams := thaad.find_children("Ram*", "Node3D", false, false)
+	var sleeve := Vector3(0.0, 3.178, 4.616).normalized()   # kovanın dipten paket kulağına doğrultusu (metre)
+	var forward := (TargetModels._model_transform(thaad, rams[0]).basis * Vector3.FORWARD).normalized() if rams.size() > 0 else Vector3.ZERO
+	var ram_stage := int(rams[0].get_meta("fall", 0)) if rams.size() > 0 else 0
+	TargetModels.apply_state(thaad, ram_stage)
+	var sleeve_down := (TargetModels._model_transform(thaad, rams[0]).basis * sleeve).normalized() if rams.size() > 0 else Vector3.ZERO
+	TargetModels.apply_state(thaad, 0)
+	_check("THAAD piston kovanları (4) paketle aynı aşamada öne, kasaya yatık düşer",
+		rams.size() == 4 and packs.any(func(n): return int(n.get_meta("fall")) == ram_stage)
+		and sleeve_down.y > 0.1 and sleeve_down.y < 0.35 and sleeve_down.dot(forward) > 0.9,
+		[rams.size(), ram_stage, sleeve_down, forward])
 	TargetModels.apply_state(thaad, 1)
 	_check("THAAD anteni 1. hasarda yatar, paketler ayakta", TargetModels.is_fallen(antenna, 1)
 		and packs.all(func(n): return not TargetModels.is_fallen(n, 1)), [])
