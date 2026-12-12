@@ -17,6 +17,8 @@
   "result.to_menu": "Ana Menü",
   "result.retry_blocked_damaged": "%s tamirde: tekrar denemek için üsten başka bir uçak seç.",
   "result.retry_blocked_lost": "%s kaybedildi: tekrar denemek için üsten başka bir uçak seç.",
+  "result.retry_spare_lost": "%s kaybedildi: tekrar denemede %s uçar.",
+  "result.retry_spare_damaged": "%s tamirde: tekrar denemede %s uçar.",
   "result.retry_blocked_credits": "Aynı yükleme için kredi yetmiyor: hazırlıkta yüklemeyi azalt.",
   "hud.abandon": "Görevi Bırak",
   "hud.abandon_confirm": "Görevi bırakmak istediğine emin misin? Görev başarısız sayılır; uçak aldığı hasarla üsse dönmüş sayılır.",

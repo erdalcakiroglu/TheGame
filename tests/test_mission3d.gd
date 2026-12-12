@@ -1015,6 +1015,12 @@ func _content(catalog: RefCounted) -> void:
 		and danger.shader.resource_path.ends_with("overlay_clear_union.gdshader") and night_scale > 0.0 and night_scale < 1.0
 		and is_equal_approx(danger_color.r, dark.coverage.COLOR.r * night_scale) and is_equal_approx(danger_color.a, dark.coverage.COLOR.a),
 		[dark.daytime_id, danger.shader.resource_path, danger_color, night_scale])
+	var fan_scale := 1.0
+	for level in dark._view_settings["daytime"]["levels"]:
+		if level["id"] == "night":
+			fan_scale = float(level["sensor_scale"])
+	_check("gece sensör yelpazesinin dolgusu soluk (sensor_scale)", fan_scale < 1.0
+		and is_equal_approx(dark.sensor_rays._fan_scale, fan_scale), [dark.sensor_rays._fan_scale, fan_scale])
 	SceneFlow.go_to_preparation(self, catalog, "archipelago_strike")
 	await process_frame
 	await _wait_scene("BriefingScreen")

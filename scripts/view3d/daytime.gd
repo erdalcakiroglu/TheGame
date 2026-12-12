@@ -33,6 +33,14 @@ static func shade_danger(settings: Dictionary, id: String, material: ShaderMater
 			material.set_shader_parameter("color", Color(color.r * scale, color.g * scale, color.b * scale, color.a))
 
 
+## Sensör yelpazesinin dolgusu için gün saatine göre saydamlık çarpanı (KURALLAR §66).
+static func sensor_scale(settings: Dictionary, id: String) -> float:
+	for level in settings["levels"]:
+		if level["id"] == id:
+			return float(level["sensor_scale"])
+	return 1.0
+
+
 ## cloud_cover (0 … 1): kapalı havada gün saatinin renk tonu soluklaşır.
 static func apply(settings: Dictionary, id: String, world: Node3D, cloud_cover: float) -> void:
 	for level in settings["levels"]:

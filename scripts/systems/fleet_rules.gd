@@ -8,7 +8,7 @@ const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const LOSS_REASONS := ["aircraft_lost", "energy_depleted"]   # uçak düştü
 
 
-## Biten görevi işler. Dönen sözlük: {name, status: "ok" | "damaged" | "lost", repair_days, delivery_days,
+## Biten görevi işler. Dönen sözlük: {name, type_id, status: "ok" | "damaged" | "lost", repair_days, delivery_days,
 ## reward, ammo_cost, repair_cost, credits}. Giderler ödenen tutardır: kredi eksiye düşmez.
 ## delivery_days yalnızca bu görevden sonra ücretsiz acil uçak sipariş edildiyse 0'dan büyüktür. Uçak hangarda yoksa boş sözlük.
 static func apply_mission_result(state: RefCounted, result: Dictionary, catalog: RefCounted) -> Dictionary:
@@ -17,7 +17,7 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 	if entry.is_empty():
 		return {}
 	var rules: Dictionary = catalog.settings["fleet_settings"]
-	var outcome := {"name": str(entry["name"]), "status": "ok", "repair_days": 0, "delivery_days": 0,
+	var outcome := {"name": str(entry["name"]), "type_id": str(entry["type_id"]), "status": "ok", "repair_days": 0, "delivery_days": 0,
 		"reward": 0, "ammo_cost": 0, "repair_cost": 0, "credits": 0}
 	state.history.append({"day": state.day, "mission_id": str(result["mission_id"]), "success": bool(result["success"]),
 		"score": int(result["score"]), "aircraft_uid": uid, "aircraft_name": str(entry["name"])})
@@ -131,6 +131,15 @@ static func order_aircraft(state: RefCounted, catalog: RefCounted, type_id: Stri
 ## En ucuz uçak tipinin fiyatı.
 static func cheapest_price(catalog: RefCounted) -> int:
 	return int(catalog.get_all_aircraft().map(func(a): return int(a["price"])).min())
+
+
+## Aynı tipte, göreve hazır (tamirde olmayan) başka bir uçak: sonuç ekranındaki "Tekrar Dene" kaybedilen ya da
+## tamire giren uçağın yerine bunu kullanır (KURALLAR §29). Yoksa boş sözlük.
+static func spare_aircraft(state: RefCounted, type_id: String, except_uid: String) -> Dictionary:
+	for entry in state.aircraft:
+		if entry["type_id"] == type_id and entry["uid"] != except_uid and int(entry["repair_days"]) <= 0:
+			return entry
+	return {}
 
 
 ## Hangarda eldeki krediyle en az bir mühimmatı yüklenebilen bir uçak var mı? (Tamirdeki de sayılır.)

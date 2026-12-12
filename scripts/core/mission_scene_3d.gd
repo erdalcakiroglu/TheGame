@@ -162,6 +162,7 @@ func _ready() -> void:
 		Daytime.shade_cover(daytime, _resolve_daytime(), fog_3d.material_override)
 	if coverage.get("_material") is ShaderMaterial:
 		Daytime.shade_danger(daytime, _resolve_daytime(), coverage._material)
+	sensor_rays.set_fan_scale(Daytime.sensor_scale(daytime, _resolve_daytime()))
 	_hud.instrument_panel.altitude_system = altitude
 	_hud.instrument_panel.sight = sight
 	_setup_inside_view()

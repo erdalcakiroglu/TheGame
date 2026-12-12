@@ -272,6 +272,7 @@ Değerler `data/game_settings.json` (`economy_settings`) içindedir.
 - Sıra: ödül eklenir, mühimmat ödenir, tamir ödenir. Kredi eksiye düşmez: yetmezse eldeki kadar alınır, tamir süresi aynı kalır.
 - Hazırlıkta yüklemenin tam bedeli eldeki krediyi aşamaz. Görevdeki ikmal, o ana kadar harcananlar düşüldükten sonra ödenemeyecek mühimmatı yüklemez (hafif her zaman yüklenir).
 - Sonuç ekranında aynı yükleme için kredi yetmiyorsa "Tekrar Dene" kapalıdır.
+- **Yedek uçakla tekrar deneme (2.0 UÇTAN-UCA TEKRAR-1, kullanıcı onayı, 13 Aralık 2026):** uçak kaybedildiyse ya da tamire girdiyse, hangarda aynı tipte göreve hazır (tamirde olmayan) başka bir uçak varsa "Tekrar Dene" ve "Hazırlığa Dön" o uçakla açılır; düğmelerin üstünde hangi uçağın uçacağı yazar ("İHA-01 kaybedildi: tekrar denemede İHA-02 uçar."). Hangardaki sıraya göre ilk hazır uçak seçilir. Aynı tipte hazır uçak yoksa düğmeler önceki gibi kapalıdır; kredi kuralı aynıdır.
 
 ### Satın alma ve tıkanma önlemi (iş paketi 3)
 Değerler `data/game_settings.json` (`fleet_settings`).
@@ -583,7 +584,7 @@ Yalnızca görünümdür; isabet, rüzgar etkisi ve uçuş değişmez. Değerler
 Hazırlık ekranında seçilir: **Sabah**, **Öğle** (varsayılan), **Akşam**. Değerler `data/view3d.json` › `daytime`.
 - Yalnızca görünümdür: isabet, savunma, sensör ve uçuş aynıdır. Gece yoktur.
 - Sabah güneş doğuda alçak ve pembe-sarı; akşam batıda alçak ve turuncu, gölgeler uzun. Öğle önceki görünümdür.
-- Kapalı havada saatin renk tonu soluklaşır. Keşif örtüsü sabah ve akşam koyulaşır. Hava savunması görüş örtüsü (kırmızı) karanlıkta soluklaşır (`danger_scale`: Sabah 0,85, Öğle 1, Akşam 0,6, Gece 0,35; §66).
+- Kapalı havada saatin renk tonu soluklaşır. Keşif örtüsü sabah ve akşam koyulaşır. Hava savunması görüş örtüsü (kırmızı) karanlıkta soluklaşır (`danger_scale`: Sabah 0,85, Öğle 1, Akşam 0,6, Gece 0,35; §66). Sensör yelpazesinin dolgusu da aynı oranlarda soluklaşır (`sensor_scale`: Sabah 0,85, Öğle 1, Akşam 0,6, Gece 0,35; §66).
 - Seçim ses ve görüntü kalitesi gibi kaydedilir (`options.json`); "tekrar dene" aynı saati kullanır.
 
 ## 48. Efektler (1.6, kullanıcı kararı)
@@ -787,7 +788,7 @@ Yalnızca arayüzdür; oyun kuralları ve sayıları değişmez.
 - **Esc:** görevde sırayla yardımı, hangar penceresini veya hedef bilgisini kapatır. Düşen uçağın yerine yedek seçimi Esc ile kapanmaz.
 - **Hedef bilgisi** sağ alt köşededir; içeriden görünümün yükseklik kutusunu örtmez. Mesafe "birim" ile yazar.
 - **Gösterge paneli** genişliği sabittir ("KİLİTLENİYOR N" yazısı çıkınca zıplamaz); sönük uyarı lambaları okunur kalır.
-- **Sonuç ekranı:** iç boşluklu, başlık ortalı; "Tekrar Dene" veya "Hazırlığa Dön" kapalıysa nedeni düğmelerin üstünde yazar (uçak tamirde, kaybedildi veya aynı yükleme için kredi yetmiyor). Seed küçük ve sönük yazılır. Süre, kalan can ve kalan enerji tek satırdadır (kayıp listesi uzasa da panel ekrana sığar).
+- **Sonuç ekranı:** iç boşluklu, başlık ortalı; "Tekrar Dene" veya "Hazırlığa Dön" kapalıysa nedeni düğmelerin üstünde yazar (uçak tamirde, kaybedildi veya aynı yükleme için kredi yetmiyor); yedek uçakla açıksa hangi uçağın uçacağı yazar (§29). Seed küçük ve sönük yazılır. Süre, kalan can ve kalan enerji tek satırdadır (kayıp listesi uzasa da panel ekrana sığar).
 - **Üs ekranı:** "Sonraki Gün" ve sipariş sonrası başlığın altında kısa rapor çıkar ("Gün 8 başladı: 1 uçak tamirden çıktı · 1 uçak teslim edildi.", "Bayraktar TB2 sipariş edildi: 5 gün sonra hangarda."). Dar sütundaki satırlar kesilmez, alt satıra geçer; bakım satırı "tamir N gün" yazar.
 - **Ana menü:** durum satırı krediyi de yazar; "Üsse Git" açılışta klavye odağındadır (Enter ile girilir).
 
@@ -879,6 +880,7 @@ Yalnızca görünümdür; keşif, görüş ve vuruş kuralları değişmez. Değ
 - **Takip kamerası yüksekliğe uyar (2.0 UÇTAN-UCA, kullanıcı isteği, 12 Aralık 2026: "uçuş kamerasında yerdeki birimleri daha net görmek isterim"):** önce kamera her yükseklikte uçağın arkasından 21° aşağı bakıyordu; yüksek kademede ekranın yarısı ufuk ve gökyüzüydü, uçak tam önündeki yeri (yaklaşılan hedefi) örtüyordu. Şimdi uçağın yerden yüksekliği 70 birimden 380 birime çıktıkça (yumuşak geçiş; yükseklik saniyede 1,2 oranında yavaş izlenir, sırtların üstünde kamera zıplamaz) kamera 21°'den 42°'ye dikleşir, bakış noktası uçaktan önündeki yere (uçağın yüksekliğinin 1,1 katı ileride) %70 oranında iner ve görüş açısı 62°'den 52°'ye daralır. Uçak ekranın alt yarısında kalır, ilerideki hedefler ve savunmalar ekranın ortasında ve daha büyük görünür. Alçak kademede (60) görünüm değişmez. Elle verilen açı (sürükleme) ve yakınlaştırma eklenerek sürer; saldırı kamerası bunun üstüne geçer.
 - **Hedef vurgusu:** yer hedefleri ve savunmaların bütün parçalarına bakışa yan duran yüzlerde artan sıcak beyaz bir ışık eklenir (kenar ışığı; güç 0,35, keskinlik 4, ek ışık payı 0). Duvarlar, zemin kenarları ve araç yanları araziden ayrışır; biçim değişmez. Koyu kenar çizgisi denendi ve bırakıldı: küçük parçaları (pist çizgileri, konvoy araçları) koyu lekeye çeviriyordu.
 - **Görüş örtüsü tek kat ve gece soluk (2.0 UÇTAN-UCA ÖRTÜ-1, kullanıcı isteği, 12 Aralık 2026):** önce her savunmanın kırmızı örtüsü ayrı çiziliyordu; menzilleri çakışan savunmalarda (Kalkanı Del'de altı savunma) kırmızı katlanarak koyulaşıyordu. Gece ise ışıktan etkilenmeyen kırmızı karanlık arazide ekranı kaplıyor, yerdeki birimler seçilmiyordu. Şimdi örtüyü boyayan her ekran noktası işaretlenir (stencil) ve bir daha boyanmaz: kaç savunma çakışırsa çakışsın kırmızı tek kattır. Örtünün rengi gün saatine göre soluklaşır (`daytime` › `danger_scale`, §47): Öğle'de önceki görünüm, Gece'de %35. Saydamlık ve hedef çevresindeki delikler aynıdır.
+- **Sensör yelpazesi gece soluk (2.0 UÇTAN-UCA ÖRTÜ-2, uçtan uca kontrol bulgusu, 13 Aralık 2026):** uçağın burnundan yere inen açık mavi yelpaze dolgusu da ışıktan etkilenmez; gece karanlık arazinin üstünde parlak bir üçgen olarak ekranın ortasını kaplıyordu. Dolgunun saydamlığı gün saatine göre çarpılır (`daytime` › `sensor_scale`, §47): Öğle'de önceki görünüm, Gece'de %35. Kenar çizgileri ve yerdeki koni sınırı değişmez; kural (keşif) aynıdır.
 
 ## 67. Gemilerde hava savunması (2.0, kullanıcı kararı, 11 Aralık 2026: "Görünüm + gerçek ateş", değerler "önerin ile devam et", denge "b")
 Değerler `data/ground_targets.json` › `onboard_defense` ve `data/air_defense.json`. Görünüm YER-3 (deniz üssü) ve YER-4 (karakol gemisi) modellerindedir.

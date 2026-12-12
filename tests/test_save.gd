@@ -442,7 +442,8 @@ func _test_mission_updates_fleet(catalog: RefCounted) -> void:
 	_check("sonuç ekranı tamiri yazar", text.contains("İHA-03") and text.contains(Texts.t("debrief.status_damaged", [2])), text)
 	_check("sonuç ekranı krediyi yazar", text.contains(Texts.t("debrief.credits_row", ["0", "0", "−60"]))
 		and text.contains(Texts.t("debrief.balance", ["440"])), text)
-	_check("tamirdeki uçakla tekrar denenemez", current_scene.retry_button.disabled, [])
+	_check("tamirdeki uçakla tekrar denenmez: hazır yedek uçar (§29)", not current_scene.retry_button.disabled
+		and current_scene.retry_uid == "ac_1", current_scene.retry_uid)
 	# Düşen uçak
 	SceneFlow.start_mission(self, catalog, {"light": 1}, "clear", "first_sortie", "ac_1")
 	for i in 3:

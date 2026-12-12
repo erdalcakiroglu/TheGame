@@ -6,6 +6,7 @@ extends SceneTree
 
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const FleetState := preload("res://scripts/core/fleet_state.gd")
+const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
@@ -133,6 +134,28 @@ func _debrief_failure() -> void:
 	var chip_text := _find_text(screen.details, Texts.t("debrief.status_lost"))
 	_check("uçak durumu: KAYBEDİLDİ etiketi", chip_text, null)
 	_check("kayıp sonrası sipariş ipucu", _find_text(screen.details, Texts.t("result.fleet_order_hint")), null)
+	# Aynı tipte hazır yedek varsa tekrar deneme onunla açılır (KURALLAR §29).
+	var type_id := str(_catalog.settings["fleet_settings"]["aircraft_id"])
+	var lost := _fleet("lost")
+	lost["type_id"] = type_id
+	screen = await _open_results(_result(false, lost))
+	var spare_name := str(screen.state.get_aircraft("ac_2")["name"])
+	_check("kayıpta hazır yedekle tekrar deneme açık, yedek yazılı", not screen.retry_button.disabled
+		and not screen.prep_button.disabled and screen.retry_uid == "ac_2"
+		and screen.block_label.text == Texts.t("result.retry_spare_lost", ["İHA-01", spare_name]),
+		[screen.retry_uid, screen.block_label.text])
+	var fleet_state: RefCounted = screen.state
+	fleet_state.get_aircraft("ac_2")["repair_days"] = 1
+	_check("tamirdeki uçak yedek sayılmaz", FleetRules.spare_aircraft(fleet_state, type_id, "ac_1").get("uid", "") == "ac_3", null)
+	_check("başka tipte yedek yok", FleetRules.spare_aircraft(fleet_state, "no_such_type", "ac_1").is_empty(), null)
+	fleet_state.get_aircraft("ac_3")["repair_days"] = 2
+	SaveService.save(fleet_state)
+	screen = await _open_results(_result(false, lost))
+	_check("hazır yedek yoksa tekrar deneme kapalı", screen.retry_button.disabled and screen.prep_button.disabled
+		and screen.block_label.text == Texts.t("result.retry_blocked_lost", ["İHA-01"]), screen.block_label.text)
+	fleet_state.get_aircraft("ac_2")["repair_days"] = 0
+	fleet_state.get_aircraft("ac_3")["repair_days"] = 0
+	SaveService.save(fleet_state)
 	screen = await _open_results(_result(true, _fleet("ok", 10)), {"standard": 5})
 	_check("kredi yetmezse tekrar deneme kapalı", screen.retry_button.disabled
 		and screen.block_label.text == Texts.t("result.retry_blocked_credits"), screen.block_label.text)

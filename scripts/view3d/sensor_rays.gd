@@ -8,6 +8,7 @@ var _fan: Material = StandardMaterial3D.new()
 var _edge := StandardMaterial3D.new()
 var _terrain: RefCounted
 var _color := Color.WHITE
+var _fan_scale := 1.0   # yelpaze dolgusunun saydamlık çarpanı (gece soluk, KURALLAR §66)
 
 
 ## fan_material: yelpazenin malzemesi (köşe rengini kullanan, hedef çevresinde saydamlaşan, §66); verilmezse düz.
@@ -27,6 +28,11 @@ func setup(terrain: RefCounted, color: Color, fan_material: Material = null) -> 
 	visible = false
 
 
+## Yelpaze dolgusu ışıktan etkilenmez; karanlıkta baskın kalmasın diye gün saatine göre soluklaşır. Kenarlar değişmez.
+func set_fan_scale(scale: float) -> void:
+	_fan_scale = scale
+
+
 ## sensor: ışınların çıktığı nokta; apex: koninin yerdeki tepesi; heading: koni yönü (radyan, 2D açı).
 func show_rays(sensor: Vector3, apex: Vector2, radius: float, heading: float, half_angle: float) -> void:
 	visible = true
@@ -39,7 +45,7 @@ func show_rays(sensor: Vector3, apex: Vector2, radius: float, heading: float, ha
 	strip.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _fan)
 	for i in ARC_STEPS:
 		for point in [sensor, arc[i], arc[i + 1]]:
-			strip.surface_set_color(Color(_color, 0.1 if point == sensor else 0.0))
+			strip.surface_set_color(Color(_color, 0.1 * _fan_scale if point == sensor else 0.0))
 			strip.surface_add_vertex(point)
 	strip.surface_end()
 	# Kenarlar: sensörden koninin iki ucuna ve yerdeki tepesine.

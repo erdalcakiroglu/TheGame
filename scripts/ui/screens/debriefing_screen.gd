@@ -7,6 +7,7 @@ extends Control
 
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
+const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
@@ -36,6 +37,7 @@ var cards := {}                 # score / time / targets / credits -> KpiCard (y
 var details: GridContainer
 var to_base_button: Button
 var retry_button: Button
+var retry_uid := ""   # tekrar denemede uçacak uçak (yedek seçildiyse onun kimliği)
 var prep_button: Button
 var menu_button: Button
 var block_label: Label
@@ -262,7 +264,13 @@ func _build_actions() -> void:
 	menu_button.activated.connect(func(): SceneFlow.go_to_menu(get_tree()))
 	shell.action_left.add_child(menu_button)
 	var mission_id := str(result.get("mission_id", ""))
-	var aircraft_uid := str(result.get("aircraft_uid", ""))
+	var outcome := fleet()
+	var unavailable: bool = outcome.get("status", "ok") != "ok"
+	# Uçak kaybedildi ya da tamire girdiyse aynı tipte hazır bir yedek varsa tekrar deneme onunla yapılır (KURALLAR §29).
+	var spare: Dictionary = FleetRules.spare_aircraft(state, str(outcome.get("type_id", "")),
+		str(result.get("aircraft_uid", ""))) if unavailable else {}
+	retry_uid = str(result.get("aircraft_uid", "")) if spare.is_empty() else str(spare["uid"])
+	var aircraft_uid := retry_uid
 	var difficulty_id := str(result.get("difficulty_id", ""))
 	retry_button = ActionButton.make(Texts.t("result.retry"), ActionButton.Kind.SECONDARY, "play")
 	retry_button.activated.connect(func():
@@ -284,8 +292,10 @@ func _build_actions() -> void:
 	to_base_button.activated.connect(func(): SceneFlow.go_to_base(get_tree(), catalog))
 	shell.action_right.add_child(to_base_button)
 	# Eski sonuç ekranıyla aynı kurallar: tamirdeki/kaybedilen uçakla tekrar uçulmaz; aynı yükleme için kredi yetmeli.
-	var outcome := fleet()
-	var unavailable: bool = outcome.get("status", "ok") != "ok"
+	var note := ""
+	if unavailable and not spare.is_empty():
+		note = Texts.t("result.retry_spare_" + str(outcome["status"]), [outcome["name"], spare["name"]])
+		unavailable = false
 	var short_of_credits: bool = not outcome.is_empty() and LoadoutRules.credit_cost(loadout, catalog) > int(outcome["credits"])
 	var reason := ""
 	if unavailable:
@@ -294,8 +304,8 @@ func _build_actions() -> void:
 		reason = Texts.t("result.retry_blocked_credits")
 	retry_button.set_blocked(reason)
 	prep_button.set_blocked(reason if unavailable else "")
-	block_label.text = reason
-	block_label.visible = reason != ""
+	block_label.text = reason if reason != "" else note
+	block_label.visible = block_label.text != ""
 
 
 ## Kredi dökümü: sıfır tutar işaretsiz yazılır ("−0" olmaz).
