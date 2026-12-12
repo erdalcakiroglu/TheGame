@@ -1000,6 +1000,24 @@ func _content(catalog: RefCounted) -> void:
 	var daytime_ids := ["morning", "noon", "evening", "night"]
 	_check("rastgele gün saati: geçerli bir saat, aynı seed aynı saat, seed'e göre değişir", rolled.all(func(id): return daytime_ids.has(id))
 		and rolled[0] == rolled[1] and rolled.any(func(id): return id != rolled[0]), rolled)
+	# Hava savunması görüş örtüsü üst üste binince koyulaşmaz (stencil); gece soluklaşır (KURALLAR §66)
+	OptionsService.save_daytime("night")
+	SceneFlow.start_mission(self, catalog, {"light": 3}, "clear", "archipelago_strike", "ac_1")
+	await process_frame
+	var dark: Node = await _wait_scene("MissionScene")
+	var danger: ShaderMaterial = dark.coverage._material
+	var night_scale := 0.0
+	for level in dark._view_settings["daytime"]["levels"]:
+		if level["id"] == "night":
+			night_scale = float(level["danger_scale"])
+	var danger_color: Color = danger.get_shader_parameter("color")
+	_check("gece görüş örtüsü soluk (danger_scale), örtüler üst üste koyulaşmaz", dark.daytime_id == "night"
+		and danger.shader.resource_path.ends_with("overlay_clear_union.gdshader") and night_scale > 0.0 and night_scale < 1.0
+		and is_equal_approx(danger_color.r, dark.coverage.COLOR.r * night_scale) and is_equal_approx(danger_color.a, dark.coverage.COLOR.a),
+		[dark.daytime_id, danger.shader.resource_path, danger_color, night_scale])
+	SceneFlow.go_to_preparation(self, catalog, "archipelago_strike")
+	await process_frame
+	await _wait_scene("BriefingScreen")
 	OptionsService.save_daytime("noon")
 
 	var energy := {}

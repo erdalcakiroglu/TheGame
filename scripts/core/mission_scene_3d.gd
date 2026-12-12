@@ -140,7 +140,7 @@ func _ready() -> void:
 	_setup_fog_view()
 	coverage = CoverageView.new()
 	world.add_child(coverage)
-	coverage.setup(_air_defenses, sight, terrain, altitude, view_settings, overlay_clearing.make_material(CoverageView.COLOR))
+	coverage.setup(_air_defenses, sight, terrain, altitude, view_settings, overlay_clearing.make_material(CoverageView.COLOR, false, true))
 	recovery_zone = RecoveryZoneView.new()
 	world.add_child(recovery_zone)
 	recovery_zone.build(_aircraft.get_recovery_point(), float(map_data["recovery_zone"]["radius"]), terrain.get_surface)
@@ -157,9 +157,11 @@ func _ready() -> void:
 	_setup_steering()
 	_connect_crash()
 	_aircraft.launched.connect(_on_launch_blast)
+	var daytime: Dictionary = _view_settings["daytime"]
 	if fog_3d != null:
-		var daytime: Dictionary = _view_settings["daytime"]
 		Daytime.shade_cover(daytime, _resolve_daytime(), fog_3d.material_override)
+	if coverage.get("_material") is ShaderMaterial:
+		Daytime.shade_danger(daytime, _resolve_daytime(), coverage._material)
 	_hud.instrument_panel.altitude_system = altitude
 	_hud.instrument_panel.sight = sight
 	_setup_inside_view()

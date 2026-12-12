@@ -3,6 +3,7 @@ extends RefCounted
 ## örtülerin gölgelendiricisine verir. Yalnızca görünümdür; keşif ve kurallar değişmez.
 
 const SHADER := preload("res://scripts/view3d/overlay_clear.gdshader")
+const UNION_SHADER := preload("res://scripts/view3d/overlay_clear_union.gdshader")   # üst üste binince koyulaşmaz
 const MAX_HOLES := 16   # gölgelendiricideki dizi boyu
 
 var _materials: Array[ShaderMaterial] = []
@@ -18,10 +19,10 @@ func setup(settings: Dictionary) -> void:
 	_feather = float(settings["feather"])
 
 
-## Örtü için delikli malzeme üretir ve izlemeye alır.
-func make_material(color: Color, use_vertex_color := false) -> ShaderMaterial:
+## Örtü için delikli malzeme üretir ve izlemeye alır. union: aynı malzemeli ağlar üst üste binince koyulaşmaz.
+func make_material(color: Color, use_vertex_color := false, union := false) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
-	material.shader = SHADER
+	material.shader = UNION_SHADER if union else SHADER
 	material.set_shader_parameter("color", color)
 	material.set_shader_parameter("use_vertex_color", use_vertex_color)
 	material.set_shader_parameter("feather", _feather)

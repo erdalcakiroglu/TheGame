@@ -23,6 +23,16 @@ static func shade_cover(settings: Dictionary, id: String, material: ShaderMateri
 			material.set_shader_parameter("tint", Color(tint.r * scale, tint.g * scale, tint.b * scale, tint.a))
 
 
+## Hava savunması görüş örtüsü de ışıktan etkilenmez; karanlıkta arazinin üstünde baskın kalmasın diye gün saatine
+## göre soluklaşır (KURALLAR §66).
+static func shade_danger(settings: Dictionary, id: String, material: ShaderMaterial) -> void:
+	for level in settings["levels"]:
+		if level["id"] == id:
+			var color: Color = material.get_shader_parameter("color")
+			var scale := float(level["danger_scale"])
+			material.set_shader_parameter("color", Color(color.r * scale, color.g * scale, color.b * scale, color.a))
+
+
 ## cloud_cover (0 … 1): kapalı havada gün saatinin renk tonu soluklaşır.
 static func apply(settings: Dictionary, id: String, world: Node3D, cloud_cover: float) -> void:
 	for level in settings["levels"]:
