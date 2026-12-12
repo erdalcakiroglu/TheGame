@@ -20,7 +20,7 @@ static func pin_ranges(catalog: RefCounted) -> void:
 	pin_defenses(catalog, 300.0)
 
 
-const DEFENSE_IDS := ["korkut", "sungur", "hisar_a", "hisar_o", "siper"]
+const DEFENSE_IDS := ["korkut", "sungur", "hisar_a", "hisar_o", "siper", "samp_t"]
 
 
 ## Savunma kuralı testleri katman ayarından bağımsız tek tip savunmayla çalışır (tavan sınırsız, radarlı).

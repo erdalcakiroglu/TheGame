@@ -27,9 +27,9 @@ const WEATHER_EFFECTS := ["none", "clouds", "rain", "fog"]
 const SOUND_WAVEFORMS := ["sine", "square", "triangle", "noise"]
 const SOUND_FADES := ["linear", "none"]
 const LOCALE_PATH_FORMAT := "res://data/locales/%s.json"
-const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "naval", "air_defense", "bridge", "airfield", "ship", "convoy"]
+const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "naval", "air_defense", "bridge", "airfield", "ship", "convoy", "thaad"]
 const CAMP_BUILDINGS := ["barracks", "dormitory"]
-const DEFENSE_MODELS := ["gun", "manpads", "tracked", "vls", "long_range"]
+const DEFENSE_MODELS := ["gun", "manpads", "tracked", "vls", "long_range", "samp_t"]
 const MUNITION_CLASSES := ["light", "standard", "heavy", "bomb", "standoff"]
 const MISSION_GRADES := ["easy", "medium", "hard"]
 

@@ -275,3 +275,12 @@ Kaynak: ASELSAN veri sayfası (MGEO-TOLUN/E001/04-2023): https://wwwcdn.aselsan.
 
 - HİSAR A+ uç safhada kızılötesidir; oyunda arama radarla yapıldığı için "radar" sayılır (oyun kararı).
 - **Radar izi:** Baykar, Kızılelma'yı düşük radar izli olarak tanıtır (https://baykartech.com/en/press/new-turkish-fighter-drone-kizilelmas-low-detectability-is-an-advantage); ANKA-3 uçan kanat, düşük görünürlüklü olarak anlatılır (https://www.twz.com/turkeys-flying-wing-unmanned-combat-air-vehicle-breaks-cover). İkisi için de sayısal değer yayımlanmamıştır; oyundaki 0,7 ve 0,5 katsayıları varsayımdır.
+
+## 7. SAMP/T ve THAAD, 12 Aralık 2026 kontrolü (KURALLAR §71)
+| Sistem | Menzil | İrtifa | Güdüm / radar | Kaynak | Düzey |
+|---|---|---|---|---|---|
+| SAMP/T (Aster 30 B1) | ~120 km | ~20 km | aktif radar arayıcı; Arabel çok işlevli radar; fırlatıcıda 8 dikey kanister | https://en.wikipedia.org/wiki/SAMP/T , https://www.army-technology.com/projects/aster-30/ , https://missiledefenseadvocacy.org/defense-systems/sampt-air-defense-system , https://www.armyrecognition.com/military-products/army/air-defense-systems/air-defense-vehicles/sampt-france-uk | B |
+| THAAD | ~200 km (önleme) | 40–150 km | çarparak imha; AN/TPY-2 radarı; fırlatıcıda 8 önleyici; yalnız balistik füzeye karşı | https://www.mda.mil/system/thaad.html , https://missilethreat.csis.org/thaad/ , https://en.wikipedia.org/wiki/THAAD | A / B |
+
+- SAMP/T oyun menzili §52 sıkıştırmasıyla 120 km → 1410 birimdir; can, atış aralığı, isabet, hasar ve kilit oyun denge değeridir.
+- THAAD'ın uçağa karşı atış görevi yoktur; oyunda ateş etmeyen kara hedefidir (oyun kararı, kullanıcı onayı).

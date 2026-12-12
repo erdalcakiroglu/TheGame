@@ -12,7 +12,8 @@ const TargetModels := preload("res://scripts/view3d/target_models.gd")
 
 const SHAPES := [["depot", 36, ""], ["command", 40, ""], ["radar", 30, ""], ["naval", 44, ""], ["bridge", 40, ""],
 	["airfield", 60, ""], ["ship", 40, ""], ["convoy", 30, ""], ["air_defense", 28, "gun"], ["air_defense", 26, "manpads"],
-	["air_defense", 34, "tracked"], ["air_defense", 38, "vls"], ["air_defense", 44, "long_range"], ["air_defense", 30, ""]]
+	["air_defense", 34, "tracked"], ["air_defense", 38, "vls"], ["air_defense", 44, "long_range"], ["air_defense", 30, ""],
+	["air_defense", 44, "samp_t"], ["thaad", 46, ""]]
 
 var _total := 0
 var _failed := 0
@@ -129,6 +130,7 @@ func _init() -> void:
 	_hisar_tests()
 	_hisar_o_tests()
 	_siper_tests()
+	_samp_t_thaad_tests()
 
 	var barracks: Node3D = TargetModels.camp_building("barracks", 2.5)
 	_check("kışla da ortak malzemeyi kullanır", _meshes(barracks).all(func(m): return m.material_override is ShaderMaterial), [])
@@ -620,6 +622,38 @@ func _siper_tests() -> void:
 	_check("3. hasarda pistonlar çöker, blok kasaya yığılır (yükseliş düşer)", TargetModels.is_fallen(block, 3)
 		and slumped.dot(Vector3.UP) < 0.35 and slumped.dot(Vector3.FORWARD) > 0.8, slumped)
 	siper.free()
+
+
+## SAMP/T ve THAAD (2.0 YENİ-SAVUNMA-0, kod çizimi): parçalar, görsel boyut, hasar sırası.
+func _samp_t_thaad_tests() -> void:
+	var samp: Node3D = TargetModels.build("air_defense", 44.0, "samp_t")
+	var block: Node3D = samp.get_node_or_null("Launcher")
+	var dish: Node3D = samp.get_node_or_null("Dish")
+	var box := TargetModels._rest_box(samp, samp)
+	_check("SAMP/T: sekiz kanisterli dik blok ve dönen Arabel radarı, görsel boyut içinde",
+		block != null and block.get_child_count() == 10 and dish != null
+		and absf(box.position.x) < 44.0 and absf(box.end.x) < 44.0 and absf(box.position.z) < 44.0 and absf(box.end.z) < 44.0, box)
+	TargetModels.apply_state(samp, 2)
+	_check("SAMP/T radarı 2. hasarda kopar, blok ayakta", TargetModels.is_fallen(dish, 2) and not TargetModels.is_fallen(block, 2), [])
+	TargetModels.apply_state(samp, 3)
+	_check("SAMP/T bloğu 3. hasarda devrilir", TargetModels.is_fallen(block, 3), [])
+	samp.free()
+	var thaad: Node3D = TargetModels.build("thaad", 46.0)
+	var packs := thaad.find_children("Pack", "Node3D", true, false)
+	var stages := {}
+	for node in _fallers(thaad):
+		stages[int(node.get_meta("fall"))] = true
+	var tbox := TargetModels._rest_box(thaad, thaad)
+	_check("THAAD: iki fırlatıcı (kalkık blok), radar ve römorklar; hasar 1–4 sırayla, görsel boyut içinde",
+		packs.size() == 2 and stages.keys().size() == 4 and thaad.find_child("Dish*", true, false) == null
+		and absf(tbox.position.x) < 46.0 and absf(tbox.end.x) < 46.0 and absf(tbox.position.z) < 46.0 and absf(tbox.end.z) < 46.0,
+		[packs.size(), stages.keys(), tbox])
+	var pack: Node3D = packs[0]
+	var tip := ((pack.get_parent() as Node3D).transform * pack.transform).basis * Vector3.FORWARD
+	_check("THAAD bloğu öne doğru kalkık (ateş etmez, yönü sabit)", tip.y > 0.5, tip)
+	TargetModels.apply_state(thaad, 4)
+	_check("THAAD 4. hasarda bütün parçalar yıkılır", _fallers(thaad).all(func(n): return TargetModels.is_fallen(n, 4)), [])
+	thaad.free()
 
 
 func _meshes(root: Node) -> Array[MeshInstance3D]:

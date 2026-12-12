@@ -70,6 +70,12 @@ func _test_catalog_values() -> void:
 		var stats: Dictionary = _catalog.get_air_defense(id)["game_stats"]
 		return [int(stats["range"]), int(stats["ceiling_m"])])
 	_check("katman menzil ve tavanları", layers == [[260, 3000], [360, 4000], [500, 10000], [820, 15000], [1300, 20000]], layers)
+	var samp: Dictionary = _catalog.get_air_defense("samp_t")
+	var ss: Dictionary = samp["game_stats"]
+	_check("SAMP/T (§71): can 120, menzil 1410, tavan 20 km, radar, 14 sn, %75, hasar 60, kilit 5 sn",
+		int(samp["max_hp"]) == 120 and int(ss["range"]) == 1410 and int(ss["ceiling_m"]) == 20000 and ss["sensor"] == "radar"
+		and float(ss["fire_interval"]) == 14.0 and float(ss["hit_chance"]) == 75.0 and int(ss["damage_to_aircraft"]) == 60
+		and float(ss["lock_seconds"]) == 5.0, ss)
 	_check("yalnız SUNGUR kızılötesi", _catalog.get_air_defense("sungur")["game_stats"]["sensor"] == "infrared"
 		and s["sensor"] == "radar", s["sensor"])
 	_check("atış aralığı 10 sn", float(s["fire_interval"]) == 10.0, s["fire_interval"])

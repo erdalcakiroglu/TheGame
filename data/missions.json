@@ -187,10 +187,11 @@
       "time_limit_seconds": 1200,
       "object_spawns": [
         { "id": "radar_01", "target_id": "radar", "position": [2832, 2541] },
-        { "id": "command_01", "target_id": "command_center", "position": [2704, 2613] }
+        { "id": "command_01", "target_id": "command_center", "position": [2704, 2613] },
+        { "id": "thaad_01", "target_id": "thaad", "position": [2711, 2707] }
       ],
       "air_defense_spawns": [
-        { "id": "defense_01", "defense_id": "siper", "position": [2830, 2500] },
+        { "id": "defense_01", "defense_id": "samp_t", "position": [2760, 2520] },
         { "id": "defense_02", "defense_id": "hisar_a", "position": [2715, 2526] },
         { "id": "defense_03", "defense_id": "korkut", "position": [2778, 2572] },
         { "id": "defense_04", "defense_id": "korkut", "position": [2875, 2402] },
@@ -288,7 +289,7 @@
         { "id": "command_02", "target_id": "command_center", "position": [5150, 3350] }
       ],
       "air_defense_spawns": [
-        { "id": "defense_01", "defense_id": "siper", "position": [4300, 720] },
+        { "id": "defense_01", "defense_id": "samp_t", "position": [4300, 720] },
         { "id": "defense_02", "defense_id": "hisar_o", "position": [4900, 2300] },
         { "id": "defense_03", "defense_id": "korkut", "position": [1200, 1700] },
         { "id": "defense_04", "defense_id": "hisar_a", "position": [4100, 800] },

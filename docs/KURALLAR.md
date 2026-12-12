@@ -668,6 +668,7 @@ Değerler `data/air_defense.json`, `data/aircraft.json` (`radar_signature`) ve `
 | HİSAR A+ | 15+ km / 10+ km | 500 | 10.000 m | radar | 80 | 10 sn | %65 | 30 | 3 sn |
 | HİSAR O+ | 40+ km / 15+ km | 820 | 15.000 m | radar | 100 | 12 sn | %70 | 40 | 4 sn |
 | SİPER | 100+ km / ~20 km | 1300 | 20.000 m | radar | 120 | 16 sn | %75 | 60 | 6 sn |
+| SAMP/T (2.0, §71) | ~120 km / ~20 km | 1410 | 20.000 m | radar | 120 | 14 sn | %75 | 60 | 5 sn |
 
 - **Menzil sıkıştırması:** mühimmatla aynı (§52): gerçek km'nin karekökü, 15 km = 500 birim. Kaynaklar `docs/TEKNIK_BILGILER.md` §6.
 - Can, atış aralığı, isabet, hasar ve kilit **oyun denge değeridir**; yayımlanmış verilerden türetilmez. Zorluk (§30) isabeti ve atış aralığını her katmana aynı biçimde uygular (§30 tablosundaki mutlak sayılar HİSAR A+ örneğidir).
@@ -680,7 +681,7 @@ Değerler `data/air_defense.json`, `data/aircraft.json` (`radar_signature`) ve `
 | KORKUT | yalnız Alçak |
 | SUNGUR | Alçak; TB2'nin Orta seviyesi |
 | HİSAR A+ | Alçak, Orta; TB2 ve ANKA'nın Yüksek seviyesi |
-| HİSAR O+, SİPER | hepsi |
+| HİSAR O+, SİPER, SAMP/T | hepsi |
 
 - **Görünmezlik:** radarlı savunmanın bu uçağa karşı menzili `radar_signature` ile çarpılır: ANKA-3 **0,5**, Kızılelma **0,7**, diğerleri 1. SUNGUR (kızılötesi) etkilenmez. Katsayılar oyun varsayımıdır; üreticiler sayısal radar izi yayımlamaz. §34'teki `lock_multiplier` (ANKA-3'e 2 kat kilit süresi) **kaldırıldı**.
 - Yükseklik çarpanı ve arazi gölgesi (§42) tavan ve radar iziyle birlikte uygulanır.
@@ -724,7 +725,7 @@ Değerler `data/maps.json` (`crete_01`), `data/view3d.json` › `maps` › `cret
   - Kuzey kıyısı (liman): HİSAR A+ (2585, 2409), KORKUT (2578, 2374).
   - Batı dağları: HİSAR A+ (720, 2320), KORKUT (921, 2382), SUNGUR (583, 2318).
   - Güney ovası: HİSAR O+ (2280, 2620), HİSAR A+ (2460, 2560), KORKUT (2150, 2728), SUNGUR (1984, 2604).
-  - Doğu platosu (kalkanın kalbi): SİPER (2830, 2500) dağ halkasının içinde; HİSAR A+ (2715, 2526), iki KORKUT (2778, 2572; 2875, 2402), SUNGUR (2814, 2440); doğuda HİSAR O+ (3368, 2635).
+  - Doğu platosu (kalkanın kalbi): SİPER (2830, 2500) dağ halkasının içinde (2.0: SAMP/T (2760, 2520) ile değişti, §71); HİSAR A+ (2715, 2526), iki KORKUT (2778, 2572; 2875, 2402), SUNGUR (2814, 2440); doğuda HİSAR O+ (3368, 2635).
   - Dış halka (keşif): KORKUT (2764, 2514), SUNGUR (3436, 2634).
 - **Deniz üssü** (`naval_base`, kullanıcı isteği): kuzey kıyısında (2575, 2300); can 180, görsel boyut 44. Karada ambar, vinç ve konteynerler; denize uzanan iskelenin iki yanında bağlı iki savaş gemisi. İskele kendiliğinden en derin yöne döner, iskele ve gemiler deniz yüzeyinde durur. Rıhtım bloğu hedef noktasına oturur ve deniz dibine kadar iner. Hasarda gemiler yan yatar.
 - **Görevler** (süre 1200 sn):
@@ -735,7 +736,7 @@ Değerler `data/maps.json` (`crete_01`), `data/view3d.json` › `maps` › `cret
   | 7. Liman Baskını | vuruş | deniz üssü, depo | orta |
   | 8. Batı Dağları Baskını | vuruş | komuta, depo | orta |
   | 9. Ova Baskını | vuruş | komuta, depo, radar | zor |
-  | 10. Kalkanı Del | vuruş | radar, komuta | zor |
+  | 10. Kalkanı Del | vuruş | radar, komuta; 2.0'da THAAD bataryası (§71) | zor |
 
 - **Denge ölçümü:** rota üsten hedeflere ve geri düz çizgi, her hedefte 12 sn bekleme, savunmalar sağlam (kötümser ölçü). Aynı ölçüyle TB2 beklenen hasarı alçak / orta / yüksek: Liman %99 / %78 / %97 (karşılaştırma: "2. Üç Hedef" %99 / %113 / %97); Batı %146 / %166 / %117 ("3. Korunan Komuta" %129 / %146 / %117); Ova %350 / %362 / %360 ("4. Takımada Baskını" %285 / %281 / %246); Kalkan %289 / %307 / %389 ("5. Takımada Keşfi" %491 / %632 / %608). Keşifte TB2 yüksekte %0.
 - Çizilmiş kıyıda kıyı uzaklığı yalnız 360 birim içinde hesaplanır (açılış 17,5 sn → 3,2 sn); arazi ve deniz bu uzaklıkta zaten doyar.
@@ -829,7 +830,7 @@ Değerler `data/missions.json`. Dört görevin süresi 1200 sn; zor görevlerde 
 | 11. Kıyı Keşfi | kolay, keşif | 2 depo, radar, komuta | KORKUT (3542, 2760), SUNGUR (1690, 2580) |
 | 12. Körfez Limanı | orta | deniz üssü, depo, radar (güney yarımadası) | KORKUT (3700, 3160), SUNGUR (3540, 3340); gemilerde HİSAR A+ ve SUNGUR (§67; karadaki HİSAR A+ (3600, 3080) 11 Aralık 2026'da kalktı) |
 | 13. Vadi Baskını | zor | komuta, radar, 2 depo (iki sıradağın arası) | HİSAR O+ (3221, 2129), KORKUT gizli (2700, 2100; 320), KORKUT (3020, 2152), KORKUT (3489, 2196), SUNGUR (3880, 2120) |
-| 14. Cephe Harekâtı | zor | 2 depo, 2 radar, 2 komuta (batı, kuzey ovası, kuzey burnu, doğu, doğu adası) | SİPER (4300, 720), HİSAR O+ (4900, 2300), HİSAR A+ (4100, 800), KORKUT devriye (3598, 1204) ↔ (3798, 1104), KORKUT (1200, 1700), KORKUT (5050, 2450), SUNGUR (1750, 2200), SUNGUR (5120, 3300) |
+| 14. Cephe Harekâtı | zor | 2 depo, 2 radar, 2 komuta (batı, kuzey ovası, kuzey burnu, doğu, doğu adası) | SİPER (4300, 720), HİSAR O+ (4900, 2300), HİSAR A+ (4100, 800), KORKUT devriye (3598, 1204) ↔ (3798, 1104), KORKUT (1200, 1700), KORKUT (5050, 2450), SUNGUR (1750, 2200), SUNGUR (5120, 3300) (2.0'da SİPER yerine SAMP/T, aynı yerde; §71) |
 
 - Hiçbir savunmanın menzili üsse ulaşmaz (en yakını üsten 1400 birim).
 - **Denge ölçümü** (otomatik oyuncu, 6 seed, hep yüksek irtifa, açık hava, 3 uçaklık filo; kazanma oranı / görev başına kaybedilen uçak):
@@ -953,3 +954,24 @@ Yalnız HONAZ için geçerlidir; diğer uçakların kalkış ve inişi (§25) de
 - **Otomatik dönüş:** kural aynıdır (§25); dönüş enerjisi pist yaklaşması yerine doğrudan toplama alanına olan yol ve bir tam dönüş payıyla hesaplanır.
 - **Kayıt:** paraşüt inişi, pas geçme ve toplama süresi görev kaydına yazılır; eski kayıtlar açılmaya devam eder (eksik alanlar "paraşüt yok, toplama yok" sayılır). Olay kaydına `parachute_opened` ve `recovered` yazılır.
 - **Görünüm (2.0 HONAZ-2..3):** yalnızca görünümdür, kuralları değiştirmez. Uçak üs noktasında zeytin yeşili iki dingilli bir römorkun eğik çift rayı üstünde, burnu 12° kalkık durur; kuyruğun altında roket güçlendirici takılıdır. Hangar ziyaretinde, ana menü hangarında ve hangar önizlemesinde de römorkun üstündedir; tedarik kartı görselinde uçak tek başına çizilir. Kalkışta güçlendiricinin alevi yanar, arkasında kalın beyaz duman kalır, rampanın arkasında toz kalkar; uçak ray eğimiyle yükselir, römork üs noktasında kalır. Yanma bitince (2,5 sn) güçlendirici bırakılır, takla atarak düşer, bir süre yerde kalıp kaybolur. Paraşüt açılınca turuncu-beyaz dilimli gölgelik sırttaki kapaktan çıkıp yaklaşık bir saniyede şişer; jet izi söner, uçak düz asılı iner, yere yaklaşırken karından iki hava yastığı şişer. Toplamada uçak yastıkların üstünde yatar, paraşüt rüzgâr altına serilir; toplama bitince uçak yeni bir güçlendiriciyle yine römorkun üstündedir. Toplama alanı yalnız bu uçak seçiliyken gösterilir: kenarında turuncu-beyaz işaret panoları, ortada turuncu çarpı, sınırda ince halka ve kenarda rüzgâr tulumu. Rampa eğimi, römork, güçlendirici ve paraşüt ölçüleri tahmindir.
+
+## 71. SAMP/T ve THAAD (2.0 YENİ-SAVUNMA, kullanıcı kararı, 12 Aralık 2026: THAAD "vurulacak hedef", SAMP/T "önerilen değerler", görevler "mevcut zor görevler")
+Değerler `data/air_defense.json` (`samp_t`), `data/ground_targets.json` (`thaad`) ve `data/missions.json` içindedir. Kaynaklar `docs/TEKNIK_BILGILER.md` §7. Oyunda gerçek ürün adlarıyla görünürler (§69).
+- **SAMP/T** (Fransız-İtalyan uzun menzilli hava savunması, Aster 30 füzesi): §55'teki altıncı savunma türüdür, kuralları öteki radarlı savunmalarla aynıdır. Gerçek menzil ~120 km (Aster 30 B1), irtifa ~20 km; oyun menzili §52 sıkıştırmasıyla 500 × √(120 / 15) ≈ **1410**, tavan **20.000 m**, algılayıcı **radar** (Arabel). Can 120, atış aralığı 14 sn, isabet %75, araca hasar 60, kilit 5 sn: SİPER'e yakın, biraz daha uzun menzilli ve daha çabuk atan bir denge değeridir (oyun değeri; gerçek performans simüle edilmez).
+- **THAAD** (ABD, yüksek irtifada balistik füze önleme): gerçek sistem yalnız balistik füzeye karşı 40–150 km irtifada çalışır; uçağa ve İHA'ya atış görevi yoktur. Bu yüzden oyunda **ateş etmeyen yüksek değerli kara hedefidir** (`ground_targets.json` › `thaad`; can 120, görsel boyut 46). Vurulması görev hedefidir; kendini korumaz, çevresindeki savunmalar korur.
+- **Yerleşim** (kullanıcı kararı, 12 Aralık 2026: "SAMP/T SİPER'in yerine"): ilk öneri SAMP/T'yi iki göreve ek savunma olarak koyuyordu; ölçümde görevler neredeyse kazanılamaz oldu (aşağıda). Bu yüzden SAMP/T iki görevde de **SİPER'in yerini alır**; SİPER yalnız 5. Takımada Keşfi'nde kalır. Hiçbirinin menzili üsse ulaşmaz.
+  - 10. Kalkanı Del: SAMP/T (2760, 2520), platonun içinde (SİPER'in yeri (2830, 2500) bu aracın izine dar ve eğik geldi; en yakın düz yer); THAAD bataryası (2711, 2707), komutanın güneyinde, dağ halkasının içinde (radara yakın yerler kampına ya da eğime engel oldu). Görev artık üç hedeflidir.
+  - 14. Cephe Harekâtı: SAMP/T (4300, 720), SİPER'in yerinde, kuzey burnunda.
+- **Görünüm (kod çizimi, SAVUNMA-0):** SAMP/T 8x8 kamyonda dik duran sekiz kanisterli blok (iki sıra, dörder) ve yanında 6x6 kamyonda kabin üstünde dönen kare Arabel radar paneli; hasarda radar paneli kopar (orta), blok devrilir (ağır), araçlar yanar (devre dışı). THAAD iki 8x8 fırlatma aracı (arkadan menteşeli, öne kalkık sekiz kanisterli blok), römorkta geriye yatık büyük sabit AN/TPY-2 radar paneli ve iki yanında soğutma ve güç römorkları; hasarda radar paneli devrilir (hafif), bloklar düşer (orta, ağır), araçlar yanar (yok edildi). Renkler zeytin yeşili. Blender modelleri sonraki iş paketlerindedir (kullanıcının fotoğraflarından).
+- **Denge ölçümü** (otomatik oyuncu, 5 seed, yüksek irtifa, 3 uçaklık filo; kazanma oranı / görev başına kaybedilen uçak):
+
+| Düzen | Görev | TB2 | AKINCI | KIZILELMA | AĞRI |
+|---|---|---|---|---|---|
+| önce (SİPER, THAAD yok) | 10. Kalkanı Del | %60 / 2,2 | %100 / 1,0 | %100 / 1,0 | %100 / 1,0 |
+| ilk öneri (SAMP/T ek savunma) | 10. Kalkanı Del | %0 / 3,0 | %0 / 3,0 | %60 / 2,4 | %20 / 2,8 |
+| **son (SAMP/T SİPER yerine, THAAD)** | 10. Kalkanı Del | %20 / 2,8 | %100 / 1,8 | %100 / 1,6 | %100 / 1,8 |
+| önce | 14. Cephe Harekâtı | %20 / 2,8 | %100 / 1,4 | %100 / 0,4 | %80 / 1,8 |
+| ilk öneri | 14. Cephe Harekâtı | %0 / 3,0 | %20 / 2,8 | %40 / 2,6 | %40 / 2,6 |
+| **son** | 14. Cephe Harekâtı | %20 / 2,8 | %80 / 1,8 | %100 / 1,0 | %80 / 2,0 |
+
+  Ayrıca denenen: yalnız THAAD (Kalkanı Del %40 / %100 / %100 / %100); SAMP/T HİSAR O+ yerine (Kalkanı Del %0 / %80 / %60 / %80, Cephe %0 / %40 / %100 / %40). Son düzen önceye göre biraz daha zordur: kayıp her uçakta 0,4–0,8 artar; TB2 Kalkanı Del'de %60'tan %20'ye düşer (zor görev, TB2 için zaten önerilmez). Otomatik oyuncu dağların arkasından yaklaşmaz ve alçalmaz.

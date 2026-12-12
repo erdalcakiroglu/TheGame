@@ -8,7 +8,7 @@ const KIT := preload("res://scripts/view3d/ground_kit.gdshader")
 
 const CHAR := Color(0.09, 0.07, 0.055)
 const PADDED := ["depot", "command", "radar", "airfield"]   # beton zemine oturan, yıkılınca moloz bırakan yapılar
-const VEHICLES := ["air_defense", "convoy", "ship"]
+const VEHICLES := ["air_defense", "convoy", "ship", "thaad"]
 const WEAR := [0.0, 0.12, 0.24, 0.38, 0.52]   # hasar sırasına göre yanık payı
 const UNIT := 2.5   # model birimi / metre (view3d.json › model_scale); yalnız desen ölçeği
 const NO_CUT := 1000000.0
@@ -54,6 +54,8 @@ static func build(shape: String, size: float, model := "") -> Node3D:
 					_hisar_o(root, s)
 				"long_range":
 					_siper(root, s)
+				"samp_t":
+					_samp_t(root, s)
 				_:
 					_air_defense(root, s)
 		"command":
@@ -70,6 +72,8 @@ static func build(shape: String, size: float, model := "") -> Node3D:
 			_patrol(root, s)
 		"convoy":
 			_convoy(root, s)
+		"thaad":
+			_thaad(root, s)
 		_:
 			_depot(root, s)
 	if PADDED.has(shape) or shape == "naval":
@@ -1233,6 +1237,79 @@ static func _siper_code(root: Node3D, s: float) -> void:
 	root.add_child(dish)
 	var panel := _piece(dish, Models.box(Vector3(12, 7.5, 1.0) * s), Vector3.ZERO, Models.material(Color(0.52, 0.55, 0.5), 0.4, 0.45))
 	_trim(panel, Vector3(11, 6.5, 0.3) * s, Vector3(0, 0, -0.6) * s, Color(0.24, 0.26, 0.24), 0.5, 0.4)
+
+const OLIVE_GREEN := Color(0.27, 0.31, 0.2)
+
+
+## SAMP/T bataryası (2.0 YENİ-SAVUNMA-0, kod çizimi; KURALLAR §71): fırlatma aracı 8x8 kamyon, arkasında dik duran
+## sekiz kanisterli blok ("Launcher": iki sıra, dörder). Yanında Arabel radarı: kamyon kasasında kabin ve üstünde
+## dönen kare panel ("Dish"). Hasarda radar paneli kopar (2), blok devrilir (3), araçlar yanar (4).
+static func _samp_t(root: Node3D, s: float) -> void:
+	_truck(root, s, 12.0, 44.0, [-16.0, -9.5, 9.0, 15.5], OLIVE_GREEN)
+	var block := Node3D.new()
+	block.name = "Launcher"
+	block.position = Vector3(0, 6.0, 15.0) * s
+	block.set_meta("fall", 3)
+	root.add_child(block)
+	_piece(block, Models.box(Vector3(11, 1.6, 9) * s), Vector3(0, 0.2, 0) * s, Models.material(STEEL, 0.6, 0.4))   # taban
+	for x in [-3.9, -1.3, 1.3, 3.9]:
+		for z in [-2.2, 2.2]:
+			_piece(block, Models.box(Vector3(2.4, 22, 4.0) * s), Vector3(x, 12.0, z) * s, Models.material(OLIVE_GREEN.lightened(0.08), 0.7, 0.15))
+	_piece(block, Models.box(Vector3(11, 1.0, 9.4) * s), Vector3(0, 23.4, 0) * s, Models.material(OLIVE_GREEN.darkened(0.2), 0.7, 0.2))   # kapaklar
+	# Arabel radarı: aracın sağında 6x6 kamyon, kasada kabin, üstünde dönen kare panel
+	var radar := Node3D.new()
+	radar.position = Vector3(22, 0, -4) * s
+	radar.set_meta("fall", 4)
+	root.add_child(radar)
+	_truck(radar, s, 11.0, 34.0, [-11.0, 6.0, 11.5], OLIVE_GREEN)
+	_piece(radar, Models.box(Vector3(10, 7, 14) * s), Vector3(0, 9.0, 6) * s, Models.material(OLIVE_GREEN, 0.75, 0.15))
+	var dish := Node3D.new()
+	dish.name = "Dish"
+	dish.position = Vector3(22, 15.0, 2) * s
+	dish.set_meta("fall", 2)
+	root.add_child(dish)
+	_piece(dish, Models.cylinder(1.6 * s, 2.0 * s, 3.0 * s, 12), Vector3(0, -2.0, 0) * s, Models.material(STEEL, 0.6, 0.4))
+	var panel := _piece(dish, Models.box(Vector3(8, 8, 1.2) * s), Vector3(0, 3.0, 0) * s, Models.material(Color(0.42, 0.45, 0.38), 0.5, 0.3),
+		0, Vector3(-0.35, 0, 0))
+	_trim(panel, Vector3(7, 7, 0.3) * s, Vector3(0, 0, -0.7) * s, Color(0.2, 0.22, 0.2), 0.5, 0.3)
+
+
+## THAAD bataryası (2.0 YENİ-SAVUNMA-0, kod çizimi; KURALLAR §71): ateş etmeyen kara hedefi. İki fırlatma aracı (8x8
+## kamyon, arkada sekiz kanisterli, eğik kalkmış blok), AN/TPY-2 radarı (römorkta geriye yatık büyük sabit panel) ve
+## yanında soğutma ve güç römorku. Hasarda radar paneli devrilir (1), bloklar düşer (2, 3), araçlar yanar (4).
+static func _thaad(root: Node3D, s: float) -> void:
+	for spot in [[Vector3(-14, 0, -6), 0.15, 2], [Vector3(14, 0, -10), -0.1, 3]]:
+		var launcher := Node3D.new()
+		launcher.position = (spot[0] as Vector3) * s
+		launcher.rotation.y = spot[1]
+		launcher.set_meta("fall", 4)
+		root.add_child(launcher)
+		_truck(launcher, s, 11.0, 40.0, [-14.0, -8.0, 8.0, 14.0], OLIVE_GREEN)
+		var pack := Node3D.new()
+		pack.name = "Pack"
+		pack.position = Vector3(0, 6.5, 17.0) * s
+		pack.rotation.x = 0.75   # arkadan menteşeli, öne doğru kalkık
+		pack.set_meta("fall", spot[2])
+		launcher.add_child(pack)
+		var canisters := _piece(pack, Models.box(Vector3(9, 6, 26) * s), Vector3(0, 3.0, -13.0) * s, Models.material(OLIVE_GREEN.lightened(0.06), 0.7, 0.15))
+		_trim(canisters, Vector3(8.4, 5.4, 0.4) * s, Vector3(0, 0, -13.1) * s, Color(0.16, 0.17, 0.14))   # kanister ağızları
+	# AN/TPY-2: römorkta geriye yatık büyük panel, arkada soğutma ve güç römorku
+	var antenna := Node3D.new()
+	antenna.position = Vector3(0, 0, 22) * s
+	root.add_child(antenna)
+	_piece(antenna, Models.box(Vector3(12, 3, 16) * s), Vector3(0, 4.0, 0) * s, Models.material(OLIVE_GREEN, 0.75, 0.15), 4)
+	_wheels(antenna, s, 6.3, [-4.0, 4.0], 2.3)
+	var array := _piece(antenna, Models.box(Vector3(13, 9, 1.4) * s), Vector3(0, 10.5, -3.0) * s, Models.material(Color(0.36, 0.4, 0.3), 0.55, 0.25),
+		1, Vector3(0.3, 0, 0))
+	_trim(array, Vector3(12, 8, 0.3) * s, Vector3(0, 0, -0.75) * s, Color(0.18, 0.2, 0.17), 0.5, 0.3)
+	for x in [-16.0, 16.0]:   # soğutma ve güç römorkları
+		var trailer := Node3D.new()
+		trailer.position = Vector3(x, 0, 26) * s
+		trailer.set_meta("fall", 3)
+		root.add_child(trailer)
+		_piece(trailer, Models.box(Vector3(8, 6, 11) * s), Vector3(0, 4.5, 0) * s, Models.material(OLIVE_GREEN.darkened(0.1), 0.8, 0.15))
+		_wheels(trailer, s, 4.3, [-3.0], 1.8)
+
 
 const RADAR_PATH := "res://assets/models/ground/radar.glb"
 ## Radar istasyonu grupları (DEPOT_PARTS gibi). Anten öne devrilip kulenin dibine düşer; kule tesisin içine (-x) eğilir.

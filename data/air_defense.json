@@ -110,6 +110,28 @@
         { "id": "heavy_damage", "min_hp_percent": 1 },
         { "id": "disabled", "min_hp_percent": 0 }
       ]
+    },
+    {
+      "id": "samp_t",
+      "sprite_id": "",
+      "max_hp": 120,
+      "game_stats": {
+        "range": 1410.0,
+        "ceiling_m": 20000,
+        "sensor": "radar",
+        "fire_interval": 14.0,
+        "hit_chance": 75,
+        "damage_to_aircraft": 60,
+        "lock_seconds": 5.0
+      },
+      "visual": { "shape": "air_defense", "model": "samp_t", "size": 44, "color": "5a6b45", "outline_color": "1b1b1b" },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
     }
   ]
 }

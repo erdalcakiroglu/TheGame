@@ -617,7 +617,7 @@ func _setup_targets() -> void:
 		var view: Node3D = DefenseView.new() if defense else GroundTargetView.new()
 		world.add_child(view)
 		# Deniz üssünün rıhtımı kıyıdaki noktaya oturur; diğer zeminler ayak izindeki en yüksek noktaya.
-		var flat: bool = defense or ["naval", "bridge", "ship", "convoy"].has(object.get_shape())
+		var flat: bool = defense or ["naval", "bridge", "ship", "convoy", "thaad"].has(object.get_shape())
 		view.setup(object, world.ground(object.position) if flat else _pad_point(object.position, object.get_visual_size()),
 			object.get_visual_size(), effects_3d)
 		if defense:
