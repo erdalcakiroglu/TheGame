@@ -37,7 +37,7 @@ func _init() -> void:
 	var state: RefCounted = first["state"]
 	_check("kayıt yoksa yeni oyun oluşur ve yazılır", first["status"] == "new" and FileAccess.file_exists(PATH), first["status"])
 	_check("başlangıç kredisi 1500", state.credits == 1500, state.credits)
-	_check("başlangıç deposu dolu (§72)", state.munitions == {"light": 16, "standard": 8, "heavy": 4, "teber": 4, "tolun": 2, "cirit": 8, "lumtas": 4, "hellfire": 4, "brimstone": 2, "paveway4": 2, "gbu39": 2, "ba7": 4, "ft9": 4, "ft7": 2}, state.munitions)
+	_check("başlangıç deposu dolu (§72)", state.munitions == {"light": 16, "standard": 8, "heavy": 4, "teber": 4, "tolun": 4, "cirit": 8, "lumtas": 4, "hellfire": 4, "brimstone": 2, "paveway4": 2, "gbu39": 4, "ba7": 4, "ft9": 4, "ft7": 2}, state.munitions)
 	_check("gün 1, 3 uçak", state.day == 1 and state.aircraft.size() == 3, [state.day, state.aircraft.size()])
 	_check("uçaklar tam canlı, ad ve kimlik benzersiz", state.aircraft.map(func(a): return [a["uid"], a["name"], a["hp"], a["repair_days"]]) == [["ac_1", "İHA-01", 100, 0], ["ac_2", "İHA-02", 100, 0], ["ac_3", "İHA-03", 100, 0]], state.aircraft)
 
@@ -211,7 +211,7 @@ func _test_credits(catalog: RefCounted) -> void:
 	r["munitions_left"] = {"light": 1}
 	o = FleetRules.apply_mission_result(s, r, catalog)
 	_check("mühimmat ödenmez, tamir ödenir: 60", o["ammo_cost"] == 0 and o["repair_cost"] == 60 and s.credits == 1840, o)
-	_check("kullanılan depodan düşer, kalan depoda kalır (§72)", s.munitions == {"light": 13, "standard": 6, "heavy": 3, "teber": 4, "tolun": 2, "cirit": 8, "lumtas": 4, "hellfire": 4, "brimstone": 2, "paveway4": 2, "gbu39": 2, "ba7": 4, "ft9": 4, "ft7": 2}
+	_check("kullanılan depodan düşer, kalan depoda kalır (§72)", s.munitions == {"light": 13, "standard": 6, "heavy": 3, "teber": 4, "tolun": 4, "cirit": 8, "lumtas": 4, "hellfire": 4, "brimstone": 2, "paveway4": 2, "gbu39": 4, "ba7": 4, "ft9": 4, "ft7": 2}
 		and o["munitions_used"] == {"light": 3, "standard": 2, "heavy": 1} and o["munitions_returned"] == {"light": 1}
 		and o["munitions_lost"].is_empty() and o["munitions"] == s.munitions, [s.munitions, o])
 	s.credits = 30
@@ -288,9 +288,9 @@ func _test_stock_rules(catalog: RefCounted) -> void:
 		and FleetRules.munition_block_reason(s, catalog, "standard") == "", [])
 	FleetRules.advance_day(s, catalog)
 	_check("paket ertesi gün depoya girer", s.munitions["standard"] == 10 and s.munition_deliveries.is_empty(), [s.munitions, s.munition_deliveries])
-	s.munitions["tolun"] = 7
-	_check("üst sınır: Tolun 7 + 1 = 8 sığar", FleetRules.order_munitions(s, catalog, "tolun") and s.credits == 1340, s.credits)
-	_check("üst sınır: 7 + yolda 1 + 1 > 8 engellenir", FleetRules.munition_block_reason(s, catalog, "tolun") == "max"
+	s.munitions["tolun"] = 11
+	_check("üst sınır: Tolun 11 + 1 = 12 sığar", FleetRules.order_munitions(s, catalog, "tolun") and s.credits == 1390, s.credits)
+	_check("üst sınır: 11 + yolda 1 + 1 > 12 engellenir", FleetRules.munition_block_reason(s, catalog, "tolun") == "max"
 		and not FleetRules.order_munitions(s, catalog, "tolun"), [])
 	s.credits = 39
 	_check("kredi yetmezse paket yok", FleetRules.munition_block_reason(s, catalog, "standard") == "credits"
@@ -467,21 +467,22 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	s.add_aircraft(catalog, "uav_anka3")
 	s.munitions["teber"] = 0
 	s.munitions["tolun"] = 0
-	s.credits = 119
+	s.credits = 69
 	_check("ANKA-3, depoda Teber/Tolun yok: kullanılabilir uçak yok", not FleetRules.has_usable_aircraft(s, catalog), [])
 	var report := DayReport.advance(s, catalog)
-	_check("tıkanınca ücretsiz uçak değil, en ucuz uygun paket (Teber) gönderilir (§72)", s.deliveries.is_empty()
-		and s.munition_deliveries == [{"days_left": 2, "munition_id": "teber", "count": 2}], [s.deliveries, s.munition_deliveries])
+	_check("tıkanınca ücretsiz uçak değil, en ucuz uygun paket (Tolun, 70) gönderilir (§72, §74)", s.deliveries.is_empty()
+		and s.munition_deliveries == [{"days_left": 3, "munition_id": "tolun", "count": 1}], [s.deliveries, s.munition_deliveries])
 	_check("gün raporu ücretsiz paketi yazar", report.contains(Texts.t("base.day_emergency_pack")), report)
 	FleetRules.advance_day(s, catalog)
 	_check("yolda paket varken ikincisi gönderilmez", s.munition_deliveries.size() == 1, s.munition_deliveries)
 	FleetRules.advance_day(s, catalog)
-	_check("paket 2 gün sonra gelir: Teber 2", s.munitions["teber"] == 2 and s.munition_deliveries.is_empty()
-		and FleetRules.has_usable_aircraft(s, catalog), s.munitions)
-	s.munitions["teber"] = 0
-	s.credits = 120
 	FleetRules.advance_day(s, catalog)
-	_check("120 kredi Teber paketine yeter: ücretsiz paket yok", s.munition_deliveries.is_empty(), s.munition_deliveries)
+	_check("paket 3 gün sonra gelir: Tolun 1", s.munitions["tolun"] == 1 and s.munition_deliveries.is_empty()
+		and FleetRules.has_usable_aircraft(s, catalog), s.munitions)
+	s.munitions["tolun"] = 0
+	s.credits = 70
+	FleetRules.advance_day(s, catalog)
+	_check("70 kredi Tolun paketine yeter: ücretsiz paket yok", s.munition_deliveries.is_empty(), s.munition_deliveries)
 	# Tamirde olmayan uçak, tipin canı değişse de tam canlı yüklenir
 	var errors := PackedStringArray()
 	var data: Dictionary = FleetState.new_game(catalog).to_dict()

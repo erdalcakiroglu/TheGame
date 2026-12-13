@@ -368,7 +368,7 @@ Kaynaklar ve üretici sayfalarıyla farklar: `docs/TEKNIK_BILGILER.md` §4.
 | MAM-L (`standard`) | 60 | %80 | 500 | 2 | 20 |
 | MAM-T (`heavy`) | 100 | %70 | 640 | 3 | 40 |
 | Teber-82 (`teber`) | 180 | %75 | 400 | 5 | 60 |
-| TOLUN (`tolun`) | 90 | %80 | 900 | 4 | 120 |
+| TOLUN (`tolun`) | 90 | %80 | 900 | 4 | 70 (§74) |
 
 - Önceki bölümlerdeki "hafif / standart / ağır" sırasıyla MAM-C / MAM-L / MAM-T'dir. Araç yalnızca kendi `equipment_ids` listesindekileri taşır.
 - `lock_multiplier`: savunmanın kilitlenme süresi (§31) bununla çarpılır. ANKA-3'te 2 (6 sn), diğerlerinde 1.
@@ -997,16 +997,16 @@ Değerler `data/munitions.json` (`supply`) ve `data/game_settings.json` (`econom
 | MAM-L (standard) | 2 | 40 | 1 gün | 8 | 24 |
 | MAM-T (heavy) | 2 | 80 | 2 gün | 4 | 16 |
 | Teber-82 (teber) | 2 | 120 | 2 gün | 4 | 12 |
-| Tolun (tolun) | 1 | 120 | 3 gün | 2 | 8 |
+| Tolun (tolun) | 1 | 70 | 3 gün | 4 | 12 |
 | Cirit (cirit) | 4 | 20 | 1 gün | 8 | 40 |
 | L-UMTAS (lumtas) | 2 | 50 | 1 gün | 4 | 24 |
 | AGM-114R Hellfire (hellfire) | 2 | 50 | 1 gün | 4 | 24 |
 | Brimstone 3 (brimstone) | 2 | 80 | 2 gün | 2 | 16 |
 | Paveway IV (paveway4) | 2 | 130 | 2 gün | 2 | 12 |
-| GBU-39 SDB (gbu39) | 1 | 110 | 3 gün | 2 | 8 |
+| GBU-39 SDB (gbu39) | 1 | 60 | 3 gün | 4 | 12 |
 | Blue Arrow 7 (ba7) | 2 | 40 | 1 gün | 4 | 24 |
 | FT-9 (ft9) | 2 | 40 | 1 gün | 4 | 24 |
-| FT-7 (ft7) | 1 | 100 | 3 gün | 2 | 8 |
+| FT-7 (ft7) | 1 | 60 | 3 gün | 2 | 8 |
 
 - **Hazırlık:** yükleme depodaki adedi aşamaz ("Depoda kalmadı"); kredi yüklemeyi etkilemez. Hazırlık ekranı yüklemenin değerini (birim değer × adet) bilgi olarak yazar.
 - **Görevde:** uçağa yüklenen mühimmat depodan çıkar; depo = stok − yükleme. Üste ikmal eksiği depodan tamamlar, depoda yoksa eksik yükler (uyarı). Yükleme azaltılınca ya da uçak değiştirilince üstündeki mühimmat depoya döner. Hangar penceresinde seçilebilen adet = depo + yerdeki uçağın üstündeki. Hangar dışı (hızlı) görevde depo sınırsızdır ve kayda işlenmez.
@@ -1040,13 +1040,18 @@ Değerler `data/munitions.json` ve `data/aircraft.json` (`equipment_ids`) içind
 | AGM-114R Hellfire (`hellfire`) | 75 | %85 | 360 / 90 | lazer | 130 | 2 | 25 | 0,5–8 km |
 | Brimstone 3 (`brimstone`) | 80 | %90 | 580 / 0 | lazer | 130 | 2 | 40 | 20+ km (varsayım) |
 | Paveway IV (`paveway4`) | 180 | %80 | 680 / 180 | gps | 80 | 5 | 65 | yayımlanmamış; Teber-82 ile aynı alındı |
-| GBU-39 SDB (`gbu39`) | 90 | %85 | 1110 / 0 | gps | 100 | 3 | 110 | 74+ km |
+| GBU-39 SDB (`gbu39`) | 90 | %85 | 1110 / 0 | gps | 100 | 3 | 60 | 74+ km |
 | Blue Arrow 7 (`ba7`) | 70 | %80 | 340 / 180 | lazer | 110 | 2 | 20 | 2–7 km (ikincil kaynak) |
 | FT-9 (`ft9`) | 70 | %75 | 290 / 0 | gps | 80 | 2 | 20 | ~5 km (ikincil kaynak) |
-| FT-7 (`ft7`) | 90 | %75 | 1220 / 0 | gps | 100 | 4 | 100 | 90 km (ikincil kaynak) |
+| FT-7 (`ft7`) | 90 | %75 | 1220 / 0 | gps | 100 | 4 | 60 | 90 km (ikincil kaynak) |
 
 - **Menzil** §52 kuralıyla türetilir: azami = 500 × √(km / 15), asgari = 130 × √(km). Hasar, isabet, hız, yuva ve fiyat oyun değeridir; aynı sınıftaki mevcut mühimmatlara göre seçildi (füzeler MAM'lardan hızlı ama kısa menzilli).
 - **Güdüm sadeleştirmesi:** oyunda yalnız `laser` ve `gps` vardır. Brimstone 3'ün milimetre dalga radarı `laser` (atışta görüş hattı ister), Paveway IV ve GBU-39B/B'nin lazer modu `gps` sayılır.
 - **Yabancı uçaklar** artık Türk mühimmatı taşımaz (11 Aralık'taki geçici listelerin yerine; §69'daki gerçek ad kararıyla tutarlı). Eski kayıtta bu uçaklara seçilmiş uyumsuz yükleme hazırlık ekranında düşürülür ("yükleme ayarlandı").
 - **Depo:** yeni mühimmatlar da başlangıç stoğuyla gelir (§72 tablosu); eski kayıtlar yüklenirken eksik mühimmat başlangıç stoğunu alır. Komuta Merkezi'ndeki depo paneli yalnız filodaki ya da siparişteki uçakların taşıyabildiği mühimmatları (ve yolda paketi olanları) iki sütunda listeler; Lojistik › Mühimmat sekmesi hepsini gösterir.
 - **Kapsam dışı (gerçekte var, oyuna alınmadı):** Bozok, TOGAN, KGK-82 / HGK / LGK-82 (Teber-82 ile aynı gövde ve rol), MK-81/82/83 güdümsüz bombalar, SOM, Çakır, Şimşek, Kemankeş; hava-hava füzeleri (Gökdoğan, Bozdoğan; oyunda hava hedefi yok); GBU-12 / GBU-38 (yalnız eski MQ-9A için doğrulandı); FT-10, LS-6, TL-2, AG-300/M, GB3; XQ-58A'nın küçük İHA yükleri.
+
+## 74. Uzak menzilli mühimmat dengesi (2.0 STOK-4a, kullanıcı kararı, 13 Aralık 2026: "Fiyatı düşür, sınırı artır")
+- **Ölçüm (otomatik oyuncu, 14 görev × 10 uçak × 2 tohum):** XQ-58A görev başına ortalama 370 puan kazanıp 558 kredilik GBU-39 harcıyordu, ANKA-3 475 kazanıp 461 harcıyordu; diğer uçaklarda harcama ödülün yarısı ya da altındaydı. GBU-39 deposu (8) tek koşuda bitiyordu.
+- **Değişiklik:** TOLUN 120 → **70**, GBU-39 110 → **60**, FT-7 100 → **60** (paket fiyatı ve birim değeri). TOLUN ve GBU-39 üst sınırı 8 → **12**, başlangıç stoğu 2 → **4**. FT-7 stoğu değişmedi (2 / 8).
+- Diğer paket fiyatları, günlük kredi ve başlangıç stokları oyun testinden sonra ayrıca ele alınır (STOK-4).

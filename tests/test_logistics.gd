@@ -188,7 +188,7 @@ func _delivery_arrives() -> void:
 ## Mühimmat sekmesi (KURALLAR §72): kartlar, sipariş özeti, paket siparişi, üst sınır, teslimat ve kredi engeli.
 func _munitions() -> void:
 	var state := _state(5000)
-	state.munitions["tolun"] = 7
+	state.munitions["tolun"] = 11
 	SaveService.save(state)
 	var screen: Node = await _open("munitions")
 	var ids: Array = _catalog.get_all_munitions().map(func(m): return str(m["id"]))
@@ -212,11 +212,11 @@ func _munitions() -> void:
 		and screen.tab_buttons["munitions"].text == Texts.t("logistics.tab_munitions", [1]) and screen.munition_delivery_list.get_child_count() == 1
 		and screen.toast.get_message() == Texts.t("logistics.pack_ordered", ["MAM-L", 2, 1]), screen.toast.get_message())
 	screen.select_munition("tolun")
-	_check("Tolun 7 + 1 paket sığar: sipariş açık", not screen.munition_order_button.disabled, screen.munition_order_button.get_block_reason())
+	_check("Tolun 11 + 1 paket sığar: sipariş açık", not screen.munition_order_button.disabled, screen.munition_order_button.get_block_reason())
 	screen._on_order_munitions()
 	_check("üst sınırda sipariş kapalı, neden yazılı", screen.munition_order_button.disabled
-		and screen.munition_order_button.get_block_reason() == Texts.t("logistics.blocked_depot", [8])
-		and screen.get_munition_order_value(Texts.t("logistics.depot_after")) == Texts.t("logistics.depot_value", [8, 8]), screen.munition_order_button.get_block_reason())
+		and screen.munition_order_button.get_block_reason() == Texts.t("logistics.blocked_depot", [12])
+		and screen.get_munition_order_value(Texts.t("logistics.depot_after")) == Texts.t("logistics.depot_value", [12, 12]), screen.munition_order_button.get_block_reason())
 	screen._on_next_day()
 	saved = _saved()
 	_check("gün sonrası: MAM-L paketi depoda, gün raporunda yazar", saved.munitions["standard"] == 10 and saved.munition_deliveries.size() == 1

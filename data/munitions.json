@@ -32,8 +32,8 @@
     {
       "id": "tolun",
       "class": "standoff",
-      "game_stats": { "damage": 90, "base_hit_chance": 80, "range": 1300, "min_range": 0, "guidance": "gps", "speed": 110, "capacity_cost": 4, "credit_cost": 120 },
-      "supply": { "pack_size": 1, "pack_price": 120, "delivery_days": 3, "starting_stock": 2, "max_stock": 8 },
+      "game_stats": { "damage": 90, "base_hit_chance": 80, "range": 1300, "min_range": 0, "guidance": "gps", "speed": 110, "capacity_cost": 4, "credit_cost": 70 },
+      "supply": { "pack_size": 1, "pack_price": 70, "delivery_days": 3, "starting_stock": 4, "max_stock": 12 },
       "effect_id": ""
     },
     {
@@ -74,8 +74,8 @@
     {
       "id": "gbu39",
       "class": "standoff",
-      "game_stats": { "damage": 90, "base_hit_chance": 85, "range": 1110, "min_range": 0, "guidance": "gps", "speed": 100, "capacity_cost": 3, "credit_cost": 110 },
-      "supply": { "pack_size": 1, "pack_price": 110, "delivery_days": 3, "starting_stock": 2, "max_stock": 8 },
+      "game_stats": { "damage": 90, "base_hit_chance": 85, "range": 1110, "min_range": 0, "guidance": "gps", "speed": 100, "capacity_cost": 3, "credit_cost": 60 },
+      "supply": { "pack_size": 1, "pack_price": 60, "delivery_days": 3, "starting_stock": 4, "max_stock": 12 },
       "effect_id": ""
     },
     {
@@ -95,8 +95,8 @@
     {
       "id": "ft7",
       "class": "standoff",
-      "game_stats": { "damage": 90, "base_hit_chance": 75, "range": 1220, "min_range": 0, "guidance": "gps", "speed": 100, "capacity_cost": 4, "credit_cost": 100 },
-      "supply": { "pack_size": 1, "pack_price": 100, "delivery_days": 3, "starting_stock": 2, "max_stock": 8 },
+      "game_stats": { "damage": 90, "base_hit_chance": 75, "range": 1220, "min_range": 0, "guidance": "gps", "speed": 100, "capacity_cost": 4, "credit_cost": 60 },
+      "supply": { "pack_size": 1, "pack_price": 60, "delivery_days": 3, "starting_stock": 2, "max_stock": 8 },
       "effect_id": ""
     }
   ]
