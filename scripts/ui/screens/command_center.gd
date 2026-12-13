@@ -49,7 +49,7 @@ var shell: Control
 var next_day_button: Button
 var kpis := {}                 # ready / maintenance / supply / hangar -> KpiCard
 var fleet_list: VBoxContainer
-var depot_list: VBoxContainer   # mühimmat deposu (KURALLAR §72)
+var depot_list: GridContainer   # mühimmat deposu, iki sütun (KURALLAR §72)
 var maintenance_list: VBoxContainer
 var history_list: VBoxContainer
 var settings_panel: Control
@@ -156,7 +156,11 @@ func _build_overview() -> void:
 	left.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_L))
 	panels.add_child(left)
 	fleet_list = _panel(left, Texts.t("cc.fleet_title"), Texts.t("cc.fleet_all"), "hangar", 1.0)
-	depot_list = _panel(left, Texts.t("cc.depot_title"), Texts.t("cc.depot_order"), "munitions", 1.0)
+	depot_list = GridContainer.new()   # GridContainer: çocuklarını sütunlara dizer; 14 mühimmat tek sütunda çok uzar
+	depot_list.columns = 2
+	depot_list.add_theme_constant_override("h_separation", UiTokens.px(UiTokens.SPACE_L))
+	depot_list.add_theme_constant_override("v_separation", UiTokens.px(UiTokens.SPACE_S))
+	_panel(left, Texts.t("cc.depot_title"), Texts.t("cc.depot_order"), "munitions", 1.0).add_child(depot_list)
 	var side := VBoxContainer.new()
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side.size_flags_stretch_ratio = 1.15
@@ -317,6 +321,7 @@ func _fill_depot() -> void:
 		var row := _row(depot_list, "mission", str(munition["display_name"]),
 			Texts.t("cc.depot_count", [state.get_stock(id), int(munition["supply"]["max_stock"])]))
 		row.set_meta("munition_id", id)
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var coming := FleetRules.pending_stock(state, id)
 		if state.get_stock(id) == 0:
 			row.add_child(StatusChip.make(StatusChip.Kind.WARNING, Texts.t("cc.depot_empty")))
