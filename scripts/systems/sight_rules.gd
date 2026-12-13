@@ -11,6 +11,7 @@ var _mast_height := 10.0
 var _range_km := 15.0       # menzil sıkıştırmasının dayanağı (KURALLAR §52): reference_km = reference_units
 var _range_units := 500.0
 var _aim_height := 8.0
+var _min_lift := 0.0        # kalkışta sensörün çalışmaya başladığı yükselme payı (KURALLAR §50)
 
 
 func _init(aircraft: Node2D, terrain: RefCounted, altitude_system: RefCounted, settings: Dictionary) -> void:
@@ -22,11 +23,20 @@ func _init(aircraft: Node2D, terrain: RefCounted, altitude_system: RefCounted, s
 	_aim_height = float(settings["target_aim_height"])
 	_range_km = float(settings["range_scale"]["reference_km"])
 	_range_units = float(settings["range_scale"]["reference_units"])
+	_min_lift = float(settings["sensor_ground"]["min_lift"])
 
 
 ## Uçak değişince kademe yükseklikleri de değişir.
 func set_settings(settings: Dictionary) -> void:
 	_levels = settings["altitudes"]
+
+
+## Sensör ve kamera tekerler yerdeyken çalışmaz (KURALLAR §50): pistte yavaşlarken ve kalkış koşusunun başında
+## (yükselme payı `sensor_ground.min_lift`'in altındayken) keşif yapılmaz, sensör çizimleri de gösterilmez.
+func sensors_active() -> bool:
+	if _aircraft.is_disabled or not _aircraft.is_airborne() or _aircraft.phase == _aircraft.Phase.ROLLOUT:
+		return false
+	return _aircraft.phase != _aircraft.Phase.TAKEOFF or _aircraft.get_visual_lift() >= _min_lift
 
 
 ## Yüksekliğe göre savunmanın fark etme menzili çarpanı.

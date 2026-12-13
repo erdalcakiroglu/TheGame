@@ -168,6 +168,8 @@ func _init() -> void:
 	_check("kalkış koşusunda durum \"Kalkışta\", sensör yelpazesi ve koni gizli", aircraft.phase == aircraft.Phase.TAKEOFF
 		and panel._state_key() == "takeoff" and not scene.sensor_rays.visible and not scene.camera_cone.visible
 		and not scene.scan_ring.visible, [aircraft.phase, panel._state_key(), scene.sensor_rays.visible])
+	_check("tekerler yerdeyken sensör keşif yapmaz (kalkış koşusunun başı)", not scene.sight.sensors_active()
+		and not scene._sensors_active(), aircraft.get_visual_lift())
 	scene.altitude.set_level(2)
 	for i in 900:
 		_run(scene, 0.1)
@@ -185,17 +187,30 @@ func _init() -> void:
 		[rig._ground_height, high_look, rig.camera.fov, high_px])
 	_check("havada durum seyir ya da bekleme, sensör yelpazesi ve koni görünür", ["moving", "loiter"].has(panel._state_key())
 		and scene.sensor_rays.visible and scene.camera_cone.visible, [panel._state_key(), scene.sensor_rays.visible])
+	_check("havada sensör keşif yapar", scene.sight.sensors_active() and scene._sensors_active(), null)
 	scene.altitude.set_level(0)
 	aircraft.command_move(base_point + runway * 225.0)   # sonraki adımlar uçağı üste bekler
 	var rollout := []
+	var legs := {}   # karşı bacakta uçulan yan(lar)
 	for i in 2500:
 		scene._advance(0.1)
 		scene.refresh_view()
+		if aircraft.phase == aircraft.Phase.APPROACH and aircraft._approach_stage == aircraft.ApproachStage.ROUTE \
+				and aircraft.get_forward().dot(runway) < -0.9:   # karşı bacak: pist yönünün tersine
+			legs[signf(aircraft._cross_track())] = true
 		if aircraft.phase == aircraft.Phase.ROLLOUT and rollout.is_empty():
 			rollout = [panel._state_key(), scene.sensor_rays.visible, scene.camera_cone.visible, scene.scan_ring.visible]
+			rollout.append(scene.sight.sensors_active())
 		if aircraft.is_docked() and aircraft.state == aircraft.State.READY and aircraft.energy == aircraft.max_energy:
 			break
-	_check("pistte yavaşlarken durum \"İnişte\", sensör yelpazesi ve koni gizli", rollout == ["landing", false, false, false], rollout)
+	_check("pistte yavaşlarken durum \"İnişte\", sensör yelpazesi ve koni gizli", rollout == ["landing", false, false, false, false], rollout)
+	_check("meydan turu pistin sol (hangarsız) yanından: haritada pattern_side \"left\"", aircraft._pattern_side == 1.0
+		and legs.keys() == [1.0], [aircraft._pattern_side, legs.keys()])
+	aircraft.set_pattern_side("right")
+	var right_side: float = aircraft._pattern_side
+	aircraft.set_pattern_side("nearest")
+	_check("pattern_side: right -1, nearest 0", right_side == -1.0 and aircraft._pattern_side == 0.0, [right_side, aircraft._pattern_side])
+	aircraft.set_pattern_side("left")
 	_run(scene, 3.0)
 
 	# İçeriden görünüm: V takip → içeriden → kuş bakışı

@@ -395,6 +395,8 @@ func _validate_map(m: Dictionary, ctx: String) -> void:
 	if not zone.is_empty():
 		_check_number(zone, "side", ctx + " › recovery_zone", 0.0, INF, false, true)
 		_check_number(zone, "radius", ctx + " › recovery_zone", 0.0, INF, false, true)
+	if m.has("pattern_side") and not ["left", "right", "nearest"].has(m["pattern_side"]):   # meydan turu yanı (KURALLAR §25)
+		_err(ctx, "pattern_side must be \"left\", \"right\" or \"nearest\": '%s'" % str(m["pattern_side"]))
 	_validate_spawn_points(m, ctx, size_ok)
 	var visual := _get_dict(m, "visual", ctx)
 	if not visual.is_empty():

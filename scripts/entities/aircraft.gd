@@ -102,6 +102,7 @@ var _landing := false          # hedef üs: inişe gidiliyor
 enum ApproachStage { ROUTE, BASE_TURN, INTERCEPT }   # yol seçimi / karşı bacak, eksene dönüş, uzantıya oturma
 var _approach_stage := ApproachStage.ROUTE
 var _side := 1.0               # karşı bacağın eksenin hangi yanında olduğu
+var _pattern_side := 0.0       # karşı bacağın zorunlu yanı: 1 sol, -1 sağ (kalkış yönüne göre), 0 yakın olan
 var _turn_sign := 1.0          # eksene dönüşün yönü
 var runway_height := 0.0       # gövdenin pist zemininden yüksekliği; 3D'de yükseklik sistemi yazar (2D'de 0)
 var _flight_time := 0.0        # henüz uçulmamış oyun süresi (sabit adım biriktirici)
@@ -432,6 +433,12 @@ func is_base_point(point: Vector2) -> bool:
 		or (uses_recovery() and point.distance_to(get_recovery_point()) <= _zone_radius)
 
 
+## Meydan turu yanı (maps.json › pattern_side, KURALLAR §25): karşı bacak hangarların üstünden geçmesin diye
+## pistin belirli bir yanında uçulur. "left" / "right" kalkış yönüne göredir; "nearest" uçağın geldiği yandır.
+func set_pattern_side(side: String) -> void:
+	_pattern_side = 1.0 if side == "left" else (-1.0 if side == "right" else 0.0)
+
+
 ## Toplama alanı (maps.json › recovery_zone): merkezi üs noktasının `side` birim solunda (kalkış yönüne göre).
 func set_recovery_zone(side: float, radius: float) -> void:
 	_zone_side = side
@@ -617,7 +624,7 @@ func is_airborne() -> bool:
 	return phase != Phase.PARKED
 
 
-## Görsel yükseklik payı (0 yerde, 1 seyirde): gölge için. Oyun kurallarında kullanılmaz.
+## Yükseklik payı (0 yerde, 1 seyirde): gölge ve sensörün yerden kesilme eşiği için (KURALLAR §50).
 func get_visual_lift() -> float:
 	if is_disabled or not is_airborne():
 		return 0.0
@@ -766,7 +773,7 @@ func _approach_aim() -> Vector2:
 		if inbound and along + lead <= _gate_along() - INTERCEPT_MARGIN * radius:
 			_approach_stage = ApproachStage.INTERCEPT
 		else:
-			_side = 1.0 if cross >= 0.0 else -1.0
+			_side = _pattern_side if _pattern_side != 0.0 else (1.0 if cross >= 0.0 else -1.0)
 			var offset := cross - _side * 2.0 * radius
 			var turn := _turn_point(_side)
 			var outbound := rad_to_deg(absf(wrapf(rotation - _runway_angle - PI, -PI, PI)))

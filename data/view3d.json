@@ -21,7 +21,7 @@
     "broadleaf_share": 0.28, "riverside_spacing": 16, "meadow_groups": 700, "bush_groups": 1100,
     "bush_draw_distance": 1100, "bank_margin": 1.55, "base_clearance": 250
   },
-  "sensor_view": { "min_lift": 0.15 },
+  "sensor_ground": { "min_lift": 0.15 },
   "daytime": {
     "default": "random",
     "random_weights": { "morning": 2, "noon": 4, "evening": 2, "night": 2 },

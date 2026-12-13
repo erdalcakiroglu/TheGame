@@ -167,6 +167,7 @@ func _ready() -> void:
 		_aircraft.display_name = aircraft_name
 	_aircraft.set_runway(float(map_data["runway_heading_deg"]), float(map_data["runway_length"]), float(map_data["runway_click_width"]))
 	_aircraft.set_recovery_zone(float(map_data["recovery_zone"]["side"]), float(map_data["recovery_zone"]["radius"]))
+	_aircraft.set_pattern_side(str(map_data.get("pattern_side", "nearest")))
 	_aircraft.set_loadout(loadout)
 	var prices := {}
 	for munition in catalog.get_all_munitions():
@@ -454,9 +455,14 @@ func camera_direction() -> Vector2:
 	return _aircraft.get_forward()
 
 
+## Sensör ve kamera şu an keşif yapıyor mu? 3D sahne tekerler yerdeyken de kapatır (KURALLAR §50).
+func _sensors_active() -> bool:
+	return not _aircraft.is_disabled and _aircraft.is_airborne()
+
+
 func _update_fog(announce: bool) -> void:
 	# Sensör ve kamera yalnız havada çalışır: görev başında pistten hedef görülmez.
-	if not _aircraft.is_disabled and _aircraft.is_airborne():
+	if _sensors_active():
 		_fog.reveal(_aircraft.position, camera_direction(), _aircraft.sensors)
 	# Her adımda bakılır: devriyedeki savunma daha önce açılmış bölgeye de girebilir.
 	for obj in _ground_objects:

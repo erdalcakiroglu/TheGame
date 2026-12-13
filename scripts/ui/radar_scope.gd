@@ -90,6 +90,8 @@ func _draw() -> void:
 
 
 func _draw_sensors(center: Vector2) -> void:
+	if not _sight.sensors_active():   # tekerler yerdeyken sensör çalışmaz (KURALLAR §50)
+		return
 	var factor: float = _sight.sensor_factor()
 	var sensors: Dictionary = _aircraft.sensors
 	var unit := radius / scale_range
