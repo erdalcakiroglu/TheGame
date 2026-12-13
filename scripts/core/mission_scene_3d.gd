@@ -680,6 +680,7 @@ func _setup_targets() -> void:
 				float(_view_settings["model_scale"]), camp_spots)
 		view.add_highlight(highlight, _view_settings["target_window"]["thermal"]["cold_surfaces"])
 		view.add_heat(heat)
+		view.label.layers = 1 << (TargetWindow.LABEL_LAYER - 1)
 		view.visible = object.visible
 		target_views[object.instance_id] = view
 	for defense in _air_defenses:

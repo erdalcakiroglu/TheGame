@@ -586,11 +586,14 @@ func _strike(catalog: RefCounted) -> void:
 	scene.refresh_view()
 	_check("kamera seçiminde renkli görüntü: termal katman ve gölgelendirici yok", window.visible and not window.thermal
 		and not win_cam.get_cull_mask_value(window.HEAT_LAYER) and window._rect.material == null
+		and win_cam.get_cull_mask_value(window.LABEL_LAYER)
 		and window.caption.text == Texts.t("hud2.target_window", [radar.display_name]), [window.thermal, window.caption.text])
 	hud3d.choose_sensor("thermal")
 	scene.refresh_view()
 	_check("termal seçiminde sıcak katman çizilir, görüntü gri tona çevrilir, başlık TERMAL", window.thermal
 		and win_cam.get_cull_mask_value(window.HEAT_LAYER) and window._rect.material is ShaderMaterial
+		and not win_cam.get_cull_mask_value(window.LABEL_LAYER) and scene.camera_rig.camera.get_cull_mask_value(window.LABEL_LAYER)
+		and scene.target_views["radar_01"].label.layers == 1 << (window.LABEL_LAYER - 1)
 		and not scene.camera_rig.camera.get_cull_mask_value(window.HEAT_LAYER)
 		and window.caption.text == Texts.t("hud2.target_window_thermal", [radar.display_name]), [window.thermal, window.caption.text])
 	hud3d.choose_sensor("auto")
