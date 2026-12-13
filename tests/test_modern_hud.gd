@@ -231,6 +231,18 @@ func _init() -> void:
 	hud._unhandled_input(_action(&"hud_toggle_minimap"))
 	hud._process(0.0)
 	_check("N: son boyuyla geri açılır", radar.visible and hud.minimap == "normal", hud.minimap)
+	# Sensör ekranı (KURALLAR §66): T sıradaki seçeneğe geçer, seçim saklanır; Esc menüsünde de seçilir.
+	_check("sensör ekranı varsayılanı otomatik", hud.sensor_view == "auto" and hud.sensor_buttons["auto"].button_pressed, hud.sensor_view)
+	hud._unhandled_input(_action(&"hud_cycle_sensor"))
+	_check("T: sıradaki sensör ekranı (kamera), kaydedilir", hud.sensor_view == "camera"
+		and OptionsService.load_hud_sensor(HudStyle.SENSOR_IDS, "") == "camera" and hud.sensor_buttons["camera"].button_pressed
+		and hud.get_message() == Texts.t("hud2.sensor_changed", [Texts.t("hud2.sensor_camera")]), hud.sensor_view)
+	hud._unhandled_input(_action(&"hud_cycle_sensor"))
+	hud._unhandled_input(_action(&"hud_cycle_sensor"))
+	_check("T: termalden sonra kapalı", hud.sensor_view == "off", hud.sensor_view)
+	hud.sensor_buttons["auto"].pressed.emit()
+	_check("menüden sensör ekranı otomatik", hud.sensor_view == "auto"
+		and OptionsService.load_hud_sensor(HudStyle.SENSOR_IDS, "") == "auto", hud.sensor_view)
 	hud.minimap_buttons["large"].pressed.emit()
 	hud._process(0.0)
 	_check("menüden büyük mini harita", hud.minimap == "large" and radar.radius > 92.0 and hud.minimap_buttons["large"].button_pressed,

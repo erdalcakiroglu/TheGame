@@ -187,6 +187,8 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **2.0 STOK-4a (kullanıcı kararı, 13 Aralık 2026: "Fiyatı düşür, sınırı artır"):** uzak menzilli mühimmat dengesi (KURALLAR §74): TOLUN 70, GBU-39 60, FT-7 60 kredi; TOLUN ve GBU-39 üst sınır 12, başlangıç 4. **Test:** 31 dosya, 2220 test, 0 başarısız (tam koşuda test_save'de 4 başarısız çıktı, test yeni en ucuz pakete göre düzeltildi ve dosya yeniden koşturuldu: 167/0). Otomatik oyuncuyla XQ-58A ve ANKA-3 14 görevde yeniden oynatıldı (56 koşu): XQ-58A 26/28 başarı, ortalama 434 puan / 328 kredi mühimmat (önce 23/28, 370 / 558); ANKA-3 28/28, 474 / 327 (önce 475 / 461).
 
+**2.0 SENSÖR-1 (kullanıcı isteği, 14 Aralık 2026: "sensör penceresi ve termal görünüm"):** hedef görüntüsü penceresine ayar ve termal görüntü eklenir; oyun kuralları ve sayıları değişmez. Sensör ekranı Kapalı / Otomatik / Kamera / Termal seçilir (Ayarlar › HUD, Esc menüsü, T tuşu); Otomatik akşam ve gece termale geçer. Termal görüntüde arazi gri, hedef teçhizatı ve askerler beyazdır (KURALLAR §66). Kabul: seçim saklanır ve yeniden açılışta korunur; Kapalı seçimde pencere açılmaz; termal yalnız pencerede çizilir, ana görüntü değişmez; mevcut testler geçer. Sonuç (14 Aralık 2026): ekransız testler geçti; ekran görüntüsüyle (İlk Sorti, radar hedefi, gece ve öğlen) termal pencere ve ana görüntü kontrol edildi. Açık: kullanıcının Godot'da elle denemesi; kare hızı ölçülmedi (termalde hedef modelleri pencerede ikinci kez çizilir).
+
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
 ## 5. Riskler

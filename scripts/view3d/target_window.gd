@@ -6,6 +6,8 @@ extends PanelContainer
 
 const HudStyle := preload("res://scripts/ui/hud/hud_style.gd")
 const OVERLAY_LAYER := 2   # görsel örtülerin görünürlük katmanı (1 = dünya)
+const HEAT_LAYER := 3      # termal görüntüde sıcak cisimlerin çizildiği katman (yalnız bu kamera, termal açıkken)
+const ThermalScreen := preload("res://scripts/view3d/thermal_screen.gdshader")
 
 var camera: Camera3D
 var viewport: SubViewport
@@ -13,6 +15,8 @@ var caption: Label
 var _rect: TextureRect
 var _settings: Dictionary
 var _frame := 0
+var thermal := false
+var _thermal_material: ShaderMaterial
 
 
 ## settings: data/view3d.json › target_window
@@ -36,6 +40,7 @@ func setup(settings: Dictionary) -> void:
 	camera.near = float(settings["near"])
 	camera.far = float(settings["far"])
 	camera.set_cull_mask_value(OVERLAY_LAYER, false)
+	camera.set_cull_mask_value(HEAT_LAYER, false)
 	viewport.add_child(camera)
 	camera.current = true
 	_rect = TextureRect.new()
@@ -45,7 +50,28 @@ func setup(settings: Dictionary) -> void:
 	_rect.stretch_mode = TextureRect.STRETCH_SCALE
 	_rect.custom_minimum_size = size_px
 	column.add_child(_rect)
+	_thermal_material = ShaderMaterial.new()
+	_thermal_material.shader = ThermalScreen
+	var look: Dictionary = settings["thermal"]
+	for key in ["lift", "terrain_max", "hot_min", "grain", "scanline"]:
+		_thermal_material.set_shader_parameter(key, float(look[key]))
 	visible = false
+
+
+## Sıcak cisimlerin üstüne eklenen malzeme (yalnız termal katmanı gören kamerada çizilir).
+static func make_heat_material() -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://scripts/view3d/thermal_heat.gdshader")
+	material.set_shader_parameter("heat_bit", 1 << (HEAT_LAYER - 1))
+	return material
+
+
+## Termal görüntü (beyaz = sıcak) açılır ya da kapanır. gain: arazinin gri tonu için parlaklık çarpanı (gün saatine göre).
+func set_thermal(on: bool, gain: float = 1.0) -> void:
+	thermal = on
+	camera.set_cull_mask_value(HEAT_LAYER, on)
+	_rect.material = _thermal_material if on else null
+	_thermal_material.set_shader_parameter("gain", gain)
 
 
 ## Her kare çağrılır: kamera sensör noktasının biraz önünden (sensör topunun içinde kalmasın) hedefe bakar;
@@ -61,6 +87,8 @@ func show_target(eye: Vector3, aim: Vector3, span: float, text: String) -> void:
 	camera.fov = clampf(wanted, float(_settings["min_fov"]), float(_settings["max_fov"]))
 	viewport.msaa_3d = get_viewport().msaa_3d
 	_frame += 1
+	if thermal:
+		_thermal_material.set_shader_parameter("frame", float(_frame % 64))
 	if _frame % maxi(int(_settings["update_every"]), 1) == 0:
 		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 

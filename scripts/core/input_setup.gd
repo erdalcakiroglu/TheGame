@@ -29,6 +29,7 @@ static func register_actions() -> void:
 	_add_key_action(&"hud_cycle_mode", [KEY_TAB])
 	_add_key_action(&"hud_toggle_visibility", [KEY_B])
 	_add_key_action(&"hud_toggle_minimap", [KEY_N])
+	_add_key_action(&"hud_cycle_sensor", [KEY_T])
 
 
 static func _ensure_action(action: StringName) -> void:

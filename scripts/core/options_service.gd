@@ -91,6 +91,16 @@ static func save_hud_minimap(id: String) -> void:
 	_write("hud_minimap", id)
 
 
+## Hedef görüntüsü penceresi (KURALLAR §66): kapalı, otomatik (karanlıkta termal), kamera ya da termal.
+static func load_hud_sensor(choices: Array, default_id: String) -> String:
+	var value: Variant = _read().get("hud_sensor")
+	return value if typeof(value) == TYPE_STRING and choices.has(value) else default_id
+
+
+static func save_hud_sensor(id: String) -> void:
+	_write("hud_sensor", id)
+
+
 ## Hareketi azalt (UI-10, §25): arka plan hareketi, kendiliğinden dönen önizleme ve solma geçişleri kapanır.
 static func load_reduced_motion() -> bool:
 	var value: Variant = _read().get("reduced_motion")

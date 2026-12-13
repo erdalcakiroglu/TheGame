@@ -61,11 +61,13 @@ var mode := DEFAULT_MODE         # minimal | standard | detailed | cinematic
 var color_id := DEFAULT_COLOR
 var hud_scale := DEFAULT_SCALE   # yüzde
 var minimap := DEFAULT_MINIMAP   # off | normal | large
+var sensor_view := HudStyle.DEFAULT_SENSOR_ID   # hedef görüntüsü penceresi: off | auto | camera | thermal
 var hidden_labels := 0           # son karede üst üste bindiği için gizlenen dünya etiketi
 var mode_buttons := {}           # Esc menüsündeki HUD ayarı düğmeleri
 var color_buttons := {}
 var scale_buttons := {}
 var minimap_buttons := {}
+var sensor_buttons := {}
 
 var _right_column: VBoxContainer
 var _top_right_column: VBoxContainer   # süre kutusu ve altında hedef görüntüsü penceresi
@@ -89,6 +91,7 @@ func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_setting
 	hud_scale = OptionsService.load_hud_scale(HudStyle.SCALES, DEFAULT_SCALE)
 	minimap = OptionsService.load_hud_minimap(HudStyle.MINIMAP_IDS, DEFAULT_MINIMAP)
 	_minimap_last = minimap if minimap != "off" else DEFAULT_MINIMAP
+	sensor_view = OptionsService.load_hud_sensor(HudStyle.SENSOR_IDS, HudStyle.DEFAULT_SENSOR_ID)
 	HudStyle.primary = HudStyle.color_of(color_id)
 	root = Control.new()
 	root.name = "ModernHudRoot"
@@ -524,6 +527,21 @@ func toggle_minimap() -> void:
 	show_message(Texts.t("hud2.minimap_changed", [Texts.t("hud2.minimap_" + minimap)]))
 
 
+## Hedef görüntüsü penceresi (KURALLAR §66). Sahne her karede `sensor_view` değerini okur. Seçim saklanır.
+func choose_sensor(id: String) -> void:
+	sensor_view = id
+	OptionsService.save_hud_sensor(id)
+	for key in sensor_buttons:
+		sensor_buttons[key].set_pressed_no_signal(key == id)
+
+
+## T: sıradaki sensör görüntüsü (Kapalı → Otomatik → Kamera → Termal).
+func cycle_sensor() -> void:
+	var ids: Array = HudStyle.SENSOR_IDS
+	choose_sensor(ids[(ids.find(sensor_view) + 1) % ids.size()])
+	show_message(Texts.t("hud2.sensor_changed", [Texts.t("hud2.sensor_" + sensor_view)]))
+
+
 ## Üst üste binen hedef yazılarından önemli olan kalır; sinematik modda hepsi gizlenir.
 func arrange_world_labels(camera: Camera3D, views: Array, focus: Node2D) -> void:
 	hidden_labels = WorldLabels.arrange(camera, views, focus, _aircraft.position, mode == CINEMATIC)
@@ -578,6 +596,7 @@ func _build_hud_settings() -> void:
 		["hud2.setting_color", HudStyle.COLOR_IDS, color_buttons, func(id): return Texts.t("hud2.color_" + id), choose_color],
 		["hud2.setting_scale", HudStyle.SCALES, scale_buttons, func(id): return Texts.t("hud2.scale", [id]), choose_scale],
 		["hud2.setting_minimap", HudStyle.MINIMAP_IDS, minimap_buttons, func(id): return Texts.t("hud2.minimap_" + id), choose_minimap],
+		["hud2.setting_sensor", HudStyle.SENSOR_IDS, sensor_buttons, func(id): return Texts.t("hud2.sensor_" + id), choose_sensor],
 	]
 	for row_data in rows:
 		var row := HBoxContainer.new()
@@ -607,6 +626,7 @@ func _build_hud_settings() -> void:
 	color_buttons[color_id].set_pressed_no_signal(true)
 	scale_buttons[hud_scale].set_pressed_no_signal(true)
 	minimap_buttons[minimap].set_pressed_no_signal(true)
+	sensor_buttons[sensor_view].set_pressed_no_signal(true)
 	pause_menu.add_setting(Texts.t("hud2.settings"), box)
 	_hud_settings_box = box.get_parent()
 
@@ -712,9 +732,9 @@ func _place_radar() -> void:
 # --- Klavye ve Esc menüsü ----------------------------------------------------------------------------------------
 
 ## Esc: önce açık panel kapanır (yardım, hangar, hedef bilgisi; eski sıra); yoksa menü açılır ve oyun durur.
-## Zorunlu yedek uçak seçimi açıkken ve görev bittikten sonra menü açılmaz. Tab / B / N menü kapalıyken çalışır.
+## Zorunlu yedek uçak seçimi açıkken ve görev bittikten sonra menü açılmaz. Tab / B / N / T menü kapalıyken çalışır.
 func _unhandled_input(event: InputEvent) -> void:
-	for action in [&"hud_cycle_mode", &"hud_toggle_visibility", &"hud_toggle_minimap"]:
+	for action in [&"hud_cycle_mode", &"hud_toggle_visibility", &"hud_toggle_minimap", &"hud_cycle_sensor"]:
 		if event.is_action_pressed(action):
 			if pause_menu.visible:
 				return
@@ -722,6 +742,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			match action:
 				&"hud_cycle_mode": cycle_mode()
 				&"hud_toggle_visibility": toggle_cinematic()
+				&"hud_cycle_sensor": cycle_sensor()
 				_: toggle_minimap()
 			return
 	if not event.is_action_pressed(&"ui_cancel"):

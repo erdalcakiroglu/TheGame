@@ -49,8 +49,24 @@ func setup(ground_object: Node2D, ground_point: Vector3, size: float, effects: N
 
 
 ## Modelin bütün parçalarına hedef vurgusu (KURALLAR §66): yalnızca görünüm, biçim değişmez.
-func add_highlight(material: Material) -> void:
+## cold_surfaces: termal görüntüde soğuk kalan yüzey türleri (beton zemin, asfalt, toprak, moloz); vurgunun ikinci
+## geçişi olan sıcaklık malzemesi bu parçalarda çizilmez.
+func add_highlight(material: Material, cold_surfaces: Array = []) -> void:
+	var cold: Array = cold_surfaces.map(func(value): return int(value))   # JSON sayıları ondalıklı gelir
 	for node in _model.find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		part.material_overlay = material
+		var skin := part.material_override as ShaderMaterial
+		var kind: Variant = skin.get_shader_parameter("surface") if skin != null else null
+		if kind != null and cold.has(int(kind)):
+			part.set_instance_shader_parameter("heat", 0.0)
+
+
+## Termal görüntüde askerler de sıcak görünür (KURALLAR §66): modelin sıcaklığı vurgu malzemesinin ikinci geçişidir.
+func add_heat(material: Material) -> void:
+	if soldiers == null:
+		return
+	for node in soldiers.find_children("*", "MeshInstance3D", true, false):
 		(node as MeshInstance3D).material_overlay = material
 
 

@@ -172,6 +172,7 @@ func _ready() -> void:
 	_hud.instrument_panel.sight = sight
 	target_window = TargetWindow.new()
 	target_window.setup(_view_settings["target_window"])
+	camera_rig.camera.set_cull_mask_value(TargetWindow.HEAT_LAYER, false)   # sıcak katman yalnız termal pencerede çizilir
 	_hud.add_target_window(target_window)
 	_setup_inside_view()
 	_aircraft.select()   # 3D'de tek araç hep seçilidir
@@ -488,13 +489,18 @@ func _update_target_window() -> void:
 	else:
 		_window_target = null
 	var view: Node3D = target_views.get(_window_target.instance_id) if _window_target != null else null
+	var mode := str(_hud.get("sensor_view")) if _hud.get("sensor_view") != null else "auto"
 	var shown: bool = view != null and view.visible and altitude.level >= int(settings["min_level"]) \
-		and not camera_rig.inside and _sensors_active()
+		and not camera_rig.inside and _sensors_active() and mode != "off"
 	if not shown:
 		target_window.hide_target()
 		return
+	var look: Dictionary = settings["thermal"]
+	var thermal: bool = mode == "thermal" or (mode == "auto" and (look["auto_daytimes"] as Array).has(_resolve_daytime()))
+	if thermal != target_window.thermal:
+		target_window.set_thermal(thermal, float(look["gain"].get(_resolve_daytime(), 1.0)))
 	target_window.show_target(aircraft_view.get_sensor_point(), view.get_aim_point(), _window_target.get_visual_size(),
-		Texts.t("hud2.target_window", [_window_target.display_name]))
+		Texts.t("hud2.target_window_thermal" if thermal else "hud2.target_window", [_window_target.display_name]))
 
 
 ## Keşfedilmiş, sağlam yer hedeflerine işaret; saldırılan hedefe (savunma da olabilir) nişangah.
@@ -651,6 +657,8 @@ func _setup_targets() -> void:
 	highlight.set_shader_parameter("color", Color.html(str(light["color"])))
 	for key in ["rim_strength", "rim_power", "lift"]:
 		highlight.set_shader_parameter(key, float(light[key]))
+	var heat := TargetWindow.make_heat_material()   # termal sensör görüntüsünde sıcak cisim (KURALLAR §66)
+	highlight.next_pass = heat
 	for object in _ground_objects:
 		var defense := _air_defenses.has(object)
 		var view: Node3D = DefenseView.new() if defense else GroundTargetView.new()
@@ -670,7 +678,8 @@ func _setup_targets() -> void:
 				float(_view_settings["model_scale"]))
 			view.setup_soldiers(terrain, object.get_soldier_count(), _view_settings["soldiers"],
 				float(_view_settings["model_scale"]), camp_spots)
-		view.add_highlight(highlight)
+		view.add_highlight(highlight, _view_settings["target_window"]["thermal"]["cold_surfaces"])
+		view.add_heat(heat)
 		view.visible = object.visible
 		target_views[object.instance_id] = view
 	for defense in _air_defenses:

@@ -21,10 +21,12 @@ const DEFAULT_MODE_ID := "standard"
 const DEFAULT_COLOR_ID := "green"
 const DEFAULT_SCALE := 100
 const DEFAULT_MINIMAP_ID := "normal"
+const DEFAULT_SENSOR_ID := "auto"
 const MODES := ["minimal", "standard", "detailed"]
 const SCALES := [75, 100, 125, 150]   # yüzde (§4: %75–150)
 ## Mini harita (§5.6): kapalı, normal, büyük; değer radarın yarıçapı (tuval birimi). N kapat/aç.
 const MINIMAP_IDS := ["off", "normal", "large"]
+const SENSOR_IDS := ["off", "auto", "camera", "thermal"]   # hedef görüntüsü penceresi
 const MINIMAP_RADIUS := {"normal": 92.0, "large": 124.0}
 
 const EDGE := 28                     # ekran kenar boşluğu

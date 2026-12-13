@@ -93,7 +93,9 @@ func _hud_settings() -> void:
 	_check("varsayılan HUD seçimleri işaretli", panel.hud_buttons["mode"][HudStyle.DEFAULT_MODE_ID].button_pressed
 		and panel.hud_buttons["color"][HudStyle.DEFAULT_COLOR_ID].button_pressed
 		and panel.hud_buttons["scale"][HudStyle.DEFAULT_SCALE].button_pressed
-		and panel.hud_buttons["minimap"][HudStyle.DEFAULT_MINIMAP_ID].button_pressed, null)
+		and panel.hud_buttons["minimap"][HudStyle.DEFAULT_MINIMAP_ID].button_pressed
+		and panel.hud_buttons["sensor"][HudStyle.DEFAULT_SENSOR_ID].button_pressed and HudStyle.DEFAULT_SENSOR_ID == "auto", null)
+	panel.hud_buttons["sensor"]["thermal"].pressed.emit()
 	panel.hud_buttons["mode"]["minimal"].pressed.emit()
 	panel.hud_buttons["color"]["amber"].pressed.emit()
 	panel.hud_buttons["scale"][125].pressed.emit()
@@ -101,19 +103,22 @@ func _hud_settings() -> void:
 	_check("seçimler hemen saklanır", OptionsService.load_hud_mode(HudStyle.MODES, "") == "minimal"
 		and OptionsService.load_hud_color(HudStyle.COLOR_IDS, "") == "amber"
 		and OptionsService.load_hud_scale(HudStyle.SCALES, 0) == 125
-		and OptionsService.load_hud_minimap(HudStyle.MINIMAP_IDS, "") == "off", null)
+		and OptionsService.load_hud_minimap(HudStyle.MINIMAP_IDS, "") == "off"
+		and OptionsService.load_hud_sensor(HudStyle.SENSOR_IDS, "") == "thermal", null)
 	_check("diğer ayarlar korunur", not OptionsService.load_reduced_motion(), null)
 	await _free(panel)
 	panel = _panel()
 	_check("yeniden açılışta seçimler korunur", panel.hud_buttons["mode"]["minimal"].button_pressed
 		and panel.hud_buttons["color"]["amber"].button_pressed and panel.hud_buttons["scale"][125].button_pressed
-		and panel.hud_buttons["minimap"]["off"].button_pressed and not panel.hud_buttons["mode"]["standard"].button_pressed, null)
+		and panel.hud_buttons["minimap"]["off"].button_pressed and not panel.hud_buttons["mode"]["standard"].button_pressed
+		and panel.hud_buttons["sensor"]["thermal"].button_pressed, null)
 	_check("renk düğmesi kendi renginde", panel.hud_buttons["color"]["ice"].get_theme_color("font_color") == HudStyle.COLORS["ice"], null)
 	await _free(panel)
 	OptionsService.save_hud_mode(HudStyle.DEFAULT_MODE_ID)
 	OptionsService.save_hud_color(HudStyle.DEFAULT_COLOR_ID)
 	OptionsService.save_hud_scale(HudStyle.DEFAULT_SCALE)
 	OptionsService.save_hud_minimap(HudStyle.DEFAULT_MINIMAP_ID)
+	OptionsService.save_hud_sensor(HudStyle.DEFAULT_SENSOR_ID)
 
 
 ## UX-15: kontroller listesi yeni arayüz tuşlarını içerir; ana menüdeki Kontroller katmanı aynı metni gösterir.

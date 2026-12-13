@@ -576,6 +576,46 @@ func _strike(catalog: RefCounted) -> void:
 		and not win_cam.get_cull_mask_value(window.OVERLAY_LAYER) and scene.sensor_rays.layers == window.OVERLAY_LAYER
 		and scene.scan_ring.layers == window.OVERLAY_LAYER and window.caption.text.contains(radar.display_name),
 		[window.visible, win_cam.fov, window.caption.text, win_dir.dot(win_cam.global_position.direction_to(aim_point))])
+	# Sensör ekranı seçimi (KURALLAR §66): kapalı, kamera, termal, otomatik (akşam ve gece termal).
+	var hud3d: Node = scene._hud
+	var daytime_before: String = scene.daytime_id
+	hud3d.choose_sensor("off")
+	scene.refresh_view()
+	_check("sensör ekranı kapalıyken pencere açılmaz", not window.visible, null)
+	hud3d.choose_sensor("camera")
+	scene.refresh_view()
+	_check("kamera seçiminde renkli görüntü: termal katman ve gölgelendirici yok", window.visible and not window.thermal
+		and not win_cam.get_cull_mask_value(window.HEAT_LAYER) and window._rect.material == null
+		and window.caption.text == Texts.t("hud2.target_window", [radar.display_name]), [window.thermal, window.caption.text])
+	hud3d.choose_sensor("thermal")
+	scene.refresh_view()
+	_check("termal seçiminde sıcak katman çizilir, görüntü gri tona çevrilir, başlık TERMAL", window.thermal
+		and win_cam.get_cull_mask_value(window.HEAT_LAYER) and window._rect.material is ShaderMaterial
+		and not scene.camera_rig.camera.get_cull_mask_value(window.HEAT_LAYER)
+		and window.caption.text == Texts.t("hud2.target_window_thermal", [radar.display_name]), [window.thermal, window.caption.text])
+	hud3d.choose_sensor("auto")
+	scene.daytime_id = "noon"
+	scene.refresh_view()
+	var auto_noon: bool = window.thermal
+	scene.daytime_id = "night"
+	scene.refresh_view()
+	var night_gain: float = window._thermal_material.get_shader_parameter("gain")
+	_check("otomatik: öğlen kamera, gece termal (gece arazi parlaklığı yükseltilir)", not auto_noon and window.thermal
+		and is_equal_approx(night_gain, float(win_settings["thermal"]["gain"]["night"])), [auto_noon, window.thermal, night_gain])
+	scene.daytime_id = daytime_before
+	hud3d.choose_sensor("camera")
+	scene.refresh_view()
+	var heat_parts: Array = scene.target_views["radar_01"]._model.find_children("*", "MeshInstance3D", true, false)
+	var cold: Array = (win_settings["thermal"]["cold_surfaces"] as Array).map(func(value): return int(value))
+	var is_cold := func(p: MeshInstance3D) -> bool:
+		var skin := p.material_override as ShaderMaterial
+		return skin != null and cold.has(int(skin.get_shader_parameter("surface")))
+	_check("sıcaklık malzemesi vurgunun ikinci geçişi; beton zemin gibi soğuk yüzeylerde kapalı", not heat_parts.is_empty()
+		and heat_parts.all(func(p): return (p.material_overlay as ShaderMaterial).next_pass is ShaderMaterial)
+		and heat_parts.any(is_cold) and not heat_parts.all(is_cold)
+		and heat_parts.all(func(p): return (p.get_instance_shader_parameter("heat") == 0.0) == is_cold.call(p)),
+		[heat_parts.size(), heat_parts.filter(is_cold).size()])
+	hud3d.choose_sensor("auto")
 	rig.set_inside(true)
 	scene.refresh_view()
 	_check("içeriden görünümde hedef penceresi kapalı", not window.visible, null)
