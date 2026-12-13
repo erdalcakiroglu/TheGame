@@ -32,7 +32,7 @@ const KpiCard := preload("res://scripts/ui/kit/components/kpi_card.gd")
 const EmptyState := preload("res://scripts/ui/kit/components/empty_state.gd")
 const Toast := preload("res://scripts/ui/kit/components/toast.gd")
 
-const TABS := ["market", "maintenance"]
+const TABS := ["market", "munitions", "maintenance"]
 const CARD_WIDTH := 300.0       # 1080p referans: sütun sayısı bu genişliğe göre hesaplanır
 const ROW_THUMB := Vector2(150, 88)
 
@@ -44,9 +44,20 @@ var type_id := ""
 var state: RefCounted
 var shell: Control
 var next_day_button: Button
-var tab_buttons := {}           # market / maintenance -> Button
-var pages := {}                 # market / maintenance -> Control
+var tab_buttons := {}           # market / munitions / maintenance -> Button
+var pages := {}                 # market / munitions / maintenance -> Control
 var cards := {}                 # type_id -> SelectableCard (katalog sırasıyla)
+var munition_id := ""           # mühimmat sekmesinde seçili mühimmat (KURALLAR §72)
+var munition_cards := {}        # munition_id -> SelectableCard
+var munition_grid: GridContainer
+var munition_name_label: Label
+var munition_summary_label: Label
+var munition_chips: HBoxContainer
+var munition_stats_grid: GridContainer
+var munition_order_grid: GridContainer
+var munition_reason_label: Label
+var munition_order_button: Button
+var munition_delivery_list: VBoxContainer
 var card_grid: GridContainer
 var name_label: Label
 var summary_label: Label
@@ -65,6 +76,7 @@ var last_report := ""
 
 var _info_card: AcceptDialog
 var _scroll: ScrollContainer
+var _munition_scroll: ScrollContainer
 
 
 func _ready() -> void:
@@ -85,6 +97,8 @@ func _ready() -> void:
 		tab_id = "market"
 	if catalog.get_aircraft(type_id).is_empty():
 		type_id = str(catalog.settings["fleet_settings"]["aircraft_id"])
+	if catalog.get_munition(munition_id).is_empty():
+		munition_id = str(catalog.get_all_munitions()[0]["id"])
 	_build()
 	_info_card = InfoCard.new()
 	add_child(_info_card)
@@ -99,7 +113,12 @@ func _ready() -> void:
 	sfx.attach_buttons(self)
 	refresh()
 	set_tab(tab_id)
-	(cards[type_id] if tab_id == "market" else tab_buttons[tab_id]).grab_focus.call_deferred()   # klavye odağı (UX-15)
+	var first: Control = tab_buttons[tab_id]   # klavye odağı (UX-15)
+	if tab_id == "market":
+		first = cards[type_id]
+	elif tab_id == "munitions":
+		first = munition_cards[munition_id]
+	first.grab_focus.call_deferred()
 	thumbnails.render(catalog.get_all_aircraft().map(func(a): return str(a["id"])), float(ViewSettings.read().get("model_scale", 1.0)))
 
 
@@ -127,12 +146,13 @@ func _build() -> void:
 		button.theme_type_variation = "KitSecondary"
 		button.toggle_mode = true
 		button.button_group = group
-		button.icon = UiIcons.texture("market" if id == "market" else "maintenance", Color.WHITE, 18)
+		button.icon = UiIcons.texture({"market": "market", "munitions": "mission", "maintenance": "maintenance"}[id], Color.WHITE, 18)
 		button.custom_minimum_size = Vector2(UiTokens.px(200), UiTokens.px(44))
 		button.pressed.connect(set_tab.bind(id))
 		tabs.add_child(button)
 		tab_buttons[id] = button
 	pages["market"] = _build_market(column)
+	pages["munitions"] = _build_munitions(column)
 	pages["maintenance"] = _build_maintenance(column)
 
 
@@ -214,6 +234,81 @@ func _build_order_details(parent: Control) -> void:
 	actions.add_child(order_button)
 
 
+## Mühimmat sekmesi (KURALLAR §72): paket kartları, yoldaki paketler ve sipariş ayrıntısı.
+func _build_munitions(parent: Control) -> Control:
+	var row := HBoxContainer.new()
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_L))
+	parent.add_child(row)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.size_flags_stretch_ratio = 1.6
+	left.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_M))
+	row.add_child(left)
+	_munition_scroll = ScrollContainer.new()
+	_munition_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_munition_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_munition_scroll.follow_focus = true
+	_munition_scroll.resized.connect(_update_columns)
+	left.add_child(_munition_scroll)
+	munition_grid = GridContainer.new()
+	munition_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	munition_grid.add_theme_constant_override("h_separation", UiTokens.px(UiTokens.SPACE_M))
+	munition_grid.add_theme_constant_override("v_separation", UiTokens.px(UiTokens.SPACE_M))
+	_munition_scroll.add_child(munition_grid)
+	for munition in catalog.get_all_munitions():
+		var id := str(munition["id"])
+		var card: PanelContainer = SelectableCard.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		munition_grid.add_child(card)
+		card.setup(str(munition["display_name"]), "", null, "mission", 0.0)
+		card.set_meta("munition_id", id)
+		card.chosen.connect(select_munition.bind(id))
+		card.focus_entered.connect(select_munition.bind(id))
+		munition_cards[id] = card
+	munition_delivery_list = _panel(left, Texts.t("logistics.munition_deliveries"), 120.0)
+	var panel := PanelContainer.new()
+	panel.theme_type_variation = "KitSurface"
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.custom_minimum_size = Vector2(UiTokens.px(500), 0)
+	row.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_M))
+	panel.add_child(column)
+	munition_name_label = Label.new()
+	munition_name_label.theme_type_variation = "KitScreenTitle"
+	munition_name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	column.add_child(munition_name_label)
+	munition_summary_label = Label.new()
+	munition_summary_label.theme_type_variation = "KitMuted"
+	munition_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(munition_summary_label)
+	munition_chips = HBoxContainer.new()
+	munition_chips.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))
+	column.add_child(munition_chips)
+	munition_stats_grid = _grid(column, Texts.t("hangar_v2.stats"))
+	munition_order_grid = _grid(column, Texts.t("logistics.order_summary"))
+	var filler := Control.new()
+	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(filler)
+	munition_reason_label = Label.new()
+	munition_reason_label.theme_type_variation = "KitMuted"
+	munition_reason_label.add_theme_color_override("font_color", UiTokens.WARNING)
+	munition_reason_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(munition_reason_label)
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))
+	column.add_child(actions)
+	var info := ActionButton.make(Texts.t("hangar_v2.info"), ActionButton.Kind.SECONDARY, "info")
+	info.activated.connect(func(): _info_card.show_munition(catalog.get_munition(munition_id)))
+	actions.add_child(info)
+	munition_order_button = ActionButton.make(Texts.t("logistics.order_pack"), ActionButton.Kind.PRIMARY, "credits")
+	munition_order_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	munition_order_button.activated.connect(_on_order_munitions)
+	actions.add_child(munition_order_button)
+	return row
+
+
 func _build_maintenance(parent: Control) -> Control:
 	var page := VBoxContainer.new()
 	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -276,6 +371,7 @@ func _grid(parent: Control, caption_text: String) -> GridContainer:
 func _update_columns() -> void:
 	var gap := UiTokens.px(UiTokens.SPACE_M)
 	card_grid.columns = maxi(1, int((_scroll.size.x + gap) / (UiTokens.px(CARD_WIDTH) + gap)))
+	munition_grid.columns = maxi(1, int((_munition_scroll.size.x + gap) / (UiTokens.px(CARD_WIDTH) + gap)))
 
 
 # --- Güncelleme --------------------------------------------------------------------------------------------------
@@ -298,6 +394,7 @@ func refresh() -> void:
 		UiTokens.WARNING if used_slots() >= limit() else UiTokens.TEXT_PRIMARY)
 	var repairing := _repairing()
 	tab_buttons["market"].text = Texts.t("logistics.tab_market", [state.deliveries.size()])
+	tab_buttons["munitions"].text = Texts.t("logistics.tab_munitions", [state.munition_deliveries.size()])
 	tab_buttons["maintenance"].text = Texts.t("logistics.tab_maintenance", [repairing.size()])
 	var days := int(catalog.settings["fleet_settings"]["replacement_days"])
 	for id in cards:
@@ -314,9 +411,35 @@ func refresh() -> void:
 			card.add_footer(StatusChip.make(StatusChip.Kind.NEUTRAL, Texts.t("logistics.chip_owned", [owned]), "hangar"))
 		if coming > 0:
 			card.add_footer(StatusChip.make(StatusChip.Kind.SUPPLY, Texts.t("logistics.chip_coming", [coming])))
+	for id in munition_cards:
+		var card: PanelContainer = munition_cards[id]
+		card.setup(str(catalog.get_munition(id)["display_name"]), _pack_text(id), null, "mission", 0.0)
+		for child in card.footer.get_children():
+			card.footer.remove_child(child)
+			child.queue_free()
+		for chip in _depot_chips(id):
+			card.add_footer(chip)
 	_fill_deliveries()
+	_fill_munition_deliveries()
 	_fill_maintenance(repairing)
 	select(type_id)
+	select_munition(munition_id)
+
+
+## Kart alt başlığı: "2'li paket · 40 kredi · 1 gün".
+func _pack_text(id: String) -> String:
+	var supply: Dictionary = catalog.get_munition(id)["supply"]
+	return Texts.t("logistics.munition_pack", [int(supply["pack_size"]), UiFormat.group_digits(int(supply["pack_price"])), int(supply["delivery_days"])])
+
+
+## Depo etiketleri: "DEPODA n/üst sınır" ve varsa "YOLDA n".
+func _depot_chips(id: String) -> Array:
+	var chips: Array = [StatusChip.make(StatusChip.Kind.NEUTRAL,
+		Texts.t("logistics.chip_depot", [state.get_stock(id), int(catalog.get_munition(id)["supply"]["max_stock"])]), "hangar")]
+	var coming := FleetRules.pending_stock(state, id)
+	if coming > 0:
+		chips.append(StatusChip.make(StatusChip.Kind.SUPPLY, Texts.t("logistics.chip_coming", [coming])))
+	return chips
 
 
 func _owned(id: String) -> int:
@@ -383,8 +506,58 @@ func select(id: String) -> void:
 	reason_label.visible = reason != ""
 
 
+## Mühimmat ayrıntısı: oyun değerleri, sipariş özeti ve engel nedeni (KURALLAR §72).
+func select_munition(id: String) -> void:
+	var munition: Dictionary = catalog.get_munition(id)
+	if munition.is_empty():
+		return
+	munition_id = id
+	for key in munition_cards:
+		munition_cards[key].set_selected(key == id)
+	munition_name_label.text = str(munition["display_name"])
+	munition_summary_label.text = str(munition.get("info_card", {}).get("summary", ""))
+	munition_summary_label.visible = munition_summary_label.text != ""
+	_clear(munition_chips)
+	for chip in _depot_chips(id):
+		munition_chips.add_child(chip)
+	var stats: Dictionary = munition["game_stats"]
+	_fill_grid(munition_stats_grid, [
+		[Texts.t("logistics.m_damage"), str(int(stats["damage"]))],
+		[Texts.t("logistics.m_hit"), Texts.t("logistics.percent_value", [int(stats["base_hit_chance"])])],
+		[Texts.t("logistics.m_range"), str(int(stats["range"]))],
+		[Texts.t("hangar_v2.slots"), str(int(stats["capacity_cost"]))],
+		[Texts.t("logistics.m_unit_value"), Texts.t("logistics.credits_value", [UiFormat.group_digits(int(stats["credit_cost"]))])],
+	])
+	var supply: Dictionary = munition["supply"]
+	var price := int(supply["pack_price"])
+	var reason_id: String = FleetRules.munition_block_reason(state, catalog, id)
+	var after: int = state.credits - price
+	var depot_after: int = state.get_stock(id) + FleetRules.pending_stock(state, id) + (int(supply["pack_size"]) if reason_id != "max" else 0)
+	_fill_grid(munition_order_grid, [
+		[Texts.t("logistics.price"), Texts.t("logistics.credits_value", [UiFormat.group_digits(price)])],
+		[Texts.t("logistics.pack_size"), Texts.t("logistics.pack_size_value", [int(supply["pack_size"])])],
+		[Texts.t("logistics.delivery"), Texts.t("logistics.days_value", [int(supply["delivery_days"])])],
+		[Texts.t("logistics.credits_after"), Texts.t("logistics.credits_value", [UiFormat.group_digits(after)]) if after >= 0 else "—"],
+		[Texts.t("logistics.depot_after"), Texts.t("logistics.depot_value", [depot_after, int(supply["max_stock"])])],
+	])
+	var reason := ""
+	if reason_id == "max":
+		reason = Texts.t("logistics.blocked_depot", [int(supply["max_stock"])])
+	elif reason_id == "credits":
+		reason = Texts.t("logistics.blocked_credits", [UiFormat.group_digits(price - state.credits)])
+	if SuspendedMission.block_reason() != "":
+		reason = SuspendedMission.block_reason()
+	munition_order_button.set_blocked(reason)
+	munition_reason_label.text = reason
+	munition_reason_label.visible = reason != ""
+
+
 func get_order_value(label: String) -> String:
 	return _grid_value(order_grid, label)
+
+
+func get_munition_order_value(label: String) -> String:
+	return _grid_value(munition_order_grid, label)
 
 
 func get_stat(label: String) -> String:
@@ -425,6 +598,22 @@ func _fill_deliveries() -> void:
 		none.theme_type_variation = "KitMuted"
 		none.text = Texts.t("logistics.no_deliveries")
 		delivery_list.add_child(none)
+
+
+## Yoldaki mühimmat paketleri: teslime en yakın önce.
+func _fill_munition_deliveries() -> void:
+	_clear(munition_delivery_list)
+	var deliveries: Array = state.munition_deliveries.duplicate()
+	deliveries.sort_custom(func(a, b): return int(a["days_left"]) < int(b["days_left"]))
+	for delivery in deliveries:
+		var name := str(catalog.get_munition(str(delivery["munition_id"])).get("display_name", delivery["munition_id"]))
+		var row := _line(munition_delivery_list, "supply", Texts.t("result.munition_row", [name, int(delivery["count"])]))
+		row.add_child(StatusChip.make(StatusChip.Kind.SUPPLY, Texts.t("cc.maint_days", [int(delivery["days_left"])])))
+	if deliveries.is_empty():
+		var none := Label.new()
+		none.theme_type_variation = "KitMuted"
+		none.text = Texts.t("logistics.no_munition_deliveries")
+		munition_delivery_list.add_child(none)
 
 
 ## Bakımdaki uçaklar: kalan güne göre. Yalnız kalan gün gösterilir (başlangıç süresi kayıtta yok: yüzde üretilmez).
@@ -557,6 +746,21 @@ func _on_order() -> void:
 	SaveService.save(state)
 	refresh()
 	toast.show_message(Texts.t("base.order_done", [model_name, int(catalog.settings["fleet_settings"]["replacement_days"])]), Toast.Kind.SUCCESS, 4.0)
+
+
+## Mühimmat paketi siparişi: kural komutu güncel kayıtla doğrular (üst sınır, kredi).
+func _on_order_munitions() -> void:
+	if SuspendedMission.block_reason() != "":
+		return
+	var munition: Dictionary = catalog.get_munition(munition_id)
+	if not FleetRules.order_munitions(state, catalog, munition_id):
+		refresh()
+		toast.show_message(munition_order_button.get_block_reason(), Toast.Kind.WARNING, 3.0)
+		return
+	SaveService.save(state)
+	refresh()
+	toast.show_message(Texts.t("logistics.pack_ordered", [str(munition["display_name"]), int(munition["supply"]["pack_size"]),
+		int(munition["supply"]["delivery_days"])]), Toast.Kind.SUCCESS, 4.0)
 
 
 ## Gün bir kez ilerler (düğme kilidi + kural komutu); bakım ve tedarik aynı kayıttan yenilenir.

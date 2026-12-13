@@ -38,6 +38,7 @@ func _init() -> void:
 	await _double_click()
 	await _blocked_orders()
 	await _delivery_arrives()
+	await _munitions()
 	await _maintenance()
 	await _maintenance_empty()
 	await _layout()
@@ -182,6 +183,50 @@ func _delivery_arrives() -> void:
 		and _has_text(screen.delivery_list, Texts.t("logistics.no_deliveries")), null)
 	_check("gün raporu bildirimde", screen.toast.get_message() == screen.last_report and screen.last_report != "", screen.last_report)
 	_check("üs günü ilerledi", screen.shell.get_status("day") == str(saved.day) and saved.day == 1 + int(_rules["replacement_days"]), saved.day)
+
+
+## Mühimmat sekmesi (KURALLAR §72): kartlar, sipariş özeti, paket siparişi, üst sınır, teslimat ve kredi engeli.
+func _munitions() -> void:
+	var state := _state(5000)
+	state.munitions["tolun"] = 7
+	SaveService.save(state)
+	var screen: Node = await _open("munitions")
+	var ids: Array = _catalog.get_all_munitions().map(func(m): return str(m["id"]))
+	_check("mühimmat sekmesi: katalogdaki her mühimmat bir kart, ilki seçili", screen.pages["munitions"].visible
+		and screen.munition_cards.keys() == ids and screen.munition_id == ids[0], screen.munition_cards.keys())
+	_check("kartta paket, fiyat, teslim ve depo", screen.munition_cards["standard"]._subtitle.text == Texts.t("logistics.munition_pack", [2, "40", 1])
+		and _has_text(screen.munition_cards["standard"].footer, Texts.t("logistics.chip_depot", [8, 24])), screen.munition_cards["standard"]._subtitle.text)
+	screen.select_munition("standard")
+	_check("sipariş özeti: fiyat, paket, teslim, sonraki kredi ve depo", screen.get_munition_order_value(Texts.t("logistics.price")) == Texts.t("logistics.credits_value", ["40"])
+		and screen.get_munition_order_value(Texts.t("logistics.pack_size")) == Texts.t("logistics.pack_size_value", [2])
+		and screen.get_munition_order_value(Texts.t("logistics.delivery")) == Texts.t("logistics.days_value", [1])
+		and screen.get_munition_order_value(Texts.t("logistics.credits_after")) == Texts.t("logistics.credits_value", [_digits(4960)])
+		and screen.get_munition_order_value(Texts.t("logistics.depot_after")) == Texts.t("logistics.depot_value", [10, 24]),
+		[screen.get_munition_order_value(Texts.t("logistics.credits_after")), screen.get_munition_order_value(Texts.t("logistics.depot_after"))])
+	_check("seçim kaydı değiştirmez", _saved().credits == 5000 and _saved().munition_deliveries.is_empty(), null)
+	screen._on_order_munitions()
+	var saved := _saved()
+	_check("paket siparişi: kredi düşer, paket yola çıkar, kaydedilir", saved.credits == 4960
+		and saved.munition_deliveries == [{"days_left": 1, "munition_id": "standard", "count": 2}], [saved.credits, saved.munition_deliveries])
+	_check("ekran yenilenir: yolda etiketi, sekme başlığı, liste, bildirim", _has_text(screen.munition_cards["standard"].footer, Texts.t("logistics.chip_coming", [2]))
+		and screen.tab_buttons["munitions"].text == Texts.t("logistics.tab_munitions", [1]) and screen.munition_delivery_list.get_child_count() == 1
+		and screen.toast.get_message() == Texts.t("logistics.pack_ordered", ["MAM-L", 2, 1]), screen.toast.get_message())
+	screen.select_munition("tolun")
+	_check("Tolun 7 + 1 paket sığar: sipariş açık", not screen.munition_order_button.disabled, screen.munition_order_button.get_block_reason())
+	screen._on_order_munitions()
+	_check("üst sınırda sipariş kapalı, neden yazılı", screen.munition_order_button.disabled
+		and screen.munition_order_button.get_block_reason() == Texts.t("logistics.blocked_depot", [8])
+		and screen.get_munition_order_value(Texts.t("logistics.depot_after")) == Texts.t("logistics.depot_value", [8, 8]), screen.munition_order_button.get_block_reason())
+	screen._on_next_day()
+	saved = _saved()
+	_check("gün sonrası: MAM-L paketi depoda, gün raporunda yazar", saved.munitions["standard"] == 10 and saved.munition_deliveries.size() == 1
+		and screen.last_report.contains(Texts.t("base.day_packs", [1]))
+		and _has_text(screen.munition_cards["standard"].footer, Texts.t("logistics.chip_depot", [10, 24])), [saved.munitions, screen.last_report])
+	SaveService.save(_state(10))
+	screen = await _open("munitions")
+	_check("kredi yetmezse paket siparişi kapalı", screen.munition_order_button.disabled
+		and screen.munition_order_button.get_block_reason() == Texts.t("logistics.blocked_credits", ["10"])
+		and screen.get_munition_order_value(Texts.t("logistics.credits_after")) == "—", screen.munition_order_button.get_block_reason())
 
 
 func _maintenance() -> void:

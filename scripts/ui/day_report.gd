@@ -7,11 +7,14 @@ const SaveService := preload("res://scripts/core/save_service.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 
 
-## Rapor: tamiri biten, teslim edilen ve (tıkanma önleminden) yola çıkan uçaklar.
+## Rapor: tamiri biten, teslim edilen ve (tıkanma önleminden) yola çıkan uçaklar; depoya giren ve yola çıkan
+## mühimmat paketleri (KURALLAR §72).
 static func advance(state: RefCounted, catalog: RefCounted) -> String:
 	var repairing: int = state.aircraft.filter(func(e): return int(e["repair_days"]) > 0).size()
 	var owned: int = state.aircraft.size()
 	var pending: int = state.deliveries.size()
+	var packs_due: int = state.munition_deliveries.filter(func(d): return int(d["days_left"]) <= 1).size()
+	var packs_pending: int = state.munition_deliveries.size()
 	FleetRules.advance_day(state, catalog)
 	SaveService.save(state)
 	var arrived: int = state.aircraft.size() - owned
@@ -23,6 +26,10 @@ static func advance(state: RefCounted, catalog: RefCounted) -> String:
 		parts.append(Texts.t("base.day_arrived", [arrived]))
 	if state.deliveries.size() > pending - arrived:
 		parts.append(Texts.t("base.day_emergency"))
+	if packs_due > 0:
+		parts.append(Texts.t("base.day_packs", [packs_due]))
+	if state.munition_deliveries.size() > packs_pending - packs_due:
+		parts.append(Texts.t("base.day_emergency_pack"))
 	var report := Texts.t("base.day_report", [state.day])
 	if not parts.is_empty():
 		report = report.trim_suffix(".") + ": " + " · ".join(parts) + "."

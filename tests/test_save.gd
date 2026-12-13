@@ -10,6 +10,7 @@ const OptionsService := preload("res://scripts/core/options_service.gd")
 ## Gerçek ayar dosyasına dokunulmaz.
 const TEST_OPTIONS := "user://test_save_options.json"
 const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
+const DayReport := preload("res://scripts/ui/day_report.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const DifficultyRules := preload("res://scripts/systems/difficulty_rules.gd")
 const Texts := preload("res://scripts/core/texts.gd")
@@ -297,14 +298,15 @@ func _test_stock_rules(catalog: RefCounted) -> void:
 	_check("depoya ekleme üst sınırı aşmaz", FleetRules.add_stock(s, catalog, "light", 30) == 24 and s.munitions["light"] == 40, s.munitions["light"])
 	_check("bilinmeyen mühimmat sipariş edilmez", not FleetRules.order_munitions(s, catalog, "yok"), [])
 	s.credits = 0
-	_check("günlük kredi: o gün ilk açılışta 100", FleetRules.grant_daily_credit(s, catalog, "2026-12-13") == 100 and s.credits == 100
-		and s.last_daily_credit == "2026-12-13", [s.credits, s.last_daily_credit])
-	_check("aynı gün ikinci kez verilmez", FleetRules.grant_daily_credit(s, catalog, "2026-12-13") == 0 and s.credits == 100, s.credits)
-	_check("girilmeyen günler birikmez: yeni gün yine 100", FleetRules.grant_daily_credit(s, catalog, "2026-12-20") == 100 and s.credits == 200, s.credits)
+	_check("yeni oyun bugünü verilmiş sayar", s.last_daily_credit == Time.get_date_string_from_system(), s.last_daily_credit)
+	_check("günlük kredi: o gün ilk açılışta 100", FleetRules.grant_daily_credit(s, catalog, "2030-01-01") == 100 and s.credits == 100
+		and s.last_daily_credit == "2030-01-01", [s.credits, s.last_daily_credit])
+	_check("aynı gün ikinci kez verilmez", FleetRules.grant_daily_credit(s, catalog, "2030-01-01") == 0 and s.credits == 100, s.credits)
+	_check("girilmeyen günler birikmez: yeni gün yine 100", FleetRules.grant_daily_credit(s, catalog, "2030-01-08") == 100 and s.credits == 200, s.credits)
 	var errors := PackedStringArray()
 	var loaded: RefCounted = FleetState.from_dict(s.to_dict(), catalog, errors)
 	_check("v3 kayıt: depo, yoldaki paket ve günlük kredi tarihi korunur", errors.is_empty() and loaded.munitions == s.munitions
-		and loaded.munition_deliveries == s.munition_deliveries and loaded.last_daily_credit == "2026-12-20", [errors])
+		and loaded.munition_deliveries == s.munition_deliveries and loaded.last_daily_credit == "2030-01-08", [errors])
 	for bad in [["depoda bilinmeyen mühimmat", func(d): d["munitions"]["yok"] = 3], ["depo sayısı negatif", func(d): d["munitions"]["light"] = -1],
 			["yoldaki paket bozuk", func(d): d["munition_deliveries"] = [{"days_left": 1}]],
 			["yoldaki paket bilinmeyen", func(d): d["munition_deliveries"] = [{"days_left": 1, "munition_id": "yok", "count": 2}]],
@@ -451,9 +453,10 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	s.munitions["tolun"] = 0
 	s.credits = 119
 	_check("ANKA-3, depoda Teber/Tolun yok: kullanılabilir uçak yok", not FleetRules.has_usable_aircraft(s, catalog), [])
-	FleetRules.advance_day(s, catalog)
+	var report := DayReport.advance(s, catalog)
 	_check("tıkanınca ücretsiz uçak değil, en ucuz uygun paket (Teber) gönderilir (§72)", s.deliveries.is_empty()
 		and s.munition_deliveries == [{"days_left": 2, "munition_id": "teber", "count": 2}], [s.deliveries, s.munition_deliveries])
+	_check("gün raporu ücretsiz paketi yazar", report.contains(Texts.t("base.day_emergency_pack")), report)
 	FleetRules.advance_day(s, catalog)
 	_check("yolda paket varken ikincisi gönderilmez", s.munition_deliveries.size() == 1, s.munition_deliveries)
 	FleetRules.advance_day(s, catalog)

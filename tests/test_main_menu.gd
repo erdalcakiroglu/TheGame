@@ -31,6 +31,7 @@ func _init() -> void:
 	_digits()
 	await _new_save()
 	await _loaded_save()
+	await _daily_credit()
 	await _new_career()
 	await _corrupt_save()
 	await _settings_and_controls()
@@ -83,6 +84,25 @@ func _new_save() -> void:
 		and menu.summary_values["fleet"].text == "%d/%d" % [fresh.aircraft.size(), int(_catalog.settings["fleet_settings"]["max_aircraft"])],
 		[menu.summary_values["day"].text, menu.summary_values["fleet"].text, menu.summary_values["credits"].text])
 	_check("ilk menü satırı odakta", menu.menu_buttons["continue"].has_focus(), null)
+
+
+## Günlük kredi (KURALLAR §72): o takvim gününde ilk açılışta verilir, kaydedilir, bildirilir; ikinci açılışta verilmez.
+func _daily_credit() -> void:
+	var state: RefCounted = FleetState.new_game(_catalog)
+	state.credits = 1000
+	state.last_daily_credit = ""
+	SaveService.save(state)
+	var daily := int(_catalog.settings["economy_settings"]["daily_credits"])
+	var menu := await _open_menu()
+	var saved: RefCounted = SaveService.load_or_create(_catalog)["state"]
+	_check("günlük kredi verilir ve kaydedilir", menu.daily_credit == daily and saved.credits == 1000 + daily
+		and saved.last_daily_credit == Time.get_date_string_from_system(), [menu.daily_credit, saved.credits, saved.last_daily_credit])
+	_check("özet ve bildirim günlük krediyi yazar", menu.summary_values["credits"].text == UiFormat.group_digits(1000 + daily)
+		and menu.toast.get_message() == Texts.t("menu2.daily_credit", [daily]), [menu.summary_values["credits"].text, menu.toast.get_message()])
+	menu = await _open_menu()
+	_check("aynı gün ikinci açılışta verilmez", menu.daily_credit == 0 and menu.state.credits == 1000 + daily and menu.toast.get_message() == "",
+		[menu.daily_credit, menu.state.credits])
+	_check("yeni oyun o günü verilmiş sayar (başlangıç kredisi kapsar)", FleetState.new_game(_catalog).last_daily_credit == Time.get_date_string_from_system(), null)
 
 
 ## UX-01: geçerli kayıt; özet kayıtla aynı, menüyü açmak kaydı değiştirmez, devam üsse götürür.

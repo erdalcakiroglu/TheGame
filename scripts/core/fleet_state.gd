@@ -19,12 +19,14 @@ var munition_deliveries: Array = []  # yoldaki mühimmat paketleri: {days_left, 
 var last_daily_credit := ""          # günlük kredinin son verildiği takvim günü (YYYY-AA-GG); "" hiç verilmedi
 
 
-## Yeni oyun: ayarlardaki sayıda, tam canlı uçakla ve dolu depoyla başlar.
-static func new_game(catalog: RefCounted) -> RefCounted:
+## Yeni oyun: ayarlardaki sayıda, tam canlı uçakla ve dolu depoyla başlar. Başlangıç kredisi o günün günlük kredisini de
+## kapsar: `today` (YYYY-AA-GG) günlük kredinin verildiği gün sayılır (KURALLAR §72).
+static func new_game(catalog: RefCounted, today := Time.get_date_string_from_system()) -> RefCounted:
 	var state: RefCounted = load("res://scripts/core/fleet_state.gd").new()
 	var fleet: Dictionary = catalog.settings["fleet_settings"]
 	state.credits = int(catalog.settings["economy_settings"]["starting_credits"])
 	state.munitions = starting_stock(catalog)
+	state.last_daily_credit = today
 	for i in int(fleet["starting_aircraft"]):
 		state.add_aircraft(catalog, str(fleet["aircraft_id"]))
 	return state

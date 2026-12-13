@@ -8,6 +8,7 @@ const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
+const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
 const WindowControls := preload("res://scripts/core/window_controls.gd")
 const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
 const SoundBank := preload("res://scripts/core/sound_bank.gd")
@@ -33,6 +34,7 @@ const MENU_ITEMS := ["resume_mission", "continue", "new_career", "settings", "co
 var catalog: RefCounted
 var state: RefCounted
 var save_status := ""            # loaded | new | corrupt (SaveService.load_or_create)
+var daily_credit := 0            # bu açılışta verilen günlük kredi (KURALLAR §72)
 var suspended := {}              # askıdaki görev: SuspendedMission.check()
 var menu_buttons := {}           # kimlik -> düğme
 var summary_values := {}         # day / fleet / credits -> Label
@@ -62,6 +64,10 @@ func _ready() -> void:
 	var loaded := SaveService.load_or_create(catalog)
 	state = loaded["state"]
 	save_status = loaded["status"]
+	# Günlük kredi (KURALLAR §72): oyun bu takvim gününde ilk kez açılıyorsa verilir ve kaydedilir.
+	daily_credit = FleetRules.grant_daily_credit(state, catalog, Time.get_date_string_from_system())
+	if daily_credit > 0:
+		SaveService.save(state)
 	suspended = SuspendedMission.check()
 	background_holder = Control.new()
 	background_holder.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -73,6 +79,8 @@ func _ready() -> void:
 	_build_summary()
 	_build_layers()
 	_show_save(loaded["errors"])
+	if daily_credit > 0 and toast.get_message() == "":
+		toast.show_message(Texts.t("menu2.daily_credit", [daily_credit]), Toast.Kind.SUCCESS, 5.0, UiTokens.px(UiTokens.SCREEN_EDGE))
 	SoundBank.warm_up(catalog)   # önbellekte olanlar yeniden üretilmez
 	var sfx := SfxPlayer.new()
 	sfx.setup(catalog)

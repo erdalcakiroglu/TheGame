@@ -96,6 +96,7 @@ func _screen_list() -> Array:
 		["history", func(): SceneFlow.go_to_records(self, _catalog, "history"), func(s): return s.next_button],
 		["stats", func(): SceneFlow.go_to_records(self, _catalog, "stats"), func(s): return s.tab_buttons["history"]],
 		["market", func(): SceneFlow.go_to_logistics(self, _catalog, "market"), func(s): return s.order_button],
+		["munitions", func(): SceneFlow.go_to_logistics(self, _catalog, "munitions"), func(s): return s.munition_order_button],
 		["maintenance", func(): SceneFlow.go_to_logistics(self, _catalog, "maintenance"), func(s): return s.next_day_button],
 	]
 
