@@ -558,6 +558,30 @@ func _strike(catalog: RefCounted) -> void:
 	var to_plane := cam.global_position.direction_to(scene.aircraft_view.global_position)
 	_check("saldırıda kamera yakınlaşır, uçak hedefi örtmez", cam.fov < 62.0 and rad_to_deg(to_target.angle_to(to_plane)) > cam.fov * 0.12,
 		[cam.fov, rad_to_deg(to_target.angle_to(to_plane))])
+	# Hedef görüntüsü penceresi (KURALLAR §66): atakta, orta/yüksek kademede sensörden hedefe yakın görüntü.
+	var window: Control = scene.target_window
+	var win_settings: Dictionary = scene._view_settings["target_window"]
+	var level_before: int = scene.altitude.level
+	scene.altitude.set_level(0)
+	scene.refresh_view()
+	_check("alçak kademede hedef penceresi kapalı", not window.visible, scene.altitude.level)
+	scene.altitude.set_level(2)
+	scene.refresh_view()
+	var win_cam: Camera3D = window.camera
+	var win_dir: Vector3 = -win_cam.global_basis.z
+	_check("yüksek kademede atakta hedef penceresi açık: kamera sensörde, hedefe bakar, örtü katmanı çizilmez",
+		window.visible and win_cam.global_position.distance_to(scene.aircraft_view.get_sensor_point()) < 5.0
+		and win_dir.dot(win_cam.global_position.direction_to(aim_point)) > 0.99
+		and win_cam.fov >= float(win_settings["min_fov"]) and win_cam.fov <= float(win_settings["max_fov"])
+		and not win_cam.get_cull_mask_value(window.OVERLAY_LAYER) and scene.sensor_rays.layers == window.OVERLAY_LAYER
+		and scene.scan_ring.layers == window.OVERLAY_LAYER and window.caption.text.contains(radar.display_name),
+		[window.visible, win_cam.fov, window.caption.text, win_dir.dot(win_cam.global_position.direction_to(aim_point))])
+	rig.set_inside(true)
+	scene.refresh_view()
+	_check("içeriden görünümde hedef penceresi kapalı", not window.visible, null)
+	rig.set_inside(false)
+	scene.altitude.set_level(level_before)
+	scene.refresh_view()
 	# Delik hesabı boyu belli bir görüntüde denenir (ekransız çalışmada ana pencerenin boyu gerçek değil).
 	var holder := SubViewport.new()
 	holder.size = Vector2i(1280, 720)

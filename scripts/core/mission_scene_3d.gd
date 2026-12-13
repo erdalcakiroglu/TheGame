@@ -30,6 +30,7 @@ const FogView3D := preload("res://scripts/view3d/fog_view_3d.gd")
 const Daytime := preload("res://scripts/view3d/daytime.gd")
 const Weather3D := preload("res://scripts/view3d/weather_3d.gd")
 const FlightHud := preload("res://scripts/ui/flight_hud.gd")
+const TargetWindow := preload("res://scripts/view3d/target_window.gd")
 const TargetReticle := preload("res://scripts/ui/target_reticle.gd")
 const RadarScope := preload("res://scripts/ui/radar_scope.gd")
 const BaseModel := preload("res://scripts/view3d/base_model.gd")
@@ -78,6 +79,9 @@ var steering := false        # sol tuş basılı çekiliyor
 var stick := Vector2.ZERO    # x: sağa dönüş, y: yükselme; -1 … 1
 
 var _target_marker: MeshInstance3D
+var target_window: Control         # atakta hedefin sensör görüntüsü (KURALLAR §66)
+var _window_target: Node2D = null   # pencerede izlenen hedef (saldırı bitince enkaz bir süre kalır)
+var _window_down := -1.0            # izlenen hedefin düştüğü oyun saati; -1: düşmedi
 var _view_elapsed := 0.0
 var _view_settings: Dictionary
 var _base_view_settings: Dictionary   # uçağın tavanı uygulanmamış ayarlar
@@ -139,6 +143,7 @@ func _ready() -> void:
 	_setup_rings()
 	_setup_fog_view()
 	coverage = CoverageView.new()
+	coverage.mesh_layers = TargetWindow.OVERLAY_LAYER
 	world.add_child(coverage)
 	coverage.setup(_air_defenses, sight, terrain, altitude, view_settings, overlay_clearing.make_material(CoverageView.COLOR, false, true))
 	recovery_zone = RecoveryZoneView.new()
@@ -165,6 +170,9 @@ func _ready() -> void:
 	sensor_rays.set_fan_scale(Daytime.sensor_scale(daytime, _resolve_daytime()))
 	_hud.instrument_panel.altitude_system = altitude
 	_hud.instrument_panel.sight = sight
+	target_window = TargetWindow.new()
+	target_window.setup(_view_settings["target_window"])
+	_hud.add_target_window(target_window)
 	_setup_inside_view()
 	_aircraft.select()   # 3D'de tek araç hep seçilidir
 	if not resume_data.is_empty():
@@ -342,6 +350,7 @@ func _setup_target_marker() -> void:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color = Color(1.0, 0.8, 0.15)
 	_target_marker = Models.part(world, ring, Vector3.ZERO, material)
+	_target_marker.layers = TargetWindow.OVERLAY_LAYER
 	_target_marker.visible = false
 	_aircraft.move_commanded.connect(func(target: Vector2):
 		_target_marker.position = world.ground(target) + Vector3(0, 2, 0))
@@ -454,11 +463,38 @@ func refresh_view() -> void:
 	if attack_target != null and target_views.has(attack_target.instance_id) and target_views[attack_target.instance_id].visible:
 		focus = target_views[attack_target.instance_id].get_aim_point()
 	camera_rig.set_target_focus(focus)
+	_update_target_window()
 	_update_reticle()
 	_hud.arrange_world_labels(camera_rig.camera, target_views.values(), attack_target)
 	fog_3d.update()
 	coverage.update()
 	overlay_clearing.update(camera_rig.camera, target_views.values(), attack_target)
+
+
+## Hedef görüntüsü penceresi (KURALLAR §66): atakta, orta ve yüksek kademede, sensör çalışırken ve takip
+## kamerasındayken açık. Hedef düşünce enkaz `linger_seconds` boyunca gösterilir; saldırı başka türlü biterse kapanır.
+func _update_target_window() -> void:
+	if target_window == null:
+		return
+	var settings: Dictionary = _view_settings["target_window"]
+	if attack_target != null and is_instance_valid(attack_target):
+		_window_target = attack_target
+		_window_down = -1.0
+	elif _window_target != null and is_instance_valid(_window_target) and _window_target.is_disabled:
+		if _window_down < 0.0:
+			_window_down = _clock.elapsed
+		if _clock.elapsed - _window_down > float(settings["linger_seconds"]):
+			_window_target = null
+	else:
+		_window_target = null
+	var view: Node3D = target_views.get(_window_target.instance_id) if _window_target != null else null
+	var shown: bool = view != null and view.visible and altitude.level >= int(settings["min_level"]) \
+		and not camera_rig.inside and _sensors_active()
+	if not shown:
+		target_window.hide_target()
+		return
+	target_window.show_target(aircraft_view.get_sensor_point(), view.get_aim_point(), _window_target.get_visual_size(),
+		Texts.t("hud2.target_window", [_window_target.display_name]))
 
 
 ## Keşfedilmiş, sağlam yer hedeflerine işaret; saldırılan hedefe (savunma da olabilir) nişangah.
@@ -662,10 +698,13 @@ func _setup_rings() -> void:
 	world.add_child(sensor_rays)
 	sensor_rays.setup(terrain, Color(0.45, 0.85, 1.0), overlay_clearing.make_material(Color.WHITE, true))
 	min_range_ring = _make_ring(Color(1.0, 0.55, 0.25, 0.8), 1.5)
+	for overlay in [scan_ring, camera_cone, sensor_rays, min_range_ring]:   # hedef penceresinde çizilmez (§66)
+		overlay.layers = TargetWindow.OVERLAY_LAYER
 	for munition_id in _aircraft.get_ammo_ids():
 		var ring := GroundRing.new()
 		world.add_child(ring)
 		ring.setup(terrain, Color(1, 1, 1, 0.18), 2.0)
+		ring.layers = TargetWindow.OVERLAY_LAYER
 		ring.visible = false
 		range_rings[munition_id] = ring
 

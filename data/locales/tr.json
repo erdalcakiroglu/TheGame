@@ -312,6 +312,7 @@
   "briefing.back": "Geri",
   "briefing.start": "Görevi Başlat",
   "hud2.speed": "HIZ",
+  "hud2.target_window": "SENSÖR · %s",
   "hud2.altitude": "İRTİFA",
   "hud2.speed_unit": "km/sa",
   "hud2.altitude_unit": "m",

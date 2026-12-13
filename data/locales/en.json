@@ -312,6 +312,7 @@
   "briefing.back": "Back",
   "briefing.start": "Start Mission",
   "hud2.speed": "SPEED",
+  "hud2.target_window": "SENSOR · %s",
   "hud2.altitude": "ALTITUDE",
   "hud2.speed_unit": "km/h",
   "hud2.altitude_unit": "m",

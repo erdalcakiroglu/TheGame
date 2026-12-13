@@ -9,6 +9,7 @@ const COLUMNS_PER_FRAME := 2   # daha uzun menzilde hesap karelere yayılır (ta
 const REFRESH_DISTANCE := 20.0   # devriyedeki savunma bu kadar yer değiştirince yeniden hesaplanır
 const COLOR := Color(1.0, 0.12, 0.08, 0.16)
 
+var mesh_layers := 1   # örtü ağlarının görünürlük katmanı (hedef penceresinde çizilmez, KURALLAR §66)
 var enabled := true
 
 var _defenses: Array
@@ -67,6 +68,7 @@ func update() -> void:
 		var active: bool = enabled and defense.visible and not defense.is_disabled and not defense.is_dormant
 		if not _shown.has(id):
 			var node := MeshInstance3D.new()
+			node.layers = mesh_layers
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			node.material_override = _material
 			add_child(node)

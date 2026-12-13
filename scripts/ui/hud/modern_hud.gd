@@ -68,6 +68,7 @@ var scale_buttons := {}
 var minimap_buttons := {}
 
 var _right_column: VBoxContainer
+var _top_right_column: VBoxContainer   # süre kutusu ve altında hedef görüntüsü penceresi
 var _status_margin: MarginContainer
 var _munition_grid: GridContainer
 var _warning_chips := {}         # "lock" | "terrain" | "threat" | "energy" -> StatusChip
@@ -160,8 +161,14 @@ func _build_frame() -> void:
 	# Sağ üst: süre
 	var top_right := HudStyle.anchored(Control.PRESET_TOP_RIGHT)
 	top_right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	top_right.grow_vertical = Control.GROW_DIRECTION_END
 	root.add_child(top_right)
-	timer_box = _panel(top_right)
+	_top_right_column = VBoxContainer.new()
+	_top_right_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top_right_column.add_theme_constant_override("separation", HudStyle.px(8))
+	top_right.add_child(_top_right_column)
+	timer_box = _panel(_top_right_column)
+	timer_box.size_flags_horizontal = Control.SIZE_SHRINK_END
 	# Sol orta: hız
 	var left := HudStyle.anchored(Control.PRESET_CENTER_LEFT)
 	left.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -401,6 +408,12 @@ func add_panels(clock: RefCounted, aircraft_data: Dictionary, weather: Dictionar
 	add_child(controls_help)
 	controls_help.setup()
 	controls_help.set_text_key("help.text_modern")
+
+
+## Hedef görüntüsü penceresi (KURALLAR §66) süre kutusunun altında, sağa yaslı; HUD ölçeği ve rengiyle birlikte.
+func add_target_window(window: Control) -> void:
+	window.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_top_right_column.add_child(window)
 
 
 ## Hedef bilgisi sağ altta, ekipman kutusunun üstünde açılır (HUD ölçeğiyle birlikte).

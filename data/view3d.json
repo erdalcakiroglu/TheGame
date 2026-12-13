@@ -21,6 +21,7 @@
     "broadleaf_share": 0.28, "riverside_spacing": 16, "meadow_groups": 700, "bush_groups": 1100,
     "bush_draw_distance": 1100, "bank_margin": 1.55, "base_clearance": 250
   },
+  "target_window": { "size": [400, 225], "min_level": 1, "frame_scale": 3.0, "min_fov": 3, "max_fov": 40, "far": 3000, "eye_ahead": 2.0, "near": 0.5, "update_every": 2, "linger_seconds": 4 },
   "sensor_ground": { "min_lift": 0.15 },
   "daytime": {
     "default": "random",
