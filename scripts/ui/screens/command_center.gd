@@ -13,6 +13,7 @@ const WindowControls := preload("res://scripts/core/window_controls.gd")
 const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
 const ErrorOverlay := preload("res://scripts/ui/error_overlay.gd")
 const DayReport := preload("res://scripts/ui/day_report.gd")
+const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
 const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
 const UiIcons := preload("res://scripts/ui/kit/ui_icons.gd")
 const UiFormat := preload("res://scripts/ui/kit/ui_format.gd")
@@ -48,6 +49,7 @@ var shell: Control
 var next_day_button: Button
 var kpis := {}                 # ready / maintenance / supply / hangar -> KpiCard
 var fleet_list: VBoxContainer
+var depot_list: VBoxContainer   # mühimmat deposu (KURALLAR §72)
 var maintenance_list: VBoxContainer
 var history_list: VBoxContainer
 var settings_panel: Control
@@ -149,7 +151,12 @@ func _build_overview() -> void:
 	var panels := HBoxContainer.new()
 	panels.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_L))
 	column.add_child(panels)
-	fleet_list = _panel(panels, Texts.t("cc.fleet_title"), Texts.t("cc.fleet_all"), "hangar", 1.0)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_L))
+	panels.add_child(left)
+	fleet_list = _panel(left, Texts.t("cc.fleet_title"), Texts.t("cc.fleet_all"), "hangar", 1.0)
+	depot_list = _panel(left, Texts.t("cc.depot_title"), Texts.t("cc.depot_order"), "munitions", 1.0)
 	var side := VBoxContainer.new()
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side.size_flags_stretch_ratio = 1.15
@@ -266,6 +273,7 @@ func refresh() -> void:
 	kpis["hangar"].set_value("%d/%d" % [used, limit], Texts.t("cc.kpi_hangar_sub"))
 	kpis["hangar"].set_capacity(used, limit)
 	_fill_fleet(ready, repairing)
+	_fill_depot()
 	_fill_maintenance(repairing)
 	_fill_history()
 
@@ -299,6 +307,21 @@ func _fill_fleet(ready: Array, repairing: Array) -> void:
 				row.add_child(StatusChip.make(item[1], Texts.t(item[2], [item[0]])))
 	if shown == 0:
 		_empty(fleet_list, "cc.fleet_empty_title", "cc.fleet_empty", "aircraft", "neutral")
+
+
+## Mühimmat deposu (KURALLAR §72): katalog sırasıyla her mühimmat, depodaki / üst sınır ve varsa yoldaki adet.
+func _fill_depot() -> void:
+	_clear(depot_list)
+	for munition in catalog.get_all_munitions():
+		var id := str(munition["id"])
+		var row := _row(depot_list, "mission", str(munition["display_name"]),
+			Texts.t("cc.depot_count", [state.get_stock(id), int(munition["supply"]["max_stock"])]))
+		row.set_meta("munition_id", id)
+		var coming := FleetRules.pending_stock(state, id)
+		if state.get_stock(id) == 0:
+			row.add_child(StatusChip.make(StatusChip.Kind.WARNING, Texts.t("cc.depot_empty")))
+		if coming > 0:
+			row.add_child(StatusChip.make(StatusChip.Kind.SUPPLY, Texts.t("cc.fleet_supply", [coming])))
 
 
 ## Bakımdaki uçaklar (kalan gün) ve tedarik hattı (teslime kalan gün). İkisi de boşsa olumlu boş durum.
@@ -402,6 +425,9 @@ func _on_next_day() -> void:
 func _on_nav(id: String) -> void:
 	if id == "hangar_ready":
 		SceneFlow.go_to_hangar(get_tree(), catalog, "", "ready")
+		return
+	if id == "munitions":
+		SceneFlow.go_to_logistics(get_tree(), catalog, "munitions")
 		return
 	for item in NAV:
 		if item["id"] != id:

@@ -54,6 +54,9 @@ func _sample_state() -> RefCounted:
 	repairing["repair_days"] = 2
 	state.deliveries.append({"days_left": 3, "type_id": "uav_heavy"})
 	state.deliveries.append({"days_left": 1, "type_id": "uav_heavy"})
+	state.munitions["standard"] = 3
+	state.munitions["tolun"] = 0
+	state.munition_deliveries.append({"days_left": 1, "munition_id": "standard", "count": 2})
 	var missions: Array = _catalog.get_all_missions()
 	for i in 7:
 		state.history.append({"day": i + 1, "mission_id": missions[i % missions.size()]["id"], "success": i % 2 == 0,
@@ -94,6 +97,12 @@ func _numbers() -> void:
 	var first: HBoxContainer = cc.fleet_list.get_child(0)
 	var chips: Array = first.get_children().filter(func(c): return c.has_method("get_text")).map(func(c): return c.get_text())
 	_check("TB2 satırı: 2 hazır, 1 bakımda", chips == [Texts.t("cc.fleet_ready", [2]), Texts.t("cc.fleet_repair", [1])], chips)
+	var depot_ids: Array = cc.depot_list.get_children().map(func(r): return r.get_meta("munition_id", ""))
+	_check("mühimmat deposu: katalog sırasıyla her mühimmat (§72)", depot_ids == ["light", "standard", "heavy", "teber", "tolun"], depot_ids)
+	var standard_row: HBoxContainer = cc.depot_list.get_child(1)
+	_check("MAM-L satırı: 3 / 24 ve 2 yolda", _row_subtitle(standard_row) == Texts.t("cc.depot_count", [3, 24])
+		and _chip_text(standard_row) == Texts.t("cc.fleet_supply", [2]), [_row_subtitle(standard_row), _chip_text(standard_row)])
+	_check("Tolun satırı: depoda yok uyarısı", _chip_text(cc.depot_list.get_child(4)) == Texts.t("cc.depot_empty"), _chip_text(cc.depot_list.get_child(4)))
 	_check("bakım ve tedarik: 1 bakım + 2 teslimat, en yakın önce", cc.maintenance_list.get_child_count() == 3
 		and _chip_text(cc.maintenance_list.get_child(1)) == Texts.t("cc.maint_days", [1]), cc.maintenance_list.get_child_count())
 	var newest: Dictionary = state.history[-1]
@@ -112,6 +121,10 @@ func _chip_text(row: Node) -> String:
 
 func _row_title(row: Node) -> String:
 	return (row.get_child(1).get_child(0) as Label).text
+
+
+func _row_subtitle(row: Node) -> String:
+	return (row.get_child(1).get_child(1) as Label).text
 
 
 ## UX-04/08: gün bir kez ilerler; kayıt, üst şerit ve paneller aynı yeni durumu gösterir.
