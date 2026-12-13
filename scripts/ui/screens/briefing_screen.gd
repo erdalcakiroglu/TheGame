@@ -402,7 +402,7 @@ func _build_action_bar() -> void:
 	shell.action_right.add_child(start_button)
 
 
-## Ekipman kartı: ad, yuva ve fiyat; − adet +, Doldur ve Bilgi.
+## Ekipman kartı: ad, yuva ve depodaki adet (KURALLAR §72); − adet +, Doldur ve Bilgi.
 func _add_munition_card(munition_id: String) -> void:
 	var munition: Dictionary = catalog.get_munition(munition_id)
 	var stats: Dictionary = munition["game_stats"]
@@ -420,11 +420,9 @@ func _add_munition_card(munition_id: String) -> void:
 	name_label.theme_type_variation = "KitBody"
 	name_label.text = str(munition["display_name"])
 	texts.add_child(name_label)
-	var price := int(stats["credit_cost"])
 	var caption := Label.new()
 	caption.theme_type_variation = "KitCaption"
-	caption.text = Texts.t("briefing.munition_caption", [int(stats["capacity_cost"]),
-		Texts.t("briefing.price", [price]) if price > 0 else Texts.t("briefing.free")])
+	caption.text = Texts.t("briefing.munition_caption", [int(stats["capacity_cost"]), Texts.t("briefing.in_depot", [state.get_stock(munition_id)])])
 	texts.add_child(caption)
 	# Adet düğmeleri `pressed` kullanır: art arda tıklama kilitlenmez (her tıklama bir adet).
 	var minus := ActionButton.make("", ActionButton.Kind.ICON, "minus")
@@ -452,7 +450,7 @@ func _add_munition_card(munition_id: String) -> void:
 	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	info.activated.connect(func(): _info_card.show_munition(munition))
 	row.add_child(info)
-	munition_rows[munition_id] = {"count": count, "minus": minus, "plus": plus, "fill": fill, "info": info, "card": card}
+	munition_rows[munition_id] = {"count": count, "minus": minus, "plus": plus, "fill": fill, "info": info, "card": card, "caption": caption}
 
 
 # --- Seçimler ----------------------------------------------------------------------------------------------------
@@ -582,6 +580,9 @@ func _refresh() -> void:
 		row["plus"].set_blocked(reason)
 		row["fill"].disabled = reason != ""
 		row["fill"].tooltip_text = reason
+		# Depoda kalan = stok − bu yüklemeye alınan
+		row["caption"].text = Texts.t("briefing.munition_caption", [int(catalog.get_munition(munition_id)["game_stats"]["capacity_cost"]),
+			Texts.t("briefing.in_depot", [state.get_stock(munition_id) - count])])
 	capacity_bar.set_values(LoadoutRules.total_cost(loadout, catalog), _slots)
 	cost_value.text = Texts.t("briefing.cost_value", [UiFormat.group_digits(LoadoutRules.credit_cost(loadout, catalog))])
 	credits_value.text = UiFormat.group_digits(state.credits)

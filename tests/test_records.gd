@@ -77,7 +77,8 @@ func _result(success: bool, fleet: Dictionary) -> Dictionary:
 func _fleet(status: String, credits := 5000) -> Dictionary:
 	return {"name": "İHA-01", "status": status, "repair_days": 2 if status == "damaged" else 0, "delivery_days": 0,
 		"reward": 900, "ammo_cost": 0, "repair_cost": 300 if status == "damaged" else 0, "credits": credits, "others": [],
-		"munitions": {"light": 16, "standard": 4}}
+		"munitions": {"light": 16, "standard": 4, "heavy": 0}, "munitions_used": {"standard": 2}, "munitions_lost": {},
+		"munitions_returned": {} if status == "lost" else {"light": 1}, "munition_delivery": {}}
 
 
 func _open_results(result: Dictionary, loadout := {}) -> Node:
@@ -115,6 +116,12 @@ func _debrief_success() -> void:
 	_check("hedef kartı", screen.cards["targets"].get_value() == "2/3", screen.cards["targets"].get_value())
 	_check("net kredi = ödül − mühimmat (0) − tamir", screen.cards["credits"].get_value() == "+900", screen.cards["credits"].get_value())
 	_check("bakiye sonuçtan", screen.cards["credits"].get_sub() == Texts.t("debrief.balance", ["5.000"]), screen.cards["credits"].get_sub())
+	_check("depo satırları: dönen ve depo (§72)", _find_text(screen.details, Texts.t("debrief.returned"))
+		and _find_text(screen.details, Texts.t("result.munition_row", ["MAM-C", 1]))
+		and _find_text(screen.details, Texts.t("debrief.depot"))
+		and _find_text(screen.details, "MAM-C ×16, MAM-L ×4, MAM-T ×0")
+		and not _find_text(screen.details, Texts.t("debrief.lost_munitions")), null)
+	_check("kredi dökümünde mühimmat yok", _find_text(screen.details, Texts.t("debrief.credits_row", ["+900", "0"])), null)
 	_check("tekrar dene açık, neden yok", not screen.retry_button.disabled and not screen.block_label.visible, screen.block_label.text)
 	_check("birincil eylem Üsse Dön", screen.to_base_button.text == Texts.t("result.to_base")
 		and screen.to_base_button.theme_type_variation == &"KitPrimary", screen.to_base_button.theme_type_variation)
@@ -135,6 +142,14 @@ func _debrief_failure() -> void:
 	var chip_text := _find_text(screen.details, Texts.t("debrief.status_lost"))
 	_check("uçak durumu: KAYBEDİLDİ etiketi", chip_text, null)
 	_check("kayıp sonrası sipariş ipucu", _find_text(screen.details, Texts.t("result.fleet_order_hint")), null)
+	_check("düşen uçak: depoya dönen —", _find_text(screen.details, Texts.t("result.none_returned")), null)
+	var pack := _fleet("lost")
+	pack["munitions_lost"] = {"light": 2}
+	pack["munition_delivery"] = {"munition_id": "light", "count": 4, "days": 1}
+	screen = await _open_results(_result(false, pack))
+	_check("yitirilen satırı ve ücretsiz paket", _find_text(screen.details, Texts.t("debrief.lost_munitions"))
+		and _find_text(screen.details, Texts.t("result.munition_row", ["MAM-C", 2]))
+		and _find_text(screen.details, Texts.t("result.pack_delivery", ["MAM-C", 4, 1])), null)
 	# Aynı tipte hazır yedek varsa tekrar deneme onunla açılır (KURALLAR §29).
 	var type_id := str(_catalog.settings["fleet_settings"]["aircraft_id"])
 	var lost := _fleet("lost")

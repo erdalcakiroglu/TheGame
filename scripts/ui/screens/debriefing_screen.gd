@@ -154,7 +154,7 @@ func _build_cards(parent: Control) -> void:
 			"%d/%d" % [int(result.get("targets_down", 0)), int(result["targets_total"])], "")
 	var outcome := fleet()
 	if not outcome.is_empty():
-		var net := int(outcome["reward"]) - int(outcome["ammo_cost"]) - int(outcome["repair_cost"])
+		var net := int(outcome["reward"]) - int(outcome["repair_cost"])
 		_card(row, "credits", "debrief.card_credits", "credits", UiTokens.WARNING,
 			("+" if net >= 0 else "−") + UiFormat.group_digits(absi(net)),
 			Texts.t("debrief.balance", [UiFormat.group_digits(int(outcome["credits"]))]))
@@ -196,26 +196,38 @@ func _build_details(parent: Control) -> void:
 			other_row.add_child(_fleet_chip(other))
 	if result.has("aircraft_hp"):
 		_detail(Texts.t("debrief.hull"), "%d/%d" % [int(result["aircraft_hp"]), int(result.get("aircraft_max_hp", 0))])
-	_detail(Texts.t("debrief.munitions"), _munitions_text())
+	_detail(Texts.t("debrief.munitions"), _munitions_text(result.get("munitions_used", {}), "result.none_used"))
 	if not outcome.is_empty():
+		# Depo muhasebesi (KURALLAR §72): dönen depoda kalır, yitirilen düşen uçakla gitti, sonra depodaki toplam.
+		if outcome.has("munitions_returned"):
+			_detail(Texts.t("debrief.returned"), _munitions_text(outcome["munitions_returned"], "result.none_returned"))
+		if not (outcome.get("munitions_lost", {}) as Dictionary).is_empty():
+			_detail(Texts.t("debrief.lost_munitions"), _munitions_text(outcome["munitions_lost"], "result.none_returned"))
+		if outcome.has("munitions"):
+			_detail(Texts.t("debrief.depot"), _munitions_text(outcome["munitions"], "result.depot_empty", true))
 		if int(outcome["delivery_days"]) > 0:
 			_detail(Texts.t("debrief.supply"), Texts.t("result.fleet_delivery", [outcome["delivery_days"]]))
 		elif outcome["status"] == "lost":
 			_detail(Texts.t("debrief.supply"), Texts.t("result.fleet_order_hint"))
-		_detail(Texts.t("debrief.credits"), Texts.t("debrief.credits_row", [_signed("+", int(outcome["reward"])),
-			_signed("−", int(outcome["ammo_cost"])), _signed("−", int(outcome["repair_cost"]))]))
+		var pack: Dictionary = outcome.get("munition_delivery", {})
+		if not pack.is_empty():
+			_detail(Texts.t("debrief.supply"), Texts.t("result.pack_delivery",
+				[str(catalog.get_munition(str(pack["munition_id"])).get("display_name", pack["munition_id"])), int(pack["count"]), int(pack["days"])]))
+		_detail(Texts.t("debrief.credits"), Texts.t("debrief.credits_row", [_signed("+", int(outcome["reward"])), _signed("−", int(outcome["repair_cost"]))]))
 	if result.has("seed"):
 		var seed_row := _detail(Texts.t("debrief.seed"), str(result["seed"]))
 		seed_row.get_child(0).theme_type_variation = "KitMuted"
 
 
-func _munitions_text() -> String:
-	var used: Dictionary = result.get("munitions_used", {})
+## Mühimmat sayımı metni ("MAM-L ×2, MAM-C ×1"); boşsa `empty_key`. `with_zero` sıfır adetleri de yazar (depo listesi).
+func _munitions_text(counts: Dictionary, empty_key: String, with_zero := false) -> String:
 	var parts := PackedStringArray()
-	for munition_id in used:
+	for munition_id in counts:
+		if int(counts[munition_id]) <= 0 and not with_zero:
+			continue
 		var name := str(catalog.get_munition(str(munition_id)).get("display_name", munition_id))
-		parts.append(Texts.t("result.munition_row", [name, used[munition_id]]))
-	return Texts.t("result.none_used") if parts.is_empty() else ", ".join(parts)
+		parts.append(Texts.t("result.munition_row", [name, int(counts[munition_id])]))
+	return Texts.t(empty_key) if parts.is_empty() else ", ".join(parts)
 
 
 ## Uçağın görevden sonraki durumu: hasarsız / tamirde N gün / kaybedildi.

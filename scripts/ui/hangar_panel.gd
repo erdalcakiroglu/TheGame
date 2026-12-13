@@ -180,8 +180,12 @@ func _add_munition_row(munition_id: String) -> void:
 	var row := HBoxContainer.new()
 	_munition_box.add_child(row)
 	var label := Label.new()
-	label.text = Texts.t("hangar.munition", [munition["display_name"], int(munition["game_stats"]["capacity_cost"]),
-		int(munition["game_stats"]["credit_cost"])])
+	var info: Dictionary = _stock_info.call()
+	if info["limited"]:   # depoda kalan = alınabilecek − bu yüklemeye alınan
+		label.text = Texts.t("hangar.munition", [munition["display_name"], int(munition["game_stats"]["capacity_cost"]),
+			int(info["stock"].get(munition_id, 0)) - int(_loadout.get(munition_id, 0))])
+	else:
+		label.text = Texts.t("hangar.munition_unlimited", [munition["display_name"], int(munition["game_stats"]["capacity_cost"])])
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
 	for item in [["−", change_count.bind(munition_id, -1), int(_loadout.get(munition_id, 0)) == 0],

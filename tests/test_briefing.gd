@@ -152,6 +152,8 @@ func _stock() -> void:
 	var screen: Node = await _open("three_targets", "ac_1")
 	screen.fill_with("standard")
 	_check("depodaki kadar eklenir", screen.loadout == {"standard": 2}, screen.loadout)
+	_check("kartta depoda kalan yazar: 0", screen.munition_rows["standard"]["caption"].text.ends_with(Texts.t("briefing.in_depot", [0]))
+		and screen.munition_rows["light"]["caption"].text.ends_with(Texts.t("briefing.in_depot", [99])), screen.munition_rows["standard"]["caption"].text)
 	_check("depoda kalmadı gerekçesi", screen.munition_rows["standard"]["plus"].get_block_reason() == Texts.t("briefing.no_stock"), null)
 	_check("kredi azken de depodaki hafif yüklenir", screen.can_add("light"), null)
 
