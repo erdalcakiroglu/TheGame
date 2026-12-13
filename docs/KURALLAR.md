@@ -264,22 +264,22 @@ Değerler `data/game_settings.json` → `fleet_settings`.
 
 ## 29. Kredi ve ödül (0.4, iş paketi 1)
 Değerler `data/game_settings.json` (`economy_settings`) içindedir.
-- Kredi kurgusaldır; kayıtta tutulur, üs ekranında gösterilir. Yeni oyun `starting_credits` (500) ile başlar.
+- Kredi kurgusaldır; kayıtta tutulur, üs ekranında gösterilir. Yeni oyun `starting_credits` (1500; 2.0 STOK-1'e kadar 500) ile başlar; ayrıca her takvim gününde oyun ilk açıldığında `daily_credits` (100) verilir (§72).
 - **Ödül:** hangardan uçulan **başarılı** görev, puan × `credits_per_score_point` (1) kredi verir (aşağı yuvarlanır). Başarısız görev kredi vermez.
-- Kayıt sürümü 2'dir. 0.3 kaydı (sürüm 1) silinmez; başlangıç kredisiyle devam eder.
-### Giderler (iş paketi 2)
-- **Mühimmat** (`data/munitions.json` `credit_cost`): hafif 0, standart 20, ağır 40. Yalnızca **kullanılan** mühimmat, görev sonunda ödenir (isabet veya ıska fark etmez).
+- Kayıt sürümü 3'tür (2: kredi, 3: mühimmat deposu ve günlük kredi tarihi). Eski kayıtlar silinmez: sürüm 1 başlangıç kredisiyle, sürüm 1–2 dolu başlangıç deposuyla devam eder.
+### Giderler (iş paketi 2; mühimmat 2.0 STOK-1 ile §72'ye taşındı)
+- **Mühimmat:** kullanımda ödenmez; satın alırken ödenir ve depodan düşer (§72). `credit_cost` artık yalnız birim değeridir (hafif 5, standart 20, ağır 40, Teber 60, Tolun 120 = paket fiyatı / paket adedi); hazırlık ekranı yüklemenin değerini bununla yazar.
 - **Tamir:** hasar × `repair_cost_per_hp` (2). Düşen uçak için tamir ödenmez.
-- Sıra: ödül eklenir, mühimmat ödenir, tamir ödenir. Kredi eksiye düşmez: yetmezse eldeki kadar alınır, tamir süresi aynı kalır.
-- Hazırlıkta yüklemenin tam bedeli eldeki krediyi aşamaz. Görevdeki ikmal, o ana kadar harcananlar düşüldükten sonra ödenemeyecek mühimmatı yüklemez (hafif her zaman yüklenir).
-- Sonuç ekranında aynı yükleme için kredi yetmiyorsa "Tekrar Dene" kapalıdır.
+- Sıra: ödül eklenir, tamir ödenir. Kredi eksiye düşmez: yetmezse eldeki kadar alınır, tamir süresi aynı kalır.
+- Hazırlıkta yükleme depodaki adedi aşamaz; görevdeki ikmal depoda olmayan mühimmatı yüklemez (§72).
+- Sonuç ekranında aynı yükleme depodaki mühimmata sığmıyorsa "Tekrar Dene" kapalıdır ("Hazırlığa Dön" açık).
 - **Yedek uçakla tekrar deneme (2.0 UÇTAN-UCA TEKRAR-1, kullanıcı onayı, 13 Aralık 2026):** uçak kaybedildiyse ya da tamire girdiyse, hangarda aynı tipte göreve hazır (tamirde olmayan) başka bir uçak varsa "Tekrar Dene" ve "Hazırlığa Dön" o uçakla açılır; düğmelerin üstünde hangi uçağın uçacağı yazar ("İHA-01 kaybedildi: tekrar denemede İHA-02 uçar."). Hangardaki sıraya göre ilk hazır uçak seçilir. Aynı tipte hazır uçak yoksa düğmeler önceki gibi kapalıdır; kredi kuralı aynıdır.
 
 ### Satın alma ve tıkanma önlemi (iş paketi 3)
 Değerler `data/game_settings.json` (`fleet_settings`).
 - Üs ekranından seçilen tip sipariş edilir (§34): tipin `price` değeri hemen ödenir, uçak `replacement_days` (5) üs günü sonra gelir.
 - Eldeki + yoldaki uçak sayısı `max_aircraft` (12; 1.9'da kullanıcı isteğiyle 6'dan iki katına çıktı) değerini aşamaz.
-- **Tıkanma önlemi:** hiç uçak ve sipariş yoksa **ve** kredi en ucuz tipe de yetmiyorsa 1 başlangıç tipi (`aircraft_id`) ücretsiz gönderilir (yine 5 gün sonra). Kredi yetiyorsa oyuncu kendisi sipariş verir.
+- **Tıkanma önlemi:** hiç uçak ve sipariş yoksa **ve** kredi en ucuz tipe de yetmiyorsa 1 başlangıç tipi (`aircraft_id`) ücretsiz gönderilir (yine 5 gün sonra). Kredi yetiyorsa oyuncu kendisi sipariş verir. (2.0 STOK-1'e kadar ölçüt "krediyle silahlanabilen uçak yok" idi; mühimmat tıkanması artık §72'deki ücretsiz paketle çözülür.)
 - 0.3'te verilmiş, yoldaki ücretsiz teslimatlar iptal edilmez.
 
 ## 30. Zorluk ve yeni oyun (0.5, iş paketi 1)
@@ -981,3 +981,23 @@ Değerler `data/air_defense.json` (`samp_t`), `data/ground_targets.json` (`thaad
 | **son** | 14. Cephe Harekâtı | %20 / 2,8 | %80 / 1,8 | %100 / 1,0 | %80 / 2,0 |
 
   Ayrıca denenen: yalnız THAAD (Kalkanı Del %40 / %100 / %100 / %100); SAMP/T HİSAR O+ yerine (Kalkanı Del %0 / %80 / %60 / %80, Cephe %0 / %40 / %100 / %40). Son düzen önceye göre biraz daha zordur: kayıp her uçakta 0,4–0,8 artar; TB2 Kalkanı Del'de %60'tan %20'ye düşer (zor görev, TB2 için zaten önerilmez). Otomatik oyuncu dağların arkasından yaklaşmaz ve alçalmaz.
+
+## 72. Mühimmat deposu ve günlük kredi (2.0 STOK-1, kullanıcı kararları, 13 Aralık 2026: "Satın alırken öde", "Uçak ile aynı mantık", "Ucuz ama bedava değil", "Depoya alınsın", "Üst sınır olsun", günlük kredi "yorum doğru", "Kurallar şimdilik uygun")
+Değerler `data/munitions.json` (`supply`) ve `data/game_settings.json` (`economy_settings`) içindedir.
+- **Depo:** mühimmat kayıtta adetle tutulur (`munitions`). Yeni oyun dolu depoyla başlar (`starting_stock`); eski kayıtlar (sürüm 1–2) yüklenirken de dolu depo alır, kredileri korunur. Kayıtta olmayan (sonradan eklenen) mühimmat başlangıç stoğunu alır.
+- **Satın alma:** paketle alınır, **sipariş anında ödenir**, uçak siparişi gibi `delivery_days` üs günü sonra depoya girer (`munition_deliveries`). Depo + yoldaki + paket `max_stock` değerini aşamaz ("max"); kredi yetmiyorsa "credits". Teslimatta üst sınırı aşan fazlalık kabul edilmez.
+
+| Mühimmat | paket | paket fiyatı | teslim | başlangıç | üst sınır |
+|---|---|---|---|---|---|
+| MAM-C (light) | 4 | 20 | 1 gün | 16 | 40 |
+| MAM-L (standard) | 2 | 40 | 1 gün | 8 | 24 |
+| MAM-T (heavy) | 2 | 80 | 2 gün | 4 | 16 |
+| Teber-82 (teber) | 2 | 120 | 2 gün | 4 | 12 |
+| Tolun (tolun) | 1 | 120 | 3 gün | 2 | 8 |
+
+- **Hazırlık:** yükleme depodaki adedi aşamaz ("Depoda kalmadı"); kredi yüklemeyi etkilemez. Hazırlık ekranı yüklemenin değerini (birim değer × adet) bilgi olarak yazar.
+- **Görevde:** uçağa yüklenen mühimmat depodan çıkar; depo = stok − yükleme. Üste ikmal eksiği depodan tamamlar, depoda yoksa eksik yükler (uyarı). Yükleme azaltılınca ya da uçak değiştirilince üstündeki mühimmat depoya döner. Hangar penceresinde seçilebilen adet = depo + yerdeki uçağın üstündeki. Hangar dışı (hızlı) görevde depo sınırsızdır ve kayda işlenmez.
+- **Görev sonu:** kullanılan (isabet ya da ıska) depodan düşer; dönen uçağın üstündeki depoda kalır; **düşen** uçağın üstündeki yitirilir (görev içinde düşen önceki uçaklar dahil). Mühimmat için kredi ödenmez. Sürdürülen ya da üsten bırakılan görevde aynı kural uygulanır (`munitions_left`, `munitions_lost` görev kaydında taşınır).
+- **Tıkanma önlemi (mühimmat):** uçak var ama hiçbiri depodan silahlanamıyor, yolda paket yok ve kredi uçaklardan birinin taşıyabildiği en ucuz pakete yetmiyorsa o paketten 1 tane ücretsiz gönderilir (normal teslim süresiyle). Ücretsiz uçak kuralı yalnız hiç uçak yokken çalışır (§29).
+- **Günlük kredi:** oyun bir takvim gününde (gerçek tarih, `YYYY-AA-GG`) ilk kez açıldığında `daily_credits` (100) verilir; aynı gün tekrar verilmez, oyunun açılmadığı günler birikmez (`last_daily_credit`). Ana menüye bağlanması STOK-3'te.
+- **Sonraki paketler:** STOK-2 arayüz (hazırlık/hangar/sonuç ekranında depo ve kullanılan/dönen sayıları), STOK-3 lojistikte mühimmat satın alma, teslimat, günlük kredi bildirimi, STOK-4 denge.

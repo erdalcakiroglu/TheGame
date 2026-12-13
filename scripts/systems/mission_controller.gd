@@ -98,7 +98,7 @@ func _finish(success: bool, reason: String) -> void:
 		"success": success, "reason": reason, "elapsed": _clock.elapsed,
 		"aircraft_hp": _aircraft.hp, "aircraft_max_hp": _aircraft.max_hp,
 		"energy_left": energy_left, "targets_down": progress.x, "targets_total": progress.y,
-		"munitions_used": _aircraft.get_used_ammo(), "score": score,
+		"munitions_used": _aircraft.get_used_ammo(), "munitions_left": _aircraft.get_ammo_counts(), "score": score,
 		"seed": _context.get("seed", 0), "weather_id": _context.get("weather_id", ""),
 		"mission_id": _context.get("mission_id", ""),
 		"objective": "recon" if _recon else "strike",

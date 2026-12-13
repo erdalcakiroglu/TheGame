@@ -3,7 +3,7 @@ extends RefCounted
 ## Yalnızca veri tutar ve sözlüğe/sözlükten çevirir; dosya işleri SaveService'te, tamir ve kayıp kuralları
 ## FleetRules sistemindedir.
 
-const SAVE_VERSION := 2         # 2: kredi eklendi (0.4)
+const SAVE_VERSION := 3         # 2: kredi eklendi (0.4); 3: mühimmat deposu ve günlük kredi (2.0 STOK-1)
 const Texts := preload("res://scripts/core/texts.gd")
 const MAX_COUNT := 1e12        # kayıttaki sayılar için üst sınır (daha büyüğü bozuk sayılır)
 
@@ -14,16 +14,33 @@ var aircraft: Array = []      # {uid, type_id, name, hp, repair_days}
 var deliveries: Array = []    # yoldaki uçaklar: {days_left, type_id}
 var history: Array = []       # {day, mission_id, success, score, aircraft_uid}
 var best_scores: Dictionary = {}   # mission_id -> puan
+var munitions: Dictionary = {}       # depodaki mühimmat: mühimmat_id -> adet (KURALLAR §72)
+var munition_deliveries: Array = []  # yoldaki mühimmat paketleri: {days_left, munition_id, count}
+var last_daily_credit := ""          # günlük kredinin son verildiği takvim günü (YYYY-AA-GG); "" hiç verilmedi
 
 
-## Yeni oyun: ayarlardaki sayıda, tam canlı uçakla başlar.
+## Yeni oyun: ayarlardaki sayıda, tam canlı uçakla ve dolu depoyla başlar.
 static func new_game(catalog: RefCounted) -> RefCounted:
 	var state: RefCounted = load("res://scripts/core/fleet_state.gd").new()
 	var fleet: Dictionary = catalog.settings["fleet_settings"]
 	state.credits = int(catalog.settings["economy_settings"]["starting_credits"])
+	state.munitions = starting_stock(catalog)
 	for i in int(fleet["starting_aircraft"]):
 		state.add_aircraft(catalog, str(fleet["aircraft_id"]))
 	return state
+
+
+## Katalogdaki her mühimmatın başlangıç stoğu (`supply.starting_stock`).
+static func starting_stock(catalog: RefCounted) -> Dictionary:
+	var stock := {}
+	for munition in catalog.get_all_munitions():
+		stock[str(munition["id"])] = int(munition["supply"]["starting_stock"])
+	return stock
+
+
+## Depodaki adet; bilinmeyen mühimmat 0.
+func get_stock(munition_id: String) -> int:
+	return int(munitions.get(munition_id, 0))
 
 
 func add_aircraft(catalog: RefCounted, type_id: String) -> Dictionary:
@@ -52,6 +69,8 @@ func to_dict() -> Dictionary:
 		"save_version": SAVE_VERSION, "day": day, "credits": credits, "next_number": next_number,
 		"aircraft": aircraft.duplicate(true), "deliveries": deliveries.duplicate(true),
 		"history": history.duplicate(true), "best_scores": best_scores.duplicate(),
+		"munitions": munitions.duplicate(), "munition_deliveries": munition_deliveries.duplicate(true),
+		"last_daily_credit": last_daily_credit,
 	}
 
 
@@ -74,6 +93,13 @@ static func from_dict(data: Variant, catalog: RefCounted, errors: PackedStringAr
 			errors.append("'%s' must be a list" % key)
 	if typeof(data.get("best_scores")) != TYPE_DICTIONARY:
 		errors.append("'best_scores' must be an object")
+	if version >= 3:
+		if typeof(data.get("munitions")) != TYPE_DICTIONARY:
+			errors.append("'munitions' must be an object")
+		if typeof(data.get("munition_deliveries")) != TYPE_ARRAY:
+			errors.append("'munition_deliveries' must be a list")
+		if typeof(data.get("last_daily_credit")) != TYPE_STRING:
+			errors.append("'last_daily_credit' must be a string")
 	if not errors.is_empty():
 		return null
 	var state: RefCounted = load("res://scripts/core/fleet_state.gd").new()
@@ -123,6 +149,27 @@ static func from_dict(data: Variant, catalog: RefCounted, errors: PackedStringAr
 			errors.append("corrupt best score: %s" % mission_id)
 		else:
 			state.best_scores[str(mission_id)] = int(data["best_scores"][mission_id])
+	# Sürüm 3 öncesi kayıtta depo yoktur: başlangıç stoğuyla devam edilir. Kayıtta olmayan (sonradan eklenen)
+	# mühimmat da başlangıç stoğunu alır.
+	state.munitions = starting_stock(catalog)
+	if version >= 3:
+		for munition_id in data["munitions"]:
+			if catalog.get_munition(str(munition_id)).is_empty():
+				errors.append("unknown munition in depot: %s" % munition_id)
+			elif not _is_count(data["munitions"][munition_id]):
+				errors.append("corrupt depot count: %s" % munition_id)
+			else:
+				state.munitions[str(munition_id)] = int(data["munitions"][munition_id])
+		for item in data["munition_deliveries"]:
+			if typeof(item) != TYPE_DICTIONARY or not _is_count(item.get("days_left")) or not _is_count(item.get("count")) \
+					or int(item.get("count", 0)) < 1:
+				errors.append("corrupt munition delivery record: %s" % [item])
+			elif catalog.get_munition(str(item.get("munition_id", ""))).is_empty():
+				errors.append("unknown munition delivery: %s" % item.get("munition_id"))
+			else:
+				state.munition_deliveries.append({"days_left": int(item["days_left"]), "munition_id": str(item["munition_id"]),
+					"count": int(item["count"])})
+		state.last_daily_credit = str(data["last_daily_credit"])
 	return state if errors.is_empty() else null
 
 

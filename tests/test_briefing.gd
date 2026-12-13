@@ -32,7 +32,7 @@ func _init() -> void:
 	await _routing()
 	await _initial()
 	await _equipment()
-	await _credits()
+	await _stock()
 	await _aircraft_change()
 	await _environment()
 	await _no_aircraft()
@@ -57,6 +57,8 @@ func _state() -> RefCounted:
 	state.get_aircraft("ac_2")["repair_days"] = 2
 	state.get_aircraft("ac_2")["hp"] = 40
 	state.credits = 1000
+	for munition_id in state.munitions:   # depo sınırı yalnız _stock() testinde sınanır
+		state.munitions[munition_id] = 99
 	return state
 
 
@@ -141,16 +143,17 @@ func _equipment() -> void:
 	_check("silahsız uçak keşif görevine çıkar", strike.aircraft_uid == unarmed and not strike.start_button.disabled, strike.start_button.get_block_reason())
 
 
-## Kredi sınırı: eldeki krediden fazla bedelli yükleme yapılamaz (kullanılırsa ödenir; eski kural).
-func _credits() -> void:
+## Depo sınırı (KURALLAR §72): depoda olmayan mühimmat yüklenemez; kredi yüklemeyi etkilemez.
+func _stock() -> void:
 	var state := _state()
 	state.credits = 50
+	state.munitions["standard"] = 2
 	SaveService.save(state)
 	var screen: Node = await _open("three_targets", "ac_1")
 	screen.fill_with("standard")
-	_check("kredi yetene kadar eklenir", screen.loadout == {"standard": 2}, screen.loadout)
-	_check("kredi yetmiyor gerekçesi", screen.munition_rows["standard"]["plus"].get_block_reason() == Texts.t("briefing.no_credits"), null)
-	_check("ücretsiz mühimmat krediden etkilenmez", screen.can_add("light"), null)
+	_check("depodaki kadar eklenir", screen.loadout == {"standard": 2}, screen.loadout)
+	_check("depoda kalmadı gerekçesi", screen.munition_rows["standard"]["plus"].get_block_reason() == Texts.t("briefing.no_stock"), null)
+	_check("kredi azken de depodaki hafif yüklenir", screen.can_add("light"), null)
 
 
 ## Uçak değişince ekipman kartları ve taslak yükleme yeni kurallara göre yenilenir, oyuncuya bildirilir.

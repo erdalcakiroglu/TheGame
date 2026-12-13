@@ -4,31 +4,36 @@
     {
       "id": "light",
       "class": "light",
-      "game_stats": { "damage": 30, "base_hit_chance": 85, "range": 360, "min_range": 130, "guidance": "laser", "speed": 90, "capacity_cost": 1, "credit_cost": 0 },
+      "game_stats": { "damage": 30, "base_hit_chance": 85, "range": 360, "min_range": 130, "guidance": "laser", "speed": 90, "capacity_cost": 1, "credit_cost": 5 },
+      "supply": { "pack_size": 4, "pack_price": 20, "delivery_days": 1, "starting_stock": 16, "max_stock": 40 },
       "effect_id": ""
     },
     {
       "id": "standard",
       "class": "standard",
       "game_stats": { "damage": 60, "base_hit_chance": 80, "range": 500, "min_range": 130, "guidance": "laser", "speed": 90, "capacity_cost": 2, "credit_cost": 20 },
+      "supply": { "pack_size": 2, "pack_price": 40, "delivery_days": 1, "starting_stock": 8, "max_stock": 24 },
       "effect_id": ""
     },
     {
       "id": "heavy",
       "class": "heavy",
       "game_stats": { "damage": 100, "base_hit_chance": 70, "range": 700, "min_range": 0, "guidance": "laser", "speed": 90, "capacity_cost": 3, "credit_cost": 40 },
+      "supply": { "pack_size": 2, "pack_price": 80, "delivery_days": 2, "starting_stock": 4, "max_stock": 16 },
       "effect_id": ""
     },
     {
       "id": "teber",
       "class": "bomb",
       "game_stats": { "damage": 180, "base_hit_chance": 75, "range": 680, "min_range": 180, "guidance": "gps", "speed": 80, "capacity_cost": 5, "credit_cost": 60 },
+      "supply": { "pack_size": 2, "pack_price": 120, "delivery_days": 2, "starting_stock": 4, "max_stock": 12 },
       "effect_id": ""
     },
     {
       "id": "tolun",
       "class": "standoff",
       "game_stats": { "damage": 90, "base_hit_chance": 80, "range": 1300, "min_range": 0, "guidance": "gps", "speed": 110, "capacity_cost": 4, "credit_cost": 120 },
+      "supply": { "pack_size": 1, "pack_price": 120, "delivery_days": 3, "starting_stock": 2, "max_stock": 8 },
       "effect_id": ""
     }
   ]

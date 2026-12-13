@@ -376,6 +376,17 @@ func _validate_munition(m: Dictionary, ctx: String) -> void:
 				_err(sctx, "min_range must be less than range")
 		_check_number(stats, "capacity_cost", sctx, 0.0, INF, true, true)
 		_check_number(stats, "credit_cost", sctx, 0.0, INF, true)
+	# Depo ve tedarik (KURALLAR §72): paket büyüklüğü, paket fiyatı, teslim süresi, başlangıç ve üst sınır.
+	var supply := _get_dict(m, "supply", ctx)
+	if not supply.is_empty():
+		var pctx := ctx + " › supply"
+		_check_number(supply, "pack_size", pctx, 0.0, INF, true, true)
+		_check_number(supply, "pack_price", pctx, 0.0, INF, true)
+		_check_number(supply, "delivery_days", pctx, 0.0, INF, true, true)
+		var has_start := _check_number(supply, "starting_stock", pctx, 0.0, INF, true)
+		if _check_number(supply, "max_stock", pctx, 0.0, INF, true, true) and has_start \
+				and float(supply["max_stock"]) < float(supply["starting_stock"]):
+			_err(pctx, "max_stock cannot be less than starting_stock")
 
 
 func _validate_map(m: Dictionary, ctx: String) -> void:
@@ -792,6 +803,7 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 	var economy := _get_dict(s, "economy_settings", ctx)
 	if not economy.is_empty():
 		_check_number(economy, "starting_credits", ctx + " › economy_settings", 0.0, INF, true)
+		_check_number(economy, "daily_credits", ctx + " › economy_settings", 0.0, INF, true)
 		_check_number(economy, "credits_per_score_point", ctx + " › economy_settings", 0.0, INF)
 		_check_number(economy, "repair_cost_per_hp", ctx + " › economy_settings", 0.0, INF, true)
 	var wind := _get_dict(s, "wind_settings", ctx)

@@ -66,7 +66,7 @@ var _wind_to := Vector2.ZERO
 var _shot_count := 0     # ıska noktasını sırayla farklı yöne koymak için
 var _speed_keys := {}             # eylem adı -> çarpan
 var _roster: RefCounted            # SortieRoster: görev içindeki hangar
-var _credits := -1                 # görev başındaki kredi; -1 sınırsız
+var _munitions_lost := {}          # görev boyunca düşen uçaklarla yitirilen mühimmat (KURALLAR §72)
 var _pending_swap := {}            # hangara girerken seçilmiş yeni uçak: {uid, loadout}
 var _speed_before_replacement := 1.0
 var _event_log := EventLog.new()
@@ -124,12 +124,14 @@ func _ready() -> void:
 	var type_id := str(settings["start_aircraft_id"])
 	var aircraft_name := ""
 	var aircraft_hp := 0
-	var credits := -1   # hangar dışı görevde kredi sınırı yoktur
+	var stock := {}          # hangardan uçulan görevde depodaki mühimmat; hangar dışı görevde sınırsız
+	var stock_limited := false
 	var hangar: Array = []
 	if aircraft_uid != "":
 		var state: RefCounted = SaveService.load_or_create(catalog)["state"]
 		var entry: Dictionary = state.get_aircraft(aircraft_uid)
-		credits = state.credits
+		stock = state.munitions.duplicate()
+		stock_limited = true
 		hangar = state.aircraft
 		if entry.is_empty():
 			_show_errors(PackedStringArray([Texts.t("error.aircraft_not_found", [aircraft_uid])]))
@@ -149,14 +151,12 @@ func _ready() -> void:
 		if int(loadout[munition_id]) > 0 and not (aircraft_data["equipment_ids"] as Array).has(str(munition_id)):
 			_show_errors(PackedStringArray([Texts.t("error.munition_incompatible", [munition_id])]))
 			return
-	if not resume_data.is_empty():
-		credits = int(resume_data["setup"]["credits"])   # görev başındaki kredi
 	var slots := int(aircraft_data["game_stats"]["equipment_slots"])
 	if LoadoutRules.total_cost(loadout, catalog) > slots:
 		_show_errors(PackedStringArray([Texts.t("error.loadout_over_capacity")]))
 		return
-	if credits >= 0 and LoadoutRules.credit_cost(loadout, catalog) > credits:
-		_show_errors(PackedStringArray([Texts.t("error.loadout_over_credits")]))
+	if stock_limited and resume_data.is_empty() and not LoadoutRules.fits_stock(loadout, stock):
+		_show_errors(PackedStringArray([Texts.t("error.loadout_over_stock")]))
 		return
 	var world_size := Vector2(map_data["world_size"][0], map_data["world_size"][1])
 	var spawn: Array = map_data["spawn_points"][0]["position"]
@@ -169,11 +169,8 @@ func _ready() -> void:
 	_aircraft.set_recovery_zone(float(map_data["recovery_zone"]["side"]), float(map_data["recovery_zone"]["radius"]))
 	_aircraft.set_pattern_side(str(map_data.get("pattern_side", "nearest")))
 	_aircraft.set_loadout(loadout)
-	var prices := {}
-	for munition in catalog.get_all_munitions():
-		prices[str(munition["id"])] = int(munition["game_stats"]["credit_cost"])
-	_aircraft.set_ammo_budget(prices, credits)
-	_credits = credits
+	# Depo = stoktan yükleme düşülmüş hali; sürdürülen görevde kayıttaki depo bunun üstüne yazılır.
+	_aircraft.set_ammo_depot(LoadoutRules.subtract_counts(stock, loadout), stock_limited)
 	if aircraft_hp > 0:
 		_aircraft.hp = mini(aircraft_hp, _aircraft.max_hp)
 	var wind: Dictionary = weather_data["wind"]
@@ -231,7 +228,7 @@ func _ready() -> void:
 	combat.attack_resolved.connect(_on_attack_effect)
 	_defense_system.defense_fired.connect(_on_defense_effect)
 	_setup_engine_sound(aircraft_data)
-	hud.setup_hangar(_roster, get_remaining_credits)
+	hud.setup_hangar(_roster, get_stock_info)
 	hud.hangar_requested.connect(request_hangar)
 	hud.add_volume_control(VolumeControl.new())
 	_defense_system.activated.connect(func(defense_id: String):
@@ -251,11 +248,13 @@ func _setup_engine_sound(aircraft_data: Dictionary) -> void:
 		float(aircraft_data["game_stats"]["move_speed"]))
 
 
-## Mühimmata harcanabilecek kredi (kullanılanlar düşülmüş); -1 sınırsız.
-func get_remaining_credits() -> int:
-	if _credits < 0:
-		return -1
-	return maxi(0, _credits - LoadoutRules.credit_cost(_aircraft.get_used_ammo(), catalog))
+## Hangarda yüklenebilecek mühimmat: {limited, stock}. `stock` = depo + yerdeki uçağın üstündeki (düşmemişse; yükleme
+## değişince ya da uçak değişince üstündeki depoya döner). Hangar dışı görevde `limited` false, `stock` boş.
+func get_stock_info() -> Dictionary:
+	if not _aircraft.is_depot_limited():
+		return {"limited": false, "stock": {}}
+	var on_board: Dictionary = {} if _aircraft.is_disabled else _aircraft.get_ammo_counts()
+	return {"limited": true, "stock": LoadoutRules.sum_counts(_aircraft.get_depot(), on_board)}
 
 
 ## Üste uçak ve mühimmat değiştirme komutu (KURALLAR §51). Uçak düşmüşse yedek hangardan çıkar.
@@ -266,14 +265,15 @@ func request_hangar(uid: String, new_loadout: Dictionary) -> bool:
 	for munition_id in new_loadout:
 		if int(new_loadout[munition_id]) > 0 and not (data["equipment_ids"] as Array).has(str(munition_id)):
 			return false
-	var remaining := get_remaining_credits()
+	var info := get_stock_info()
 	if LoadoutRules.total_cost(new_loadout, catalog) > int(data["game_stats"]["equipment_slots"]) \
-			or (remaining >= 0 and LoadoutRules.credit_cost(new_loadout, catalog) > remaining):
+			or (info["limited"] and not LoadoutRules.fits_stock(new_loadout, info["stock"])):
 		return false
 	if _aircraft.is_disabled:
 		if uid == _roster.current_uid:
 			return false
 		_roster.switch_to(uid, 0, _aircraft.max_hp, true)
+		_munitions_lost = LoadoutRules.sum_counts(_munitions_lost, _aircraft.drop_ammo())   # düşen uçağın mühimmatı yitirildi
 		_change_aircraft(uid, new_loadout)
 		_aircraft.needs_sortie = true
 		_aircraft.begin_hangar_visit(_aircraft.get_service_seconds(), 0.5)
@@ -524,6 +524,7 @@ func _on_mission_finished(result: Dictionary) -> void:
 	_clock.set_speed(0.0)
 	_hud.close_hangar()
 	result["previous_aircraft"] = _roster.get_previous_results()
+	result["munitions_lost"] = _munitions_lost.duplicate()
 	_event_log.record(_clock.elapsed, "mission", "mission_finished", result.duplicate(true))
 	_apply_to_fleet(result)
 	MissionSaveService.delete()   # biten görevin askı kaydı kalmaz
@@ -678,14 +679,14 @@ func capture() -> Dictionary:
 		},
 		"setup": {
 			"mission_id": mission_id, "weather_id": weather_id, "weather_choice": weather_choice, "difficulty_id": difficulty_id,
-			"aircraft_uid": aircraft_uid, "loadout": loadout.duplicate(), "seed": str(_mission_seed), "credits": _credits,
+			"aircraft_uid": aircraft_uid, "loadout": loadout.duplicate(), "seed": str(_mission_seed),
 		},
 		"state": {
 			"clock": _clock.to_save(), "return_speed": _return_speed.to_save(),
 			"random": {"combat": _combat_random.to_save(), "part": _combat.part_random.to_save(), "defense": _defense_random.to_save()},
 			"aircraft": _aircraft.to_save(), "targets": targets, "fog": _fog.to_save(), "combat": _combat.to_save(),
 			"roster": _roster.to_save(), "pending_swap": _pending_swap.duplicate(true), "shot_count": _shot_count, "log": _event_log.entries.duplicate(true),
-			"speed_before_replacement": _speed_before_replacement,
+			"speed_before_replacement": _speed_before_replacement, "munitions_lost": _munitions_lost.duplicate(),
 		},
 	}
 
@@ -713,6 +714,7 @@ func restore_state(state: Dictionary) -> void:
 	_shot_count = int(state["shot_count"])
 	_event_log.entries = (state.get("log", []) as Array).duplicate(true)
 	_speed_before_replacement = float(state["speed_before_replacement"])
+	_munitions_lost = MissionSaveService.int_map(state.get("munitions_lost", {}))
 	_return_speed.from_save(state["return_speed"])
 	_clock.from_save(state["clock"])
 	_event_log.record(_clock.elapsed, "mission", "mission_resumed", {})

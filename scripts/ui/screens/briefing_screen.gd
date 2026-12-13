@@ -541,7 +541,7 @@ func fill_with(munition_id: String) -> void:
 	_refresh()
 
 
-## Yuva ve kredi sınırı (eski hazırlık ekranıyla aynı kural).
+## Yuva ve depo sınırı (KURALLAR §72).
 func can_add(munition_id: String) -> bool:
 	return add_block_reason(munition_id) == ""
 
@@ -552,9 +552,8 @@ func add_block_reason(munition_id: String) -> String:
 		return Texts.t("briefing.full")
 	if not LoadoutRules.can_add(loadout, munition_id, catalog, _slots):
 		return Texts.t("briefing.full")
-	var price := int(catalog.get_munition(munition_id)["game_stats"]["credit_cost"])
-	if LoadoutRules.credit_cost(loadout, catalog) + price > state.credits:
-		return Texts.t("briefing.no_credits")
+	if not LoadoutRules.can_add_from_stock(loadout, munition_id, state.munitions):
+		return Texts.t("briefing.no_stock")
 	return ""
 
 

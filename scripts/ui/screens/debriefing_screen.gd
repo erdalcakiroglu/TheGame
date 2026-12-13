@@ -291,17 +291,17 @@ func _build_actions() -> void:
 	to_base_button.custom_minimum_size.x = UiTokens.px(260)
 	to_base_button.activated.connect(func(): SceneFlow.go_to_base(get_tree(), catalog))
 	shell.action_right.add_child(to_base_button)
-	# Eski sonuç ekranıyla aynı kurallar: tamirdeki/kaybedilen uçakla tekrar uçulmaz; aynı yükleme için kredi yetmeli.
+	# Tamirdeki/kaybedilen uçakla tekrar uçulmaz; aynı yükleme depodaki mühimmata sığmalı (KURALLAR §72).
 	var note := ""
 	if unavailable and not spare.is_empty():
 		note = Texts.t("result.retry_spare_" + str(outcome["status"]), [outcome["name"], spare["name"]])
 		unavailable = false
-	var short_of_credits: bool = not outcome.is_empty() and LoadoutRules.credit_cost(loadout, catalog) > int(outcome["credits"])
+	var short_of_stock: bool = outcome.has("munitions") and not LoadoutRules.fits_stock(loadout, outcome["munitions"])
 	var reason := ""
 	if unavailable:
 		reason = Texts.t("result.retry_blocked_" + str(outcome["status"]), [outcome["name"]])
-	elif short_of_credits:
-		reason = Texts.t("result.retry_blocked_credits")
+	elif short_of_stock:
+		reason = Texts.t("result.retry_blocked_stock")
 	retry_button.set_blocked(reason)
 	prep_button.set_blocked(reason if unavailable else "")
 	block_label.text = reason if reason != "" else note

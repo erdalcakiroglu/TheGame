@@ -76,7 +76,8 @@ func _result(success: bool, fleet: Dictionary) -> Dictionary:
 
 func _fleet(status: String, credits := 5000) -> Dictionary:
 	return {"name": "İHA-01", "status": status, "repair_days": 2 if status == "damaged" else 0, "delivery_days": 0,
-		"reward": 900, "ammo_cost": 100, "repair_cost": 300 if status == "damaged" else 0, "credits": credits, "others": []}
+		"reward": 900, "ammo_cost": 0, "repair_cost": 300 if status == "damaged" else 0, "credits": credits, "others": [],
+		"munitions": {"light": 16, "standard": 4}}
 
 
 func _open_results(result: Dictionary, loadout := {}) -> Node:
@@ -112,7 +113,7 @@ func _debrief_success() -> void:
 		screen.cards["score"].get_sub())
 	_check("süre kartı dd:ss", screen.cards["time"].get_value() == "02:05", screen.cards["time"].get_value())
 	_check("hedef kartı", screen.cards["targets"].get_value() == "2/3", screen.cards["targets"].get_value())
-	_check("net kredi = ödül − mühimmat − tamir", screen.cards["credits"].get_value() == "+800", screen.cards["credits"].get_value())
+	_check("net kredi = ödül − mühimmat (0) − tamir", screen.cards["credits"].get_value() == "+900", screen.cards["credits"].get_value())
 	_check("bakiye sonuçtan", screen.cards["credits"].get_sub() == Texts.t("debrief.balance", ["5.000"]), screen.cards["credits"].get_sub())
 	_check("tekrar dene açık, neden yok", not screen.retry_button.disabled and not screen.block_label.visible, screen.block_label.text)
 	_check("birincil eylem Üsse Dön", screen.to_base_button.text == Texts.t("result.to_base")
@@ -157,9 +158,9 @@ func _debrief_failure() -> void:
 	fleet_state.get_aircraft("ac_3")["repair_days"] = 0
 	SaveService.save(fleet_state)
 	screen = await _open_results(_result(true, _fleet("ok", 10)), {"standard": 5})
-	_check("kredi yetmezse tekrar deneme kapalı", screen.retry_button.disabled
-		and screen.block_label.text == Texts.t("result.retry_blocked_credits"), screen.block_label.text)
-	_check("kredi yetmezse hazırlık açık", not screen.prep_button.disabled, null)
+	_check("depo yetmezse tekrar deneme kapalı (§72)", screen.retry_button.disabled
+		and screen.block_label.text == Texts.t("result.retry_blocked_stock"), screen.block_label.text)
+	_check("depo yetmezse hazırlık açık", not screen.prep_button.disabled, null)
 
 
 ## Hangarda olmayan uçakla oynanan görev: kredi kartı ve uçak satırı gösterilmez (veri uydurulmaz).
@@ -186,7 +187,7 @@ func _no_duplicate_reward() -> void:
 	var fleet: Dictionary = screen.result.get("fleet", {})
 	_check("bakiye kayıtla eşleşir", int(fleet.get("credits", -1)) == saved.credits
 		and screen.shell.get_status("credits").replace(".", "") == str(saved.credits), [fleet.get("credits"), saved.credits])
-	_check("mühimmat gideri düşüldü", saved.credits == credits_before - int(fleet["ammo_cost"]) + int(fleet["reward"]), saved.credits)
+	_check("mühimmat ödenmez: gider 0, bakiye önceki + ödül", int(fleet["ammo_cost"]) == 0 and saved.credits == credits_before + int(fleet["reward"]), saved.credits)
 	var bytes := FileAccess.get_file_as_bytes(SAVE)
 	for i in 2:
 		screen = await _open_results(screen.result, screen.loadout)

@@ -18,17 +18,17 @@ var aircraft_buttons := {}   # uid -> Button
 var _roster: RefCounted
 var _catalog: RefCounted
 var _aircraft: Node2D
-var _credits_left := Callable()
+var _stock_info := Callable()   # () -> {limited, stock}: hangarda yüklenebilecek mühimmat (MissionScene.get_stock_info)
 var _loadout := {}
 var _munition_box: VBoxContainer
 var _info_label: Label
 
 
-func setup(roster: RefCounted, catalog: RefCounted, aircraft: Node2D, credits_left: Callable) -> void:
+func setup(roster: RefCounted, catalog: RefCounted, aircraft: Node2D, stock_info: Callable) -> void:
 	_roster = roster
 	_catalog = catalog
 	_aircraft = aircraft
-	_credits_left = credits_left
+	_stock_info = stock_info
 	theme = UiThemeV2.get_theme()   # yeni arayüz görünümü (Esc menüsüyle aynı)
 	theme_type_variation = "KitCard"
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -83,14 +83,13 @@ func _data(uid: String) -> Dictionary:
 func _default_loadout(uid: String) -> Dictionary:
 	var result := {}
 	var data := _data(uid)
-	var remaining: int = _credits_left.call()
+	var info: Dictionary = _stock_info.call()
 	for munition_id in _aircraft.get_planned_loadout():
 		if not (data["equipment_ids"] as Array).has(munition_id):
 			continue
 		for i in int(_aircraft.get_planned_loadout()[munition_id]):
-			var price := int(_catalog.get_munition(munition_id)["game_stats"]["credit_cost"])
 			if not LoadoutRules.can_add(result, munition_id, _catalog, int(data["game_stats"]["equipment_slots"])) \
-					or (remaining >= 0 and LoadoutRules.credit_cost(result, _catalog) + price > remaining):
+					or (info["limited"] and not LoadoutRules.can_add_from_stock(result, munition_id, info["stock"])):
 				break
 			result[munition_id] = int(result.get(munition_id, 0)) + 1
 	return result
@@ -102,9 +101,8 @@ func _can_add(munition_id: String) -> bool:
 		return false
 	if not LoadoutRules.can_add(_loadout, munition_id, _catalog, int(data["game_stats"]["equipment_slots"])):
 		return false
-	var remaining: int = _credits_left.call()
-	var price := int(_catalog.get_munition(munition_id)["game_stats"]["credit_cost"])
-	return remaining < 0 or LoadoutRules.credit_cost(_loadout, _catalog) + price <= remaining
+	var info: Dictionary = _stock_info.call()
+	return not info["limited"] or LoadoutRules.can_add_from_stock(_loadout, munition_id, info["stock"])
 
 
 func _rebuild() -> void:
@@ -152,9 +150,6 @@ func _rebuild() -> void:
 	_info_label.theme_type_variation = &"KitMuted"
 	var slots := int(_data(selected_uid)["game_stats"]["equipment_slots"])
 	_info_label.text = Texts.t("prep.capacity", [LoadoutRules.total_cost(_loadout, _catalog), slots])
-	var remaining: int = _credits_left.call()
-	if remaining >= 0:
-		_info_label.text += "\n" + Texts.t("prep.credits", [LoadoutRules.credit_cost(_loadout, _catalog), remaining])
 	column.add_child(_info_label)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))

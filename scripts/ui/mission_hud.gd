@@ -424,10 +424,10 @@ func add_quality_control(control: Control) -> void:
 
 
 ## Alt şeritteki "Hangar" düğmesi uçak yerdeyken görünür.
-func setup_hangar(roster: RefCounted, credits_left: Callable) -> void:
+func setup_hangar(roster: RefCounted, stock_info: Callable) -> void:
 	hangar_panel = HangarPanel.new()
 	add_child(hangar_panel)
-	hangar_panel.setup(roster, _catalog, _aircraft, credits_left)
+	hangar_panel.setup(roster, _catalog, _aircraft, stock_info)
 	hangar_button.pressed.connect(func():
 		if hangar_panel.visible:
 			hangar_panel.close()

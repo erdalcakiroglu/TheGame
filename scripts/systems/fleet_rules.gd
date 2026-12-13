@@ -1,6 +1,6 @@
 extends RefCounted
-## Filo kuralları (KURALLAR §28, §29): görev sonucunun hangara işlenmesi, tamir, kayıp, satın alma ve tedarik.
-## Yalnızca FleetState'i değiştirir; kaydetme çağıranın işidir.
+## Filo kuralları (KURALLAR §28, §29, §72): görev sonucunun hangara işlenmesi, tamir, kayıp, satın alma, tedarik,
+## mühimmat deposu ve günlük kredi. Yalnızca FleetState'i değiştirir; kaydetme çağıranın işidir.
 
 const DifficultyRules := preload("res://scripts/systems/difficulty_rules.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
@@ -9,8 +9,11 @@ const LOSS_REASONS := ["aircraft_lost", "energy_depleted"]   # uçak düştü
 
 
 ## Biten görevi işler. Dönen sözlük: {name, type_id, status: "ok" | "damaged" | "lost", repair_days, delivery_days,
-## reward, ammo_cost, repair_cost, credits}. Giderler ödenen tutardır: kredi eksiye düşmez.
-## delivery_days yalnızca bu görevden sonra ücretsiz acil uçak sipariş edildiyse 0'dan büyüktür. Uçak hangarda yoksa boş sözlük.
+## reward, ammo_cost, repair_cost, credits, munitions_used, munitions_returned, munitions_lost, munitions, munition_delivery}.
+## Giderler ödenen tutardır: kredi eksiye düşmez. Mühimmat ödenmez (ammo_cost her zaman 0): kullanılan ve düşen uçakla
+## yitirilen depodan düşer, kalan depoya döner (KURALLAR §72). `munitions` görev sonrası depo, `munition_delivery`
+## ücretsiz acil paket sipariş edildiyse {munition_id, count, days}. delivery_days yalnızca bu görevden sonra ücretsiz
+## acil uçak sipariş edildiyse 0'dan büyüktür. Uçak hangarda yoksa boş sözlük.
 static func apply_mission_result(state: RefCounted, result: Dictionary, catalog: RefCounted) -> Dictionary:
 	var uid := str(result.get("aircraft_uid", ""))
 	var entry: Dictionary = state.get_aircraft(uid)
@@ -18,7 +21,7 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 		return {}
 	var rules: Dictionary = catalog.settings["fleet_settings"]
 	var outcome := {"name": str(entry["name"]), "type_id": str(entry["type_id"]), "status": "ok", "repair_days": 0, "delivery_days": 0,
-		"reward": 0, "ammo_cost": 0, "repair_cost": 0, "credits": 0}
+		"reward": 0, "ammo_cost": 0, "repair_cost": 0, "credits": 0, "munition_delivery": {}}
 	state.history.append({"day": state.day, "mission_id": str(result["mission_id"]), "success": bool(result["success"]),
 		"score": int(result["score"]), "aircraft_uid": uid, "aircraft_name": str(entry["name"])})
 	if result["success"]:
@@ -27,16 +30,18 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 		outcome["reward"] = mission_reward(int(result["score"]), catalog,
 			DifficultyRules.reward_multiplier(catalog, mission_id, str(result.get("difficulty_id", ""))))
 		state.credits += outcome["reward"]
-	var used: Dictionary = result.get("munitions_used", {})
-	outcome["ammo_cost"] = _pay(state, LoadoutRules.credit_cost(used, catalog))
+	var lost_aircraft := LOSS_REASONS.has(str(result["reason"]))
+	_apply_munitions(state, result, lost_aircraft, outcome)
 	outcome["credits"] = state.credits
 	# Görev bir üs günü sayılır: önce gün ilerler (diğer tamirler), sonra bu görevin hasarı yazılır.
 	advance_day(state, catalog)
 	_apply_previous(state, result, catalog, outcome)
-	if LOSS_REASONS.has(str(result["reason"])):
+	if lost_aircraft:
 		state.aircraft.erase(entry)
 		outcome["status"] = "lost"
 		outcome["delivery_days"] = _order_emergency(state, catalog)
+		outcome["munition_delivery"] = _order_emergency_pack(state, catalog)
+		outcome["munitions"] = state.munitions.duplicate()
 		return outcome
 	var max_hp := int(catalog.get_aircraft(entry["type_id"])["game_stats"]["hp"])
 	var damage := max_hp - int(result["aircraft_hp"])
@@ -48,7 +53,22 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 		outcome["repair_cost"] += _pay(state, damage * int(catalog.settings["economy_settings"]["repair_cost_per_hp"]))
 		outcome["credits"] = state.credits
 	outcome["delivery_days"] = _order_emergency(state, catalog)
+	outcome["munition_delivery"] = _order_emergency_pack(state, catalog)
+	outcome["munitions"] = state.munitions.duplicate()
 	return outcome
+
+
+## Mühimmat muhasebesi (KURALLAR §72): kullanılan (`munitions_used`) ve görev boyunca düşen uçaklarla yitirilen
+## (`munitions_lost`; son uçak da düştüyse üstündeki `munitions_left` eklenir) depodan düşer. Dönen uçağın üstündeki
+## mühimmat (`munitions_left`) depoda kalır; sonuç için `munitions_returned` olarak yazılır.
+static func _apply_munitions(state: RefCounted, result: Dictionary, lost_aircraft: bool, outcome: Dictionary) -> void:
+	var used: Dictionary = LoadoutRules.sum_counts(result.get("munitions_used", {}), {})
+	var left: Dictionary = LoadoutRules.sum_counts(result.get("munitions_left", {}), {})
+	var lost: Dictionary = LoadoutRules.sum_counts(result.get("munitions_lost", {}), left if lost_aircraft else {})
+	state.munitions = LoadoutRules.subtract_counts(state.munitions, LoadoutRules.sum_counts(used, lost))
+	outcome["munitions_used"] = used
+	outcome["munitions_returned"] = {} if lost_aircraft else left
+	outcome["munitions_lost"] = lost
 
 
 ## Görev sırasında değiştirilen veya düşen önceki uçaklar (KURALLAR §51): kayıp silinir, hasarlı tamire girer.
@@ -89,7 +109,7 @@ static func repair_days(damage: int, hp_per_day: int) -> int:
 	return 0 if damage <= 0 else ceili(float(damage) / float(hp_per_day))
 
 
-## Bir üs günü: tamir sayaçları ilerler (biten uçak tam canlı olur), teslimatlar yaklaşır.
+## Bir üs günü: tamir sayaçları ilerler (biten uçak tam canlı olur), uçak ve mühimmat teslimatları yaklaşır.
 static func advance_day(state: RefCounted, catalog: RefCounted) -> void:
 	var rules: Dictionary = catalog.settings["fleet_settings"]
 	state.day += 1
@@ -106,7 +126,64 @@ static func advance_day(state: RefCounted, catalog: RefCounted) -> void:
 		else:
 			state.add_aircraft(catalog, str(delivery["type_id"]))
 	state.deliveries = pending
+	var pending_packs: Array = []
+	for delivery in state.munition_deliveries:
+		var left := int(delivery["days_left"]) - 1
+		if left > 0:
+			pending_packs.append({"days_left": left, "munition_id": str(delivery["munition_id"]), "count": int(delivery["count"])})
+		else:
+			add_stock(state, catalog, str(delivery["munition_id"]), int(delivery["count"]))
+	state.munition_deliveries = pending_packs
 	_order_emergency(state, catalog)
+	_order_emergency_pack(state, catalog)
+
+
+## Depoya mühimmat ekler; `max_stock` üstü kabul edilmez (fazlası düşer). Eklenen adedi döndürür.
+static func add_stock(state: RefCounted, catalog: RefCounted, munition_id: String, count: int) -> int:
+	var max_stock := int(catalog.get_munition(munition_id)["supply"]["max_stock"])
+	var added := clampi(max_stock - state.get_stock(munition_id), 0, count)
+	state.munitions[munition_id] = state.get_stock(munition_id) + added
+	return added
+
+
+## Yoldaki paketlerdeki adet.
+static func pending_stock(state: RefCounted, munition_id: String) -> int:
+	var total := 0
+	for delivery in state.munition_deliveries:
+		if str(delivery["munition_id"]) == munition_id:
+			total += int(delivery["count"])
+	return total
+
+
+## Paket satın alma engeli: "max" (depo + yoldaki + paket üst sınırı aşar), "credits" (kredi yetmiyor) veya "".
+static func munition_block_reason(state: RefCounted, catalog: RefCounted, munition_id: String) -> String:
+	var supply: Dictionary = catalog.get_munition(munition_id)["supply"]
+	if state.get_stock(munition_id) + pending_stock(state, munition_id) + int(supply["pack_size"]) > int(supply["max_stock"]):
+		return "max"
+	if state.credits < int(supply["pack_price"]):
+		return "credits"
+	return ""
+
+
+## Krediyle bir paket sipariş eder: `pack_price` hemen ödenir, `pack_size` adet `delivery_days` üs günü sonra gelir.
+static func order_munitions(state: RefCounted, catalog: RefCounted, munition_id: String) -> bool:
+	if catalog.get_munition(munition_id).is_empty() or munition_block_reason(state, catalog, munition_id) != "":
+		return false
+	var supply: Dictionary = catalog.get_munition(munition_id)["supply"]
+	_pay(state, int(supply["pack_price"]))
+	state.munition_deliveries.append({"days_left": int(supply["delivery_days"]), "munition_id": munition_id, "count": int(supply["pack_size"])})
+	return true
+
+
+## Günlük kredi (KURALLAR §72): oyun `today` (YYYY-AA-GG) gününde ilk kez açılıyorsa `daily_credits` eklenir.
+## Verilen tutarı döndürür; aynı gün ikinci çağrı 0 verir. Oyunun açılmadığı günler birikmez.
+static func grant_daily_credit(state: RefCounted, catalog: RefCounted, today: String) -> int:
+	if today == "" or state.last_daily_credit == today:
+		return 0
+	var amount := int(catalog.settings["economy_settings"]["daily_credits"])
+	state.credits += amount
+	state.last_daily_credit = today
+	return amount
 
 
 ## Satın alma engeli: "full" (filo sınırı), "credits" (kredi yetmiyor) veya "" (sipariş verilebilir).
@@ -142,21 +219,41 @@ static func spare_aircraft(state: RefCounted, type_id: String, except_uid: Strin
 	return {}
 
 
-## Hangarda eldeki krediyle en az bir mühimmatı yüklenebilen bir uçak var mı? (Tamirdeki de sayılır.)
+## Hangarda depodaki mühimmatlardan en az birini taşıyabilen bir uçak var mı? (Tamirdeki de sayılır.)
 static func has_usable_aircraft(state: RefCounted, catalog: RefCounted) -> bool:
 	for entry in state.aircraft:
 		for munition_id in catalog.get_aircraft(entry["type_id"])["equipment_ids"]:
-			if int(catalog.get_munition(str(munition_id))["game_stats"]["credit_cost"]) <= state.credits:
+			if state.get_stock(str(munition_id)) > 0:
 				return true
 	return false
 
 
-## Tıkanma önlemi: kullanılabilir uçak ve sipariş yok, kredi en ucuz uçağa da yetmiyorsa 1 ücretsiz başlangıç tipi gönderilir.
+## Tıkanma önlemi (uçak): hiç uçak ve sipariş yok, kredi en ucuz uçağa da yetmiyorsa 1 ücretsiz başlangıç tipi gönderilir.
 ## Sipariş verildiyse teslim süresini, verilmediyse 0 döndürür.
 static func _order_emergency(state: RefCounted, catalog: RefCounted) -> int:
-	if not state.deliveries.is_empty() or has_usable_aircraft(state, catalog) or state.credits >= cheapest_price(catalog):
+	if not state.aircraft.is_empty() or not state.deliveries.is_empty() or state.credits >= cheapest_price(catalog):
 		return 0
 	var rules: Dictionary = catalog.settings["fleet_settings"]
 	var days := int(rules["replacement_days"])
 	state.deliveries.append({"days_left": days, "type_id": str(rules["aircraft_id"])})
 	return days
+
+
+## Tıkanma önlemi (mühimmat, KURALLAR §72): uçak var ama hiçbiri depodan silahlanamıyor, yolda paket yok ve kredi
+## uçaklardan birinin taşıyabildiği en ucuz pakete yetmiyorsa o paketten 1 tane ücretsiz gönderilir.
+## Sipariş verildiyse {munition_id, count, days}, verilmediyse boş sözlük döndürür.
+static func _order_emergency_pack(state: RefCounted, catalog: RefCounted) -> Dictionary:
+	if state.aircraft.is_empty() or not state.munition_deliveries.is_empty() or has_usable_aircraft(state, catalog):
+		return {}
+	var cheapest := ""
+	for entry in state.aircraft:
+		for munition_id in catalog.get_aircraft(entry["type_id"])["equipment_ids"]:
+			var price := int(catalog.get_munition(str(munition_id))["supply"]["pack_price"])
+			if cheapest == "" or price < int(catalog.get_munition(cheapest)["supply"]["pack_price"]):
+				cheapest = str(munition_id)
+	if cheapest == "" or state.credits >= int(catalog.get_munition(cheapest)["supply"]["pack_price"]):
+		return {}
+	var supply: Dictionary = catalog.get_munition(cheapest)["supply"]
+	var order := {"days_left": int(supply["delivery_days"]), "munition_id": cheapest, "count": int(supply["pack_size"])}
+	state.munition_deliveries.append(order)
+	return {"munition_id": cheapest, "count": int(supply["pack_size"]), "days": int(supply["delivery_days"])}

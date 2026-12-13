@@ -409,7 +409,7 @@ func _interface() -> void:
 	var state_base: RefCounted = SaveService.load_or_create(_catalog)["state"]
 	var plane: Dictionary = state_base.get_aircraft("ac_1")
 	_check("üsten bırakma: sonuç ekranı, askı kaydı silinir", results != null and not MissionSaveService.exists(), null)
-	_check("üsten bırakma: görev başarısız, uçak hasarla döner, mühimmat ödenir", state_base.history.size() == 1
+	_check("üsten bırakma: görev başarısız, uçak hasarla döner, onarım ödenir", state_base.history.size() == 1
 		and not state_base.history[0]["success"] and int(plane["hp"]) == 70 and int(plane["repair_days"]) > 0
 		and state_base.credits < int(JSON.parse_string(career)["credits"]), [state_base.history, plane, state_base.credits])
 	_write_file(SAVE, career)

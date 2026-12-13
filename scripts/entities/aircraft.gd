@@ -75,8 +75,8 @@ var _wind_min_factor := 1.0
 var _energy_per_second := 0.0
 var _loadout: Dictionary = {}   # hazırlıkta seçilen yükleme; üste ikmal buna tamamlar
 var _used: Dictionary = {}   # mühimmat_id -> görev boyunca harcanan adet
-var _ammo_prices: Dictionary = {}   # mühimmat_id -> kredi bedeli
-var _ammo_budget := -1              # görevde mühimmata harcanabilecek kredi; -1 sınırsız
+var _depot: Dictionary = {}   # üs deposundaki (uçakta olmayan) mühimmat: mühimmat_id -> adet (KURALLAR §72)
+var _depot_limited := false   # hangardan uçulan görevde ikmal depoyla sınırlıdır; değilse sınırsız
 var _low_energy_threshold := 0.0
 var _service_seconds := 0.0
 var _service_left := 0.0
@@ -221,7 +221,7 @@ func reconfigure(aircraft_data: Dictionary, new_name: String, new_hp: int) -> vo
 	energy_changed.emit(energy, max_energy)
 
 
-## Görev sırasında yüklemeyi değiştirir; kredi yetmeyen mühimmat eksik yüklenir.
+## Görev sırasında yüklemeyi değiştirir: fazlası depoya döner, eksiği depodan alınır; depoda yoksa eksik yüklenir.
 func apply_loadout(loadout: Dictionary) -> void:
 	_loadout = {}
 	for munition_id in loadout:
@@ -372,10 +372,34 @@ func get_range_rings() -> Array:
 	return rings
 
 
-## Hangardan uçulan görevde mühimmat bütçesi: ikmal, ödenemeyecek mühimmatı yüklemez.
-func set_ammo_budget(prices: Dictionary, budget: int) -> void:
-	_ammo_prices = prices.duplicate()
-	_ammo_budget = budget
+## Üs deposu (uçaktaki yükleme hariç). `limited` ise ikmal depodakinden fazlasını yüklemez; değilse ikmal sınırsızdır.
+func set_ammo_depot(depot: Dictionary, limited: bool) -> void:
+	_depot = _int_map(depot)
+	_depot_limited = limited
+
+
+func get_depot() -> Dictionary:
+	return _depot.duplicate()
+
+
+func is_depot_limited() -> bool:
+	return _depot_limited
+
+
+## Uçaktaki mühimmat (sıfır olanlar atılır).
+func get_ammo_counts() -> Dictionary:
+	var counts := {}
+	for munition_id in _ammo:
+		if get_ammo(munition_id) > 0:
+			counts[munition_id] = get_ammo(munition_id)
+	return counts
+
+
+## Düşen uçağın üstündeki mühimmat yitirilir: sayımı döndürür ve uçağı boşaltır (depoya dönmez).
+func drop_ammo() -> Dictionary:
+	var dropped := get_ammo_counts()
+	_ammo = {}
+	return dropped
 
 
 ## Görev boyunca harcanan mühimmat (ikmallerden bağımsız toplam).
@@ -1030,24 +1054,31 @@ func _finish_service() -> void:
 		ammo_shortage.emit()
 
 
-## Mühimmatı hazırlıktaki yüklemeye tamamlar. Bütçe, harcananlar düşüldükten sonra yetmiyorsa eksik yükler
-## (bedelsiz mühimmat her zaman tam yüklenir). Eksik kaldıysa true döner.
+## Mühimmatı hazırlıktaki yüklemeye tamamlar: yüklemeden fazlası depoya döner, eksiği depodan alınır. Depo sınırlıysa
+## ve yetmiyorsa eksik yükler. Eksik kaldıysa true döner.
 func _reload_ammo() -> bool:
-	_ammo = _loadout.duplicate()
-	if _ammo_budget < 0:
-		return false
-	var left := _ammo_budget
-	for munition_id in _used:
-		left -= int(_used[munition_id]) * int(_ammo_prices.get(munition_id, 0))
 	var short := false
+	var ids := _loadout.keys()
 	for munition_id in _ammo:
-		var price := int(_ammo_prices.get(munition_id, 0))
-		if price <= 0:
-			continue
-		var count := mini(int(_ammo[munition_id]), maxi(0, left) / price)
-		short = short or count < int(_ammo[munition_id])
-		_ammo[munition_id] = count
-		left -= count * price
+		if not ids.has(munition_id):
+			ids.append(munition_id)
+	for munition_id in ids:
+		var target := int(_loadout.get(munition_id, 0))
+		var have := get_ammo(munition_id)
+		if have > target:
+			_depot[munition_id] = int(_depot.get(munition_id, 0)) + have - target
+			have = target
+		elif have < target:
+			var take := target - have
+			if _depot_limited:
+				take = mini(take, int(_depot.get(munition_id, 0)))
+				_depot[munition_id] = int(_depot.get(munition_id, 0)) - take
+			have += take
+			short = short or have < target
+		if have > 0 or _loadout.has(munition_id):
+			_ammo[munition_id] = have
+		else:
+			_ammo.erase(munition_id)
 	var before := selected_munition_id
 	_select_default()
 	if selected_munition_id != before:
@@ -1116,7 +1147,7 @@ func to_save() -> Dictionary:
 		"selected_munition_id": selected_munition_id,
 		"hp": hp, "is_disabled": is_disabled, "disabled_reason": disabled_reason,
 		"energy": energy, "landing_energy": landing_energy,
-		"ammo": _ammo.duplicate(), "loadout": _loadout.duplicate(), "used": _used.duplicate(),
+		"ammo": _ammo.duplicate(), "loadout": _loadout.duplicate(), "used": _used.duplicate(), "depot": _depot.duplicate(),
 		"service_left": _service_left, "needs_sortie": needs_sortie,
 		"hangar_total": _hangar_total, "hangar_from": _hangar_from, "change_pending": _change_pending,
 		"manual_turn": manual_turn, "landing": _landing, "approach_stage": int(_approach_stage),
@@ -1142,6 +1173,7 @@ func from_save(data: Dictionary) -> void:
 	_ammo = _int_map(data["ammo"])
 	_loadout = _int_map(data["loadout"])
 	_used = _int_map(data["used"])
+	_depot = _int_map(data.get("depot", _depot))
 	selected_munition_id = str(data["selected_munition_id"])
 	_service_left = float(data["service_left"])
 	needs_sortie = bool(data["needs_sortie"])
