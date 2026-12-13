@@ -228,6 +228,21 @@ static func has_usable_aircraft(state: RefCounted, catalog: RefCounted) -> bool:
 	return false
 
 
+## Filodaki ya da siparişteki uçakların taşıyabildiği mühimmatlar ile yolda paketi olanlar, katalog sırasıyla.
+static func relevant_munition_ids(state: RefCounted, catalog: RefCounted) -> Array:
+	var wanted := {}
+	for entry in state.aircraft + state.deliveries:
+		for munition_id in catalog.get_aircraft(str(entry["type_id"]))["equipment_ids"]:
+			wanted[str(munition_id)] = true
+	for order in state.munition_deliveries:
+		wanted[str(order["munition_id"])] = true
+	var result := []
+	for munition in catalog.get_all_munitions():
+		if wanted.has(str(munition["id"])):
+			result.append(str(munition["id"]))
+	return result
+
+
 ## Tıkanma önlemi (uçak): hiç uçak ve sipariş yok, kredi en ucuz uçağa da yetmiyorsa 1 ücretsiz başlangıç tipi gönderilir.
 ## Sipariş verildiyse teslim süresini, verilmediyse 0 döndürür.
 static func _order_emergency(state: RefCounted, catalog: RefCounted) -> int:

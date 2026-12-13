@@ -309,11 +309,11 @@ func _fill_fleet(ready: Array, repairing: Array) -> void:
 		_empty(fleet_list, "cc.fleet_empty_title", "cc.fleet_empty", "aircraft", "neutral")
 
 
-## Mühimmat deposu (KURALLAR §72): katalog sırasıyla her mühimmat, depodaki / üst sınır ve varsa yoldaki adet.
+## Mühimmat deposu (KURALLAR §72): filonun kullanabildiği mühimmatlar katalog sırasıyla; depodaki / üst sınır ve yoldaki adet.
 func _fill_depot() -> void:
 	_clear(depot_list)
-	for munition in catalog.get_all_munitions():
-		var id := str(munition["id"])
+	for id in FleetRules.relevant_munition_ids(state, catalog):
+		var munition: Dictionary = catalog.get_munition(id)
 		var row := _row(depot_list, "mission", str(munition["display_name"]),
 			Texts.t("cc.depot_count", [state.get_stock(id), int(munition["supply"]["max_stock"])]))
 		row.set_meta("munition_id", id)

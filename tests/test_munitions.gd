@@ -30,7 +30,10 @@ func _init() -> void:
 	_catalog = CatalogLoader.new()
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
 	var expected := {"light": [360, 130, "laser"], "standard": [500, 130, "laser"], "heavy": [700, 0, "laser"],
-		"teber": [680, 180, "gps"], "tolun": [1300, 0, "gps"]}
+		"teber": [680, 180, "gps"], "tolun": [1300, 0, "gps"],
+		"cirit": [360, 160, "laser"], "lumtas": [360, 90, "laser"], "hellfire": [360, 90, "laser"], "brimstone": [580, 0, "laser"],
+		"paveway4": [680, 180, "gps"], "gbu39": [1110, 0, "gps"], "ba7": [340, 180, "laser"], "ft9": [290, 0, "gps"], "ft7": [1220, 0, "gps"]}
+	_check("14 mühimmat (§73)", _catalog.get_all_munitions().size() == expected.size(), _catalog.get_all_munitions().size())
 	for id in expected:
 		var s: Dictionary = _catalog.get_munition(id)["game_stats"]
 		_check("KURALLAR §52 değerleri: %s" % id, [int(s["range"]), int(s["min_range"]), s["guidance"]] == expected[id], s)

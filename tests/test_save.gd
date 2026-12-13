@@ -37,7 +37,7 @@ func _init() -> void:
 	var state: RefCounted = first["state"]
 	_check("kayıt yoksa yeni oyun oluşur ve yazılır", first["status"] == "new" and FileAccess.file_exists(PATH), first["status"])
 	_check("başlangıç kredisi 1500", state.credits == 1500, state.credits)
-	_check("başlangıç deposu dolu (§72)", state.munitions == {"light": 16, "standard": 8, "heavy": 4, "teber": 4, "tolun": 2}, state.munitions)
+	_check("başlangıç deposu dolu (§72)", state.munitions == {"light": 16, "standard": 8, "heavy": 4, "teber": 4, "tolun": 2, "cirit": 8, "lumtas": 4, "hellfire": 4, "brimstone": 2, "paveway4": 2, "gbu39": 2, "ba7": 4, "ft9": 4, "ft7": 2}, state.munitions)
 	_check("gün 1, 3 uçak", state.day == 1 and state.aircraft.size() == 3, [state.day, state.aircraft.size()])
 	_check("uçaklar tam canlı, ad ve kimlik benzersiz", state.aircraft.map(func(a): return [a["uid"], a["name"], a["hp"], a["repair_days"]]) == [["ac_1", "İHA-01", 100, 0], ["ac_2", "İHA-02", 100, 0], ["ac_3", "İHA-03", 100, 0]], state.aircraft)
 
@@ -211,7 +211,7 @@ func _test_credits(catalog: RefCounted) -> void:
 	r["munitions_left"] = {"light": 1}
 	o = FleetRules.apply_mission_result(s, r, catalog)
 	_check("mühimmat ödenmez, tamir ödenir: 60", o["ammo_cost"] == 0 and o["repair_cost"] == 60 and s.credits == 1840, o)
-	_check("kullanılan depodan düşer, kalan depoda kalır (§72)", s.munitions == {"light": 13, "standard": 6, "heavy": 3, "teber": 4, "tolun": 2}
+	_check("kullanılan depodan düşer, kalan depoda kalır (§72)", s.munitions == {"light": 13, "standard": 6, "heavy": 3, "teber": 4, "tolun": 2, "cirit": 8, "lumtas": 4, "hellfire": 4, "brimstone": 2, "paveway4": 2, "gbu39": 2, "ba7": 4, "ft9": 4, "ft7": 2}
 		and o["munitions_used"] == {"light": 3, "standard": 2, "heavy": 1} and o["munitions_returned"] == {"light": 1}
 		and o["munitions_lost"].is_empty() and o["munitions"] == s.munitions, [s.munitions, o])
 	s.credits = 30
@@ -444,8 +444,24 @@ func _test_types(catalog: RefCounted) -> void:
 func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	var equip: Array = catalog.get_all_aircraft().map(func(a): return a["equipment_ids"])
 	var all := ["light", "standard", "heavy", "teber", "tolun"]
-	_check("araç başına mühimmat", equip == [["light", "standard"], ["light", "standard"], all, ["teber", "tolun"], all,
-		["light", "standard", "teber"], ["light", "standard", "heavy", "teber"], ["light", "standard", "teber"], [], ["light", "tolun"]], equip)
+	_check("araç başına mühimmat (§73)", equip == [["light", "standard", "cirit"], ["light", "standard", "cirit"],
+		["light", "standard", "heavy", "cirit", "lumtas", "teber", "tolun"], ["teber", "tolun"], all,
+		["light", "standard", "cirit", "lumtas", "teber"], ["hellfire", "brimstone", "gbu39", "paveway4"], ["ba7", "ft9", "ft7"], [], ["gbu39"]], equip)
+	for a in catalog.get_all_aircraft():
+		var slots := int(a["game_stats"]["equipment_slots"])
+		for munition_id in a["equipment_ids"]:
+			_check("%s en az bir %s taşır" % [a["id"], munition_id],
+				int(catalog.get_munition(munition_id)["game_stats"]["capacity_cost"]) <= slots, slots)
+	var fresh: RefCounted = FleetState.new_game(catalog)
+	var start_type := str(catalog.settings["fleet_settings"]["aircraft_id"])
+	_check("ilgili mühimmat: yalnız filonun taşıdıkları, katalog sırasıyla",
+		FleetRules.relevant_munition_ids(fresh, catalog) == ["light", "standard", "cirit"] or start_type != "uav_01",
+		FleetRules.relevant_munition_ids(fresh, catalog))
+	fresh.deliveries.append({"days_left": 2, "type_id": "uav_honaz"})
+	fresh.munition_deliveries.append({"days_left": 1, "munition_id": "ft7", "count": 1})
+	_check("ilgili mühimmat: siparişteki uçak ve yoldaki paket de sayılır",
+		FleetRules.relevant_munition_ids(fresh, catalog).has("gbu39") and FleetRules.relevant_munition_ids(fresh, catalog).has("ft7")
+		and not FleetRules.relevant_munition_ids(fresh, catalog).has("hellfire"), FleetRules.relevant_munition_ids(fresh, catalog))
 	var s: RefCounted = FleetState.new_game(catalog)
 	s.aircraft = []
 	s.add_aircraft(catalog, "uav_anka3")

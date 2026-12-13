@@ -284,3 +284,25 @@ Kaynak: ASELSAN veri sayfası (MGEO-TOLUN/E001/04-2023): https://wwwcdn.aselsan.
 
 - SAMP/T oyun menzili §52 sıkıştırmasıyla 120 km → 1410 birimdir; can, atış aralığı, isabet, hasar ve kilit oyun denge değeridir.
 - THAAD'ın uçağa karşı atış görevi yoktur; oyunda ateş etmeyen kara hedefidir (oyun kararı, kullanıcı onayı).
+
+## 8. Platform mühimmatları, 13 Aralık 2026 araması (KURALLAR §73)
+Düzey: A = üretici ya da resmi belge, B = güvenilir basın / kurum, C = ikincil ya da tek kaynak. Sayfalar arama özetinden okundu.
+
+| Konu | Bulgu | Kaynak | Düzey |
+|---|---|---|---|
+| Cirit | 1,5–8 km; üretici föyü 17 kg, ikincil kaynaklar 15 kg | https://roketsan.com.tr/uploads/docs/kataloglar/ENG/2024/1726595899_cirit.pdf · https://en.wikipedia.org/wiki/Roketsan_Cirit | A |
+| L-UMTAS | 37,5 kg, 8 km | https://roketsan.com.tr/products/l-umtas-laser-guided-long-range-anti-tank-missile-system | A |
+| ANKA silahları | iki istasyon: MAM-L fırlatıcı ve Cirit podu; sonra en az dört MAM-L/MAM-C. L-UMTAS için kaynak bulunamadı | https://www.airforce-technology.com/projects/anka-s-unmanned-aerial-vehicle/ · https://drones.rusi.org/drone-inventory/page/2 | B |
+| TB2 | MAM-C, MAM-L; Cirit ve Bozok birkaç kaynakta | https://www.oryxspioenkop.com/2022/10/lethal-innovation-complete-overview-of.html | B |
+| Akıncı | MAM-C/L/T, Cirit, L-UMTAS, Bozok, Teber-81/82, KGK-82, LGK, TOLUN, SOM, hava-hava | https://www.oryxspioenkop.com/2022/01/endless-possibilities-bayraktar-akncs.html | B |
+| AKSUNGUR | Teber-81/82, L-UMTAS, MAM-L, Cirit, MAM-C, HGK-3, KGK-82 | TUSAŞ föyü (§1) | A |
+| Kızılelma, ANKA-3 | TOLUN ve Teber-82 atışları; ANKA-3 iç istasyondan TOLUN | Baykar ve TUSAŞ duyuruları (§1) | B |
+| MQ-9B (Hindistan) | 170 AGM-114R Hellfire, 310 GBU-39B/B lazerli SDB | https://www.govinfo.gov/content/pkg/CREC-2024-02-05/html/CREC-2024-02-05-pt1-PgS357-3.htm | A |
+| MQ-9B (Protector) | Brimstone 3 ve Paveway IV | Janes, AIN (arama özeti) | B |
+| Brimstone 3 menzili | bu aramada bulunamadı; oyunda 20 km varsayıldı | — | C |
+| Paveway IV menzili | yayımlanmamış; oyunda Teber-82 ile aynı | — | C |
+| GBU-39 | 129 kg, 40+ deniz mili (74 km) | ABD Hava Kuvvetleri bilgi sayfası (bellekten; bu aramada açılmadı) | C |
+| Wing Loong II | altı istasyon, ikili raflarla 12 silah; Blue Arrow 7 (Trablus 2020), FT-9/50 (50 kg), FT-7/130 (130 kg), LS-6, TL-2, AG-300/M | https://www.wikipedia.org/wiki/Chengdu_GJ-2 · https://drones.rusi.org/drone-inventory | B |
+| Blue Arrow 7, FT-9, FT-7 menzil ve ağırlık | 47 kg / 2–7 km; ~5 km; 90 km: bu aramada doğrulanmadı | — | C |
+| XQ-58A | iç istasyon en az iki, belki dört GBU-39; atış testi yalnız ALTIUS-600 ile | https://www.twz.com/40068/xq-58a-valkyrie-uses-weapons-bay-for-first-time-to-launch-smaller-drone | B |
+| RQ-4B | silahsız | — | A |

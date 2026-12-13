@@ -67,8 +67,8 @@ func _test_values() -> void:
 		float(stats["move_speed"]) == 87.0 and absf(100.0 / float(stats["energy_per_second"]) - 715.0) < 1.0
 		and int(stats["hp"]) == 70 and int(stats["equipment_slots"]) == 6 and float(stats["radar_signature"]) == 0.6
 		and int(data["price"]) == 1000, stats)
-	_check("HONAZ: tavan 13.700 m, mühimmat MAM-C ve TOLUN, tarama 260 / kamera 600",
-		int(data["altitude"]["ceiling_m"]) == 13700 and data["equipment_ids"] == ["light", "tolun"]
+	_check("HONAZ: tavan 13.700 m, mühimmat GBU-39, tarama 260 / kamera 600",
+		int(data["altitude"]["ceiling_m"]) == 13700 and data["equipment_ids"] == ["gbu39"]
 		and int(data["sensors"]["scan_radius"]) == 260 and int(data["sensors"]["camera_range"]) == 600, data["altitude"])
 	_check("roket 2,5 sn; paraşüt 8 sn; toplama 20 sn", float(data["launch"]["boost_seconds"]) == 2.5
 		and float(data["recovery"]["descent_seconds"]) == 8.0 and float(data["recovery"]["collect_seconds"]) == 20.0, data["recovery"])

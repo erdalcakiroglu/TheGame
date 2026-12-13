@@ -20,7 +20,7 @@
       "sensors": { "scan_radius": 300, "camera_range": 700, "camera_angle_deg": 60 },
       "flight": { "turn_rate_deg": 35, "loiter_speed": 24, "takeoff_distance": 120, "final_length": 400, "landing_speed": 20, "slowdown_distance": 400, "rollout_distance": 90, "return_reserve_energy": 8 },
       "instrument_display": { "speed_scale": 4.63, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
-      "equipment_ids": ["light", "standard"],
+      "equipment_ids": ["light", "standard", "cirit"],
       "visual": {
         "shape": "tb2",
         "size": 28,
@@ -51,7 +51,7 @@
       "sensors": { "scan_radius": 900, "camera_range": 900, "camera_angle_deg": 70 },
       "flight": { "turn_rate_deg": 37, "loiter_speed": 26, "takeoff_distance": 120, "final_length": 400, "landing_speed": 21, "slowdown_distance": 400, "rollout_distance": 90, "return_reserve_energy": 8 },
       "instrument_display": { "speed_scale": 4.85, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
-      "equipment_ids": ["light", "standard"],
+      "equipment_ids": ["light", "standard", "cirit"],
       "visual": {
         "shape": "anka",
         "size": 28,
@@ -82,7 +82,7 @@
       "sensors": { "scan_radius": 240, "camera_range": 640, "camera_angle_deg": 50 },
       "flight": { "turn_rate_deg": 44, "loiter_speed": 31, "takeoff_distance": 120, "final_length": 400, "landing_speed": 28, "slowdown_distance": 400, "rollout_distance": 90, "return_reserve_energy": 8 },
       "instrument_display": { "speed_scale": 6.11, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
-      "equipment_ids": ["light", "standard", "heavy", "teber", "tolun"],
+      "equipment_ids": ["light", "standard", "heavy", "cirit", "lumtas", "teber", "tolun"],
       "visual": {
         "shape": "akinci",
         "size": 36,
@@ -175,7 +175,7 @@
       "sensors": { "scan_radius": 600, "camera_range": 800, "camera_angle_deg": 65 },
       "flight": { "turn_rate_deg": 40, "loiter_speed": 28, "takeoff_distance": 120, "final_length": 400, "landing_speed": 23, "slowdown_distance": 400, "rollout_distance": 90, "return_reserve_energy": 8 },
       "instrument_display": { "speed_scale": 5.24, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
-      "equipment_ids": ["light", "standard", "teber"],
+      "equipment_ids": ["light", "standard", "cirit", "lumtas", "teber"],
       "visual": {
         "shape": "aksungur",
         "size": 38,
@@ -206,7 +206,7 @@
       "sensors": { "scan_radius": 450, "camera_range": 800, "camera_angle_deg": 65 },
       "flight": { "turn_rate_deg": 48, "loiter_speed": 35, "takeoff_distance": 120, "final_length": 400, "landing_speed": 29, "slowdown_distance": 400, "rollout_distance": 90, "return_reserve_energy": 8 },
       "instrument_display": { "speed_scale": 6.71, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
-      "equipment_ids": ["light", "standard", "heavy", "teber"],
+      "equipment_ids": ["hellfire", "brimstone", "gbu39", "paveway4"],
       "visual": {
         "shape": "agri",
         "size": 38,
@@ -237,7 +237,7 @@
       "sensors": { "scan_radius": 300, "camera_range": 750, "camera_angle_deg": 60 },
       "flight": { "turn_rate_deg": 43, "loiter_speed": 29, "takeoff_distance": 120, "final_length": 400, "landing_speed": 25, "slowdown_distance": 400, "rollout_distance": 90, "return_reserve_energy": 8 },
       "instrument_display": { "speed_scale": 5.67, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
-      "equipment_ids": ["light", "standard", "teber"],
+      "equipment_ids": ["ba7", "ft9", "ft7"],
       "visual": {
         "shape": "aladag",
         "size": 34,
@@ -301,7 +301,7 @@
       "launch": { "boost_seconds": 2.5 },
       "recovery": { "release_height": 70, "deploy_seconds": 0.8, "descent_seconds": 8, "wind_drift": 0.15, "collect_seconds": 20 },
       "instrument_display": { "speed_scale": 10.07, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
-      "equipment_ids": ["light", "tolun"],
+      "equipment_ids": ["gbu39"],
       "visual": {
         "shape": "honaz",
         "size": 28,

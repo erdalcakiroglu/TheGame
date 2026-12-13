@@ -323,16 +323,16 @@ Değerler `data/aircraft.json` ve `data/munitions.json` içindedir. Can, hasar, 
 
 | Tip (kimlik) | Can | Hız | Enerji | Yuva | Tarama / kamera (açı) | Fiyat | Mühimmat |
 |---|---|---|---|---|---|---|---|
-| Bayraktar TB2 (`uav_01`) | 100 | 40 | 100 | 12 | 300 / 700 (60°) | 600 | MAM-C, MAM-L |
-| TUSAŞ ANKA (`uav_scout`) | 80 | 42 | 100 | 8 | 440 / 900 (70°) | 700 | MAM-C, MAM-L |
-| Bayraktar Akıncı (`uav_heavy`) | 160 | 53 | 100 | 18 | 240 / 640 (50°) | 1100 | hepsi |
+| Bayraktar TB2 (`uav_01`) | 100 | 40 | 100 | 12 | 300 / 700 (60°) | 600 | MAM-C, MAM-L, Cirit |
+| TUSAŞ ANKA (`uav_scout`) | 80 | 42 | 100 | 8 | 440 / 900 (70°) | 700 | MAM-C, MAM-L, Cirit |
+| Bayraktar Akıncı (`uav_heavy`) | 160 | 53 | 100 | 18 | 240 / 640 (50°) | 1100 | MAM-C, MAM-L, MAM-T, Cirit, L-UMTAS, Teber-82, TOLUN |
 | TUSAŞ ANKA-3 (`uav_anka3`) | 90 | 63 | 100 | 10 | 260 / 600 (55°) | 1500 | Teber-82, TOLUN |
-| Bayraktar Kızılelma (`uav_kizilelma`) | 110 | 79 | 100 | 12 | 260 / 600 (55°) | 1800 | hepsi |
-| TUSAŞ AKSUNGUR (`uav_aksungur`) | 130 | 46 | 100 | 14 | 600 / 800 (65°) | 900 | MAM-C, MAM-L, Teber-82 |
-| AĞRI (`uav_agri`) | 150 | 58 | 100 | 18 | 450 / 800 (65°) | 1300 | MAM-C, MAM-L, MAM-T, Teber-82 |
-| ALADAĞ (`uav_aladag`) | 110 | 49 | 100 | 12 | 300 / 750 (60°) | 800 | MAM-C, MAM-L, Teber-82 |
+| Bayraktar Kızılelma (`uav_kizilelma`) | 110 | 79 | 100 | 12 | 260 / 600 (55°) | 1800 | MAM-C, MAM-L, MAM-T, Teber-82, TOLUN |
+| TUSAŞ AKSUNGUR (`uav_aksungur`) | 130 | 46 | 100 | 14 | 600 / 800 (65°) | 900 | MAM-C, MAM-L, Cirit, L-UMTAS, Teber-82 |
+| AĞRI (`uav_agri`) | 150 | 58 | 100 | 18 | 450 / 800 (65°) | 1300 | Hellfire, Brimstone 3, GBU-39, Paveway IV |
+| ALADAĞ (`uav_aladag`) | 110 | 49 | 100 | 12 | 300 / 750 (60°) | 800 | Blue Arrow 7, FT-9, FT-7 |
 | HASANDAĞ (`uav_hasandag`) | 120 | 70 | 100 | 0 (silahsız) | 1200 / 1000 (65°) | 1600 | — |
-| HONAZ (`uav_honaz`) | 70 | 87 | 100 | 6 | 260 / 600 (55°) | 1000 | MAM-C, TOLUN |
+| HONAZ (`uav_honaz`) | 70 | 87 | 100 | 6 | 260 / 600 (55°) | 1000 | GBU-39 |
 
 ### Uçuş değerleri (kullanıcı kararı, 4 Aralık 2026)
 Gerçek değerler **karekökle sıkıştırılır**: oyun hızı = 40 × √(seyir hızı / 100 knot), uçuş süresi = 1200 sn × √(havada kalış / 18 saat) (1.9, kullanıcı kararı, 6 Aralık 2026: önce 400 sn idi; TB2 artık 20 dakikalık görevi tek depoyla uçar). Panel hızı gerçek km/sa yazar (`speed_scale`), "uçuş süresi" ise kalan gerçek saniyedir. Enerji her uçakta 100'dür (dolu depo); süre `energy_per_second` = 100 / uçuş süresi ile ayarlanır. Üs ekranı ve bilgi kartı enerji yerine uçuş süresini dakika olarak yazar. Bekleme, iniş ve dönüş hızları seyir hızıyla orantılandı; dönüş yarıçapları değişmedi.
@@ -942,6 +942,10 @@ Aynı gün yapılan maskeleme (2.0 AD-MASKE: gerçek ürün adları yerine kurgu
 | `light` / `standard` / `heavy` | MAM-C / MAM-L / MAM-T | MAM-C / MAM-L / MAM-T | TEMREN-C / TEMREN-L / TEMREN-T |
 | `teber` | Teber-82 | Teber-82 | KEMENT |
 | `tolun` | TOLUN | TOLUN | YAYLIM |
+| `cirit` / `lumtas` | Cirit / L-UMTAS (Roketsan) | Cirit / L-UMTAS | — |
+| `hellfire` / `gbu39` | AGM-114R Hellfire (Lockheed Martin) / GBU-39 SDB (Boeing) | aynı | — |
+| `brimstone` / `paveway4` | Brimstone 3 (MBDA) / Paveway IV (Raytheon UK) | aynı | — |
+| `ba7` / `ft9` / `ft7` | Blue Arrow 7 / FT-9 / FT-7 (CASC) | aynı | — |
 
 - Yeni dört İHA'nın oyundaki adı kısa ürün adıdır; üretici kartın "Üretici" satırındadır. Kod, dosya ve belgelerde geliştirme adları (AĞRI, ALADAĞ, HASANDAĞ, HONAZ) kalır. HONAZ'ın kuyruğunda adın yalnız ilk sözcüğü yazar (XQ-58A); diğer uçaklar tam adı gövde yanına yazar.
 - Bu belgenin ve ROADMAP'in AD-MASKE ile AD-GERÇEK arasında yazılmış bölümlerinde kurgusal adlar geçebilir; karşılıkları yukarıdaki tablodadır.
@@ -994,6 +998,15 @@ Değerler `data/munitions.json` (`supply`) ve `data/game_settings.json` (`econom
 | MAM-T (heavy) | 2 | 80 | 2 gün | 4 | 16 |
 | Teber-82 (teber) | 2 | 120 | 2 gün | 4 | 12 |
 | Tolun (tolun) | 1 | 120 | 3 gün | 2 | 8 |
+| Cirit (cirit) | 4 | 20 | 1 gün | 8 | 40 |
+| L-UMTAS (lumtas) | 2 | 50 | 1 gün | 4 | 24 |
+| AGM-114R Hellfire (hellfire) | 2 | 50 | 1 gün | 4 | 24 |
+| Brimstone 3 (brimstone) | 2 | 80 | 2 gün | 2 | 16 |
+| Paveway IV (paveway4) | 2 | 130 | 2 gün | 2 | 12 |
+| GBU-39 SDB (gbu39) | 1 | 110 | 3 gün | 2 | 8 |
+| Blue Arrow 7 (ba7) | 2 | 40 | 1 gün | 4 | 24 |
+| FT-9 (ft9) | 2 | 40 | 1 gün | 4 | 24 |
+| FT-7 (ft7) | 1 | 100 | 3 gün | 2 | 8 |
 
 - **Hazırlık:** yükleme depodaki adedi aşamaz ("Depoda kalmadı"); kredi yüklemeyi etkilemez. Hazırlık ekranı yüklemenin değerini (birim değer × adet) bilgi olarak yazar.
 - **Görevde:** uçağa yüklenen mühimmat depodan çıkar; depo = stok − yükleme. Üste ikmal eksiği depodan tamamlar, depoda yoksa eksik yükler (uyarı). Yükleme azaltılınca ya da uçak değiştirilince üstündeki mühimmat depoya döner. Hangar penceresinde seçilebilen adet = depo + yerdeki uçağın üstündeki. Hangar dışı (hızlı) görevde depo sınırsızdır ve kayda işlenmez.
@@ -1003,3 +1016,37 @@ Değerler `data/munitions.json` (`supply`) ve `data/game_settings.json` (`econom
 - **Lojistik › Mühimmat sekmesi (STOK-3):** her mühimmat bir kart ("2'li paket · 40 kredi · 1 gün", "DEPODA n/üst sınır", "YOLDA n"); ayrıntıda oyun değerleri (hasar, isabet, menzil, yuva, birim değeri) ve sipariş özeti (fiyat, paket, teslim, sipariş sonrası kredi ve depo); "Paket Sipariş Et" üst sınırda ("Depo sınırı: yoldakilerle en fazla N.") ve kredi yetmezken kapalıdır; askıda görev varken sipariş verilmez. "Yoldaki mühimmat" paneli kalan günü yazar. Gün raporu depoya giren paket sayısını ve ücretsiz acil paketi bildirir. Komuta Merkezi'nde filo özetinin altında "Mühimmat deposu" paneli her mühimmat için "depodaki / üst sınır", yoldakini ve boşsa "DEPODA YOK" uyarısını gösterir; "Mühimmat sipariş et" bağlantısı lojistiğin Mühimmat sekmesini açar.
 - **Arayüz (STOK-2):** hazırlık ekranında her mühimmat kartı "N yuva · depoda M" yazar (M = depodaki − bu yüklemeye alınan); görev içi hangar penceresi de aynı sayıyı verir (hangar dışı görevde yalnız yuva). Sonuç ekranı ayrıntılarında "Kullanılan mühimmat", "Depoya dönen" (düşen uçakta "—"), varsa "Uçakla yitirilen", "Depo" (görev sonrası tüm adetler) ve ücretsiz paket bildirimi; kredi dökümü "Ödül · Onarım" (mühimmat satırı kaldırıldı).
 - **Sonraki paket:** STOK-4 denge (oyun testi sonrası paket fiyatı, günlük kredi ve başlangıç stoğu ayarı).
+
+## 73. Platforma göre gerçek mühimmatlar (2.0 MÜHİMMAT-1, kullanıcı isteği, 13 Aralık 2026: "Tüm UAV'ler için kullanabildikleri mühimmatları araştırmanı ve eklemeni istiyorum")
+Değerler `data/munitions.json` ve `data/aircraft.json` (`equipment_ids`) içindedir; kaynaklar `docs/TEKNIK_BILGILER.md` §8. §34 ve §50'deki mühimmat listelerinin yerine geçer. **Sayılar öneridir; kullanıcı oyun testinden sonra onaylar ya da değiştirir.**
+
+| Uçak | Mühimmat (oyunda) | Dayanak |
+|---|---|---|
+| Bayraktar TB2 | MAM-C, MAM-L, Cirit | MAM-C/L kullanımda; Cirit birkaç kaynakta |
+| TUSAŞ ANKA | MAM-C, MAM-L, Cirit | 2017 silahlı ANKA: MAM-L ve Cirit podu |
+| Bayraktar Akıncı | MAM-C, MAM-L, MAM-T, Cirit, L-UMTAS, Teber-82, TOLUN | üretici ve atış testleri |
+| TUSAŞ ANKA-3 | Teber-82, TOLUN | TOLUN iç istasyondan atıldı |
+| Bayraktar Kızılelma | MAM-C, MAM-L, MAM-T, Teber-82, TOLUN | TOLUN ve Teber-82 atıldı; MAM ailesi planlı |
+| TUSAŞ AKSUNGUR | MAM-C, MAM-L, Cirit, L-UMTAS, Teber-82 | TUSAŞ föyü |
+| MQ-9B SkyGuardian | AGM-114R Hellfire, Brimstone 3, GBU-39 SDB, Paveway IV | Hindistan satış bildirimi (Hellfire, GBU-39B/B); İngiltere Protector (Brimstone 3, Paveway IV) |
+| Wing Loong II | Blue Arrow 7, FT-9, FT-7 | RUSI envanteri ve basın; Blue Arrow 7 kullanımı belgeli |
+| RQ-4B Global Hawk | yok (silahsız) | keşif uçağı |
+| XQ-58A Valkyrie | GBU-39 SDB | iç istasyon GBU-39'a göre boyutlu (kapasite iddiası; atış testi yalnız küçük İHA ile yapıldı) |
+
+| Mühimmat (kimlik) | Hasar | İsabet | Menzil / asgari | Güdüm | Hız | Yuva | Birim değer | Yayımlanan menzil |
+|---|---|---|---|---|---|---|---|---|
+| Cirit (`cirit`) | 30 | %85 | 360 / 160 | lazer | 130 | 1 | 5 | 1,5–8 km |
+| L-UMTAS (`lumtas`) | 75 | %85 | 360 / 90 | lazer | 130 | 2 | 25 | 0,5–8 km |
+| AGM-114R Hellfire (`hellfire`) | 75 | %85 | 360 / 90 | lazer | 130 | 2 | 25 | 0,5–8 km |
+| Brimstone 3 (`brimstone`) | 80 | %90 | 580 / 0 | lazer | 130 | 2 | 40 | 20+ km (varsayım) |
+| Paveway IV (`paveway4`) | 180 | %80 | 680 / 180 | gps | 80 | 5 | 65 | yayımlanmamış; Teber-82 ile aynı alındı |
+| GBU-39 SDB (`gbu39`) | 90 | %85 | 1110 / 0 | gps | 100 | 3 | 110 | 74+ km |
+| Blue Arrow 7 (`ba7`) | 70 | %80 | 340 / 180 | lazer | 110 | 2 | 20 | 2–7 km (ikincil kaynak) |
+| FT-9 (`ft9`) | 70 | %75 | 290 / 0 | gps | 80 | 2 | 20 | ~5 km (ikincil kaynak) |
+| FT-7 (`ft7`) | 90 | %75 | 1220 / 0 | gps | 100 | 4 | 100 | 90 km (ikincil kaynak) |
+
+- **Menzil** §52 kuralıyla türetilir: azami = 500 × √(km / 15), asgari = 130 × √(km). Hasar, isabet, hız, yuva ve fiyat oyun değeridir; aynı sınıftaki mevcut mühimmatlara göre seçildi (füzeler MAM'lardan hızlı ama kısa menzilli).
+- **Güdüm sadeleştirmesi:** oyunda yalnız `laser` ve `gps` vardır. Brimstone 3'ün milimetre dalga radarı `laser` (atışta görüş hattı ister), Paveway IV ve GBU-39B/B'nin lazer modu `gps` sayılır.
+- **Yabancı uçaklar** artık Türk mühimmatı taşımaz (11 Aralık'taki geçici listelerin yerine; §69'daki gerçek ad kararıyla tutarlı). Eski kayıtta bu uçaklara seçilmiş uyumsuz yükleme hazırlık ekranında düşürülür ("yükleme ayarlandı").
+- **Depo:** yeni mühimmatlar da başlangıç stoğuyla gelir (§72 tablosu); eski kayıtlar yüklenirken eksik mühimmat başlangıç stoğunu alır. Komuta Merkezi'ndeki depo paneli yalnız filodaki ya da siparişteki uçakların taşıyabildiği mühimmatları (ve yolda paketi olanları) listeler; Lojistik › Mühimmat sekmesi hepsini gösterir.
+- **Kapsam dışı (gerçekte var, oyuna alınmadı):** Bozok, TOGAN, KGK-82 / HGK / LGK-82 (Teber-82 ile aynı gövde ve rol), MK-81/82/83 güdümsüz bombalar, SOM, Çakır, Şimşek, Kemankeş; hava-hava füzeleri (Gökdoğan, Bozdoğan; oyunda hava hedefi yok); GBU-12 / GBU-38 (yalnız eski MQ-9A için doğrulandı); FT-10, LS-6, TL-2, AG-300/M, GB3; XQ-58A'nın küçük İHA yükleri.
