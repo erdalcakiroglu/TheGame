@@ -9,6 +9,7 @@ const SaveService := preload("res://scripts/core/save_service.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const Texts := preload("res://scripts/core/texts.gd")
+const UiFormat := preload("res://scripts/ui/kit/ui_format.gd")
 const AircraftStage := preload("res://scripts/view3d/aircraft_stage.gd")
 const AircraftCatalog := preload("res://scripts/view3d/aircraft/catalog.gd")
 const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
@@ -110,8 +111,21 @@ func _selection() -> void:
 	_check("hangar önizlemesinde mühimmat biçimleri uçağın mühimmat listesinden", shown_shapes.all(func(s): return allowed.has(s))
 		and (shown_shapes.is_empty() == ((type["equipment_ids"] as Array).is_empty() or hangar.stage.model.find_children("Station*", "Node3D", false, false).is_empty())),
 		[shown_shapes, allowed])
-	_check("oyun değerleri katalogla aynı", hangar.get_stat(Texts.t("hangar_v2.speed")) == str(int(type["game_stats"]["move_speed"]))
-		and hangar.get_stat(Texts.t("hangar_v2.slots")) == str(int(type["game_stats"]["equipment_slots"])), null)
+	# Özellikler birimli yazılır (hız HUD ile aynı km/s çevrimi), çubuk katalogdaki en iyi uçağa göredir.
+	var kmh := roundi(float(type["game_stats"]["move_speed"]) * float(type["instrument_display"]["speed_scale"]))
+	var type_slots := int(type["game_stats"]["equipment_slots"])
+	_check("özellikler katalogla aynı ve birimli", hangar.get_stat(Texts.t("hangar_v2.speed")) == Texts.t("hangar_v2.speed_value", [UiFormat.group_digits(kmh)])
+		and hangar.get_stat(Texts.t("hangar_v2.slots")) == (Texts.t("hangar_v2.slots_value", [type_slots]) if type_slots > 0 else Texts.t("hangar_v2.slots_none")),
+		[hangar.get_stat(Texts.t("hangar_v2.speed")), hangar.get_stat(Texts.t("hangar_v2.slots"))])
+	var most_slots := 0
+	for other in _catalog.get_all_aircraft():
+		most_slots = maxi(most_slots, int(other["game_stats"]["equipment_slots"]))
+	_check("özellik çubuğu en iyi uçağa oranlanır", is_equal_approx(hangar.get_stat_ratio(Texts.t("hangar_v2.slots")), float(type_slots) / float(most_slots))
+		and hangar.stats_grid.get_child(0).tooltip_text == Texts.t("hangar_v2.speed_tip"), hangar.get_stat_ratio(Texts.t("hangar_v2.slots")))
+	var carried_first: Dictionary = _catalog.get_munition(str(type["equipment_ids"][0])) if not (type["equipment_ids"] as Array).is_empty() else {}
+	_check("taşıyabildiği mühimmat adet sınırıyla listelenir", (carried_first.is_empty() and hangar.loadout_label.text == Texts.t("hangar_v2.loadout_none"))
+		or (not carried_first.is_empty() and hangar.loadout_label.text.contains(Texts.t("hangar_v2.loadout_item",
+			[carried_first["display_name"], type_slots / int(carried_first["game_stats"]["capacity_cost"])]))), hangar.loadout_label.text)
 	hangar.cards["ac_3"].grab_focus()
 	await process_frame
 	_check("klavye odağı kartı seçer (12 kartta gezinti)", hangar.aircraft_uid == "ac_3", hangar.aircraft_uid)

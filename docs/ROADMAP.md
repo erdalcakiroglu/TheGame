@@ -195,6 +195,8 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **2.0 MÜHİMMAT-3 (kullanıcı isteği, 14 Aralık 2026: "SOM-J'yi de ekle"):** SOM-J seyir füzesi on beşinci mühimmat olarak eklenir (KURALLAR §75): Akıncı, Kızılelma ve ANKA-3 taşır; kendi 3B biçimi vardır. Değerleri kullanıcı onayladı (14 Aralık 2026). Kabul: katalog yüklenir, hazırlık ekranında üç uçakta seçilir, lojistikte satın alınır; mevcut testler geçer.
 
+**2.0 BİLGİ-1 (kullanıcı isteği, 14 Aralık 2026: "UAV bilgilerini daha anlaşılır yapmalıyız"):** hangardaki uçak bilgi paneli birimli değerler, en iyi uçağa göre karşılaştırma çubukları, açıklama ipuçları ve taşınabilen mühimmat listesiyle yeniden düzenlenir; tedarik ekranı aynı birimleri kullanır (KURALLAR §34). Kabul: değerler katalogla aynı, panel 720p'de sığar, mevcut testler geçer.
+
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
 ## 5. Riskler

@@ -101,7 +101,7 @@ func _market_cards() -> void:
 		and screen.get_order_value(Texts.t("logistics.credits_after")) == Texts.t("logistics.credits_value", [_digits(5000 - price)])
 		and screen.get_order_value(Texts.t("logistics.hangar_after")) == "4/%d" % int(_rules["max_aircraft"]),
 		[screen.get_order_value(Texts.t("logistics.price")), screen.get_order_value(Texts.t("logistics.credits_after"))])
-	_check("oyun değerleri katalogdan", screen.get_stat(Texts.t("hangar_v2.slots")) == str(int(_catalog.get_aircraft(target)["game_stats"]["equipment_slots"])), null)
+	_check("oyun değerleri katalogdan", screen.get_stat(Texts.t("hangar_v2.slots")) == Texts.t("hangar_v2.slots_value", [int(_catalog.get_aircraft(target)["game_stats"]["equipment_slots"])]), null)
 	_check("seçim kaydı değiştirmez", _saved().credits == 5000 and _saved().deliveries.is_empty(), null)
 	screen.set_tab("maintenance")
 	_check("sekme değişir", screen.pages["maintenance"].visible and not screen.pages["market"].visible, null)

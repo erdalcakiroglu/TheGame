@@ -476,11 +476,11 @@ func select(id: String) -> void:
 	var stats: Dictionary = type["game_stats"]
 	var stat_rows := [
 		[Texts.t("hangar_v2.hull"), str(int(stats["hp"]))],
-		[Texts.t("hangar_v2.speed"), str(int(stats["move_speed"]))],
+		[Texts.t("hangar_v2.speed"), Texts.t("hangar_v2.speed_value", [UiFormat.group_digits(roundi(float(stats["move_speed"]) * float(type.get("instrument_display", {}).get("speed_scale", 1.0))))])],
 		[Texts.t("hangar_v2.endurance"), Texts.t("hangar_v2.endurance_value",
 			[roundi(float(stats["energy"]) / float(stats["energy_per_second"]) / 60.0)])],
-		[Texts.t("hangar_v2.slots"), str(int(stats["equipment_slots"]))],
-		[Texts.t("hangar_v2.camera"), str(int(type["sensors"]["camera_range"]))],
+		[Texts.t("hangar_v2.slots"), Texts.t("hangar_v2.slots_value", [int(stats["equipment_slots"])]) if int(stats["equipment_slots"]) > 0 else Texts.t("hangar_v2.slots_none")],
+		[Texts.t("hangar_v2.camera"), Texts.t("hangar_v2.camera_value", [UiFormat.group_digits(int(type["sensors"]["camera_range"]))])],
 	]
 	if float(stats.get("radar_signature", 1.0)) < 1.0:
 		stat_rows.append([Texts.t("hangar_v2.signature"), Texts.t("hangar_v2.signature_value", [roundi(float(stats["radar_signature"]) * 100.0)])])

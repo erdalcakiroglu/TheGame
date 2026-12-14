@@ -45,7 +45,10 @@ var name_label: Label
 var type_label: Label
 var status_chip: PanelContainer
 var hull_bar: VBoxContainer
-var stats_grid: GridContainer
+var stats_grid: VBoxContainer   # özellik satırları (StatBar)
+var loadout_caption: Label
+var loadout_label: Label
+var _stat_bars := {}   # başlık → StatBar
 var reason_label: Label
 var card_row: HBoxContainer
 var thumbnails: Node
@@ -156,13 +159,23 @@ func _build_details(parent: Control) -> void:
 	column.add_child(hull_bar)
 	var caption := Label.new()
 	caption.theme_type_variation = "KitCaption"
-	caption.text = Texts.t("hangar_v2.stats")
+	caption.text = Texts.t("hangar_v2.specs")
+	caption.tooltip_text = Texts.t("hangar_v2.specs_tip")
+	caption.mouse_filter = Control.MOUSE_FILTER_STOP
 	column.add_child(caption)
-	stats_grid = GridContainer.new()
-	stats_grid.columns = 2
-	stats_grid.add_theme_constant_override("h_separation", UiTokens.px(UiTokens.SPACE_XL))
-	stats_grid.add_theme_constant_override("v_separation", UiTokens.px(UiTokens.SPACE_XS))
+	stats_grid = VBoxContainer.new()
+	stats_grid.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))
 	column.add_child(stats_grid)
+	loadout_caption = Label.new()
+	loadout_caption.theme_type_variation = "KitCaption"
+	loadout_caption.text = Texts.t("hangar_v2.loadout")
+	loadout_caption.tooltip_text = Texts.t("hangar_v2.loadout_tip")
+	loadout_caption.mouse_filter = Control.MOUSE_FILTER_STOP
+	column.add_child(loadout_caption)
+	loadout_label = Label.new()
+	loadout_label.theme_type_variation = "KitBody"
+	loadout_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(loadout_label)
 	var filler := Control.new()
 	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(filler)
@@ -273,7 +286,7 @@ func select(uid: String) -> void:
 		cards[key].set_selected(key == uid)
 	var entry: Dictionary = state.get_aircraft(uid) if uid != "" else {}
 	var has := not entry.is_empty()
-	for node in [name_label, type_label, status_chip, hull_bar, stats_grid, info_button, prepare_button]:
+	for node in [name_label, type_label, status_chip, hull_bar, stats_grid, loadout_caption, loadout_label, info_button, prepare_button]:
 		node.visible = has
 	reason_label.text = ""
 	if not has:
@@ -302,36 +315,63 @@ func select(uid: String) -> void:
 	preview.show_aircraft(uid, str(entry["type_id"]), str(entry["name"]), type_label.text)
 
 
+## Özellikler birimleriyle yazılır; çubuk, değeri katalogdaki en iyi uçakla karşılaştırır. Açıklama ipucundadır.
 func _fill_stats(type: Dictionary) -> void:
 	for child in stats_grid.get_children():
 		stats_grid.remove_child(child)
 		child.queue_free()
+	_stat_bars.clear()
+	var best := {"speed": 0.0, "endurance": 0.0, "slots": 0.0, "camera": 0.0}
+	for other in catalog.get_all_aircraft():
+		var values := _stat_values(other)
+		for key in best:
+			best[key] = maxf(best[key], values[key])
+	var mine := _stat_values(type)
+	var slots := int(mine["slots"])
+	_add_stat("speed", mine["speed"], best["speed"], Texts.t("hangar_v2.speed_value", [UiFormat.group_digits(roundi(mine["speed"]))]))
+	_add_stat("endurance", mine["endurance"], best["endurance"], Texts.t("hangar_v2.endurance_value", [roundi(mine["endurance"])]))
+	_add_stat("slots", mine["slots"], best["slots"], Texts.t("hangar_v2.slots_value", [slots]) if slots > 0 else Texts.t("hangar_v2.slots_none"))
+	_add_stat("camera", mine["camera"], best["camera"], Texts.t("hangar_v2.camera_value", [UiFormat.group_digits(roundi(mine["camera"]))]))
+	var signature := float(type["game_stats"].get("radar_signature", 1.0))
+	if signature < 1.0:   # çubuk gizliliği gösterir: iz küçüldükçe dolar
+		_add_stat("signature", 1.0 - signature, 1.0, Texts.t("hangar_v2.signature_value", [roundi(signature * 100.0)]))
+	var parts: PackedStringArray = []
+	for id in type.get("equipment_ids", []):
+		var munition: Dictionary = catalog.get_munition(str(id))
+		var cost := int(munition.get("game_stats", {}).get("capacity_cost", 0))
+		if cost > 0 and slots >= cost:
+			parts.append(Texts.t("hangar_v2.loadout_item", [str(munition.get("display_name", id)), slots / cost]))
+	loadout_label.text = " · ".join(parts) if not parts.is_empty() else Texts.t("hangar_v2.loadout_none")
+
+
+## Karşılaştırılan değerler: hız göstergedeki km/s (HUD ile aynı çevrim), uçuş süresi dakika.
+func _stat_values(type: Dictionary) -> Dictionary:
 	var stats: Dictionary = type["game_stats"]
-	var rows := [
-		[Texts.t("hangar_v2.speed"), str(int(stats["move_speed"]))],
-		[Texts.t("hangar_v2.endurance"), Texts.t("hangar_v2.endurance_value",
-			[roundi(float(stats["energy"]) / float(stats["energy_per_second"]) / 60.0)])],
-		[Texts.t("hangar_v2.slots"), str(int(stats["equipment_slots"]))],
-		[Texts.t("hangar_v2.camera"), str(int(type["sensors"]["camera_range"]))],
-	]
-	if float(stats.get("radar_signature", 1.0)) < 1.0:
-		rows.append([Texts.t("hangar_v2.signature"), Texts.t("hangar_v2.signature_value", [roundi(float(stats["radar_signature"]) * 100.0)])])
-	for row in rows:
-		var key := Label.new()
-		key.theme_type_variation = "KitMuted"
-		key.text = row[0]
-		stats_grid.add_child(key)
-		var value := Label.new()
-		value.theme_type_variation = "KitBody"
-		value.text = row[1]
-		stats_grid.add_child(value)
+	return {
+		"speed": float(stats["move_speed"]) * float(type.get("instrument_display", {}).get("speed_scale", 1.0)),
+		"endurance": float(stats["energy"]) / float(stats["energy_per_second"]) / 60.0,
+		"slots": float(stats["equipment_slots"]),
+		"camera": float(type["sensors"]["camera_range"]),
+	}
+
+
+func _add_stat(key: String, value: float, maximum: float, text: String) -> void:
+	var bar := StatBar.new()
+	bar.setup(Texts.t("hangar_v2." + key))
+	bar.set_values(value, maxf(maximum, 0.001), text)
+	bar.mouse_filter = Control.MOUSE_FILTER_STOP   # ipucu görünsün
+	bar.tooltip_text = Texts.t("hangar_v2.%s_tip" % key)
+	stats_grid.add_child(bar)
+	_stat_bars[Texts.t("hangar_v2." + key)] = bar
 
 
 func get_stat(label: String) -> String:
-	for i in range(0, stats_grid.get_child_count() - 1, 2):
-		if (stats_grid.get_child(i) as Label).text == label:
-			return (stats_grid.get_child(i + 1) as Label).text
-	return ""
+	return (_stat_bars[label] as StatBar).get_value_text() if _stat_bars.has(label) else ""
+
+
+## Özellik çubuğunun doluluğu (0–1); satır yoksa -1.
+func get_stat_ratio(label: String) -> float:
+	return (_stat_bars[label] as StatBar).get_ratio() if _stat_bars.has(label) else -1.0
 
 
 func _on_thumbnail(type_id: String, texture: Texture2D) -> void:

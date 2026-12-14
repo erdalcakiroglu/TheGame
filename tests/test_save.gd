@@ -427,7 +427,10 @@ func _test_types(catalog: RefCounted) -> void:
 	var base := current_scene
 	base.select("uav_heavy")
 	var stats := _all_text(base.stats_grid).split("\n")
-	_check("tedarik: seçilen tipin değerleri ve fiyatı", stats.has("160") and stats.has("53") and stats.has("18") and stats.has("640")
+	var heavy: Dictionary = catalog.get_aircraft("uav_heavy")
+	_check("tedarik: seçilen tipin değerleri ve fiyatı", stats.has("160")
+		and stats.has(Texts.t("hangar_v2.speed_value", [UiFormat.group_digits(roundi(53.0 * float(heavy["instrument_display"]["speed_scale"])))]))
+		and stats.has(Texts.t("hangar_v2.slots_value", [18])) and stats.has(Texts.t("hangar_v2.camera_value", ["640"]))
 		and _all_text(base).contains("1.100 kredi"), stats)
 	base._on_order()
 	await process_frame
