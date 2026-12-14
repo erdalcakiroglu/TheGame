@@ -215,6 +215,8 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **2.0 KARİYER-3 (15 Aralık 2026):** Sınır Bölgesi B (nehir hattı) ve C (dağ geçidi) kesimleri, dört harekât (KURALLAR §88). Kabul: yerleşim denetimi geçer; harekâtlar sırayla açılır; otomatik oyuncu ölçümü raporlanır; kullanıcının oyun testi. Sırada KARİYER-4: D kesimi ve Seviye 1 kapanışı.
 
+**2.0 PERF-1 (kullanıcı gözlemi, 15 Aralık 2026):** büyük haritada kare hızı ölçümü, ağaç görünme sınırı, küçük sis alanları (KURALLAR §89). Kabul: ölçüm tablosu; kullanıcının oyun testi. Yeni harita ve kesim eklenmeden önce arazi görünümü kararı beklenir.
+
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
 ## 5. Riskler

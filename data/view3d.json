@@ -19,7 +19,7 @@
   "river": { "carve": 3, "max_cut": 28, "min_width": 16, "depth": 1.6, "bank": 1.2, "half_width": 1.5 },
   "vegetation": {
     "broadleaf_share": 0.28, "riverside_spacing": 16, "meadow_groups": 700, "bush_groups": 1100,
-    "bush_draw_distance": 1100, "bank_margin": 1.55, "base_clearance": 250
+    "bush_draw_distance": 1100, "tree_draw_distance": 2600, "bank_margin": 1.55, "base_clearance": 250
   },
   "target_window": { "size": [400, 225], "min_level": 1, "frame_scale": 3.0, "min_fov": 3, "max_fov": 40, "far": 3000, "eye_ahead": 2.0, "near": 0.5, "update_every": 2, "linger_seconds": 4,
     "thermal": { "auto_daytimes": ["evening", "night"], "gain": { "morning": 0.75, "noon": 0.7, "evening": 0.9, "night": 3.0 }, "lift": 0.08, "terrain_max": 0.6, "hot_min": 0.7, "cold_surfaces": [1, 6, 7, 9], "cold_shapes": ["bridge"], "flare_from": 0.85, "grain": 0.04, "scanline": 0.06 } },

@@ -501,9 +501,16 @@
         { "id": "c_sungur_01", "defense_id": "sungur", "position": [8250, 5100] }
       ],
       "fog_zones": [
-        { "position": [3650, 8500], "radius": 1200 },
-        { "position": [5650, 7150], "radius": 1200 },
-        { "position": [7950, 4950], "radius": 1100 }
+        { "position": [3350, 8250], "radius": 330 },
+        { "position": [4100, 8400], "radius": 380 },
+        { "position": [3600, 8600], "radius": 250 },
+        { "position": [2850, 8800], "radius": 300 },
+        { "position": [4350, 8850], "radius": 250 },
+        { "position": [5680, 6700], "radius": 400 },
+        { "position": [6330, 6580], "radius": 350 },
+        { "position": [6050, 7225], "radius": 520 },
+        { "position": [5200, 7720], "radius": 480 },
+        { "position": [7980, 4950], "radius": 600 }
       ]
     }
   ]

@@ -1185,7 +1185,7 @@ Değerler `data/maps.json` (`border_01`), `data/view3d.json` › `maps` › `bor
 | a_korkut_02 | KORKUT | (4200, 8600) |
 | a_sungur_01 | SUNGUR | (2800, 8700) |
 
-Sis: merkez (3650, 8500), yarıçap 1200. Savunmaların menzilleri birbirini örtmez.
+Sis: §89 (önce tek alan: merkez (3650, 8500), yarıçap 1200). Savunmaların menzilleri birbirini örtmez.
 
 | Harekât | Tür | Hedefler | Açılma koşulu |
 |---|---|---|---|
@@ -1238,7 +1238,7 @@ Sis: merkez (3650, 8500), yarıçap 1200. Savunmaların menzilleri birbirini ör
 ## 88. Sınır Bölgesi B ve C kesimleri (2.0 KARİYER-3, `docs/KARIYER_TASARIMI.md` 4. bölümdeki onaylı düzen; kullanıcı: "devam et", 15 Aralık 2026)
 Bölge `border_level_1`'e (§82) iki kesim eklendi. Bütün kesimler aynı bölgededir: A kesiminde vurulanlar B ve C harekâtlarında da vurulmuş görünür.
 
-**B kesimi, nehir hattı** (üsse 4.100–5.900 birim). Sis: merkez (5650, 7150), yarıçap 1200.
+**B kesimi, nehir hattı** (üsse 4.100–5.900 birim). Sis: §89.
 
 | Kimlik | Tür | Konum |
 |---|---|---|
@@ -1255,7 +1255,7 @@ Bölge `border_level_1`'e (§82) iki kesim eklendi. Bütün kesimler aynı bölg
 
 Her köprüyü bir KORKUT ve bir SUNGUR birlikte örter.
 
-**C kesimi, dağ geçidi** (üsse 7.600–8.500 birim; geçidin kuzeydoğusu). Sis: merkez (7950, 4950), yarıçap 1100.
+**C kesimi, dağ geçidi** (üsse 7.600–8.500 birim; geçidin kuzeydoğusu). Sis: §89.
 
 | Kimlik | Tür | Konum |
 |---|---|---|
@@ -1290,3 +1290,29 @@ HİSAR A+ (menzil 500, tavan 10.000 m) beş tesisin hepsini örter; yüksekten u
 | Geçidi Aç (MAM-L) | tamam, 1–2 kayıp | tamam, 2 kayıp | tamam, kayıpsız |
 
   Uzak menzilli yükle (Akıncı TOLUN, AKSUNGUR TEBER) iki taarruz da tamamlandı; yalnız bir AKSUNGUR denemesinde 1 kayıp. Okuma: keşif için ANKA belirgin biçimde doğru uçak; taarruzda hafif uçaklar kayıp veriyor, Akıncı vermiyor. Otomatik oyuncu savunmaya saldırmaz ve arazi arkasından yaklaşmaz; insan oyuncu için zorluk oyun testiyle görülmeli.
+
+## 89. Büyük haritada kare hızı ve görüntü (2.0 PERF-1, kullanıcı gözlemi, 15 Aralık 2026: "FPS düşük gibi görünüyor. Harita çok büyük gelmiş olabilir mi? Sanki göz yoruyor")
+Ölçüm gerçek çizimle yapıldı (`tests/bench_map.gd`, `tests/bench_route.gd`): Intel Iris Xe tümleşik ekran kartı, 1920×1080 pencere, dikey eşitleme kapalı, 5x hız, orta yükseklik, üsten A, B ve C kesimlerine uçuş.
+
+| Durum | Kalite | Kare hızı (medyan) | Karedeki üçgen | Çizim çağrısı |
+|---|---|---|---|---|
+| Sınır Bölgesi, önce | yüksek | 37–41 | 2,2–3,8 milyon | 2.100–3.000 |
+| Sınır Bölgesi, önce | orta | 49–61 | 1,2–3,4 milyon | 1.100–2.750 |
+| Sınır Bölgesi, önce | düşük | 49–85 | 1,0–3,1 milyon | 860–2.470 |
+| Kıyı Cephesi (karşılaştırma) | yüksek | 43 | 1,4 milyon | 1.670 |
+| Sınır Bölgesi, sonra | yüksek | 43–46 | 1,2–1,7 milyon | 1.100–1.580 |
+| Sınır Bölgesi, sonra | orta | 55–66 | 1,0–1,3 milyon | 660–1.080 |
+
+- **Bulgu 1, ağaçlar:** bitki örtüsü Sınır Bölgesi'nde 3,3 milyon üçgen ve 1.211 parçaydı (Kıyı Cephesi'nde 0,95 milyon, 271 parça). Ağaçların görünme sınırı yoktu; kamera haritanın çaprazına bakınca bütün ormanlar çiziliyordu.
+- **Değişiklik:** ağaçlar kameradan `tree_draw_distance` (2600 birim, `data/view3d.json › vegetation`) öteden çizilmez; çalılar eskisi gibi 1100 birimde kesilir. Yalnızca görünümdür, kuralları etkilemez.
+- **Bulgu 2, kalite ayarı:** bu ekran kartında "Yüksek" kalite her haritada 40–45 kare verir (Kıyı Cephesi dahil); "Orta" 55–66 verir. Yani düşüklüğün büyük kısmı harita boyundan değil kalite düzeyindendir.
+- **Bulgu 3, sis:** her kesim için tek büyük sis alanı (yarıçap 1100–1200) ekranın büyük kısmını düz gri bir örtüyle kaplıyordu. **Değişiklik:** sis, hedef kümelerinin çevresinde on küçük alana bölündü:
+
+| Kesim | Sis alanları (merkez, yarıçap) |
+|---|---|
+| A | (3350, 8250) 330 · (4100, 8400) 380 · (3600, 8600) 250 · (2850, 8800) 300 · (4350, 8850) 250 |
+| B | (5680, 6700) 400 · (6330, 6580) 350 · (6050, 7225) 520 · (5200, 7720) 480 |
+| C | (7980, 4950) 600 |
+
+- **Açık kalan:** hedef kesimlerinin arası düz ve ayrıntısız bir ova; Kıyı Cephesi'ndeki kıyı, dağ ve nehir çeşitliliği yok. Harita boyu kare hızını artık az etkiliyor (orta kalitede Kıyı Cephesi ile fark birkaç kare), ama boş ova uzun uçuşlarda tekdüze görünüyor. Seçenekler kullanıcıyla konuşulacak: araziyi zenginleştirmek ya da haritayı küçültmek.
+- **Ölçülmeyen:** tam ekran, daha yüksek çözünürlük, gece ve yağmur; editör açıkken oyun (editör de ekran kartını kullanır).

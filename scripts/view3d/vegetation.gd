@@ -32,8 +32,10 @@ func build(model: RefCounted, settings: Dictionary, seed_value: int, clear_spots
 	var meshes := {"pine": Models.tree_mesh(), "broadleaf": Models.broadleaf_mesh(), "bush": Models.bush_mesh()}
 	for key in _places:
 		var kind: String = key.get_slice("|", 0)
+		# Çalılar yakında, ağaçlar daha uzakta kesilir (KURALLAR §89): uzaktaki ağaç ekranda bir pikselden küçüktür,
+		# ama çizilmesi büyük haritada kare hızını düşürür ve titreşim yapar.
 		_commit(meshes[kind], _places[key], _shades[key], key.ends_with("|1"),
-			float(settings["bush_draw_distance"]) if kind == "bush" else 0.0)
+			float(settings["bush_draw_distance"]) if kind == "bush" else float(settings.get("tree_draw_distance", 0.0)), kind != "bush")
 	_places.clear()
 	_shades.clear()
 
@@ -130,8 +132,8 @@ func _meadows(tree_groups: int, bush_groups: int) -> void:
 			_plant("bush", _around(center, 20.0), _rng.randf_range(0.6, 1.5), true)
 
 
-## Bölgelere ayrılır: kameranın görmediği bölge ve gölgesi çizilmez. Çalılar gölge düşürmez.
-func _commit(mesh: Mesh, places: Array, shades: Array, optional: bool, draw_distance: float) -> void:
+## Bölgelere ayrılır: kameranın görmediği ya da `draw_distance` ötesindeki bölge ve gölgesi çizilmez. Çalılar gölge düşürmez.
+func _commit(mesh: Mesh, places: Array, shades: Array, optional: bool, draw_distance: float, shadows: bool) -> void:
 	var chunks := {}
 	for i in places.size():
 		var key := Vector2i(floori(places[i].origin.x / CHUNK), floori(places[i].origin.z / CHUNK))
@@ -156,6 +158,8 @@ func _commit(mesh: Mesh, places: Array, shades: Array, optional: bool, draw_dist
 		instance.multimesh = multi
 		if draw_distance > 0.0:
 			instance.visibility_range_end = draw_distance
+			instance.visibility_range_end_margin = CHUNK * 0.25   # sınırda yanıp sönmesin
+		if not shadows:
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(instance)
 		if optional:
