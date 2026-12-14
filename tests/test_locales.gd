@@ -80,7 +80,7 @@ func _parity() -> void:
 				empty.append(key)
 		elif typeof(en[key]) == TYPE_ARRAY and not key.begins_with("format."):   # format.* listeleri dile özgüdür (ör. tekil sözcükler)
 			var same: bool = (en[key] as Array).size() == (tr[key] as Array).size()
-			if key.ends_with(".steps"):   # eğitim adımları: boş olmayan metin listesi (KURALLAR §78)
+			if key.ends_with(".steps") or key.ends_with(".tasks"):   # eğitim adımları: boş olmayan metin listesi (KURALLAR §78)
 				for steps in [en[key], tr[key]]:
 					for step in steps:
 						if typeof(step) != TYPE_STRING or str(step).strip_edges() == "":

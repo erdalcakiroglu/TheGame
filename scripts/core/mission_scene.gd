@@ -6,6 +6,7 @@ extends Node
 
 const InputSetup := preload("res://scripts/core/input_setup.gd")
 const DifficultyRules := preload("res://scripts/systems/difficulty_rules.gd")
+const TrainingGuide := preload("res://scripts/systems/training_guide.gd")
 const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
 const SortieRoster := preload("res://scripts/systems/sortie_roster.gd")
 const MissionSaveService := preload("res://scripts/core/mission_save_service.gd")
@@ -63,6 +64,9 @@ var _engine_sound: Node
 var _sfx: Node           # SfxPlayer
 var _cues: Node          # DelayQueue
 var _wind_to := Vector2.ZERO
+var guide: RefCounted = null   # TrainingGuide; yalnız adımları olan (eğitim) görevde
+var _guide_start_uid := ""
+var _guide_shot := false
 var _shot_count := 0     # ıska noktasını sırayla farklı yöne koymak için
 var _speed_keys := {}             # eylem adı -> çarpan
 var _roster: RefCounted            # SortieRoster: görev içindeki hangar
@@ -217,6 +221,14 @@ func _ready() -> void:
 	_hud = hud
 	hud.add_panels(_clock, aircraft_data, weather_data, _air_defenses)
 	hud.show_mission_name(str(mission_data["display_name"]))
+	# Eğitim görevi: görev içi adım listesi (KURALLAR §79). Yalnız gösterir; başarı koşulu değişmez.
+	var task_ids: Array = mission_data.get("tasks", [])
+	if not task_ids.is_empty():
+		guide = TrainingGuide.new(task_ids)
+		_guide_start_uid = aircraft_uid
+		combat.attack_launched.connect(func(_result: Dictionary): _guide_shot = true)
+		hud.set_tasks(mission_data.get("task_texts", []))
+		guide.task_completed.connect(func(_index: int): hud.set_task_states(guide.done))
 	hud.abandon_requested.connect(_controller.abandon)
 	hud.save_exit_requested.connect(save_and_exit)
 	hud.show_message(Texts.t("hud.seed", [mission_seed]))
@@ -359,6 +371,26 @@ func _advance(game_step: float) -> void:
 	_combat.tick(game_step)
 	_update_fog(true)
 	_controller.check()
+	if guide != null:
+		guide.update(_guide_facts())
+
+
+## Eğitim adımlarının koşulları (TrainingGuide.CONDITIONS): şu an doğru olanlar. 3D sahne yüksekliği ekler.
+func _guide_facts() -> Dictionary:
+	var objectives: Array = _ground_objects.filter(func(o): return not _air_defenses.has(o))
+	return {
+		"airborne": _aircraft.is_airborne(),
+		"moved": _aircraft.is_airborne() and _aircraft.phase != _aircraft.Phase.TAKEOFF and _aircraft.state == _aircraft.State.MOVING,
+		"any_spotted": objectives.any(func(o): return o.visible),
+		"all_spotted": objectives.all(func(o): return o.visible),
+		"defense_spotted": _air_defenses.any(func(d): return d.visible),
+		"target_inspected": _hud.target_info != null and _hud.target_info.visible,
+		"shot_fired": _guide_shot,
+		"any_disabled": objectives.any(func(o): return o.is_disabled),
+		"all_disabled": objectives.all(func(o): return o.is_disabled),
+		"aircraft_swapped": _roster.current_uid != _guide_start_uid,
+		"returned": _controller.status == _controller.Status.COMPLETED,
+	}
 
 
 func _unhandled_input(event: InputEvent) -> void:

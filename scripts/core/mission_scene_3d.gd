@@ -42,6 +42,7 @@ const CLICK_SLOP := 6.0   # sol düğme bu kadar piksel oynadıysa tık değil k
 
 var terrain: RefCounted      # TerrainModel
 var altitude: RefCounted     # AltitudeSystem
+var _guide_start_level := -1   # eğitim adımı "yükseklik değişti" için başlangıç kademesi
 var world: Node3D
 var aircraft_view: Node3D
 var camera_rig: Node3D
@@ -375,6 +376,15 @@ func _connect_altitude() -> void:
 		if active:
 			_hud.show_message(Texts.t("altitude.terrain"))
 			_sfx.play("warning"))
+
+
+func _guide_facts() -> Dictionary:
+	var facts := super()
+	if altitude != null:
+		if _guide_start_level < 0:
+			_guide_start_level = altitude.level
+		facts["altitude_changed"] = altitude.level != _guide_start_level
+	return facts
 
 
 func _advance(game_step: float) -> void:

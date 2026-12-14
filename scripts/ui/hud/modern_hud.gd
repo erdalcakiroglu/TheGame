@@ -37,6 +37,7 @@ const MINIMAP_MIN_RADIUS := 48.0   # yer darsa mini harita bu kadar küçülebil
 const CINEMATIC := "cinematic"
 const HINT_SECONDS := 3.0             # sinematik mod ipucunun ekranda kalma süresi (gerçek saniye)
 const STATUS_WIDTH := 250.0
+const TASK_WIDTH := 300.0            # eğitim adım listesinin genişliği (1080p referans)
 const STATUS_WIDTH_COMPACT := 190.0
 
 var root: Control                # bütün yeni göstergelerin kökü (tema ve ölçek burada)
@@ -45,6 +46,9 @@ var speed_tape: Control
 var altitude_tape: Control
 var warnings_row: HBoxContainer
 var mission_box: PanelContainer
+var task_labels: Array = []      # eğitim adımları (KURALLAR §79); eğitim dışı görevde boş
+var _task_texts: Array = []
+var _mission_column: VBoxContainer
 var timer_box: PanelContainer
 var status_box: PanelContainer
 var equipment_box: PanelContainer
@@ -346,6 +350,7 @@ func _refresh_buttons() -> void:
 ## Sol üst görev, sağ üst süre/zaman hızı/hava. Görevi Bırak, yardım ve ayarlar Esc menüsündedir.
 func _build_time_panel(weather_name: String) -> void:
 	var mission := _column(mission_box)
+	_mission_column = mission
 	_mission_label = HudStyle.label("", HudStyle.TEXT_SIZE + 2)
 	mission.add_child(_mission_label)
 	_objectives_label = HudStyle.label("", HudStyle.TEXT_SIZE - 1, HudStyle.SECONDARY)
@@ -414,6 +419,32 @@ func add_panels(clock: RefCounted, aircraft_data: Dictionary, weather: Dictionar
 
 
 ## Hedef görüntüsü penceresi (KURALLAR §66) süre kutusunun altında, sağa yaslı; HUD ölçeği ve rengiyle birlikte.
+## Eğitim adımlarını görev kutusunda, hedef sayacının altında listeler. Sıradaki adım belirgin, öbürleri soluktur.
+func set_tasks(texts: Array) -> void:
+	_task_texts = texts.duplicate()
+	for label in task_labels:
+		label.queue_free()
+	task_labels.clear()
+	for text in _task_texts:
+		var label := HudStyle.label("", HudStyle.TEXT_SIZE - 1, HudStyle.SECONDARY)
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.custom_minimum_size.x = HudStyle.px(TASK_WIDTH)
+		_mission_column.add_child(label)
+		task_labels.append(label)
+	var none: Array = []
+	none.resize(_task_texts.size())
+	none.fill(false)
+	set_task_states(none)
+
+
+func set_task_states(done: Array) -> void:
+	var current := done.find(false)
+	for i in task_labels.size():
+		var finished: bool = i < done.size() and bool(done[i])
+		task_labels[i].text = ("[x] " if finished else "[ ] ") + str(_task_texts[i])
+		task_labels[i].add_theme_color_override("font_color", HudStyle.primary if i == current else HudStyle.SECONDARY)
+
+
 func add_target_window(window: Control) -> void:
 	window.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_top_right_column.add_child(window)

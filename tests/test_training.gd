@@ -45,8 +45,10 @@ func _init() -> void:
 	_check("ayar yoksa bütün görevler sunulur", (func():
 		bad.settings.erase("mission_settings")
 		return bad.get_available_missions().size() == 20).call(), null)
+	_guide()
 	await _mission_center()
 	await _briefing()
+	await _in_mission()
 	_clean()
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -97,6 +99,74 @@ func _briefing() -> void:
 		listed.append(str(prep.mission_picker.get_item_metadata(i)))
 	_check("hazırlık yalnız açık eğitimleri listeler", listed == [ORDER[0], ORDER[1]], listed)
 	_check("kapalı görev yerine sıradaki eğitim seçilir", prep.mission_id == ORDER[1], prep.mission_id)
+
+
+## Görev içi adımlar (KURALLAR §79): koşul bir kez sağlanınca adım tamam kalır.
+func _guide() -> void:
+	var Guide := load("res://scripts/systems/training_guide.gd")
+	var complete := true
+	for id in ORDER:
+		var m: Dictionary = _catalog.get_mission(id)
+		var tasks: Array = m.get("tasks", [])
+		if tasks.size() < 4 or (m.get("task_texts", []) as Array).size() != tasks.size() or tasks.back() != "returned" \
+				or not tasks.all(func(t): return Guide.CONDITIONS.has(t)):
+			complete = false
+	_check("her eğitimin görev içi adımı ve aynı sayıda metni var", complete, null)
+	var guide: RefCounted = Guide.new(["airborne", "all_spotted", "returned"])
+	var seen: Array = []
+	guide.task_completed.connect(func(i): seen.append(i))
+	guide.update({})
+	_check("başta hiçbir adım tamam değil, sıradaki ilk adım", guide.done == [false, false, false] and guide.current() == 0, guide.done)
+	guide.update({"airborne": true})
+	guide.update({"airborne": false})
+	_check("sağlanan adım tamam kalır (koşul sonra bozulsa da)", guide.done == [true, false, false] and guide.current() == 1 and seen == [0], guide.done)
+	guide.update({"returned": true})
+	_check("sıra dışı tamamlanan adım da sayılır; sıradaki ilk eksik adımdır", guide.done == [true, false, true] and guide.current() == 1, guide.done)
+	guide.update({"all_spotted": true})
+	_check("hepsi tamamlanınca sıradaki yok", guide.current() == -1 and seen == [0, 2, 1], seen)
+	var bad := CatalogLoader.new()
+	bad.load_all()
+	bad._validate_mission({"id": "x", "map_id": "island_01", "objective": "recon", "time_limit_seconds": 900, "object_spawns": [],
+		"air_defense_spawns": [], "fog_zones": [], "tasks": ["fly_backwards"]}, "test")
+	_check("bilinmeyen adım koşulu katalog hatasıdır", "\n".join(bad.errors).contains("fly_backwards"), bad.errors)
+
+
+## İlk eğitim görev ekranında: adımlar HUD'da listelenir, kalkınca ilk adım işaretlenir; başarı koşulu değişmez.
+func _in_mission() -> void:
+	SaveService.save(FleetState.new_game(_catalog))
+	SceneFlow.start_mission(self, _catalog, {}, "clear", ORDER[0], "ac_1")
+	var scene: Node = null
+	var deadline := Time.get_ticks_msec() + 20000
+	while Time.get_ticks_msec() < deadline and scene == null:
+		await process_frame
+		if current_scene != null and current_scene.is_node_ready() and str(current_scene.name).begins_with("MissionScene"):
+			scene = current_scene
+	for i in 3:
+		await process_frame
+	scene.set_process(false)
+	var hud: Node = scene._hud
+	var texts: Array = _catalog.get_mission(ORDER[0])["task_texts"]
+	_check("eğitim görevinde adım rehberi kurulur, HUD dört adımı listeler", scene.guide != null and hud.task_labels.size() == 4
+		and hud.task_labels[0].text == "[ ] " + str(texts[0]), hud.task_labels.map(func(l): return l.text))
+	for game_step in scene._clock.steps(1.0):
+		scene._advance(game_step)
+	_check("uçak komut verilmeden kalkmaz: ilk adım bekler", not scene.guide.done[0] and scene.guide.current() == 0, scene.guide.done)
+	scene._aircraft.command_move(scene._aircraft.get_base_position() + Vector2(350, 0).rotated(-PI / 4.0))
+	var steps := 0
+	while not scene.guide.done[0] and steps < 3000:
+		for game_step in scene._clock.steps(0.1):
+			scene._advance(game_step)
+		steps += 1
+	_check("kalkınca ilk adım işaretlenir, sıradaki adım ikincidir", scene.guide.done[0] and scene.guide.current() == 1
+		and hud.task_labels[0].text.begins_with("[x] ") and hud.task_labels[1].text.begins_with("[ ] "), [steps, scene.guide.done])
+	scene.altitude.set_level(0 if scene.altitude.level > 0 else 1)
+	for game_step in scene._clock.steps(0.1):
+		scene._advance(game_step)
+	_check("yükseklik değişince o adım işaretlenir", scene.guide.done[1], scene.guide.done)
+	_check("adımlar görevi bitirmez: görev sürüyor", scene._controller.status == scene._controller.Status.RUNNING, scene._controller.status)
+	scene._controller.abandon()
+	for i in 5:
+		await process_frame
 
 
 func _check(test_name: String, condition: bool, details: Variant) -> void:

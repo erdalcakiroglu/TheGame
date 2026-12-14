@@ -16,7 +16,7 @@ Oyunun en güçlü yanı, komutanın görev sırasında verdiği kararların han
 
 ## Eğitim — Altı alan
 
-**Kararlar (kullanıcı, 14 Aralık 2026):** oyunu ilk kez açan oyuncu eğitim adımlarını açık bir liste olarak görür. Eğitim geldiğinde mevcut 14 görev kapatılır; görevlerin eğitimden sonra nasıl verileceği eğitim aşaması bitince ele alınır. Altı alan 2.0 EĞİTİM-1 ile görev olarak eklendi ve mevcut 14 görev kapatıldı (KURALLAR §78). Görev içi adım adım yönlendirme, ödünç filo ve mezuniyet ekranı henüz yok.
+**Kararlar (kullanıcı, 14 Aralık 2026):** oyunu ilk kez açan oyuncu eğitim adımlarını açık bir liste olarak görür. Eğitim geldiğinde mevcut 14 görev kapatılır; görevlerin eğitimden sonra nasıl verileceği eğitim aşaması bitince ele alınır. Altı alan 2.0 EĞİTİM-1 ile görev olarak eklendi ve mevcut 14 görev kapatıldı (KURALLAR §78). Görev içi adım listesi 2.0 EĞİTİM-2 ile eklendi (KURALLAR §79). Ödünç filo ve mezuniyet ekranı henüz yok.
 
 Her alan bir beceri grubunu öğretir. Oyuncu önce kısa bir yönlendirme görür, işlemi kendisi yapar ve sonucunu ekranda görür. Önceki alanda öğrendiği işlemler için yardım isteğe bağlı hale gelir. Alanların hepsi küçük ve kolay okunan ilk haritada (`island_01`) geçer.
 

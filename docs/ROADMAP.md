@@ -203,6 +203,8 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **2.0 EĞİTİM-1 (kullanıcı kararı, 14 Aralık 2026):** altı eğitim görevi eklenir, mevcut 14 görev kapatılır (KURALLAR §78): görev kategorisi, sıralı kilit, Görev Merkezi'nde adım listesi. Kabul: yeni kariyerde Görev Merkezi yalnız altı eğitimi gösterir, ilki seçili ve adımları yazılıdır, ikincisi kilitlidir; bir eğitim tamamlanınca sıradaki açılır; testler geçer. Sonraki paketler: görev içi yönlendirme (EĞİTİM-2), ödünç filo ve mezuniyet (EĞİTİM-3).
 
+**2.0 EĞİTİM-2 (kullanıcı kararı, 14 Aralık 2026):** eğitim görevlerinde adımlar görev ekranında listelenir ve yapıldıkça işaretlenir (KURALLAR §79); başarı koşulu değişmez. Kabul: ilk eğitimde sol üstte dört adım görünür; kalkınca, yükseklik değişince, depo bulununca adımlar sırayla işaretlenir; kariyer görevlerinde liste yoktur; testler geçer.
+
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
 ## 5. Riskler

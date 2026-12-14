@@ -310,6 +310,7 @@
     {
       "id": "training_flight",
       "category": "training",
+      "tasks": ["airborne", "altitude_changed", "all_spotted", "returned"],
       "map_id": "island_01",
       "objective": "recon",
       "grade": "easy",
@@ -323,6 +324,7 @@
     {
       "id": "training_recon",
       "category": "training",
+      "tasks": ["airborne", "any_spotted", "target_inspected", "all_spotted", "returned"],
       "requires": "training_flight",
       "map_id": "island_01",
       "objective": "recon",
@@ -339,6 +341,7 @@
     {
       "id": "training_strike",
       "category": "training",
+      "tasks": ["airborne", "all_spotted", "shot_fired", "all_disabled", "returned"],
       "requires": "training_recon",
       "map_id": "island_01",
       "objective": "strike",
@@ -353,6 +356,7 @@
     {
       "id": "training_standoff",
       "category": "training",
+      "tasks": ["all_spotted", "aircraft_swapped", "shot_fired", "all_disabled", "returned"],
       "requires": "training_strike",
       "map_id": "island_01",
       "objective": "strike",
@@ -368,6 +372,7 @@
     {
       "id": "training_defense",
       "category": "training",
+      "tasks": ["defense_spotted", "all_spotted", "shot_fired", "all_disabled", "returned"],
       "requires": "training_standoff",
       "map_id": "island_01",
       "objective": "strike",
@@ -384,6 +389,7 @@
     {
       "id": "training_graduation",
       "category": "training",
+      "tasks": ["all_spotted", "any_disabled", "all_disabled", "returned"],
       "requires": "training_defense",
       "map_id": "island_01",
       "objective": "strike",

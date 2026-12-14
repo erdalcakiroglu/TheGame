@@ -1119,4 +1119,24 @@ Değerler `data/missions.json` (`category`, `requires`), `data/game_settings.jso
 | 6 | `training_graduation` | taarruz | depo, radar | SUNGUR (1000, 1000) | uçak ve yükleme seçimi, depo, sonuç raporu |
 
 - **Sınama:** otomatik oyuncu (§64) altı görevi TB2 ve Akıncı ile, ikişer tohumda, uçak kaybetmeden tamamladı. Yerleşimler `tests/test_map_layout.gd`, kilit ve liste `tests/test_training.gd` ile doğrulanır. Eski görev listesi testleri `pin_start` ile `career` kategorisine sabitlenir.
-- **Bu pakette olmayanlar:** görev içinde adım adım yönlendirme (adımlar yalnız Görev Merkezi'nde yazılıdır; oyun adımın yapıldığını denetlemez, örneğin 4. eğitimde ANKA ile haritalama zorunlu değildir); eğitime özel ödünç filo ve ayrı envanter (eğitim oyuncunun kendi filosunu, deposunu ve kredisini kullanır, ödül ve gider normal işler); mezuniyet ekranı ve kariyere geçiş.
+- **Bu pakette olmayanlar:** görev içi yönlendirme §79 ile eklendi; eğitime özel ödünç filo ve ayrı envanter (eğitim oyuncunun kendi filosunu, deposunu ve kredisini kullanır, ödül ve gider normal işler); mezuniyet ekranı ve kariyere geçiş.
+
+## 79. Eğitimde görev içi adımlar (2.0 EĞİTİM-2, kullanıcı kararı, 14 Aralık 2026: "commit et, devam et")
+Değerler `data/missions.json` (`tasks`) ve dil dosyalarındadır (`data.mission.<id>.tasks`, koşullarla aynı sayıda ve sırada).
+
+- **Adım listesi:** `tasks` yazılı görevde (bugün altı eğitim) adımlar görev ekranının sol üstündeki görev kutusunda, hedef sayacının altında listelenir. Tamamlanan adım `[x]`, öbürleri `[ ]` ile yazılır; sıradaki (ilk tamamlanmamış) adım belirgin, diğerleri soluktur.
+- **Koşullar** (`scripts/systems/training_guide.gd`): `airborne` (uçak havada), `moved` (kalkıştan sonra hareket komutuyla uçuyor), `altitude_changed` (yükseklik kademesi başlangıçtakinden farklı), `any_spotted` / `all_spotted` (hedeflerden biri / hepsi tespit edildi), `defense_spotted` (bir savunma tespit edildi), `target_inspected` (hedef bilgisi paneli açık), `shot_fired` (bir mühimmat atıldı), `any_disabled` / `all_disabled` (hedeflerden biri / hepsi devre dışı), `aircraft_swapped` (üste başka uçağa geçildi), `returned` (görev başarıyla bitti). Bilinmeyen koşul katalog hatasıdır.
+- **Kural:** koşul bir kez sağlanınca adım tamam sayılır ve öyle kalır; adımlar sırayla yapılmak zorunda değildir. Adımlar **yalnız yol gösterir**: görevin başarı koşulunu (§7), puanı ve ödülü değiştirmez. Örneğin 4. eğitimde uçak değiştirmeden de görev tamamlanır; o adım işaretsiz kalır.
+- **Altı eğitimin adımları:**
+
+| Eğitim | Koşullar (sırayla) |
+|---|---|
+| 1. İlk Uçuş | `airborne`, `altitude_changed`, `all_spotted`, `returned` |
+| 2. Keşif | `airborne`, `any_spotted`, `target_inspected`, `all_spotted`, `returned` |
+| 3. İlk Atış | `airborne`, `all_spotted`, `shot_fired`, `all_disabled`, `returned` |
+| 4. Uzaktan Atış | `all_spotted`, `aircraft_swapped`, `shot_fired`, `all_disabled`, `returned` |
+| 5. Hava Savunması | `defense_spotted`, `all_spotted`, `shot_fired`, `all_disabled`, `returned` |
+| 6. Mezuniyet | `all_spotted`, `any_disabled`, `all_disabled`, `returned` |
+
+- **Not:** uçak kendiliğinden kalkmaz; ilk hareket komutuyla kalkar (ilk adımların metni buna göredir).
+- **Bilinen eksikler:** adım durumu görev kaydına (§61) yazılmaz; kaydedilip sürdürülen görevde anlık koşullara bağlı adımlar (`altitude_changed`, `target_inspected`, `shot_fired`) işaretsiz başlar. Sinematik HUD modunda liste (bütün HUD gibi) gizlidir. Ekranda işaret ya da ok gösteren yönlendirme yoktur.

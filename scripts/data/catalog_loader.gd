@@ -6,6 +6,7 @@ extends RefCounted
 ## yükler ve `display_name`, `description`, `info_card` alanlarını kimlikle anahtarlanmış metinlerden doldurur
 ## (ör. `data.mission.<id>.name`). Ekranlar bu alanları eskisi gibi okur.
 
+const TrainingGuide := preload("res://scripts/systems/training_guide.gd")
 const MapScale := preload("res://scripts/data/map_scale.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
@@ -187,6 +188,12 @@ func localize(language_id := "") -> bool:
 		var steps: Variant = Texts.value("data.mission.%s.steps" % entry["id"])   # isteğe bağlı adım listesi (eğitim)
 		if typeof(steps) == TYPE_ARRAY:
 			entry["steps"] = steps
+		if entry.has("tasks"):   # görev içi adım metinleri, koşullarla aynı sayıda ve sırada (§79)
+			var texts: Variant = Texts.value("data.mission.%s.tasks" % entry["id"])
+			if typeof(texts) != TYPE_ARRAY or (texts as Array).size() != (entry["tasks"] as Array).size():
+				missing.append("data.mission.%s.tasks (%d)" % [entry["id"], (entry["tasks"] as Array).size()])
+			else:
+				entry["task_texts"] = texts
 		if not entry.has("description"):
 			missing.append("data.mission.%s.description" % entry["id"])
 	if not missing.is_empty():
@@ -472,6 +479,13 @@ func _validate_mission(m: Dictionary, ctx: String) -> void:
 	# İsteğe bağlı görev derecesi (KURALLAR: zorluk seçiminden ayrıdır); Görev Merkezi'nde etiket olarak gösterilir.
 	if m.has("grade") and not MISSION_GRADES.has(m["grade"]):
 		_err(ctx, "'grade' must be 'easy', 'medium' or 'hard'")
+	if m.has("tasks"):   # eğitim adımlarının koşulları (KURALLAR §79)
+		if typeof(m["tasks"]) != TYPE_ARRAY or (m["tasks"] as Array).is_empty():
+			_err(ctx, "'tasks' must be a non-empty list")
+		else:
+			for task in m["tasks"]:
+				if not TrainingGuide.CONDITIONS.has(task):
+					_err(ctx, "'tasks' unknown condition: '%s'" % str(task))
 	if m.has("category") and not ["training", "career"].has(m["category"]):
 		_err(ctx, "'category' must be 'training' or 'career'")
 	# İsteğe bağlı görev ödül çarpanı (KURALLAR §30): zor görev, beklenen uçak kaybını karşılayacak kadar öder.

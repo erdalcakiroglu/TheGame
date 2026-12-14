@@ -403,6 +403,15 @@ func show_message(text: String) -> void:
 	_show_message(text)
 
 
+## Eğitim adımları (KURALLAR §79): eski HUD göstermez; ModernHud listeler.
+func set_tasks(_texts: Array) -> void:
+	pass
+
+
+func set_task_states(_done: Array) -> void:
+	pass
+
+
 func show_mission_name(mission_name: String) -> void:
 	_mission_label.text = mission_name
 
