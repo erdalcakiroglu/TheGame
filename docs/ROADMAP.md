@@ -213,6 +213,8 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **2.0 KARİYER-2b (kullanıcı kararları, 15 Aralık 2026):** kariyer seviyesi, uçak kilidi ve seviye hediyesi (KURALLAR §86); acil durum kuralı ve "harekâta ara verildi" sonuç ekranı (§87). Kabul: kilitli uçak sipariş edilemez; son harekât tamamlanınca hediye uçak gelir; filo ve kredi tükenince TB2 ve ANKA verilir; testler geçer. Sırada KARİYER-3: B ve C kesimleri.
 
+**2.0 KARİYER-3 (15 Aralık 2026):** Sınır Bölgesi B (nehir hattı) ve C (dağ geçidi) kesimleri, dört harekât (KURALLAR §88). Kabul: yerleşim denetimi geçer; harekâtlar sırayla açılır; otomatik oyuncu ölçümü raporlanır; kullanıcının oyun testi. Sırada KARİYER-4: D kesimi ve Seviye 1 kapanışı.
+
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
 ## 5. Riskler

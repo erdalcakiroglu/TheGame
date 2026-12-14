@@ -423,6 +423,47 @@
       "objective": "strike",
       "grade": "easy",
       "time_limit_seconds": 0
+    },
+    {
+      "id": "border_river_watch",
+      "category": "operation",
+      "requires": "border_raid",
+      "world_id": "border_level_1",
+      "objective_ids": ["b_bridge_01", "b_bridge_02", "b_convoy_01", "b_depot_01", "b_depot_02", "b_radar_01"],
+      "objective": "recon",
+      "grade": "medium",
+      "time_limit_seconds": 0
+    },
+    {
+      "id": "border_bridges",
+      "category": "operation",
+      "requires": "border_river_watch",
+      "world_id": "border_level_1",
+      "objective_ids": ["b_bridge_01", "b_bridge_02", "b_convoy_01", "b_depot_01", "b_depot_02"],
+      "objective": "strike",
+      "grade": "medium",
+      "time_limit_seconds": 0
+    },
+    {
+      "id": "border_pass_watch",
+      "category": "operation",
+      "requires": "border_bridges",
+      "world_id": "border_level_1",
+      "objective_ids": ["c_radar_01", "c_command_01", "c_depot_01", "c_depot_02", "c_depot_03"],
+      "objective": "recon",
+      "grade": "medium",
+      "time_limit_seconds": 0
+    },
+    {
+      "id": "border_pass_open",
+      "category": "operation",
+      "requires": "border_pass_watch",
+      "world_id": "border_level_1",
+      "objective_ids": ["c_radar_01", "c_command_01", "c_depot_01", "c_depot_02", "c_depot_03"],
+      "objective": "strike",
+      "grade": "hard",
+      "reward_multiplier": 2.0,
+      "time_limit_seconds": 0
     }
   ],
   "worlds": [
@@ -434,14 +475,36 @@
         { "id": "a_radar_01", "target_id": "radar", "position": [3250, 8150] },
         { "id": "a_command_01", "target_id": "command_center", "position": [4050, 8250] },
         { "id": "a_depot_02", "target_id": "depot", "position": [2900, 8900] },
-        { "id": "a_depot_03", "target_id": "depot", "position": [4350, 8850] }
+        { "id": "a_depot_03", "target_id": "depot", "position": [4350, 8850] },
+        { "id": "b_bridge_01", "target_id": "bridge", "position": [5676, 6737] },
+        { "id": "b_bridge_02", "target_id": "bridge", "position": [5100, 7700] },
+        { "id": "b_convoy_01", "target_id": "convoy", "position": [5900, 7600], "patrol": { "to": [6200, 6850], "speed": 9 } },
+        { "id": "b_depot_01", "target_id": "depot", "position": [5650, 7250] },
+        { "id": "b_depot_02", "target_id": "depot", "position": [6150, 6450] },
+        { "id": "b_radar_01", "target_id": "radar", "position": [6500, 6700] },
+        { "id": "c_radar_01", "target_id": "radar", "position": [7700, 4900] },
+        { "id": "c_command_01", "target_id": "command_center", "position": [8000, 5100] },
+        { "id": "c_depot_01", "target_id": "depot", "position": [8300, 4800] },
+        { "id": "c_depot_02", "target_id": "depot", "position": [7900, 4500] },
+        { "id": "c_depot_03", "target_id": "depot", "position": [8350, 5350] }
       ],
       "air_defense_spawns": [
         { "id": "a_korkut_01", "defense_id": "korkut", "position": [3400, 8300] },
         { "id": "a_korkut_02", "defense_id": "korkut", "position": [4200, 8600] },
-        { "id": "a_sungur_01", "defense_id": "sungur", "position": [2800, 8700] }
+        { "id": "a_sungur_01", "defense_id": "sungur", "position": [2800, 8700] },
+        { "id": "b_korkut_01", "defense_id": "korkut", "position": [5880, 6820] },
+        { "id": "b_sungur_01", "defense_id": "sungur", "position": [5480, 6520] },
+        { "id": "b_korkut_02", "defense_id": "korkut", "position": [5350, 7900], "patrol": { "to": [5600, 7600], "speed": 8 } },
+        { "id": "b_sungur_02", "defense_id": "sungur", "position": [4850, 7550] },
+        { "id": "c_hisar_01", "defense_id": "hisar_a", "position": [7950, 4850] },
+        { "id": "c_korkut_01", "defense_id": "korkut", "position": [7600, 5150] },
+        { "id": "c_sungur_01", "defense_id": "sungur", "position": [8250, 5100] }
       ],
-      "fog_zones": [ { "position": [3650, 8500], "radius": 1200 } ]
+      "fog_zones": [
+        { "position": [3650, 8500], "radius": 1200 },
+        { "position": [5650, 7150], "radius": 1200 },
+        { "position": [7950, 4950], "radius": 1100 }
+      ]
     }
   ]
 }

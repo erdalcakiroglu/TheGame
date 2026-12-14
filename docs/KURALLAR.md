@@ -1219,11 +1219,11 @@ Sis: merkez (3650, 8500), yarıçap 1200. Savunmaların menzilleri birbirini ör
 
 | Seviye | Uçaklar | Hediye | Son harekât |
 |---|---|---|---|
-| 1 | TB2, ANKA, AKSUNGUR, Akıncı | — | Karakol Baskını (**geçici**) |
+| 1 | TB2, ANKA, AKSUNGUR, Akıncı | — | Geçidi Aç (**geçici**, §88) |
 | 2 | ANKA-3, AĞRI, ALADAĞ | ANKA-3 | henüz yok |
 | 3 | Kızılelma, HASANDAĞ, HONAZ | Kızılelma | henüz yok |
 
-- **Geçici:** Seviye 1'in son harekâtı şimdilik Karakol Baskını'dır ki kural denenebilsin. B, C ve D kesimleri gelince son harekât D kesiminin taarruzu olacak (KARİYER-4).
+- **Geçici:** Seviye 1'in son harekâtı şimdilik eldeki son harekâttır (Geçidi Aç, §88). D kesimi gelince son harekât D kesiminin taarruzu olacak (KARİYER-4).
 - Seviye ayarı yoksa bütün uçaklar açıktır (eski testler böyle çalışır).
 
 ## 87. Acil durum (2.0 KARİYER-2b, kullanıcı kararı, 15 Aralık 2026: "Kullanıcıya TB2 ve ANKA uçakları ücretsiz olarak verilecek. En ucuz mühimmat ise full stok olarak hediye edilir")
@@ -1234,3 +1234,59 @@ Sis: merkez (3650, 8500), yarıçap 1200. Savunmaların menzilleri birbirini ör
 - §28'deki "ücretsiz yedek uçak 5 gün sonra gelir" kuralının yerine geçer. §72'deki ücretsiz mühimmat paketi kuralı korunur: uçağı olup hiç silahlanamayan ve krediye sahip olmayan oyuncu için tek çıkış odur.
 - Bölge harekâtını bırakınca sonuç ekranı "GÖREV BAŞARISIZ" yerine "HAREKÂTA ARA VERİLDİ" yazar (§82).
 - **Askıdaki görev ve gün geçişi:** uçuşun ortasında "Kaydet ve Çık" ile askıya alınan görev varken "Sonraki Gün" ve sipariş kapalı kalır (§61); çünkü o kayıt uçağı havada tutar. Harekât sırasında gün geçirmenin yolu harekâta ara vermektir (görevi bırakmak): bölge durumu korunur, gün ilerler, onarım ve teslimat işler.
+
+## 88. Sınır Bölgesi B ve C kesimleri (2.0 KARİYER-3, `docs/KARIYER_TASARIMI.md` 4. bölümdeki onaylı düzen; kullanıcı: "devam et", 15 Aralık 2026)
+Bölge `border_level_1`'e (§82) iki kesim eklendi. Bütün kesimler aynı bölgededir: A kesiminde vurulanlar B ve C harekâtlarında da vurulmuş görünür.
+
+**B kesimi, nehir hattı** (üsse 4.100–5.900 birim). Sis: merkez (5650, 7150), yarıçap 1200.
+
+| Kimlik | Tür | Konum |
+|---|---|---|
+| b_bridge_01 | Köprü | (5676, 6737) |
+| b_bridge_02 | Köprü | (5100, 7700) |
+| b_convoy_01 | Konvoy (hareketli, hız 9) | (5900, 7600) ↔ (6200, 6850) |
+| b_depot_01 | Depo | (5650, 7250) |
+| b_depot_02 | Depo | (6150, 6450) |
+| b_radar_01 | Radar | (6500, 6700) |
+| b_korkut_01 | KORKUT | (5880, 6820) |
+| b_sungur_01 | SUNGUR | (5480, 6520) |
+| b_korkut_02 | KORKUT (devriye, hız 8) | (5350, 7900) ↔ (5600, 7600) |
+| b_sungur_02 | SUNGUR | (4850, 7550) |
+
+Her köprüyü bir KORKUT ve bir SUNGUR birlikte örter.
+
+**C kesimi, dağ geçidi** (üsse 7.600–8.500 birim; geçidin kuzeydoğusu). Sis: merkez (7950, 4950), yarıçap 1100.
+
+| Kimlik | Tür | Konum |
+|---|---|---|
+| c_radar_01 | Radar | (7700, 4900) |
+| c_command_01 | Komuta merkezi | (8000, 5100) |
+| c_depot_01 | Depo | (8300, 4800) |
+| c_depot_02 | Depo | (7900, 4500) |
+| c_depot_03 | Depo | (8350, 5350) |
+| c_hisar_01 | HİSAR A+ | (7950, 4850) |
+| c_korkut_01 | KORKUT | (7600, 5150) |
+| c_sungur_01 | SUNGUR | (8250, 5100) |
+
+HİSAR A+ (menzil 500, tavan 10.000 m) beş tesisin hepsini örter; yüksekten uçmak yetmez.
+
+| Harekât | Tür | Hedefler | Derece | Açılma koşulu |
+|---|---|---|---|---|
+| Harekât 3: Nehir Keşfi (`border_river_watch`) | keşif | B'nin altı hedefi | orta | Harekât 2 |
+| Harekât 4: Köprüleri Kes (`border_bridges`) | taarruz | iki köprü, konvoy, iki depo | orta | Harekât 3 |
+| Harekât 5: Geçit Keşfi (`border_pass_watch`) | keşif | C'nin beş hedefi | orta | Harekât 4 |
+| Harekât 6: Geçidi Aç (`border_pass_open`) | taarruz | C'nin beş hedefi | zor | Harekât 5 |
+
+- Seviye 1'in (geçici) son harekâtı artık Harekât 6'dır: tamamlanınca Seviye 2 ve hediye ANKA-3 (§86).
+- Konumlar yerleşim denetiminden (`tests/test_map_layout.gd`) geçti: su, eğim, nehir, üst üste binme yok.
+- Harekât 6 zor derecelidir ve diğer zor görevler gibi ödülü ×2'dir (`reward_multiplier`, §30).
+- **Otomatik oyuncu ölçümü (15 Aralık 2026, 2 deneme):** otomatik oyuncu bölgedeki bütün sis alanlarını gezip gördüğü her hedefi vurur; bu yüzden sonuç tek harekâtı değil bütün bölgeyi (A+B+C) ölçer ve her deneme temiz bölgeyle başlar.
+
+| Harekât | TB2 | ANKA | Akıncı |
+|---|---|---|---|
+| Nehir Keşfi | tamam, 1 uçak kaybı | tamam, kayıpsız (423 sn) | tamamlanamadı (5/6) |
+| Geçit Keşfi | tamamlanamadı (4/5), 1–2 kayıp | tamam, kayıpsız (423 sn) | tamamlanamadı (4/5) |
+| Köprüleri Kes (MAM-L) | tamam, 0–2 kayıp | tamam, 0–2 kayıp | tamam, kayıpsız |
+| Geçidi Aç (MAM-L) | tamam, 1–2 kayıp | tamam, 2 kayıp | tamam, kayıpsız |
+
+  Uzak menzilli yükle (Akıncı TOLUN, AKSUNGUR TEBER) iki taarruz da tamamlandı; yalnız bir AKSUNGUR denemesinde 1 kayıp. Okuma: keşif için ANKA belirgin biçimde doğru uçak; taarruzda hafif uçaklar kayıp veriyor, Akıncı vermiyor. Otomatik oyuncu savunmaya saldırmaz ve arazi arkasından yaklaşmaz; insan oyuncu için zorluk oyun testiyle görülmeli.

@@ -10,6 +10,7 @@ const DayReport := preload("res://scripts/ui/day_report.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 
+const FINAL := "border_pass_open"   # Seviye 1'in (geçici) son harekâtı, KURALLAR §86
 const SAVE := "user://test_career_save.json"
 
 var _total := 0
@@ -23,6 +24,7 @@ func _init() -> void:
 	_catalog = CatalogLoader.new()
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
 	Texts.load_locale(_catalog.language)
+	_check("Seviye 1'in son harekâtı ayarda tanımlı", str(_catalog.settings["career_levels"][0]["final_mission_id"]) == FINAL, null)
 	_levels()
 	_gift()
 	_emergency()
@@ -51,7 +53,7 @@ func _levels() -> void:
 		and not FleetRules.order_aircraft(state, _catalog, "uav_anka3") and state.credits == 10000, state.credits)
 	_check("açık uçak sipariş edilir", FleetRules.order_block_reason(state, _catalog, "uav_01") == ""
 		and FleetRules.order_aircraft(state, _catalog, "uav_01"), null)
-	state.best_scores["border_raid"] = 500
+	state.best_scores[FINAL] = 500
 	_check("Seviye 1'in son harekâtı tamamlanınca Seviye 2", CareerRules.level(state, _catalog) == 2
 		and FleetRules.order_block_reason(state, _catalog, "uav_anka3") == ""
 		and FleetRules.order_block_reason(state, _catalog, "uav_kizilelma") == "locked", CareerRules.level(state, _catalog))
@@ -63,17 +65,17 @@ func _levels() -> void:
 
 func _gift() -> void:
 	var state: RefCounted = FleetState.new_game(_catalog)
-	var failed: Dictionary = FleetRules.apply_mission_result(state, _result("border_raid", false), _catalog)
+	var failed: Dictionary = FleetRules.apply_mission_result(state, _result(FINAL, false), _catalog)
 	_check("bırakılan harekât seviye atlatmaz, ödül vermez", not failed.has("level_up") and state.aircraft.size() == 4
 		and int(failed["reward"]) == 0 and CareerRules.level(state, _catalog) == 1, failed)
 	var early: Dictionary = FleetRules.apply_mission_result(state, _result("border_watch", true), _catalog)
 	_check("ara harekât ödül verir ama seviye atlatmaz", int(early["reward"]) > 0 and not early.has("level_up"), early)
-	var done: Dictionary = FleetRules.apply_mission_result(state, _result("border_raid", true), _catalog)
+	var done: Dictionary = FleetRules.apply_mission_result(state, _result(FINAL, true), _catalog)
 	var types: Array = state.aircraft.map(func(a): return str(a["type_id"]))
 	_check("son harekât tamamlanınca Seviye 2 ve hediye ANKA-3", done.get("level_up", {}).get("level", 0) == 2
 		and types.count("uav_anka3") == 1 and state.aircraft.size() == 5
 		and done["level_up"]["gifts"] == [str(_catalog.get_aircraft("uav_anka3")["display_name"])], [done.get("level_up"), types])
-	var again: Dictionary = FleetRules.apply_mission_result(state, _result("border_raid", true), _catalog)
+	var again: Dictionary = FleetRules.apply_mission_result(state, _result(FINAL, true), _catalog)
 	_check("aynı harekât yeniden tamamlanınca hediye yinelenmez", not again.has("level_up") and state.aircraft.size() == 5, state.aircraft.size())
 
 

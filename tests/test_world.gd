@@ -53,16 +53,16 @@ func _catalog_rules() -> void:
 	var watch: Dictionary = _catalog.get_mission("border_watch")
 	var raid: Dictionary = _catalog.get_mission("border_raid")
 	var world: Dictionary = _catalog.get_world(WORLD)
-	_check("bölge tanımı okunur: 5 hedef, 3 savunma", (world.get("object_spawns", []) as Array).size() == 5
-		and (world.get("air_defense_spawns", []) as Array).size() == 3, world.keys())
+	_check("bölge tanımı okunur: 16 hedef, 10 savunma (A, B, C kesimleri)", (world.get("object_spawns", []) as Array).size() == 16
+		and (world.get("air_defense_spawns", []) as Array).size() == 10, world.keys())
 	_check("harekât bölgenin haritasını ve bütün nesnelerini alır", str(watch.get("map_id", "")) == "border_01"
-		and (watch["object_spawns"] as Array).size() == 5 and (raid["air_defense_spawns"] as Array).size() == 3, watch.get("map_id"))
+		and (watch["object_spawns"] as Array).size() == 16 and (raid["air_defense_spawns"] as Array).size() == 10, watch.get("map_id"))
 	_check("hedef sayısı harekâta özgüdür: keşif 5, taarruz 4", CatalogLoader.objective_count(watch) == 5
 		and CatalogLoader.objective_count(raid) == 4, [CatalogLoader.objective_count(watch), CatalogLoader.objective_count(raid)])
 	_check("eski görevde hedef sayısı bütün hedeflerdir", CatalogLoader.objective_count(_catalog.get_mission("three_targets")) == 3, null)
 	_check("harekâtta süre sınırı yok (0)", float(watch["time_limit_seconds"]) == 0.0 and float(raid["time_limit_seconds"]) == 0.0, null)
 	var available: Array = _catalog.get_available_missions().map(func(m): return str(m["id"]))
-	_check("sunulan görevler: altı eğitim, ardından iki harekât", available == TRAINING + ["border_watch", "border_raid"], available)
+	_check("sunulan görevler: altı eğitim, ardından altı harekât", available == TRAINING + ["border_watch", "border_raid", "border_river_watch", "border_bridges", "border_pass_watch", "border_pass_open"], available)
 	_check("ilk harekât mezuniyetle açılır, ikincisi ilkiyle", not _catalog.is_mission_open("border_watch", {})
 		and _catalog.is_mission_open("border_watch", {"training_graduation": 100})
 		and not _catalog.is_mission_open("border_raid", {"training_graduation": 100})
@@ -93,7 +93,7 @@ func _repair_rules() -> void:
 	_check("onarım tam canı aşmaz", WorldState.daily_repair(98, 100, rules) == 2, WorldState.daily_repair(98, 100, rules))
 	var limits: Dictionary = WorldState.max_hps(_catalog, WORLD)
 	_check("bölgedeki tam canlar katalogdan gelir", int(limits.get("a_depot_01", 0)) == 100 and int(limits.get("a_korkut_01", 0)) == 60
-		and limits.size() == 8, limits)
+		and limits.size() == 26, limits)
 	var state: RefCounted = FleetState.new_game(_catalog)
 	state.worlds[WORLD] = {"targets": {
 		"a_depot_01": {"hp": 60, "visible": true}, "a_radar_01": {"hp": 0, "visible": true},
@@ -196,7 +196,7 @@ func _carry_over() -> void:
 	var rules: Dictionary = _catalog.settings["enemy_repair"]
 	var saved: Dictionary = state.worlds.get(WORLD, {}).get("targets", {})
 	var depot_hp := 60 + WorldState.daily_repair(60, 100, rules)
-	_check("bırakılan harekâtın bölge durumu kayda yazılır (8 nesne)", saved.size() == 8 and state.day == day_before + 1, saved.keys())
+	_check("bırakılan harekâtın bölge durumu kayda yazılır (26 nesne)", saved.size() == 26 and state.day == day_before + 1, saved.keys())
 	_check("görevin günü hasarlı hedefi bir günlük onarır, imha edilen kalır", int(saved.get("a_depot_01", {}).get("hp", -1)) == depot_hp
 		and int(saved.get("a_radar_01", {}).get("hp", -1)) == 0, [saved.get("a_depot_01"), saved.get("a_radar_01")])
 	_check("yarım harekât ödül vermez", not state.best_scores.has("border_watch")
