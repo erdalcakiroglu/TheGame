@@ -71,7 +71,7 @@ var attack_target: Node2D = null   # atak dairesindeki hedef (KURALLAR §57)
 var attack_pending := false        # atış, menzil ve görüş uygun olunca kendiliğinden yapılacak
 var _attack_wait := 0.0
 const ATTACK_CHECK_SECONDS := 0.25
-const ATTACK_WAIT_REASONS := ["out_of_range", "too_close", "no_line_of_sight"]
+const ATTACK_WAIT_REASONS := ["out_of_range", "too_close", "beyond_camera", "no_line_of_sight"]
 var weather_3d: Node3D
 var quality_control: HBoxContainer
 var altitude_control: HBoxContainer
@@ -171,6 +171,7 @@ func _ready() -> void:
 	sensor_rays.set_fan_scale(Daytime.sensor_scale(daytime, _resolve_daytime()))
 	_hud.instrument_panel.altitude_system = altitude
 	_hud.instrument_panel.sight = sight
+	_hud.target_info.combat = _combat
 	target_window = TargetWindow.new()
 	target_window.setup(_view_settings["target_window"])
 	camera_rig.camera.set_cull_mask_value(TargetWindow.HEAT_LAYER, false)   # sıcak katman yalnız termal pencerede çizilir
@@ -572,7 +573,7 @@ func begin_attack(object: Node2D) -> void:
 	if reason != "" and not ATTACK_WAIT_REASONS.has(reason):
 		_combat.request_attack(_aircraft, object)   # nedeni bildirir (mühimmat yok, duraklatıldı...)
 		return
-	if not _aircraft.command_orbit(object.position, attack_radius()):
+	if not _aircraft.command_orbit(object.position, attack_radius(object)):
 		_combat.request_attack(_aircraft, object)
 		return
 	attack_target = object
@@ -594,14 +595,15 @@ func camera_direction() -> Vector2:
 
 
 ## Atak dairesinin yarıçapı: seçili mühimmatın şu anki menzilinin `attack_orbit_share` payı; asgari menzilden
-## ve uçağın bekleme hızındaki dönüş dairesinden küçük olmaz.
-func attack_radius() -> float:
+## ve uçağın bekleme hızındaki dönüş dairesinden küçük olmaz. Menzil, kamera teması gereken atışta (lazer güdüm,
+## hareketli hedef) kamera menziliyle sınırlıdır (KURALLAR §76).
+func attack_radius(target: Node2D = null) -> float:
 	var settings: Dictionary = _view_settings["attack"]
 	var radius := float(settings["fallback_radius"])
 	var munition_id: String = _aircraft.selected_munition_id
 	if munition_id != "":
 		var stats: Dictionary = catalog.get_munition(munition_id)["game_stats"]
-		radius = maxf(_combat.get_reach(munition_id) * float(settings["orbit_share"]),
+		radius = maxf(_combat.get_reach(munition_id, target) * float(settings["orbit_share"]),
 			float(stats.get("min_range", 0.0)) * float(settings["min_range_margin"]))
 	return maxf(radius, _aircraft.get_orbit_turn_radius() * float(settings["turn_margin"]))
 
@@ -614,7 +616,7 @@ func _update_attack(game_step: float) -> void:
 		attack_target = null
 		attack_pending = false
 		return
-	_aircraft.set_orbit(attack_target.position, attack_radius())   # yükseklik değişince menzil de değişir
+	_aircraft.set_orbit(attack_target.position, attack_radius(attack_target))   # yükseklik değişince menzil de değişir
 	if not attack_pending:
 		return
 	_attack_wait -= game_step
@@ -776,7 +778,8 @@ func _update_range_rings() -> void:
 		var ring: MeshInstance3D = range_rings.get(ring_data["id"])
 		if ring == null:
 			continue
-		ring.show_ring(_aircraft.position, ring_data["radius"])
+		# Lazer güdümlü mühimmatın halkası kamera menzilini aşmaz (KURALLAR §76).
+		ring.show_ring(_aircraft.position, minf(float(ring_data["radius"]), _combat.get_reach(str(ring_data["id"]))))
 		(ring.mesh as ImmediateMesh).surface_get_material(0).albedo_color = \
 			Color(0.4, 1.0, 0.55, 0.85) if ring_data["active"] else Color(1, 1, 1, 0.16)
 		shown[ring_data["id"]] = true

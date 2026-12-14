@@ -44,7 +44,8 @@ func request_attack(aircraft: Node2D, target: Node2D) -> Dictionary:
 		"distance": int(aircraft.position.distance_to(target.position)), "range": 0,
 	}
 	if munition_id != "":
-		result["range"] = int(get_reach(munition_id))
+		result["range"] = int(get_reach(munition_id, target))
+		result["camera_range"] = int(sight.designation_reach()) if sight != null else 0
 		result["min_range"] = int(_catalog.get_munition(munition_id)["game_stats"].get("min_range", 0.0))
 	var reason := block_reason(aircraft, target)
 	if reason != "":
@@ -69,10 +70,55 @@ func request_attack(aircraft: Node2D, target: Node2D) -> Dictionary:
 	return result
 
 
-## Seçili mühimmatın şu anki yükseklikteki azami menzili (KURALLAR §52).
-func get_reach(munition_id: String) -> float:
+## Mühimmatın şu anki yükseklikte atılabildiği azami uzaklık (KURALLAR §52). Kamera teması gereken atışta
+## (lazer güdüm; `target` verilmişse hareketli hedef) kameranın işaretleme menzilini aşamaz (§76).
+func get_reach(munition_id: String, target: Node2D = null) -> float:
+	var reach := _weapon_reach(munition_id)
+	if needs_contact(munition_id, target):
+		reach = minf(reach, float(sight.designation_reach()))
+	return reach
+
+
+## Atış için uçağın kamerası hedefi o an görmeli mi (KURALLAR §76): lazer güdümlü mühimmat hedefi işaretler;
+## hareketli hedefin eski koordinatına GPS ile atılmaz. Görüş kuralı yoksa (2D testler) aranmaz.
+func needs_contact(munition_id: String, target: Node2D = null) -> bool:
+	if sight == null:
+		return false
+	var stats: Dictionary = _catalog.get_munition(munition_id)["game_stats"]
+	if str(stats.get("guidance", "laser")) == "laser":
+		return true
+	# Kendi arayıcısı olan mühimmat (`seeker`, SOM-J) hareketli hedefi son safhada kendisi bulur.
+	if bool(stats.get("seeker", false)):
+		return false
+	return target != null and target.has_method("is_moving") and target.is_moving()
+
+
+func _weapon_reach(munition_id: String) -> float:
 	var stats: Dictionary = _catalog.get_munition(munition_id)["game_stats"]
 	return float(stats["range"]) * (float(sight.weapon_factor()) if sight != null else 1.0)
+
+
+## Yalnız uzaklık ve görüşle ilgili engel: "", "out_of_range", "too_close", "beyond_camera", "no_line_of_sight".
+## Seçili mühimmat yoksa "". Hedef bilgisi paneli de bunu okur.
+func range_reason(aircraft: Node2D, target: Node2D) -> String:
+	var munition_id: String = aircraft.selected_munition_id
+	if munition_id == "":
+		return ""
+	var stats: Dictionary = _catalog.get_munition(munition_id)["game_stats"]
+	# Azami menzil yüksekliğe göre değişir; asgari menzil sabittir (KURALLAR §52).
+	var distance: float = aircraft.position.distance_to(target.position)
+	if distance > _weapon_reach(munition_id):
+		return "out_of_range"
+	if distance < float(stats.get("min_range", 0.0)):
+		return "too_close"
+	# Lazer güdüm ve hareketli hedef: kamera menzili ve görüş hattı. GPS güdümlü mühimmat haritalanmış sabit
+	# hedefe kamera menzilinin dışından ve arazi arkasından da atılır (§53, §76).
+	if needs_contact(munition_id, target):
+		if distance > float(sight.designation_reach()):
+			return "beyond_camera"
+		if not sight.can_attack(target):
+			return "no_line_of_sight"
+	return ""
 
 
 ## Atış şu an yapılamıyorsa nedeni, yapılabiliyorsa "". Sinyal yaymaz ve mühimmat harcamaz
@@ -91,17 +137,7 @@ func block_reason(aircraft: Node2D, target: Node2D) -> String:
 		return "no_ammo"
 	if target.is_disabled:
 		return "target_disabled"
-	var stats: Dictionary = _catalog.get_munition(munition_id)["game_stats"]
-	# Azami menzil yüksekliğe göre değişir; asgari menzil sabittir (KURALLAR §52).
-	var distance: float = aircraft.position.distance_to(target.position)
-	if distance > get_reach(munition_id):
-		return "out_of_range"
-	if distance < float(stats.get("min_range", 0.0)):
-		return "too_close"
-	# Lazer güdümlü mühimmat görüş hattı ister; GPS güdümlü, haritalanmış hedefe arazi arkasından da atılır.
-	if sight != null and str(stats.get("guidance", "laser")) == "laser" and not sight.can_attack(target):
-		return "no_line_of_sight"
-	return ""
+	return range_reason(aircraft, target)
 
 
 ## Yoldaki mühimmatı oyun zamanıyla ilerletir.

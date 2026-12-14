@@ -197,6 +197,8 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **2.0 BİLGİ-1 (kullanıcı isteği, 14 Aralık 2026: "UAV bilgilerini daha anlaşılır yapmalıyız"):** hangardaki uçak bilgi paneli birimli değerler, en iyi uçağa göre karşılaştırma çubukları, açıklama ipuçları ve taşınabilen mühimmat listesiyle yeniden düzenlenir; tedarik ekranı aynı birimleri kullanır (KURALLAR §34). BİLGİ-1b: "Bilgi" kartındaki oyun değerleri de birimli. BİLGİ-1c: tedarikte uçağın taşıyabildiği mühimmatlar; mühimmat ayrıntısında birimli menzil, güdüm açıklaması ve taşıyan uçaklar. BİLGİ-1d: hazırlık ekranındaki mühimmat kartlarında hasar, menzil ve güdüm. BİLGİ-1e: ipucunda asgari atış mesafesi; İngilizcede tekil düzeltmesi ("1 slot"). Kabul: değerler katalogla aynı, panel 720p'de sığar, mevcut testler geçer.
 
+**2.0 MENZİL-1 (kullanıcı kararı, 14 Aralık 2026: "ikisi ile başla"):** lazer güdümlü mühimmat kamera menzilinin dışından atılmaz; hareketli hedefe GPS güdümlü mühimmat da kamera teması ister (KURALLAR §76). Keşfedilmiş sabit hedefe GPS ile uzaktan atış değişmez. Kabul: MAM-T halkası Akıncı ve Kızılelma'da kamera menziline iner; gemi ve konvoya uzaktan TOLUN atışı "Kamera menzili dışında" diye reddedilir, yaklaşınca atılır; arayıcılı SOM-J muaftır, uzaktan atılır; mevcut testler geçer.
+
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
 ## 5. Riskler

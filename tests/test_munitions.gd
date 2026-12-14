@@ -13,12 +13,16 @@ const GroundObjectScene := preload("res://scenes/entities/ground_object.tscn")
 class FakeSight extends RefCounted:
 	var factor := 1.0
 	var clear := true
+	var camera := 100000.0
 
 	func weapon_factor() -> float:
 		return factor
 
 	func can_attack(_target: Node2D) -> bool:
 		return clear
+
+	func designation_reach() -> float:
+		return camera
 
 
 var _total := 0
@@ -76,6 +80,44 @@ func _init() -> void:
 	_check("yoldayken hasar ve sonuç yok", target.hp == hp and arrived.is_empty() and combat.in_flight() == 1, target.hp)
 	combat.tick(0.1)
 	_check("varınca hasar işler", target.hp == maxi(0, hp - 90) and arrived.size() == 1 and combat.in_flight() == 0, target.hp)
+
+	# Kamera teması (KURALLAR §76): lazer güdüm ve hareketli hedef kamera menzili ister.
+	combat.timed_flight = false
+	var depot: Node2D = GroundObjectScene.instantiate()
+	depot.setup("t_2", _catalog.get_ground_target("command_center"), Vector2(1000, 1000))
+	aircraft.set_loadout({"standard": 3, "tolun": 3})
+	aircraft.select_munition("standard")
+	aircraft.position = Vector2(1000, 1450)   # 450: MAM-L menzilinde (500), kameranın (400) dışında
+	sight.clear = true
+	sight.camera = 400.0
+	r = combat.request_attack(aircraft, depot)
+	_check("lazer güdümlü kamera menzilinin dışından atılmaz", r["reason"] == "beyond_camera" and aircraft.get_ammo("standard") == 3
+		and r["range"] == 400 and r["camera_range"] == 400, [r["reason"], r["range"]])
+	_check("lazer menzili kamera menziliyle sınırlanır, GPS sınırlanmaz",
+		is_equal_approx(combat.get_reach("standard"), 400.0) and is_equal_approx(combat.get_reach("tolun"), 1300.0),
+		[combat.get_reach("standard"), combat.get_reach("tolun")])
+	aircraft.select_munition("tolun")
+	r = combat.request_attack(aircraft, depot)
+	_check("GPS güdümlü sabit hedefe kamera menzilinin dışından atılır", r["ok"], r["reason"])
+	var ship: Node2D = GroundObjectScene.instantiate()
+	ship.setup("t_3", _catalog.get_ground_target("patrol_ship"), Vector2(1000, 1000))
+	ship.set_patrol(Vector2(1200, 1000), 6.0)
+	r = combat.request_attack(aircraft, ship)
+	_check("GPS güdümlü hareketli hedefe kamera menzilinin dışından atılmaz", r["reason"] == "beyond_camera"
+		and aircraft.get_ammo("tolun") == 2 and is_equal_approx(combat.get_reach("tolun", ship), 400.0), [r["reason"], combat.get_reach("tolun", ship)])
+	aircraft.position = Vector2(1000, 1350)
+	sight.clear = false
+	r = combat.request_attack(aircraft, ship)
+	_check("hareketli hedefe GPS atışı görüş hattı ister", r["reason"] == "no_line_of_sight", r["reason"])
+	sight.clear = true
+	r = combat.request_attack(aircraft, ship)
+	_check("kamera hareketli hedefi görüyorsa GPS atılır", r["ok"], r["reason"])
+	aircraft.set_loadout({"somj": 1})
+	aircraft.select_munition("somj")
+	aircraft.position = Vector2(1000, 2500)
+	sight.clear = false
+	r = combat.request_attack(aircraft, ship)
+	_check("SOM-J (arayıcılı) hareketli hedefe kamera teması olmadan atılır", r["ok"] and not combat.needs_contact("somj", ship), r["reason"])
 	var radar: Dictionary = _catalog.get_aircraft("uav_scout")["sensors"]
 	_check("ANKA radar haritalama alanı", float(radar["scan_radius"]) == 900.0, radar)
 

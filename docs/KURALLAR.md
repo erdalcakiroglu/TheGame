@@ -654,7 +654,7 @@ Değerler `data/munitions.json` (`guidance`, `speed`).
 | Teber-82 | `gps` | 80 |
 | TOLUN | `gps` | 110 |
 
-- **Lazer:** atış anında hedefe görüş hattı gerekir. **GPS:** hedef daha önce keşfedilmişse (haritada görünüyorsa) arazi arkasından da atılır. Teber'in lazer modu modellenmez.
+- **Lazer:** atış anında hedefe görüş hattı gerekir (2.0: ayrıca kamera menzili, §76). **GPS:** hedef daha önce keşfedilmişse (haritada görünüyorsa) arazi arkasından da atılır. Teber'in lazer modu modellenmez.
 - **Uçuş süresi:** mesafe / hız, oyun zamanıdır (2x ve 5x'te kısalır, duraklatmada bekler). Mühimmat atışta harcanır, zar atışta atılır; hasar, mesaj, isabet sesi ve patlama **varışta** gelir.
 - Atıştan sonra uçak uzaklaşabilir veya düşebilir; yoldaki mühimmat yine varır. Hedef o sırada yıkılmışsa ek hasar olmaz.
 - Hızlar kataloglarda yayımlanmaz; oyun varsayımıdır. GPS güdümlü mühimmat görüntüde yay çizer (görüntüdeki yay arazi çarpışması hesaplamaz).
@@ -1075,5 +1075,18 @@ Değerler `data/munitions.json` (`somj`) içindedir. Sayıları kullanıcı onay
 - **Yuva 8:** 540 kg ağırlığa göre (Teber-82 5 yuva). ANKA-3 (10 yuva) ve Kızılelma (12) bir, Akıncı (18) iki adet taşır.
 - **Fiyat ve stok:** oyunun en pahalı mühimmatı (150 kredi, tek tek alınır, 4 günde gelir); başlangıç stoğu yoktur, depoda en çok 4 adet durur. Acil durum ücretsiz paketi (§72) en ucuz uyumlu mühimmatı verdiği için SOM-J'ye denk gelmez.
 - **Taşıyan uçaklar:** Bayraktar Akıncı, Bayraktar Kızılelma, TUSAŞ ANKA-3 (uçak kartlarındaki üretici mühimmat listelerinde SOM / SOM-J geçer; atış testi bu aramada doğrulanmadı).
-- **Güdüm sadeleştirmesi:** oyunda `gps` sayılır (görüş hattı istemez, arazinin üstünden aşar); kızılötesi arayıcı ayrıca modellenmez.
+- **Güdüm sadeleştirmesi:** oyunda `gps` sayılır (görüş hattı istemez, arazinin üstünden aşar). Kızılötesi arayıcı `seeker: true` ile işaretlidir: hareketli hedefe kamera teması istemez (§76).
 - Sınıf `standoff`; görünüm §42.
+
+## 76. Kamera teması: lazer işaretleme ve hareketli hedef (2.0 MENZİL-1, kullanıcı kararı, 14 Aralık 2026: "ikisi ile başla"; "Havada iki uçak olmayacak. Öncesinde tespit edilmiş hedefleri uzun menzilli füzeler ile vuracağız")
+Yeni sayı yoktur; kural uçağın `sensors.camera_range` değerini ve `view3d.json` › `altitudes` › `sensor_range_factor` çarpanını kullanır. §53'ü tamamlar.
+
+- **Kamera menzili (işaretleme menzili)** = `camera_range` × yükseklik çarpanı (Yüksek %100, Orta %85, Alçak %65). Atakta kamera topu hedefe döner; koni açısı aranmaz.
+- **Lazer güdüm:** hedefi uçağın kendi kamerası işaretler. Atış için hedef mühimmat menzilinde, **kamera menzilinde** ve görüş hattında olmalıdır. Mühimmat menzili yetse de kamera menzili yetmiyorsa atış reddedilir ("Kamera menzili dışında"), mühimmat harcanmaz.
+- **GPS güdüm, sabit hedef:** değişmedi. Daha önce keşfedilmiş (haritada görünen) hedefe kamera menzilinin dışından ve arazi arkasından atılır; keşfi başka bir uçak daha önce yapmış olabilir (§54). Havada aynı anda tek uçak vardır.
+- **GPS güdüm, hareketli hedef** (devriye gezen gemi, konvoy, savunma; §33, §65): eski koordinata atılmaz. Atış anında hedef kamera menzilinde ve görüş hattında olmalıdır (lazerle aynı koşul).
+- **Arayıcılı mühimmat (kullanıcı kararı, 14 Aralık 2026: "SOM-J kuraldan muaf"):** `game_stats.seeker` değeri `true` olan mühimmat hareketli hedefi son safhada kendi arayıcısıyla bulur; keşfedilmiş hareketli hedefe de kamera teması olmadan, tam menzilinden atılır. Bugün yalnız SOM-J (kızılötesi görüntüleyici arayıcı, §75).
+- **Görünüm:** lazer güdümlü mühimmatın menzil halkası kamera menzilini aşmaz; atak dairesi de buna göre daralır. Hedef bilgisi "kamera menzili dışında" ve "görüş hattı yok" durumlarını da yazar.
+- **Etkilenen yüklemeler** (bugünkü değerlerle): yalnız MAM-T. Akıncı'da 700 → 640, Kızılelma'da 700 → 600 (Yüksek kademe). Öteki lazer güdümlü mühimmatların menzili taşıyan uçakların kamera menzilinden kısadır.
+- **Sadeleştirmeler:** işaretleme yalnız atış anında aranır (mühimmat yoldayken uçak uzaklaşabilir, §53). Hareketli hedef bir kez keşfedilince haritada canlı izlenmeye devam eder (§65); kural yalnız atışı sınırlar.
+- **Denge:** otomatik oyuncu ölçümleri (§64, §65, §74) bu kuraldan sonra yeniden yapılmadı.

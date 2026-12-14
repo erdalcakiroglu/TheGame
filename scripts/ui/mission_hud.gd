@@ -382,6 +382,8 @@ func _on_attack_resolved(result: Dictionary) -> void:
 		_show_message(text)
 	elif result["reason"] == "out_of_range":
 		_show_message(Texts.t("attack.out_of_range", [result["distance"], result["range"]]))
+	elif result["reason"] == "beyond_camera":
+		_show_message(Texts.t("attack.beyond_camera", [result["distance"], result["camera_range"]]))
 	elif result["reason"] == "too_close":
 		_show_message(Texts.t("attack.too_close", [result["min_range"], result["distance"]]))
 	else:

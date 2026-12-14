@@ -58,6 +58,12 @@ func weapon_factor() -> float:
 	return _level_value("weapon_range_factor", _altitude.altitude)
 
 
+## Kameranın hedefi izleyip lazerle işaretleyebildiği azami uzaklık (KURALLAR §76): kamera menzili x yükseklik
+## çarpanı. Atakta kamera topu hedefe döner; bu yüzden koni açısı aranmaz.
+func designation_reach() -> float:
+	return float(_aircraft.sensors["camera_range"]) * sensor_factor()
+
+
 ## Kademe değerleri arasında ara değerlenir.
 func _level_value(key: String, height: float) -> float:
 	var previous: Dictionary = _levels[0]

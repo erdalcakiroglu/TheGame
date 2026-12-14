@@ -7,6 +7,8 @@ const BOTTOM_GAP := 64.0   # alt şerit (araç kartı ve mühimmat düğmeleri) 
 var _aircraft: Node2D
 var _catalog: RefCounted
 var _target: Node2D = null
+## 3D görevde CombatSystem: menzil satırı atış kuralının kendisinden okunur (kamera menzili, görüş hattı; §76).
+var combat: RefCounted = null
 var _label: Label
 
 
@@ -64,6 +66,9 @@ func refresh() -> void:
 			key = "info.out_of_range"
 		elif distance < float(munition["game_stats"]["min_range"]):
 			key = "info.too_close"
+		if combat != null:
+			var reason: String = combat.range_reason(_aircraft, _target)
+			key = "info.in_range" if reason == "" else "info." + reason
 		lines.append(Texts.t(key, [munition["display_name"]]))
 	if "fire_interval" in _target:   # hava savunması
 		lines.append(Texts.t("info.defense", [int(_target.weapon_range), int(_target.ceiling_m), int(_target.hit_chance),
