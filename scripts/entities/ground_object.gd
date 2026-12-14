@@ -152,14 +152,27 @@ func to_save() -> Dictionary:
 	return {"hp": hp, "visible": visible, "position": [position.x, position.y], "patrol_travelled": _patrol_travelled}
 
 
+## Kalıcı bölge durumu (KURALLAR §82): harekâtlar arasında taşınan can ve tespit bilgisi. Konum taşınmaz.
+func to_world() -> Dictionary:
+	return {"hp": hp, "visible": visible}
+
+
+func from_world(data: Dictionary) -> void:
+	_restore_health(int(data.get("hp", max_hp)), bool(data.get("visible", visible)))
+
+
 ## Kayıttaki canı yazar. `disabled` sinyali yayılmaz: hedef bu oturumda vurulmadı, ses ve patlama yinelenmez.
 func from_save(data: Dictionary) -> void:
-	hp = clampi(int(data["hp"]), 0, max_hp)
-	is_disabled = hp <= 0
-	visible = bool(data["visible"])
 	if data.has("position"):
 		position = Vector2(float(data["position"][0]), float(data["position"][1]))
 	_patrol_travelled = float(data.get("patrol_travelled", 0.0))
+	_restore_health(int(data["hp"]), bool(data["visible"]))
+
+
+func _restore_health(saved_hp: int, saved_visible: bool) -> void:
+	hp = clampi(saved_hp, 0, max_hp)
+	is_disabled = hp <= 0
+	visible = saved_visible
 	_state_index = _compute_state_index()
 	state_id = str(_states[_state_index]["id"])
 	hp_changed.emit(hp, max_hp)

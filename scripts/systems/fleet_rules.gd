@@ -3,6 +3,7 @@ extends RefCounted
 ## mühimmat deposu ve günlük kredi. Yalnızca FleetState'i değiştirir; kaydetme çağıranın işidir.
 
 const DifficultyRules := preload("res://scripts/systems/difficulty_rules.gd")
+const WorldState := preload("res://scripts/systems/world_state.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 
 const LOSS_REASONS := ["aircraft_lost", "energy_depleted"]   # uçak düştü
@@ -136,6 +137,11 @@ static func advance_day(state: RefCounted, catalog: RefCounted) -> void:
 	state.munition_deliveries = pending_packs
 	_order_emergency(state, catalog)
 	_order_emergency_pack(state, catalog)
+	# Düşman onarımı (KURALLAR §83): her bölgede hasarlı hedef ve savunmalar bir günlük onarılır.
+	var repair: Dictionary = catalog.settings.get("enemy_repair", {})
+	if not repair.is_empty():
+		for world_id in state.worlds:
+			WorldState.repair_day(state.worlds[world_id], WorldState.max_hps(catalog, str(world_id)), repair)
 
 
 ## Depoya mühimmat ekler; `max_stock` üstü kabul edilmez (fazlası düşer). Eklenen adedi döndürür.

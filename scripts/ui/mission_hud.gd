@@ -273,7 +273,8 @@ func _process(_delta: float) -> void:
 		_refresh_card()
 	var total := int(_clock.elapsed)
 	var limit := int(_controller.get_time_limit())
-	_time_label.text = Texts.t("hud.time", [total / 60, total % 60, limit / 60, limit % 60])
+	_time_label.text = Texts.t("hud.time", [total / 60, total % 60, limit / 60, limit % 60]) if limit > 0 \
+		else Texts.t("hud.time_open", [total / 60, total % 60])
 	var progress: Vector2i = _controller.get_objective_progress()
 	var recon: bool = _controller.is_recon()
 	_objectives_label.text = Texts.t("hud.detections" if recon else "hud.objectives", [progress.x, progress.y])

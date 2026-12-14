@@ -209,6 +209,8 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **2.0 YÜKLEME-1 (kullanıcı isteği, 15 Aralık 2026):** görev açılırken yükleme ekranı (KURALLAR §81). Kabul: "Göreve başla"ya basınca "Görev yükleniyor…" ve görev adı görünür, görev açılınca kalkar; testler geçer.
 
+**2.0 KARİYER-2a (kullanıcı kararları, 15 Aralık 2026):** kalıcı bölge (KURALLAR §82), düşman onarımı (§83), süre sınırsız harekât (§84), dört uçaklı başlangıç (§85); Sınır Bölgesi A kesiminde iki harekât (Sınır Gözetleme, Karakol Baskını); mezuniyetten sonra ilk harekât açılır. Kabul: keşifte tespit edilen hedefler taarruzda görünür başlar; bırakılan harekâtta vurulan hedef vurulmuş kalır; hasarlı hedef gün geçtikçe onarılır; testler geçer. Sırada KARİYER-2b: uçak kilidi ve seviye hediyesi, acil durum kuralı, askıda görev varken gün geçişi.
+
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
 ## 5. Riskler

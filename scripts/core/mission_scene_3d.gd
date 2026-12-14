@@ -181,6 +181,10 @@ func _ready() -> void:
 	_aircraft.select()   # 3D'de tek araç hep seçilidir
 	if not resume_data.is_empty():
 		restore_state(resume_data["state"])
+	else:
+		apply_world()
+		for view in target_views.values():   # kalıcı bölgeden gelen hasar görüntüye de yansır
+			view.show_damage(view.target.get_state_index(), view.target.hp)
 
 
 ## Yeni uçak: model, yükseklik değerleri, görüş kuralları ve menzil halkaları yenilenir.

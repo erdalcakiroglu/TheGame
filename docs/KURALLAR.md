@@ -1163,3 +1163,50 @@ Değerler `data/maps.json` (`border_01`), `data/view3d.json` › `maps` › `bor
 - Görev başlatılırken ya da askıdaki görev sürdürülürken önce koyu zeminde "Görev yükleniyor…" yazısı ve görevin adı çizilir, sonra görev sahnesi kurulur; sahne hazır olunca yükleme ekranı kalkar. Arazi üretimi sürerken (büyük haritada yaklaşık 10 sn, §80) ekran donmuş görünmez.
 - Yükleme ekranı girdiyi engeller; yükleme sürerken ikinci bir başlatma isteği yok sayılır. İlerleme çubuğu yoktur: sahne tek adımda kurulduğu için ilerleme ölçülemez.
 - Yalnızca görünümdür (`scripts/ui/kit/loading_overlay.gd`, `SceneFlow.switch_with_loading`); oyun kurallarını etkilemez.
+
+## 82. Kalıcı bölge (2.0 KARİYER-2a, kullanıcı kararı, 15 Aralık 2026: "Tespit edilen/vurulan hedefler aynı şekilde devam etmeli. Oyuncu kaldığı yerden devam edebilmeli")
+- **Bölge**, bir haritadaki bütün hedefleri, savunmaları ve sis alanlarını tek yerde tanımlar (`data/missions.json › worlds`). Bölge harekâtı (`world_id`) kendi yerleşimini yazmaz; bölgenin haritasını ve bütün nesnelerini alır, yalnız hangi hedeflerin görev hedefi olduğunu seçer (`objective_ids`). Hedef olmayan nesneler de haritadadır, vurulabilir ve savunmalar ateş eder; ama görevin bitişini etkilemez.
+- Bölgenin durumu kariyer kaydında tutulur (`worlds`; kayıt sürümü 4). Nesne başına can, tespit bilgisi ve savunmada parça hasarı (sensör, rampa), ayrıca açılmış sis taşınır. Konum (devriye), kilit ve atış beklemesi taşınmaz.
+- Durum, harekât her bittiğinde yazılır: başarı, bırakma ve uçak kaybı dahil. Sonraki harekât aynı bölgede bu durumla açılır: tespit edilen hedef görünür, vurulan hedef vurulmuş, hasarlı hedef hasarlı başlar. Keşif harekâtında tespit edilen hedefler taarruz harekâtında haritadadır.
+- Harekâtı bırakmak ara vermektir: oyuncu Komuta Merkezi'ne döner ve aynı harekâtı yeniden açınca kaldığı yerden sürdürür. Bırakılan harekât ödül vermez (§85).
+- Askıya alınan görev (§61) kendi kaydıyla sürer; menüden bırakılırsa bölge durumu görev kaydından alınır.
+- Hangarsız doğrudan açılışta (kariyer kaydı yok) bölge durumu okunmaz ve yazılmaz.
+- Sürüm 3 ve öncesi kayıtlar açılır; bölgeler baştan başlar.
+- İlk bölge: **Seviye 1, Sınır Bölgesi** (`border_level_1`, harita `border_01`). Şimdilik yalnız A kesimi (sınır karakolları) yerleşiktir:
+
+| Kimlik | Tür | Konum |
+|---|---|---|
+| a_depot_01 | Depo | (3600, 8600) |
+| a_radar_01 | Radar | (3250, 8150) |
+| a_command_01 | Komuta merkezi | (4050, 8250) |
+| a_depot_02 | Depo | (2900, 8900) |
+| a_depot_03 | Depo | (4350, 8850) |
+| a_korkut_01 | KORKUT | (3400, 8300) |
+| a_korkut_02 | KORKUT | (4200, 8600) |
+| a_sungur_01 | SUNGUR | (2800, 8700) |
+
+Sis: merkez (3650, 8500), yarıçap 1200. Savunmaların menzilleri birbirini örtmez.
+
+| Harekât | Tür | Hedefler | Açılma koşulu |
+|---|---|---|---|
+| Harekât 1: Sınır Gözetleme (`border_watch`) | keşif | beş tesisin hepsi | Eğitim 6: Mezuniyet |
+| Harekât 2: Karakol Baskını (`border_raid`) | taarruz | radar, komuta merkezi, a_depot_01, a_depot_03 | Harekât 1 |
+
+- Görev kategorisi `operation`'dır; sunulan kategoriler `training` ve `operation` (§78). Harita denemesi görevi (`border_preview`, §80) kaldırıldı.
+
+## 83. Düşman onarımı (2.0 KARİYER-2a, kullanıcı kararı, 15 Aralık 2026: "Saldırı gerçekleştirdikten sonra düşman sistemleri onarıma başlasın. Onarım süresi hasara göre yavaş bir şekilde artabilir. Tamamen imha olan hedef tamir edilemez")
+- Her üs gününde bütün bölgelerdeki hasarlı hedef ve savunmalar onarılır. Görev de bir üs günü sayıldığı için (§28) harekâtın bittiği gün ilk onarım yapılır.
+- Günlük onarım = tam can × `percent_per_day` / 100 × (1 − `damage_slowdown` × hasar oranı); en az 1 can, tam canı aşmaz. Hasar oranı = eksik can / tam can. Yani ağır hasarlı sistem daha yavaş toparlanır.
+- Canı 0 olan (devre dışı) hedef ve savunma onarılmaz. Tam canlı nesne değişmez. Tespit bilgisi ve sis onarımla değişmez.
+- Savunmanın parça hasarı (§55) onarılan can kadar azalır.
+- Değerler (`data/game_settings.json › enemy_repair`): `percent_per_day` 15, `damage_slowdown` 0,6. Örnek: 100 canlı depo 90 candayken günde 14, 20 candayken günde 8 can onarılır; 60 candan tam cana 4 günde döner. Değerler ilk tahmindir, oyun testiyle ayarlanır.
+
+## 84. Süre sınırsız harekât (2.0 KARİYER-2a, kullanıcı kararı, 15 Aralık 2026: "Süre sınırı kalksın")
+- `time_limit_seconds` 0 ise görevde süre sınırı yoktur: "süre doldu" başarısızlığı oluşmaz. Görev ekranında yalnız geçen süre yazar; Görev Merkezi'nde "Süre sınırı: Yok" görünür.
+- Bölge harekâtlarında süre sınırı yoktur. Eğitim görevleri ve eski görevler kendi sürelerini korur.
+- Uçağın enerjisi (havada kalma süresi) geçerlidir: enerji biterse uçak kaybedilir.
+
+## 85. Dört uçaklı başlangıç ve harekât ödülü (2.0 KARİYER-2a, kullanıcı kararı, 15 Aralık 2026: "Başlangıçta 4 uçak açık kalsın", "Ödül harekât bitince verilmeli")
+- Yeni oyun dört uçakla başlar: Bayraktar TB2, TUSAŞ ANKA, TUSAŞ AKSUNGUR, Bayraktar Akıncı (`fleet_settings.starting_aircraft_ids`). §77'deki on uçaklı başlangıcın yerine geçer; kredi (10.000) ve dolu depo aynı kalır. Var olan kayıtlar değişmez.
+- Ödül yalnız harekât tamamlanınca verilir (bütün hedefler tamam ve uçak üste). Bırakılan ya da uçak kaybıyla biten harekât ödül vermez; ama bölge durumu korunur (§82).
+- **Henüz yapılmadı (KARİYER-2b):** diğer uçakların seviyeyle açılması ve seviye atlayınca uçak hediyesi; filo ve kredi tükenince ücretsiz TB2, ANKA ve en ucuz mühimmat; askıdaki görev varken gün geçirme.

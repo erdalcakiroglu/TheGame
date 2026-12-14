@@ -3,7 +3,7 @@ extends RefCounted
 ## Yalnızca veri tutar ve sözlüğe/sözlükten çevirir; dosya işleri SaveService'te, tamir ve kayıp kuralları
 ## FleetRules sistemindedir.
 
-const SAVE_VERSION := 3         # 2: kredi eklendi (0.4); 3: mühimmat deposu ve günlük kredi (2.0 STOK-1)
+const SAVE_VERSION := 4         # 2: kredi (0.4); 3: mühimmat deposu ve günlük kredi (2.0 STOK-1); 4: kalıcı bölgeler (KARİYER-2)
 const Texts := preload("res://scripts/core/texts.gd")
 const MAX_COUNT := 1e12        # kayıttaki sayılar için üst sınır (daha büyüğü bozuk sayılır)
 
@@ -14,6 +14,7 @@ var aircraft: Array = []      # {uid, type_id, name, hp, repair_days}
 var deliveries: Array = []    # yoldaki uçaklar: {days_left, type_id}
 var history: Array = []       # {day, mission_id, success, score, aircraft_uid}
 var best_scores: Dictionary = {}   # mission_id -> puan
+var worlds: Dictionary = {}        # kalıcı bölgeler: bölge_id -> {targets, fog} (KURALLAR §82)
 var munitions: Dictionary = {}       # depodaki mühimmat: mühimmat_id -> adet (KURALLAR §72)
 var munition_deliveries: Array = []  # yoldaki mühimmat paketleri: {days_left, munition_id, count}
 var last_daily_credit := ""          # günlük kredinin son verildiği takvim günü (YYYY-AA-GG); "" hiç verilmedi
@@ -76,7 +77,7 @@ func to_dict() -> Dictionary:
 	return {
 		"save_version": SAVE_VERSION, "day": day, "credits": credits, "next_number": next_number,
 		"aircraft": aircraft.duplicate(true), "deliveries": deliveries.duplicate(true),
-		"history": history.duplicate(true), "best_scores": best_scores.duplicate(),
+		"history": history.duplicate(true), "best_scores": best_scores.duplicate(), "worlds": worlds.duplicate(true),
 		"munitions": munitions.duplicate(), "munition_deliveries": munition_deliveries.duplicate(true),
 		"last_daily_credit": last_daily_credit,
 	}
@@ -178,6 +179,18 @@ static func from_dict(data: Variant, catalog: RefCounted, errors: PackedStringAr
 				state.munition_deliveries.append({"days_left": int(item["days_left"]), "munition_id": str(item["munition_id"]),
 					"count": int(item["count"])})
 		state.last_daily_credit = str(data["last_daily_credit"])
+	# Kalıcı bölgeler (KURALLAR §82); sürüm 4 öncesi kayıtta yoktur: bölgeler baştan başlar.
+	var saved_worlds: Variant = data.get("worlds", {})
+	if typeof(saved_worlds) != TYPE_DICTIONARY:
+		errors.append("'worlds' must be an object")
+	else:
+		for world_id in saved_worlds:
+			var world: Variant = saved_worlds[world_id]
+			if typeof(world) != TYPE_DICTIONARY or typeof(world.get("targets")) != TYPE_DICTIONARY \
+					or (world["targets"] as Dictionary).values().any(func(t): return typeof(t) != TYPE_DICTIONARY or not _is_count(t.get("hp"))):
+				errors.append("corrupt world record: %s" % world_id)
+			else:
+				state.worlds[str(world_id)] = (world as Dictionary).duplicate(true)
 	return state if errors.is_empty() else null
 
 

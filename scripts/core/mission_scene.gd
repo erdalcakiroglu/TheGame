@@ -29,6 +29,7 @@ const SfxPlayer := preload("res://scripts/systems/sfx_player.gd")
 const EngineSound := preload("res://scripts/systems/engine_sound.gd")
 const VolumeControl := preload("res://scripts/ui/volume_control.gd")
 const DelayQueue := preload("res://scripts/core/delay_queue.gd")
+const WorldState := preload("res://scripts/systems/world_state.gd")
 const FogSystem := preload("res://scripts/systems/fog_system.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const UiTheme := preload("res://scripts/ui/ui_theme.gd")
@@ -202,7 +203,7 @@ func _ready() -> void:
 	_defense_system.hit_rules = settings.get("defense_hit", {})
 	_defense_system.weather_modifiers = weather_data["game_stats"].get("defense_hit_modifier", {})
 	# Görev hedefleri: savunma hariç tüm yer nesneleri. Savunma hedef sayılmaz (KURALLAR §15).
-	var objectives: Array = _ground_objects.filter(func(o): return not _air_defenses.has(o))
+	var objectives: Array = _mission_objectives(mission_data)
 	_controller = MissionController.new(_aircraft, objectives, _clock, mission_data, settings["scoring"],
 		loadout, {"seed": mission_seed, "weather_id": weather_id, "mission_id": mission_id, "aircraft_uid": aircraft_uid,
 			"difficulty_id": difficulty_id})
@@ -247,8 +248,11 @@ func _ready() -> void:
 		_hud.show_message(Texts.t("defense.activated"))
 		_event_log.record(_clock.elapsed, defense_id, "defense_activated", {}))
 	_connect_event_log(combat, aircraft_data, mission_seed, weather_id)
-	if not resume_data.is_empty() and not _restores_after_view():
-		restore_state(resume_data["state"])
+	if not _restores_after_view():
+		if resume_data.is_empty():
+			apply_world()
+		else:
+			restore_state(resume_data["state"])
 
 
 func _setup_engine_sound(aircraft_data: Dictionary) -> void:
@@ -375,9 +379,18 @@ func _advance(game_step: float) -> void:
 		guide.update(_guide_facts())
 
 
+## Görev hedefleri: savunma hariç yer nesneleri; bölge harekâtında yalnız `objective_ids` içindekiler (KURALLAR §82).
+func _mission_objectives(mission_data: Dictionary) -> Array:
+	var objectives: Array = _ground_objects.filter(func(o): return not _air_defenses.has(o))
+	if mission_data.has("objective_ids"):
+		var wanted: Array = mission_data["objective_ids"]
+		objectives = objectives.filter(func(o): return wanted.has(o.instance_id))
+	return objectives
+
+
 ## Eğitim adımlarının koşulları (TrainingGuide.CONDITIONS): şu an doğru olanlar. 3D sahne yüksekliği ekler.
 func _guide_facts() -> Dictionary:
-	var objectives: Array = _ground_objects.filter(func(o): return not _air_defenses.has(o))
+	var objectives: Array = _mission_objectives(_get_mission_data())
 	return {
 		"airborne": _aircraft.is_airborne(),
 		"moved": _aircraft.is_airborne() and _aircraft.phase != _aircraft.Phase.TAKEOFF and _aircraft.state == _aircraft.State.MOVING,
@@ -652,8 +665,33 @@ func _apply_to_fleet(result: Dictionary) -> void:
 	if aircraft_uid == "":
 		return
 	var state: RefCounted = SaveService.load_or_create(catalog)["state"]
+	# Bölge durumu önce yazılır: görevin sayıldığı üs günü, yeni hasarın onarımını da başlatır (KURALLAR §83).
+	var world_id := _world_id()
+	if world_id != "":
+		state.worlds[world_id] = WorldState.capture(_ground_objects, _fog)
 	result["fleet"] = FleetRules.apply_mission_result(state, result, catalog)
 	SaveService.save(state)
+
+
+## Görevin kalıcı bölgesi (KURALLAR §82); hangarsız doğrudan açılışta kariyer kaydı olmadığından boştur.
+func _world_id() -> String:
+	return str(_get_mission_data().get("world_id", "")) if aircraft_uid != "" else ""
+
+
+## Yeni açılan harekâta bölgenin kayıtlı durumunu yazar: önceki harekâtlarda tespit edilen ve vurulan hedefler,
+## açılmış sis. Ses ve olay üretmez. Askıdan dönen görevde çağrılmaz (görev kaydı zaten daha yenidir).
+func apply_world() -> void:
+	var world_id := _world_id()
+	if world_id == "":
+		return
+	var snapshot: Dictionary = SaveService.load_or_create(catalog)["state"].worlds.get(world_id, {})
+	if snapshot.is_empty():
+		return
+	_restoring = true
+	WorldState.apply(snapshot, _ground_objects, _fog)
+	for defense in _onboard_defenses():
+		defense.follow_host()
+	_restoring = false
 
 
 # --- Görev kaydı (SAVE-01) ----------------------------------------------------------------------------------------

@@ -405,19 +405,43 @@
       "fog_zones": [ { "position": [1070, 1050], "radius": 380 } ]
     },
     {
-      "id": "border_preview",
-      "category": "preview",
-      "map_id": "border_01",
+      "id": "border_watch",
+      "category": "operation",
+      "requires": "training_graduation",
+      "world_id": "border_level_1",
+      "objective_ids": ["a_depot_01", "a_radar_01", "a_command_01", "a_depot_02", "a_depot_03"],
       "objective": "recon",
       "grade": "easy",
-      "time_limit_seconds": 3600,
+      "time_limit_seconds": 0
+    },
+    {
+      "id": "border_raid",
+      "category": "operation",
+      "requires": "border_watch",
+      "world_id": "border_level_1",
+      "objective_ids": ["a_radar_01", "a_command_01", "a_depot_01", "a_depot_03"],
+      "objective": "strike",
+      "grade": "easy",
+      "time_limit_seconds": 0
+    }
+  ],
+  "worlds": [
+    {
+      "id": "border_level_1",
+      "map_id": "border_01",
       "object_spawns": [
-        { "id": "depot_01", "target_id": "depot", "position": [3600, 8600] },
-        { "id": "radar_01", "target_id": "radar", "position": [3250, 8150] },
-        { "id": "command_01", "target_id": "command_center", "position": [4050, 8250] }
+        { "id": "a_depot_01", "target_id": "depot", "position": [3600, 8600] },
+        { "id": "a_radar_01", "target_id": "radar", "position": [3250, 8150] },
+        { "id": "a_command_01", "target_id": "command_center", "position": [4050, 8250] },
+        { "id": "a_depot_02", "target_id": "depot", "position": [2900, 8900] },
+        { "id": "a_depot_03", "target_id": "depot", "position": [4350, 8850] }
       ],
-      "air_defense_spawns": [],
-      "fog_zones": [ { "position": [3650, 8350], "radius": 800 } ]
+      "air_defense_spawns": [
+        { "id": "a_korkut_01", "defense_id": "korkut", "position": [3400, 8300] },
+        { "id": "a_korkut_02", "defense_id": "korkut", "position": [4200, 8600] },
+        { "id": "a_sungur_01", "defense_id": "sungur", "position": [2800, 8700] }
+      ],
+      "fog_zones": [ { "position": [3650, 8500], "radius": 1200 } ]
     }
   ]
 }

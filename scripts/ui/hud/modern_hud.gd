@@ -679,7 +679,8 @@ func _process(delta: float) -> void:
 		return
 	var total := int(_clock.elapsed)
 	var limit := int(_controller.get_time_limit())
-	_time_label.text = Texts.t("hud2.time", [total / 60, total % 60, limit / 60, limit % 60])
+	_time_label.text = Texts.t("hud2.time", [total / 60, total % 60, limit / 60, limit % 60]) if limit > 0 \
+		else Texts.t("hud2.time_open", [total / 60, total % 60])
 	var progress: Vector2i = _controller.get_objective_progress()
 	_objectives_label.text = Texts.t("hud2.detections" if _controller.is_recon() else "hud2.objectives", [progress.x, progress.y])
 	speed_tape.set_value(instrument_panel.speed_kmh)

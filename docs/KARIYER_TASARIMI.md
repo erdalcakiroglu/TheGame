@@ -132,7 +132,7 @@ Her paket ayrı onayla başlar; her birinin sonunda oyun oynanabilir durumda kal
 
 1. **KARİYER-0, tasarım onayı.** Bu belge. Kabul: 8. bölümdeki sorular cevaplanır.
 2. **KARİYER-1, büyük harita denemesi.** 12.000 birimlik boş bir kurgusal harita (arazi, üs, deniz, dağlar), görev yok. Kabul: harita açılır, üsten en uzak köşeye uçulur, kare hızı ve yükleme süresi ölçülüp raporlanır. Sonuç kötüyse boyut ya da yöntem bu aşamada değişir.
-3. **KARİYER-2, kalıcı bölge ve A bölgesi.** Kalıcı bölge kaydı, süre sınırsız harekât, harekât sürerken gün geçişi; ilk iki harekât; eğitimden geçiş; dört uçakla başlangıç. Kabul: otomatik oyuncu ölçümü, kullanıcının oyun testi.
+3. **KARİYER-2, kalıcı bölge ve A bölgesi.** Kalıcı bölge kaydı, süre sınırsız harekât, harekât sürerken gün geçişi; ilk iki harekât; eğitimden geçiş; dört uçakla başlangıç. Kabul: otomatik oyuncu ölçümü, kullanıcının oyun testi. **Durum (15 Aralık 2026):** ilk yarısı (2a) yazıldı: kalıcı bölge, düşman onarımı, süre sınırsız harekât, dört uçaklı başlangıç, ilk iki harekât, eğitimden geçiş (KURALLAR §82–§85). Kalan (2b): uçak kilidi ve seviye hediyesi, acil durum kuralı, askıda görev varken gün geçişi.
 4. **KARİYER-3, B ve C bölgeleri.** Dört harekât, köprü ve konvoy, HİSAR A+. Kabul: aynı.
 5. **KARİYER-4, D bölgesi ve Seviye 1 kapanışı.** Son iki harekât, depo ve ödül ayarı.
 6. **KARİYER-5, Görev Merkezi.** Bölgelere göre gruplanmış görünüm.

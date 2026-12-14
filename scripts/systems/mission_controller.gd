@@ -57,6 +57,7 @@ func is_recon() -> bool:
 func get_objective_progress() -> Vector2i:
 	var done := 0
 	for obj in _objectives:
+		# Keşifte imha edilmiş hedef de tespit sayılır (kalıcı bölgede önceki harekâttan vurulmuş olabilir).
 		if obj.visible if _recon else obj.is_disabled:
 			done += 1
 	return Vector2i(done, _objectives.size())
@@ -75,7 +76,7 @@ func check() -> void:
 	elif not _aircraft.is_disabled and not _aircraft.needs_sortie and all_objectives_done() and _aircraft.is_docked() \
 			and (_aircraft.state == _aircraft.State.READY or _aircraft.state == _aircraft.State.SERVICING):
 		_finish(true, "recon_done" if _recon else "objectives_done")
-	elif _clock.elapsed >= _time_limit:
+	elif _time_limit > 0.0 and _clock.elapsed >= _time_limit:   # 0: süre sınırı yok (KURALLAR §84)
 		_finish(false, _loss_reason() if _aircraft.is_disabled else "time_up")
 
 

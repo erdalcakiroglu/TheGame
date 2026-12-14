@@ -8,6 +8,7 @@ const MissionSaveService := preload("res://scripts/core/mission_save_service.gd"
 const SaveService := preload("res://scripts/core/save_service.gd")
 const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
 const SortieRoster := preload("res://scripts/systems/sortie_roster.gd")
+const WorldState := preload("res://scripts/systems/world_state.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 
 
@@ -35,7 +36,7 @@ static func describe(save: Dictionary, catalog: RefCounted) -> Dictionary:
 	var title := "%s · %s" % [str(mission.get("display_name", summary.get("mission_id", ""))), str(summary.get("aircraft_name", ""))]
 	var progress_key := "save.card_recon" if bool(summary.get("recon", false)) else "save.card_targets"
 	var detail := Texts.t("save.card_detail", [clock_text(float(summary.get("elapsed", 0.0))),
-		clock_text(float(summary.get("time_limit", 0.0))),
+		clock_text(float(summary.get("time_limit", 0.0))) if float(summary.get("time_limit", 0.0)) > 0.0 else Texts.t("save.no_limit"),
 		Texts.t(progress_key, [int(summary.get("targets_done", 0)), int(summary.get("targets_total", 0))]),
 		int(summary.get("hp", 0)), int(summary.get("max_hp", 0)),
 		roundi(100.0 * float(summary.get("energy", 0.0)) / maxf(1.0, float(summary.get("max_energy", 1.0))))])
@@ -74,6 +75,9 @@ static func abandon(catalog: RefCounted) -> Dictionary:
 	}
 	if result["aircraft_uid"] != "":
 		var state: RefCounted = SaveService.load_or_create(catalog)["state"]
+		var world_id := str(catalog.get_mission(str(setup["mission_id"])).get("world_id", ""))
+		if world_id != "":   # bölge durumu bırakılan görevden de taşınır (KURALLAR §82)
+			state.worlds[world_id] = WorldState.from_mission_save(save["state"])
 		result["fleet"] = FleetRules.apply_mission_result(state, result, catalog)
 		SaveService.save(state)
 	MissionSaveService.delete()

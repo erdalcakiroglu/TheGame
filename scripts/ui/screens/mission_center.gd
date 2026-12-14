@@ -327,8 +327,9 @@ func _fill_facts(mission: Dictionary) -> void:
 	var rows := [
 		[Texts.t("mission_center.map"), str(map.get("display_name", mission["map_id"]))],
 		[Texts.t("mission_center.time_limit"), Texts.t("mission_center.time_value",
-			[roundi(float(mission["time_limit_seconds"]) / 60.0)])],
-		[Texts.t("mission_center.targets_" + str(mission["objective"])), str((mission["object_spawns"] as Array).size())],
+			[roundi(float(mission["time_limit_seconds"]) / 60.0)]) if float(mission["time_limit_seconds"]) > 0.0
+			else Texts.t("mission_center.time_none")],
+		[Texts.t("mission_center.targets_" + str(mission["objective"])), str(CatalogLoader.objective_count(mission))],
 		[Texts.t("mission_center.best"), str(int(best)) if best != null else "—"],
 		[Texts.t("mission_center.record"), Texts.t("mission_center.record_value", [wins, attempts])
 			if attempts > 0 else Texts.t("mission_center.record_none")],

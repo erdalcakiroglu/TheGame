@@ -46,6 +46,7 @@ var _weather: Dictionary = {}
 var _sounds: Dictionary = {}
 var _engines: Dictionary = {}
 var _missions: Dictionary = {}
+var _worlds: Dictionary = {}   # kalıcı bölgeler (KURALLAR §82): kimlik -> {map_id, object_spawns, air_defense_spawns, fog_zones}
 
 
 ## Tüm katalogları yükler. Başarılıysa true; aksi halde `errors` dolu olur.
@@ -82,6 +83,8 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 		_munitions = _validate_list(munitions_root, "munitions", paths["munitions"], _validate_munition)
 	if not targets_root.is_empty():
 		_ground_targets = _validate_list(targets_root, "ground_targets", paths["ground_targets"], _validate_ground_target)
+	_worlds = {}
+	_expand_worlds(missions_root, str(paths["missions"]))
 	if not maps_root.is_empty():
 		_maps = _validate_list(maps_root, "maps", paths["maps"], _validate_map)
 		# Harita ölçeği (KURALLAR §62): harita ve o haritadaki görevler, denetimden önce tek sayıyla büyütülür.
@@ -113,11 +116,22 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 		_sounds = {}
 		_engines = {}
 		_missions = {}
+		_worlds = {}
 	return errors.is_empty()
 
 
 func get_mission(mission_id: String) -> Dictionary:
 	return _missions.get(mission_id, {})
+
+
+## Kalıcı bölge tanımı (KURALLAR §82); yoksa boş.
+func get_world(world_id: String) -> Dictionary:
+	return _worlds.get(world_id, {})
+
+
+## Görevin hedef sayısı: bölge harekâtında yalnız `objective_ids`, eski görevde bütün hedefler.
+static func objective_count(mission: Dictionary) -> int:
+	return (mission.get("objective_ids", mission.get("object_spawns", [])) as Array).size()
 
 
 ## Görev kayıtları, dosyadaki sırayla (kapalı kategoriler dahil).
@@ -473,7 +487,7 @@ func _validate_spawn_points(m: Dictionary, ctx: String, world_size_ok: bool) -> 
 
 ## Görev: harita, süre sınırı, hedef ve savunma yerleşimi, sis bölgeleri.
 func _validate_mission(m: Dictionary, ctx: String) -> void:
-	_check_number(m, "time_limit_seconds", ctx, 0.0, INF, false, true)
+	_check_number(m, "time_limit_seconds", ctx, 0.0)   # 0: süre sınırı yok (KURALLAR §84)
 	if _check_string(m, "objective", ctx) and not ["strike", "recon"].has(m["objective"]):
 		_err(ctx, "'objective' must be 'strike' or 'recon'")
 	# İsteğe bağlı görev derecesi (KURALLAR: zorluk seçiminden ayrıdır); Görev Merkezi'nde etiket olarak gösterilir.
@@ -486,8 +500,8 @@ func _validate_mission(m: Dictionary, ctx: String) -> void:
 			for task in m["tasks"]:
 				if not TrainingGuide.CONDITIONS.has(task):
 					_err(ctx, "'tasks' unknown condition: '%s'" % str(task))
-	if m.has("category") and not ["training", "career", "preview"].has(m["category"]):
-		_err(ctx, "'category' must be 'training', 'career' or 'preview'")
+	if m.has("category") and not ["training", "career", "preview", "operation"].has(m["category"]):
+		_err(ctx, "'category' must be 'training', 'career', 'preview' or 'operation'")
 	# İsteğe bağlı görev ödül çarpanı (KURALLAR §30): zor görev, beklenen uçak kaybını karşılayacak kadar öder.
 	if m.has("reward_multiplier"):
 		_check_number(m, "reward_multiplier", ctx, 0.0, 10.0, false, true)
@@ -519,6 +533,51 @@ func _validate_mission(m: Dictionary, ctx: String) -> void:
 			continue
 		_check_number_array(zones[i], "position", zctx, 2)
 		_check_number(zones[i], "radius", zctx, 0.0, INF, false, true)
+
+
+## Kalıcı bölgeler (KURALLAR §82): `worlds` listesi okunur ve `world_id` taşıyan her göreve bölgenin haritası,
+## hedefleri, savunmaları ve sisi kopyalanır; görev yalnız kendi hedeflerini (`objective_ids`) seçer. Böylece oyunun
+## geri kalanı bölge harekâtını sıradan görev gibi görür. Ölçekleme ve denetimden önce çalışır.
+func _expand_worlds(root: Dictionary, path: String) -> void:
+	var list: Variant = root.get("worlds", [])
+	if typeof(list) != TYPE_ARRAY:
+		_err(path, "'worlds' must be a list")
+		return
+	for world in list:
+		if typeof(world) != TYPE_DICTIONARY or typeof(world.get("id")) != TYPE_STRING or world["id"] == "":
+			_err(path, "worlds: each item must be an object with an 'id'")
+		elif _worlds.has(world["id"]):
+			_err(path, "worlds: duplicate id '%s'" % world["id"])
+		else:
+			_worlds[world["id"]] = world
+	if typeof(root.get("missions")) != TYPE_ARRAY:
+		return
+	for mission in root["missions"]:
+		if typeof(mission) != TYPE_DICTIONARY or not mission.has("world_id"):
+			continue
+		var ctx := "%s › %s" % [path, str(mission.get("id", "?"))]
+		if not _worlds.has(mission["world_id"]):
+			_err(ctx, "world_id invalid reference: '%s'" % str(mission["world_id"]))
+			continue
+		var world: Dictionary = _worlds[mission["world_id"]]
+		for key in ["map_id", "object_spawns", "air_defense_spawns", "fog_zones"]:
+			if mission.has(key):
+				_err(ctx, "'%s' comes from the world and cannot be set on the mission" % key)
+			elif world.has(key):
+				mission[key] = (world[key] as Array).duplicate(true) if typeof(world[key]) == TYPE_ARRAY else world[key]
+		var known := {}
+		for spawn in (world.get("object_spawns", []) as Array if typeof(world.get("object_spawns")) == TYPE_ARRAY else []):
+			if typeof(spawn) == TYPE_DICTIONARY:
+				known[spawn.get("id")] = true
+		var ids: Variant = mission.get("objective_ids")
+		if typeof(ids) != TYPE_ARRAY or (ids as Array).is_empty():
+			_err(ctx, "'objective_ids' must be a non-empty list")
+			continue
+		var seen := {}
+		for id in ids:
+			if not known.has(id) or seen.has(id):
+				_err(ctx, "objective_ids invalid or repeated reference: '%s'" % str(id))
+			seen[id] = true
 
 
 ## İsteğe bağlı `activation_range`: varsa savunma kapalı başlar; yarıçap savunma menzilinden küçük olamaz.
@@ -862,6 +921,10 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 	if not wind.is_empty():
 		_check_number(wind, "speed_effect_per_unit", ctx + " › wind_settings", 0.0, 0.05)
 		_check_number(wind, "min_speed_factor", ctx + " › wind_settings", 0.0, 1.0, false, true)
+	if s.has("enemy_repair"):   # düşman onarımı (KURALLAR §83)
+		var repair := _get_dict(s, "enemy_repair", ctx)
+		_check_number(repair, "percent_per_day", ctx + " › enemy_repair", 0.0, 100.0, false, true)
+		_check_number(repair, "damage_slowdown", ctx + " › enemy_repair", 0.0, 1.0)
 	var degrade := _get_dict(s, "defense_degrade", ctx)
 	if not degrade.is_empty():
 		var gctx := ctx + " › defense_degrade"

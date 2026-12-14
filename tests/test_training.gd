@@ -28,9 +28,9 @@ func _init() -> void:
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
 	Texts.load_locale(_catalog.language)
 	var available: Array = _catalog.get_available_missions().map(func(m): return str(m["id"]))
-	_check("altı eğitim görevi sırayla sunulur (ardından harita denemesi)", available.slice(0, 6) == ORDER
-		and available.slice(6) == ["border_preview"], available)
-	_check("kariyer görevleri katalogda durur (14)", _catalog.get_all_missions().size() == 21
+	_check("altı eğitim görevi sırayla sunulur (ardından iki harekât)", available.slice(0, 6) == ORDER
+		and available.slice(6) == ["border_watch", "border_raid"], available)
+	_check("kariyer görevleri katalogda durur (14)", _catalog.get_all_missions().size() == 22
 		and not _catalog.get_mission("first_sortie").is_empty(), _catalog.get_all_missions().size())
 	_check("her eğitimin adım listesi var", ORDER.all(func(id):
 		return (_catalog.get_mission(id).get("steps", []) as Array).size() >= 4), null)
@@ -45,7 +45,7 @@ func _init() -> void:
 	bad.load_all()
 	_check("ayar yoksa bütün görevler sunulur", (func():
 		bad.settings.erase("mission_settings")
-		return bad.get_available_missions().size() == 21).call(), null)
+		return bad.get_available_missions().size() == 22).call(), null)
 	_guide()
 	await _mission_center()
 	await _briefing()
@@ -98,7 +98,7 @@ func _briefing() -> void:
 	var listed: Array = []
 	for i in prep.mission_picker.item_count:
 		listed.append(str(prep.mission_picker.get_item_metadata(i)))
-	_check("hazırlık yalnız açık eğitimleri listeler", listed == [ORDER[0], ORDER[1], "border_preview"], listed)
+	_check("hazırlık yalnız açık eğitimleri listeler", listed == [ORDER[0], ORDER[1]], listed)
 	_check("kapalı görev yerine sıradaki eğitim seçilir", prep.mission_id == ORDER[1], prep.mission_id)
 
 

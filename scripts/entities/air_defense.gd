@@ -151,6 +151,20 @@ func reset_cooldown() -> void:
 	cooldown = fire_interval
 
 
+## Kalıcı bölge durumu (KURALLAR §82): can ve tespit yanında parça hasarı da taşınır; kilit ve bekleme taşınmaz.
+func to_world() -> Dictionary:
+	var data := super()
+	data.merge({"sensor_damage": sensor_damage, "launcher_damage": launcher_damage})
+	return data
+
+
+func from_world(data: Dictionary) -> void:
+	super(data)
+	sensor_damage = int(data.get("sensor_damage", 0))
+	launcher_damage = int(data.get("launcher_damage", 0))
+	_apply_degrade()
+
+
 ## Görev kaydı (SAVE-01): can ve görünürlüğe ek olarak konum (devriye), sayaçlar ve parça hasarı.
 func to_save() -> Dictionary:
 	var data := super()

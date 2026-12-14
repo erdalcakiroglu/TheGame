@@ -399,8 +399,9 @@ func _test_new_game(catalog: RefCounted) -> void:
 	var real := CatalogLoader.new()
 	real.load_all()
 	var types: Array = real.get_all_aircraft().map(func(a): return str(a["id"]))
-	_check("onayla sıfırlanır: 10.000 kredi, her tipten bir uçak", fresh.day == 1 and fresh.credits == 10000
-		and fresh.aircraft.map(func(a): return str(a["type_id"])) == types, fresh.to_dict())
+	_check("onayla sıfırlanır: 10.000 kredi, dört başlangıç uçağı (KURALLAR §85)", fresh.day == 1 and fresh.credits == 10000
+		and fresh.aircraft.map(func(a): return str(a["type_id"])) == ["uav_01", "uav_scout", "uav_aksungur", "uav_heavy"]
+		and types.size() == 10, fresh.to_dict())
 	_check("yeni oyunda depo dolu (her mühimmat üst sınırında)", real.get_all_munitions().all(func(m):
 		return fresh.get_stock(str(m["id"])) == int(m["supply"]["max_stock"]) and int(m["supply"]["max_stock"]) > 0), fresh.munitions)
 	_check("eski kayıt .old olarak saklanır", FileAccess.get_file_as_string(PATH + ".old").contains("9999"), [])
