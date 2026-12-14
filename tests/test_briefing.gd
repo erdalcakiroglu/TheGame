@@ -153,6 +153,12 @@ func _stock() -> void:
 	var screen: Node = await _open("three_targets", "ac_1")
 	screen.fill_with("standard")
 	_check("depodaki kadar eklenir", screen.loadout == {"standard": 2}, screen.loadout)
+	# BİLGİ-1d: kartın ikinci satırı hasar, menzil ve güdümü yazar; ipucu güdümü açıklar.
+	var std: Dictionary = screen.catalog.get_munition("standard")["game_stats"]
+	_check("kartta hasar, menzil ve güdüm yazar", screen.munition_rows["standard"]["facts"].text == Texts.t("briefing.munition_facts",
+		[int(std["damage"]), str(int(std["range"])), Texts.t("briefing.guidance_" + str(std["guidance"]))])
+		and screen.munition_rows["standard"]["facts"].tooltip_text.contains(Texts.t("logistics.m_guidance_" + str(std["guidance"]))),
+		screen.munition_rows["standard"]["facts"].text)
 	_check("kartta depoda kalan yazar: 0", screen.munition_rows["standard"]["caption"].text.ends_with(Texts.t("briefing.in_depot", [0]))
 		and screen.munition_rows["light"]["caption"].text.ends_with(Texts.t("briefing.in_depot", [99])), screen.munition_rows["standard"]["caption"].text)
 	_check("depoda kalmadı gerekçesi", screen.munition_rows["standard"]["plus"].get_block_reason() == Texts.t("briefing.no_stock"), null)

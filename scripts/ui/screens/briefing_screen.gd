@@ -409,6 +409,11 @@ func _add_munition_card(munition_id: String) -> void:
 	var card := PanelContainer.new()
 	card.theme_type_variation = "KitSurface2"
 	equipment_list.add_child(card)
+	# Üç satırlık kart 720p'de yedi kart sığsın diye dikey iç boşluk daraltılır (BİLGİ-1d).
+	var box := card.get_theme_stylebox("panel").duplicate() as StyleBox
+	box.content_margin_top = UiTokens.px(UiTokens.SPACE_XS)
+	box.content_margin_bottom = UiTokens.px(UiTokens.SPACE_XS)
+	card.add_theme_stylebox_override("panel", box)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_XS))
 	card.add_child(row)
@@ -422,8 +427,16 @@ func _add_munition_card(munition_id: String) -> void:
 	texts.add_child(name_label)
 	var caption := Label.new()
 	caption.theme_type_variation = "KitCaption"
-	caption.text = Texts.t("briefing.munition_caption", [int(stats["capacity_cost"]), Texts.t("briefing.in_depot", [state.get_stock(munition_id)])])
+	caption.text = _munition_caption(munition_id, 0)
 	texts.add_child(caption)
+	# İkinci satır: seçimi belirleyen oyun değerleri (hasar, menzil, güdüm); ipucu güdümü açıklar.
+	var facts := Label.new()
+	facts.theme_type_variation = "KitCaption"
+	facts.text = Texts.t("briefing.munition_facts", [int(stats["damage"]), UiFormat.group_digits(int(stats["range"])),
+		Texts.t("briefing.guidance_" + str(stats["guidance"]))])
+	facts.tooltip_text = Texts.t("logistics.m_guidance") + ": " + Texts.t("logistics.m_guidance_" + str(stats["guidance"]))
+	facts.mouse_filter = Control.MOUSE_FILTER_STOP
+	texts.add_child(facts)
 	# Adet düğmeleri `pressed` kullanır: art arda tıklama kilitlenmez (her tıklama bir adet).
 	var minus := ActionButton.make("", ActionButton.Kind.ICON, "minus")
 	minus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -450,7 +463,7 @@ func _add_munition_card(munition_id: String) -> void:
 	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	info.activated.connect(func(): _info_card.show_munition(munition))
 	row.add_child(info)
-	munition_rows[munition_id] = {"count": count, "minus": minus, "plus": plus, "fill": fill, "info": info, "card": card, "caption": caption}
+	munition_rows[munition_id] = {"count": count, "minus": minus, "plus": plus, "fill": fill, "info": info, "card": card, "caption": caption, "facts": facts}
 
 
 # --- Seçimler ----------------------------------------------------------------------------------------------------
@@ -545,6 +558,12 @@ func can_add(munition_id: String) -> bool:
 
 
 ## Bir adet daha eklenemiyorsa nedeni; eklenebiliyorsa boş.
+## "2 yuva · depoda 22": depoda kalan = stok − bu yüklemeye alınan.
+func _munition_caption(munition_id: String, count: int) -> String:
+	return Texts.t("briefing.munition_caption", [int(catalog.get_munition(munition_id)["game_stats"]["capacity_cost"]),
+		Texts.t("briefing.in_depot", [state.get_stock(munition_id) - count])])
+
+
 func add_block_reason(munition_id: String) -> String:
 	if aircraft_uid == "" or not _equipment.has(munition_id):
 		return Texts.t("briefing.full")
@@ -581,8 +600,7 @@ func _refresh() -> void:
 		row["fill"].disabled = reason != ""
 		row["fill"].tooltip_text = reason
 		# Depoda kalan = stok − bu yüklemeye alınan
-		row["caption"].text = Texts.t("briefing.munition_caption", [int(catalog.get_munition(munition_id)["game_stats"]["capacity_cost"]),
-			Texts.t("briefing.in_depot", [state.get_stock(munition_id) - count])])
+		row["caption"].text = _munition_caption(munition_id, count)
 	# Önizlemede kanat altı seçilen yüklemeyi gösterir (görevdeki dizilişle aynı: büyükler içte).
 	preview.show_loadout(loadout, catalog.get_all_munitions().map(func(m): return str(m["id"])))
 	capacity_bar.set_values(LoadoutRules.total_cost(loadout, catalog), _slots)
