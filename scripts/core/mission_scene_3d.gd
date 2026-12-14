@@ -132,7 +132,7 @@ func _ready() -> void:
 	add_child(aircraft_view)
 	var type_id: String = _aircraft.aircraft_id
 	aircraft_view.setup(_aircraft, type_id, str(catalog.get_aircraft(type_id)["display_name"]),
-		float(view_settings["model_scale"]), view_settings.get("store_scale", {}))
+		float(view_settings["model_scale"]), view_settings.get("store_scale", {}), view_settings.get("store_shape", {}))
 	altitude = AltitudeSystem.new(_aircraft, terrain, view_settings, aircraft_view.rest)
 	sight = SightRules.new(_aircraft, terrain, altitude, view_settings)
 	_defense_system.detector = sight

@@ -265,11 +265,58 @@ static func munition(parent: Node3D, at: Vector3, pylon: float, body: Material, 
 	store.name = "Store"
 	store.scale = Vector3.ONE * size
 	station.add_child(store)
-	add(store, tube([[Vector3(0, 0, -0.52), 0.01], [Vector3(0, 0, -0.42), 0.065], [Vector3(0, 0, 0.42), 0.075],
-		[Vector3(0, 0, 0.50), 0.04]], 10), body)
-	Models.part(store, Models.cylinder(0.078, 0.078, 0.05, 10), Vector3(0, 0, -0.30), black, Vector3(PI / 2.0, 0, 0))
-	for turn in [PI / 4.0, -PI / 4.0]:
-		Models.part(store, Models.box(Vector3(0.32, 0.012, 0.14)), Vector3(0, 0, 0.38), black, Vector3(0, 0, turn))
+	# Mühimmat biçimleri (KURALLAR §42, data/view3d.json › store_shape): hepsi kurulur, yüklenen mühimmatınki gösterilir.
+	for shape in STORE_SHAPES:
+		var model := Node3D.new()
+		model.name = shape
+		model.visible = shape == DEFAULT_STORE_SHAPE
+		store.add_child(model)
+		_store_shape(model, shape, body, black)
+
+
+const STORE_SHAPES := ["missile", "rocket", "mam", "bomb", "glide"]
+const DEFAULT_STORE_SHAPE := "missile"
+
+
+## Burun −z yönündedir; bütün biçimler yaklaşık 1 birim boyundadır (ölçek store_scale ile verilir).
+static func _store_shape(model: Node3D, shape: String, body: Material, black: Material) -> void:
+	var cross := [PI / 4.0, -PI / 4.0]
+	match shape:
+		"rocket":   # ince güdümlü roket (Cirit): uzun ince gövde, sivri burun, küçük kuyruk kanatçıkları
+			add(model, tube([[Vector3(0, 0, -0.58), 0.006], [Vector3(0, 0, -0.44), 0.04], [Vector3(0, 0, 0.52), 0.04],
+				[Vector3(0, 0, 0.56), 0.03]], 10), body)
+			Models.part(model, Models.cylinder(0.042, 0.042, 0.06, 10), Vector3(0, 0, -0.38), black, Vector3(PI / 2.0, 0, 0))
+			for turn in cross:
+				Models.part(model, Models.box(Vector3(0.2, 0.01, 0.1)), Vector3(0, 0, 0.48), black, Vector3(0, 0, turn))
+		"mam":   # motorsuz akıllı mühimmat (MAM-C / MAM-L / MAM-T): cam arayıcı başlık, ortada geniş kanatlar, kuyruk
+			add(model, tube([[Vector3(0, 0, -0.40), 0.05], [Vector3(0, 0, -0.34), 0.07], [Vector3(0, 0, 0.40), 0.07],
+				[Vector3(0, 0, 0.46), 0.045]], 10), body)
+			ball(model, Vector3(0, 0, -0.40), 0.055, Models.material(Color(0.03, 0.05, 0.08), 0.05, 0.9))
+			for turn in cross:
+				Models.part(model, Models.box(Vector3(0.42, 0.012, 0.16)), Vector3(0, 0, 0.02), black, Vector3(0, 0, turn))
+				Models.part(model, Models.box(Vector3(0.26, 0.012, 0.10)), Vector3(0, 0, 0.40), black, Vector3(0, 0, turn))
+		"bomb":   # güdüm kitli bomba (TEBER, Paveway IV, FT-9): kalın gövde, burunda kanard, konik kuyrukta büyük kanatlar
+			add(model, tube([[Vector3(0, 0, -0.54), 0.02], [Vector3(0, 0, -0.44), 0.05], [Vector3(0, 0, -0.34), 0.055],
+				[Vector3(0, 0, -0.26), 0.10], [Vector3(0, 0, 0.0), 0.115], [Vector3(0, 0, 0.26), 0.10],
+				[Vector3(0, 0, 0.50), 0.05]], 12), body)
+			for turn in cross:
+				Models.part(model, Models.box(Vector3(0.2, 0.01, 0.07)), Vector3(0, 0, -0.38), black, Vector3(0, 0, turn))
+				Models.part(model, Models.box(Vector3(0.40, 0.014, 0.2)), Vector3(0, 0, 0.42), black, Vector3(0, 0, turn))
+		"glide":   # süzülme bombası (TOLUN, GBU-39, FT-7): sivri burun, sırtta arkaya açılı kanat çifti, küçük kuyruk
+			add(model, tube([[Vector3(0, 0, -0.56), 0.01], [Vector3(0, 0, -0.40), 0.06], [Vector3(0, 0, 0.44), 0.07],
+				[Vector3(0, 0, 0.52), 0.05]], 10), body)
+			Models.part(model, Models.box(Vector3(0.1, 0.03, 0.34)), Vector3(0, 0.075, 0.0), black)   # kanat kiti
+			for side in [-1.0, 1.0]:
+				Models.part(model, Models.box(Vector3(0.36, 0.01, 0.07)), Vector3(side * 0.19, 0.085, 0.07), black,
+					Vector3(0, -side * 0.5, 0))
+			for turn in cross:
+				Models.part(model, Models.box(Vector3(0.22, 0.012, 0.09)), Vector3(0, 0, 0.46), black, Vector3(0, 0, turn))
+		_:   # güdümlü füze (L-UMTAS, Hellfire, Brimstone, BA-7): eski ortak biçim
+			add(model, tube([[Vector3(0, 0, -0.52), 0.01], [Vector3(0, 0, -0.42), 0.065], [Vector3(0, 0, 0.42), 0.075],
+				[Vector3(0, 0, 0.50), 0.04]], 10), body)
+			Models.part(model, Models.cylinder(0.078, 0.078, 0.05, 10), Vector3(0, 0, -0.30), black, Vector3(PI / 2.0, 0, 0))
+			for turn in cross:
+				Models.part(model, Models.box(Vector3(0.32, 0.012, 0.14)), Vector3(0, 0, 0.38), black, Vector3(0, 0, turn))
 
 
 ## Elektro-optik kamera küresi.

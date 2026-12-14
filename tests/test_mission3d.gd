@@ -1159,6 +1159,16 @@ func _content(catalog: RefCounted) -> void:
 			var aircraft: Node2D = scene._aircraft
 			_check("TB2 kanadında seçilen yükleme: dört istasyon, büyükler içte", view.get_shown_stores() == ["standard", "standard", "light", "light"],
 				view.get_shown_stores())
+			# Mühimmat biçimleri (KURALLAR §42): her mühimmatın bir biçimi var, kanatta yalnız o biçim görünür.
+			var Kit: GDScript = load("res://scripts/view3d/aircraft/kit.gd")
+			var shapes: Dictionary = scene._view_settings["store_shape"]
+			var munition_ids: Array = scene.catalog.get_all_munitions().map(func(m): return str(m["id"]))
+			_check("her mühimmatın tanımlı bir biçimi var; beş biçimin hepsi kullanılır", munition_ids.all(func(id): return Kit.STORE_SHAPES.has(shapes.get(id, "")))
+				and Kit.STORE_SHAPES.all(func(s): return shapes.values().has(s)), munition_ids.filter(func(id): return not shapes.has(id)))
+			_check("TB2 kanadında MAM biçimi: istasyon başına tek biçim görünür", view.get_shown_shapes() == ["mam", "mam", "mam", "mam"], view.get_shown_shapes())
+			var sample: Node3D = view.find_children("Store", "Node3D", true, false)[0]
+			_check("istasyonda beş biçim kurulu, hepsinin ağı var", sample.get_child_count() == Kit.STORE_SHAPES.size()
+				and sample.get_children().all(func(m): return m.find_children("*", "MeshInstance3D", true, false).size() >= 3), sample.get_child_count())
 			var release: Vector3 = view.get_release_point()
 			for i in 2:
 				aircraft.consume_ammo("light")

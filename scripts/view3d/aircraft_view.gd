@@ -5,6 +5,7 @@ extends Node3D
 signal crashed(at: Vector3)   # düşen uçak yere çarptı
 
 const AircraftModels := preload("res://scripts/view3d/aircraft/catalog.gd")
+const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 const SKIN_SHADER := preload("res://scripts/view3d/aircraft/skin.gdshader")
 const MAX_HITS := 6   # boyadaki iz sayısı (skin.gdshader › hits)
 
@@ -14,6 +15,7 @@ var motion := {}  # data/view3d.json › aircraft_motion; boşsa yumuşak hareke
 var _aircraft: Node2D
 var _stations: Array[Node] = []     # kanat altı istasyonları, içten dışa
 var _store_scale: Dictionary = {}
+var _store_shape: Dictionary = {}   # mühimmat kimliği -> biçim (data/view3d.json › store_shape); yoksa füze
 var _released_from := Vector3.INF   # son boşalan istasyon (yerel konum)
 var _propellers: Array[Node] = []
 var _gear: Node3D
@@ -66,9 +68,10 @@ var _chute_time := 0.0             # paraşüt açılalı geçen oyun süresi
 var _was_collecting := false
 
 
-func setup(aircraft: Node2D, type_id: String, title: String, scale_factor: float, store_scale := {}) -> void:
+func setup(aircraft: Node2D, type_id: String, title: String, scale_factor: float, store_scale := {}, store_shape := {}) -> void:
 	_aircraft = aircraft
 	_store_scale = store_scale
+	_store_shape = store_shape
 	_load_body(type_id, title, scale_factor)
 	aircraft.ammo_changed.connect(show_stores)
 	show_stores()
@@ -177,6 +180,19 @@ func show_stores() -> void:
 		if loaded:
 			store.scale = Vector3.ONE * float(_store_scale.get(rounds[i], 1.0))
 			store.set_meta("munition_id", rounds[i])
+			var shape := str(_store_shape.get(rounds[i], Kit.DEFAULT_STORE_SHAPE))
+			for model in store.get_children():
+				model.visible = model.name == shape
+
+
+## Kanat altında görünen mühimmatların biçimleri (istasyon sırasıyla).
+func get_shown_shapes() -> Array:
+	var shapes: Array = []
+	for station in _stations:
+		var store: Node3D = station.get_node("Store")
+		if store.visible:
+			shapes.append("+".join(store.get_children().filter(func(m): return m.visible).map(func(m): return str(m.name))))
+	return shapes
 
 
 ## Kanat altında görünen mühimmatların kimlikleri.
