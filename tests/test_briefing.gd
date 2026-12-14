@@ -5,6 +5,7 @@ extends SceneTree
 ##   godot --headless --path . --script tests/test_briefing.gd
 
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
+const LoadoutRulesCount := preload("res://scripts/systems/loadout_rules.gd")
 const FleetState := preload("res://scripts/core/fleet_state.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
@@ -176,6 +177,16 @@ func _aircraft_change() -> void:
 	_check("aynı tipte yükleme korunur", int(screen.loadout.get("light", 0)) == 12 and screen.aircraft_uid == "ac_3", screen.loadout)
 	_check("önizleme ve gövde seçili uçağı gösterir", screen.hull_bar.get_value_text() == "100/100"
 		and screen.preview.title_label.text.begins_with(_catalog.get_aircraft("uav_01")["display_name"]), null)
+	# Önizlemede kanat altı seçilen yüklemeyi gösterir (KURALLAR §42): büyükler içte, biçim mühimmata göre.
+	screen.change_count("light", -2)
+	screen.change_count("standard", 1)
+	var rounds: Array = screen.preview._rounds
+	var stage: Node3D = screen.preview.stage
+	_check("önizleme yüklemeyi dizer: büyük (MAM-L) içte, sonra MAM-C", rounds.size() == LoadoutRulesCount.count(screen.loadout)
+		and rounds[0] == "standard" and rounds[1] == "light"
+		and (stage == null or stage.get_shown_shapes() == ["maml", "mamc", "mamc", "mamc"]), [rounds.slice(0, 3), stage != null])
+	screen.change_count("standard", -1)
+	screen.change_count("light", 2)
 
 
 ## Hava, gün saati ve zorluk: seçim grupları; gün saati eskisi gibi seçeneğe yazılır, zorluk etkisi gösterilir.

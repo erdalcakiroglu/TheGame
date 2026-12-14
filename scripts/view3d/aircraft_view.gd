@@ -120,9 +120,7 @@ func _load_body(type_id: String, title: String, scale_factor: float) -> void:
 	_collect_skins(body)
 	_gear_state = 1.0 if not _retract.is_empty() and _gear_up_wanted() else 0.0
 	_apply_gear()
-	_stations = body.find_children("Station*", "Node3D", false, false)
-	_stations.sort_custom(func(a, b): return absf(a.position.x) < absf(b.position.x) - 0.01 \
-		or (is_equal_approx(absf(a.position.x), absf(b.position.x)) and a.position.x < b.position.x))
+	_stations = Kit.stations_of(body)
 	_setup_recovery(type_id, body)
 
 
@@ -178,11 +176,7 @@ func show_stores() -> void:
 			_released_from = _stations[i].position
 		store.visible = loaded
 		if loaded:
-			store.scale = Vector3.ONE * float(_store_scale.get(rounds[i], 1.0))
-			store.set_meta("munition_id", rounds[i])
-			var shape := str(_store_shape.get(rounds[i], Kit.DEFAULT_STORE_SHAPE))
-			for model in store.get_children():
-				model.visible = model.name == shape
+			Kit.dress_store(store, rounds[i], _store_scale, _store_shape)
 
 
 ## Kanat altında görünen mühimmatların biçimleri (istasyon sırasıyla).

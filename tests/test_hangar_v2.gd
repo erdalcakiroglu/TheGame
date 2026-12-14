@@ -3,6 +3,7 @@ extends SceneTree
 ##   godot --headless --path . --script tests/test_hangar_v2.gd
 
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
+const ViewSettingsForStores := preload("res://scripts/view3d/view_settings.gd")
 const FleetState := preload("res://scripts/core/fleet_state.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
@@ -102,6 +103,13 @@ func _selection() -> void:
 	_check("tıklanan kart seçilir; ad, tip ve model eşleşir", hangar.aircraft_uid == last_uid and hangar.name_label.text == entry["name"]
 		and hangar.type_label.text == type["display_name"] and hangar.stage != null and hangar.stage.model != null
 		and hangar.cards[last_uid].selected and not hangar.cards["ac_1"].selected, [hangar.aircraft_uid, hangar.name_label.text])
+	# Önizlemede kanat altı uçağın taşıyabildiği mühimmatları gösterir (KURALLAR §42).
+	var store_shapes: Dictionary = ViewSettingsForStores.read().get("store_shape", {})
+	var allowed: Array = (type["equipment_ids"] as Array).map(func(id): return str(store_shapes.get(id, "missile")))
+	var shown_shapes: Array = hangar.stage.get_shown_shapes()
+	_check("hangar önizlemesinde mühimmat biçimleri uçağın mühimmat listesinden", shown_shapes.all(func(s): return allowed.has(s))
+		and (shown_shapes.is_empty() == ((type["equipment_ids"] as Array).is_empty() or hangar.stage.model.find_children("Station*", "Node3D", false, false).is_empty())),
+		[shown_shapes, allowed])
 	_check("oyun değerleri katalogla aynı", hangar.get_stat(Texts.t("hangar_v2.speed")) == str(int(type["game_stats"]["move_speed"]))
 		and hangar.get_stat(Texts.t("hangar_v2.slots")) == str(int(type["game_stats"]["equipment_slots"])), null)
 	hangar.cards["ac_3"].grab_focus()

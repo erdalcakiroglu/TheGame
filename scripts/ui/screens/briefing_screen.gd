@@ -583,6 +583,8 @@ func _refresh() -> void:
 		# Depoda kalan = stok − bu yüklemeye alınan
 		row["caption"].text = Texts.t("briefing.munition_caption", [int(catalog.get_munition(munition_id)["game_stats"]["capacity_cost"]),
 			Texts.t("briefing.in_depot", [state.get_stock(munition_id) - count])])
+	# Önizlemede kanat altı seçilen yüklemeyi gösterir (görevdeki dizilişle aynı: büyükler içte).
+	preview.show_loadout(loadout, catalog.get_all_munitions().map(func(m): return str(m["id"])))
 	capacity_bar.set_values(LoadoutRules.total_cost(loadout, catalog), _slots)
 	cost_value.text = Texts.t("briefing.cost_value", [UiFormat.group_digits(LoadoutRules.credit_cost(loadout, catalog))])
 	credits_value.text = UiFormat.group_digits(state.credits)

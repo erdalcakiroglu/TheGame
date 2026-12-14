@@ -4,6 +4,7 @@ extends Node3D
 ## oyun mantığı çalışmaz, oyundaki uçak örneği taşınmaz (model katalogdan yeniden kurulur).
 
 const AircraftCatalog := preload("res://scripts/view3d/aircraft/catalog.gd")
+const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 const Models := preload("res://scripts/view3d/models.gd")
 
 const FOV := 34.0
@@ -101,6 +102,31 @@ func show_aircraft(type_id: String, title: String, model_scale: float, on_launch
 		floor.scale = Vector3(_radius * 0.92, 1, _radius * 0.92)
 	place_camera()
 	return true
+
+
+## Önizlemede kanat altı mühimmatı (KURALLAR §42): rounds istasyon sırasıyla mühimmat kimlikleri; fazlası çizilmez,
+## boş kalan istasyonda mühimmat görünmez. Model yoksa ya da istasyonsuzsa bir şey yapmaz.
+func show_stores(rounds: Array, scales: Dictionary, shapes: Dictionary) -> void:
+	if model == null:
+		return
+	var stations := Kit.stations_of(model)
+	for i in stations.size():
+		var store: Node3D = stations[i].get_node("Store")
+		store.visible = i < rounds.size()
+		if store.visible:
+			Kit.dress_store(store, str(rounds[i]), scales, shapes)
+
+
+## Önizlemede görünen mühimmatların biçimleri (istasyon sırasıyla).
+func get_shown_shapes() -> Array:
+	var shown: Array = []
+	if model == null:
+		return shown
+	for station in Kit.stations_of(model):
+		var store: Node3D = station.get_node("Store")
+		if store.visible:
+			shown.append("+".join(store.get_children().filter(func(m): return m.visible).map(func(m): return str(m.name))))
+	return shown
 
 
 func _process(delta: float) -> void:

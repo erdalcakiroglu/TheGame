@@ -274,13 +274,47 @@ static func munition(parent: Node3D, at: Vector3, pylon: float, body: Material, 
 		_store_shape(model, shape, body, black)
 
 
-const STORE_SHAPES := ["missile", "rocket", "mam", "bomb", "glide"]
+const STORE_SHAPES := ["missile", "rocket", "mamc", "maml", "mamt", "bomb", "teber", "glide"]
+
+
+## Gövdenin kanat altı istasyonları, içten dışa (aynı uzaklıkta önce sol).
+static func stations_of(body: Node3D) -> Array[Node]:
+	var stations := body.find_children("Station*", "Node3D", false, false)
+	stations.sort_custom(func(a, b): return absf(a.position.x) < absf(b.position.x) - 0.01 \
+		or (is_equal_approx(absf(a.position.x), absf(b.position.x)) and a.position.x < b.position.x))
+	return stations
+
+
+## İstasyondaki mühimmatı verilen kimliğe göre giydirir: boy (store_scale) ve biçim (store_shape).
+static func dress_store(store: Node3D, munition_id: String, scales: Dictionary, shapes: Dictionary) -> void:
+	store.scale = Vector3.ONE * float(scales.get(munition_id, 1.0))
+	store.set_meta("munition_id", munition_id)
+	var shape := str(shapes.get(munition_id, DEFAULT_STORE_SHAPE))
+	for model in store.get_children():
+		model.visible = model.name == shape
+
+
+## Yüklemeyi (mühimmat_id -> adet) istasyon sırasına dizer: büyükler içte. order: mühimmatların katalog sırası.
+static func rounds_of(loadout: Dictionary, order: Array, scales: Dictionary) -> Array:
+	var ids: Array = order.filter(func(id): return int(loadout.get(id, 0)) > 0)
+	ids.sort_custom(func(a, b): return float(scales.get(a, 1.0)) > float(scales.get(b, 1.0)))
+	var rounds: Array = []
+	for id in ids:
+		for i in int(loadout[id]):
+			rounds.append(id)
+	return rounds
 const DEFAULT_STORE_SHAPE := "missile"
 
 
 ## Burun −z yönündedir; bütün biçimler yaklaşık 1 birim boyundadır (ölçek store_scale ile verilir).
 static func _store_shape(model: Node3D, shape: String, body: Material, black: Material) -> void:
 	var cross := [PI / 4.0, -PI / 4.0]
+	# Kendi rengi olan mühimmatlar (üretici görsellerine göre): gri gövde, sarı bant, arayıcı camı; TEBER yeşil ve beyaz.
+	var grey := Models.material(Color(0.5, 0.52, 0.54), 0.45, 0.25)
+	var yellow := Models.material(Color(0.86, 0.7, 0.1), 0.5, 0.1)
+	var glass := Models.material(Color(0.03, 0.05, 0.08), 0.05, 0.9)
+	var olive := Models.material(Color(0.27, 0.31, 0.16), 0.6, 0.1)
+	var white := Models.material(Color(0.86, 0.87, 0.87), 0.5, 0.15)
 	match shape:
 		"rocket":   # ince güdümlü roket (Cirit): uzun ince gövde, sivri burun, küçük kuyruk kanatçıkları
 			add(model, tube([[Vector3(0, 0, -0.58), 0.006], [Vector3(0, 0, -0.44), 0.04], [Vector3(0, 0, 0.52), 0.04],
@@ -288,14 +322,46 @@ static func _store_shape(model: Node3D, shape: String, body: Material, black: Ma
 			Models.part(model, Models.cylinder(0.042, 0.042, 0.06, 10), Vector3(0, 0, -0.38), black, Vector3(PI / 2.0, 0, 0))
 			for turn in cross:
 				Models.part(model, Models.box(Vector3(0.2, 0.01, 0.1)), Vector3(0, 0, 0.48), black, Vector3(0, 0, turn))
-		"mam":   # motorsuz akıllı mühimmat (MAM-C / MAM-L / MAM-T): cam arayıcı başlık, ortada geniş kanatlar, kuyruk
-			add(model, tube([[Vector3(0, 0, -0.40), 0.05], [Vector3(0, 0, -0.34), 0.07], [Vector3(0, 0, 0.40), 0.07],
-				[Vector3(0, 0, 0.46), 0.045]], 10), body)
-			ball(model, Vector3(0, 0, -0.40), 0.055, Models.material(Color(0.03, 0.05, 0.08), 0.05, 0.9))
+		"mamc":   # MAM-C: ince gövde, yuvarlak arayıcı burun, sarı bant, ortada dört kanat, kuyrukta dört kanatçık
+			add(model, tube([[Vector3(0, 0, -0.50), 0.012], [Vector3(0, 0, -0.485), 0.03], [Vector3(0, 0, -0.455), 0.042],
+				[Vector3(0, 0, 0.49), 0.042], [Vector3(0, 0, 0.50), 0.032]], 12), grey)
+			ball(model, Vector3(0, 0, -0.492), 0.02, glass)
+			Models.part(model, Models.cylinder(0.0455, 0.0455, 0.035, 12), Vector3(0, 0, -0.32), yellow, Vector3(PI / 2.0, 0, 0))
 			for turn in cross:
-				Models.part(model, Models.box(Vector3(0.42, 0.012, 0.16)), Vector3(0, 0, 0.02), black, Vector3(0, 0, turn))
-				Models.part(model, Models.box(Vector3(0.26, 0.012, 0.10)), Vector3(0, 0, 0.40), black, Vector3(0, 0, turn))
-		"bomb":   # güdüm kitli bomba (TEBER, Paveway IV, FT-9): kalın gövde, burunda kanard, konik kuyrukta büyük kanatlar
+				Models.part(model, Models.box(Vector3(0.34, 0.008, 0.11)), Vector3(0, 0, 0.10), grey, Vector3(0, 0, turn))
+				Models.part(model, Models.box(Vector3(0.22, 0.008, 0.08)), Vector3(0, 0, 0.44), grey, Vector3(0, 0, turn))
+		"maml":   # MAM-L: kısa kalın gövde, yarım küre burun ve arayıcı camı, sarı bant, geniş kanatlar ve kuyruk kanatçıkları
+			add(model, tube([[Vector3(0, 0, -0.43), 0.03], [Vector3(0, 0, -0.41), 0.06], [Vector3(0, 0, -0.37), 0.08],
+				[Vector3(0, 0, -0.31), 0.088], [Vector3(0, 0, 0.41), 0.088], [Vector3(0, 0, 0.44), 0.07]], 14), grey)
+			ball(model, Vector3(0, 0, -0.418), 0.038, glass)
+			Models.part(model, Models.cylinder(0.0925, 0.0925, 0.03, 14), Vector3(0, 0, -0.20), yellow, Vector3(PI / 2.0, 0, 0))
+			for turn in cross:
+				Models.part(model, Models.box(Vector3(0.50, 0.01, 0.15)), Vector3(0, 0, 0.10), grey, Vector3(0, 0, turn))
+				Models.part(model, Models.box(Vector3(0.36, 0.01, 0.10)), Vector3(0, 0, 0.37), grey, Vector3(0, 0, turn))
+		"mamt":   # MAM-T: dar arayıcı burun, geniş ön gövde, incelen arka gövde; sırtta kanat çifti, kuyrukta dört kanatçık
+			add(model, tube([[Vector3(0, 0, -0.50), 0.02], [Vector3(0, 0, -0.475), 0.045], [Vector3(0, 0, -0.39), 0.048],
+				[Vector3(0, 0, -0.33), 0.088], [Vector3(0, 0, -0.02), 0.088], [Vector3(0, 0, 0.10), 0.056],
+				[Vector3(0, 0, 0.48), 0.056], [Vector3(0, 0, 0.50), 0.045]], 14), grey)
+			ball(model, Vector3(0, 0, -0.495), 0.026, glass)
+			Models.part(model, Models.box(Vector3(0.09, 0.03, 0.30)), Vector3(0, 0.095, -0.12), grey)   # kanat yuvası
+			for side in [-1.0, 1.0]:
+				Models.part(model, Models.box(Vector3(0.36, 0.01, 0.11)), Vector3(side * 0.20, 0.105, -0.07), grey,
+					Vector3(0, -side * 0.28, 0))
+			for turn in cross:
+				Models.part(model, Models.box(Vector3(0.28, 0.01, 0.09)), Vector3(0, 0, 0.44), grey, Vector3(0, 0, turn))
+		"teber":   # TEBER güdüm kiti: yeşil bomba gövdesi, beyaz burun kiti (arayıcı ve kanatçıklar), beyaz kuşaklar, beyaz kuyruk
+			add(model, tube([[Vector3(0, 0, -0.30), 0.07], [Vector3(0, 0, -0.20), 0.092], [Vector3(0, 0, 0.0), 0.096],
+				[Vector3(0, 0, 0.18), 0.086], [Vector3(0, 0, 0.28), 0.06]], 14), olive)
+			add(model, tube([[Vector3(0, 0, -0.56), 0.03], [Vector3(0, 0, -0.54), 0.046], [Vector3(0, 0, -0.44), 0.05],
+				[Vector3(0, 0, -0.40), 0.062], [Vector3(0, 0, -0.30), 0.071]], 14), white)
+			ball(model, Vector3(0, 0, -0.555), 0.03, glass)
+			add(model, tube([[Vector3(0, 0, 0.28), 0.061], [Vector3(0, 0, 0.50), 0.036], [Vector3(0, 0, 0.57), 0.02]], 12), white)
+			for band in [-0.10, 0.10]:
+				Models.part(model, Models.cylinder(0.098, 0.098, 0.016, 14), Vector3(0, 0, band), white, Vector3(PI / 2.0, 0, 0))
+			for turn in cross:
+				Models.part(model, Models.box(Vector3(0.17, 0.008, 0.10)), Vector3(0, 0, -0.37), white, Vector3(0, 0, turn))
+				Models.part(model, Models.box(Vector3(0.36, 0.01, 0.15)), Vector3(0, 0, 0.47), white, Vector3(0, 0, turn))
+		"bomb":   # güdüm kitli bomba (Paveway IV, FT-9): kalın gövde, burunda kanard, konik kuyrukta büyük kanatlar
 			add(model, tube([[Vector3(0, 0, -0.54), 0.02], [Vector3(0, 0, -0.44), 0.05], [Vector3(0, 0, -0.34), 0.055],
 				[Vector3(0, 0, -0.26), 0.10], [Vector3(0, 0, 0.0), 0.115], [Vector3(0, 0, 0.26), 0.10],
 				[Vector3(0, 0, 0.50), 0.05]], 12), body)

@@ -293,6 +293,12 @@ func select(uid: String) -> void:
 	var reason := Texts.t("hangar_v2.blocked_repair", [repair]) if repair > 0 else ""
 	prepare_button.set_blocked(reason)
 	reason_label.text = reason
+	# Önizlemede kanat altı uçağın taşıyabildiği mühimmatları gösterir: her türden bir çift, istasyonlar dolana dek.
+	var carried: Array = type.get("equipment_ids", [])
+	var rounds: Array = []
+	for i in (32 if not carried.is_empty() else 0):
+		rounds.append(str(carried[(i / 2) % carried.size()]))
+	preview.show_stores(rounds)
 	preview.show_aircraft(uid, str(entry["type_id"]), str(entry["name"]), type_label.text)
 
 
