@@ -435,6 +435,8 @@ func _add_munition_card(munition_id: String) -> void:
 	facts.text = Texts.t("briefing.munition_facts", [int(stats["damage"]), UiFormat.group_digits(int(stats["range"])),
 		Texts.t("briefing.guidance_" + str(stats["guidance"]))])
 	facts.tooltip_text = Texts.t("logistics.m_guidance") + ": " + Texts.t("logistics.m_guidance_" + str(stats["guidance"]))
+	if int(stats["min_range"]) > 0:
+		facts.tooltip_text += "\n" + Texts.t("briefing.min_range_tip", [int(stats["min_range"])])
 	facts.mouse_filter = Control.MOUSE_FILTER_STOP
 	texts.add_child(facts)
 	# Adet düğmeleri `pressed` kullanır: art arda tıklama kilitlenmez (her tıklama bir adet).

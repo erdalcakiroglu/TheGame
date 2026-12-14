@@ -78,7 +78,7 @@ func _parity() -> void:
 				bad_specs.append(key)
 			if str(en[key]).strip_edges() == "" or str(tr[key]).strip_edges() == "":
 				empty.append(key)
-		elif typeof(en[key]) == TYPE_ARRAY:
+		elif typeof(en[key]) == TYPE_ARRAY and not key.begins_with("format."):   # format.* listeleri dile özgüdür (ör. tekil sözcükler)
 			var same: bool = (en[key] as Array).size() == (tr[key] as Array).size()
 			for rows in [en[key], tr[key]]:
 				for row in rows:
@@ -86,6 +86,13 @@ func _parity() -> void:
 						same = false
 			if not same:
 				bad_rows.append(key)
+	# İngilizcede "1 slots" yazılmaz (format.singular_words); Türkçede liste boştur, metin değişmez.
+	Texts.load_locale("en")
+	_check("İngilizcede tekil: 1 slot, 11 slots, 1,001 credits", Texts.t("hangar_v2.slots_value", [1]) == "1 slot"
+		and Texts.t("hangar_v2.slots_value", [11]) == "11 slots" and Texts.t("logistics.credits_value", ["1,001"]) == "1,001 credits"
+		and Texts.t("logistics.munition_pack", [1, "150", 1]) == "Pack of 1 · 150 credits · 1 day", Texts.t("hangar_v2.slots_value", [1]))
+	Texts.load_locale("tr")
+	_check("Türkçede sayı ekleri değişmez", Texts.t("hangar_v2.slots_value", [1]) == "1 yuva", Texts.t("hangar_v2.slots_value", [1]))
 	_check("değer türleri iki dilde aynı", bad_types.is_empty(), bad_types)
 	_check("biçim argümanları iki dilde aynı tür ve sırada", bad_specs.is_empty(), bad_specs)
 	_check("boş metin yok", empty.is_empty(), empty)
