@@ -135,7 +135,12 @@ func _guide() -> void:
 ## İlk eğitim görev ekranında: adımlar HUD'da listelenir, kalkınca ilk adım işaretlenir; başarı koşulu değişmez.
 func _in_mission() -> void:
 	SaveService.save(FleetState.new_game(_catalog))
+	var before: Node = current_scene
 	SceneFlow.start_mission(self, _catalog, {}, "clear", ORDER[0], "ac_1")
+	var overlay: Node = root.get_node_or_null("LoadingOverlay")
+	_check("görev kurulmadan önce yükleme ekranı görünür: başlık ve görev adı (KURALLAR §81)", overlay != null and current_scene == before
+		and overlay.title_label.text == Texts.t("loading.mission")
+		and overlay.detail_label.text == str(_catalog.get_mission(ORDER[0])["display_name"]), overlay)
 	var scene: Node = null
 	var deadline := Time.get_ticks_msec() + 20000
 	while Time.get_ticks_msec() < deadline and scene == null:
@@ -145,6 +150,7 @@ func _in_mission() -> void:
 	for i in 3:
 		await process_frame
 	scene.set_process(false)
+	_check("görev hazır olunca yükleme ekranı kalkar", root.get_node_or_null("LoadingOverlay") == null, null)
 	var hud: Node = scene._hud
 	var texts: Array = _catalog.get_mission(ORDER[0])["task_texts"]
 	_check("eğitim görevinde adım rehberi kurulur, HUD dört adımı listeler", scene.guide != null and hud.task_labels.size() == 4

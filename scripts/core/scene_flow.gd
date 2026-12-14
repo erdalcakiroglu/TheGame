@@ -4,6 +4,9 @@ extends RefCounted
 
 const OptionsService := preload("res://scripts/core/options_service.gd")
 const ScreenFade := preload("res://scripts/ui/kit/screen_fade.gd")
+const LoadingOverlay := preload("res://scripts/ui/kit/loading_overlay.gd")
+const Texts := preload("res://scripts/core/texts.gd")
+const LOADING_FRAMES := 2   # yükleme ekranı çizilsin diye sahne kurulmadan önce beklenen kare
 const MENU_PATH := "res://scenes/main/main_menu.tscn"   # oyunun ana sahnesi
 const BRIEFING_PATH := "res://scenes/preparation/briefing_screen.tscn"   # görev hazırlığı
 const HANGAR_PATH := "res://scenes/base/hangar_screen.tscn"
@@ -21,6 +24,27 @@ static func switch_to(tree: SceneTree, new_scene: Node) -> void:
 	tree.set_deferred("current_scene", new_scene)
 	if old != null:
 		old.queue_free()
+	if uses_transitions():
+		ScreenFade.play(tree)
+
+
+## Kurulması uzun süren sahneye (görev) geçiş: önce yükleme ekranı çizilir, sonra sahne kurulur (KURALLAR §81).
+## Sahne ağaca girerken oyun birkaç saniye yanıt vermez; yükleme ekranı o sırada görünür kalır.
+static func switch_with_loading(tree: SceneTree, new_scene: Node, detail := "") -> void:
+	var previous: Node = tree.root.get_node_or_null(LoadingOverlay.NODE_NAME)
+	if previous != null:   # üst üste başlatma: ilk geçiş sürüyor
+		new_scene.free()
+		return
+	var overlay: CanvasLayer = LoadingOverlay.make(Texts.t("loading.mission"), detail)
+	tree.root.add_child(overlay)
+	for i in LOADING_FRAMES:
+		await tree.process_frame
+	var old := tree.current_scene
+	tree.root.add_child(new_scene)
+	tree.current_scene = new_scene
+	if old != null:
+		old.queue_free()
+	overlay.queue_free()
 	if uses_transitions():
 		ScreenFade.play(tree)
 
@@ -103,7 +127,11 @@ static func start_mission(tree: SceneTree, catalog: RefCounted, loadout: Diction
 	mission.mission_id = mission_id
 	mission.aircraft_uid = aircraft_uid
 	mission.difficulty_id = difficulty_id
-	switch_to(tree, mission)
+	switch_with_loading(tree, mission, _mission_name(catalog, mission_id))
+
+
+static func _mission_name(catalog: RefCounted, mission_id: String) -> String:
+	return str(catalog.get_mission(mission_id).get("display_name", "")) if catalog != null else ""
 
 
 ## Askıya alınmış görevi kaldığı yerden açar (SAVE-01). save: MissionSaveService.read()["data"].
@@ -119,7 +147,7 @@ static func resume_mission(tree: SceneTree, catalog: RefCounted, save: Dictionar
 	mission.aircraft_uid = str(setup["aircraft_uid"])
 	mission.difficulty_id = str(setup["difficulty_id"])
 	mission.resume_data = save
-	switch_to(tree, mission)
+	switch_with_loading(tree, mission, _mission_name(catalog, mission.mission_id))
 
 
 ## Sonuç ekranı yalnız sonucu gösterir; ödül ve kayıt görev sahnesinde bir kez işlenmiştir.

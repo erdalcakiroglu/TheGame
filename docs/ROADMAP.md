@@ -207,6 +207,8 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **2.0 KARİYER-0 / KARİYER-1 (kullanıcı kararları, 14–15 Aralık 2026):** kariyer yeniden tasarlanır (`docs/KARIYER_TASARIMI.md`): her seviye ayrı bir büyük kurgusal harita, kalıcı bölgeler, süre sınırsız çok sortili harekâtlar. KARİYER-1: 12.000 birimlik Sınır Bölgesi haritası ve savunmasız bir deneme görevi (KURALLAR §80). Kabul: deneme görevi Görev Merkezi'nden açılır, üsten en uzak köşeye uçulur, kare hızı ve görünüm kullanıcı tarafından değerlendirilir; testler geçer. Sonraki paket KARİYER-2 (kalıcı bölge ve A bölgesi).
 
+**2.0 YÜKLEME-1 (kullanıcı isteği, 15 Aralık 2026):** görev açılırken yükleme ekranı (KURALLAR §81). Kabul: "Göreve başla"ya basınca "Görev yükleniyor…" ve görev adı görünür, görev açılınca kalkar; testler geçer.
+
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
 ## 5. Riskler

@@ -305,6 +305,7 @@
   "hangar_v2.no_fleet_title": "No aircraft in the hangar",
   "hangar_v2.no_fleet": "You can order aircraft from the Supply section.",
   "hangar_v2.no_preview": "Preview is off at Low quality",
+  "loading.mission": "Loading mission…",
   "mission_center.title": "Mission Center",
   "mission_center.hint": "Pick the mission; aircraft, equipment and conditions are set in the next step.",
   "mission_center.grade_easy": "Easy",

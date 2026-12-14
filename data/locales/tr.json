@@ -305,6 +305,7 @@
   "hangar_v2.no_fleet_title": "Hangarda uçak yok",
   "hangar_v2.no_fleet": "Tedarik bölümünden uçak sipariş edebilirsin.",
   "hangar_v2.no_preview": "Önizleme Düşük kalitede kapalı",
+  "loading.mission": "Görev yükleniyor…",
   "mission_center.title": "Görev Merkezi",
   "mission_center.hint": "Görevi seç; uçak, ekipman ve ortam bir sonraki adımda belirlenir.",
   "mission_center.grade_easy": "Kolay",

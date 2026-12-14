@@ -1158,3 +1158,8 @@ Değerler `data/maps.json` (`border_01`), `data/view3d.json` › `maps` › `bor
 
 - TB2 üsten (9600, 3000) noktasına, yani kuzeydoğu platosuna 300 oyun saniyesinden kısa sürede varır.
 - **Ölçülmeyen:** ekransız çalıştırma çizim yapmaz; kare hızı, ekran kartı belleği, arazi dokusu ve görünüm kalitesi ölçülmedi. Bunlar oyun açılarak sınanmalıdır.
+
+## 81. Görev yükleme ekranı (2.0 YÜKLEME-1, kullanıcı isteği, 15 Aralık 2026: "Görev yüklenirken bir loading kullanabiliriz")
+- Görev başlatılırken ya da askıdaki görev sürdürülürken önce koyu zeminde "Görev yükleniyor…" yazısı ve görevin adı çizilir, sonra görev sahnesi kurulur; sahne hazır olunca yükleme ekranı kalkar. Arazi üretimi sürerken (büyük haritada yaklaşık 10 sn, §80) ekran donmuş görünmez.
+- Yükleme ekranı girdiyi engeller; yükleme sürerken ikinci bir başlatma isteği yok sayılır. İlerleme çubuğu yoktur: sahne tek adımda kurulduğu için ilerleme ölçülemez.
+- Yalnızca görünümdür (`scripts/ui/kit/loading_overlay.gd`, `SceneFlow.switch_with_loading`); oyun kurallarını etkilemez.
