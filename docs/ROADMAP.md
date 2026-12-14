@@ -193,6 +193,8 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **2.0 KAMERA-1 (kullanıcı isteği, 14 Aralık 2026: "kamerayı uçağın altını da görebileceğim şekilde yap"):** takip kamerası uçağın altına iner (KURALLAR §42); oyun kuralları değişmez. Kabul: sürüklemeyle kamera yatayın altına iner, uçak kadrajda kalır, kamera araziye girmez; mevcut testler geçer.
 
+**2.0 MÜHİMMAT-3 (kullanıcı isteği, 14 Aralık 2026: "SOM-J'yi de ekle"):** SOM-J seyir füzesi on beşinci mühimmat olarak eklenir (KURALLAR §75): Akıncı, Kızılelma ve ANKA-3 taşır; kendi 3B biçimi vardır. Değerleri kullanıcı onayladı (14 Aralık 2026). Kabul: katalog yüklenir, hazırlık ekranında üç uçakta seçilir, lojistikte satın alınır; mevcut testler geçer.
+
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
 ## 5. Riskler

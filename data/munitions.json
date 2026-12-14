@@ -98,6 +98,13 @@
       "game_stats": { "damage": 90, "base_hit_chance": 75, "range": 1220, "min_range": 0, "guidance": "gps", "speed": 100, "capacity_cost": 4, "credit_cost": 60 },
       "supply": { "pack_size": 1, "pack_price": 60, "delivery_days": 3, "starting_stock": 2, "max_stock": 8 },
       "effect_id": ""
+    },
+    {
+      "id": "somj",
+      "class": "standoff",
+      "game_stats": { "damage": 200, "base_hit_chance": 85, "range": 1830, "min_range": 0, "guidance": "gps", "speed": 140, "capacity_cost": 8, "credit_cost": 150 },
+      "supply": { "pack_size": 1, "pack_price": 150, "delivery_days": 4, "starting_stock": 0, "max_stock": 4 },
+      "effect_id": ""
     }
   ]
 }

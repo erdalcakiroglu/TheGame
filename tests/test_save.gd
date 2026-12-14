@@ -37,7 +37,7 @@ func _init() -> void:
 	var state: RefCounted = first["state"]
 	_check("kayıt yoksa yeni oyun oluşur ve yazılır", first["status"] == "new" and FileAccess.file_exists(PATH), first["status"])
 	_check("başlangıç kredisi 1500", state.credits == 1500, state.credits)
-	_check("başlangıç deposu dolu (§72)", state.munitions == {"light": 16, "standard": 8, "heavy": 4, "teber": 4, "tolun": 4, "cirit": 8, "lumtas": 4, "hellfire": 4, "brimstone": 2, "paveway4": 2, "gbu39": 4, "ba7": 4, "ft9": 4, "ft7": 2}, state.munitions)
+	_check("başlangıç deposu dolu (§72)", state.munitions == {"light": 16, "standard": 8, "heavy": 4, "teber": 4, "tolun": 4, "cirit": 8, "lumtas": 4, "hellfire": 4, "brimstone": 2, "paveway4": 2, "gbu39": 4, "ba7": 4, "ft9": 4, "ft7": 2, "somj": 0}, state.munitions)
 	_check("gün 1, 3 uçak", state.day == 1 and state.aircraft.size() == 3, [state.day, state.aircraft.size()])
 	_check("uçaklar tam canlı, ad ve kimlik benzersiz", state.aircraft.map(func(a): return [a["uid"], a["name"], a["hp"], a["repair_days"]]) == [["ac_1", "İHA-01", 100, 0], ["ac_2", "İHA-02", 100, 0], ["ac_3", "İHA-03", 100, 0]], state.aircraft)
 
@@ -211,7 +211,7 @@ func _test_credits(catalog: RefCounted) -> void:
 	r["munitions_left"] = {"light": 1}
 	o = FleetRules.apply_mission_result(s, r, catalog)
 	_check("mühimmat ödenmez, tamir ödenir: 60", o["ammo_cost"] == 0 and o["repair_cost"] == 60 and s.credits == 1840, o)
-	_check("kullanılan depodan düşer, kalan depoda kalır (§72)", s.munitions == {"light": 13, "standard": 6, "heavy": 3, "teber": 4, "tolun": 4, "cirit": 8, "lumtas": 4, "hellfire": 4, "brimstone": 2, "paveway4": 2, "gbu39": 4, "ba7": 4, "ft9": 4, "ft7": 2}
+	_check("kullanılan depodan düşer, kalan depoda kalır (§72)", s.munitions == {"light": 13, "standard": 6, "heavy": 3, "teber": 4, "tolun": 4, "cirit": 8, "lumtas": 4, "hellfire": 4, "brimstone": 2, "paveway4": 2, "gbu39": 4, "ba7": 4, "ft9": 4, "ft7": 2, "somj": 0}
 		and o["munitions_used"] == {"light": 3, "standard": 2, "heavy": 1} and o["munitions_returned"] == {"light": 1}
 		and o["munitions_lost"].is_empty() and o["munitions"] == s.munitions, [s.munitions, o])
 	s.credits = 30
@@ -443,9 +443,9 @@ func _test_types(catalog: RefCounted) -> void:
 ## Araca göre mühimmat, ANKA-3 kilit çarpanı, tıkanma önlemi ve bilgi kartı.
 func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	var equip: Array = catalog.get_all_aircraft().map(func(a): return a["equipment_ids"])
-	var all := ["light", "standard", "heavy", "teber", "tolun"]
+	var all := ["light", "standard", "heavy", "teber", "tolun", "somj"]
 	_check("araç başına mühimmat (§73)", equip == [["light", "standard", "cirit"], ["light", "standard", "cirit"],
-		["light", "standard", "heavy", "cirit", "lumtas", "teber", "tolun"], ["teber", "tolun"], all,
+		["light", "standard", "heavy", "cirit", "lumtas", "teber", "tolun", "somj"], ["teber", "tolun", "somj"], all,
 		["light", "standard", "cirit", "lumtas", "teber"], ["hellfire", "brimstone", "gbu39", "paveway4"], ["ba7", "ft9", "ft7"], [], ["gbu39"]], equip)
 	for a in catalog.get_all_aircraft():
 		var slots := int(a["game_stats"]["equipment_slots"])
@@ -499,7 +499,7 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	for i in 3:
 		await process_frame
 	var prep := current_scene
-	_check("hazırlıkta yalnızca aracın mühimmatı", prep.munition_rows.keys() == ["teber", "tolun"], prep.munition_rows.keys())
+	_check("hazırlıkta yalnızca aracın mühimmatı", prep.munition_rows.keys() == ["teber", "tolun", "somj"], prep.munition_rows.keys())
 	prep.change_count("light", 1)
 	_check("taşınamayan mühimmat eklenemez", prep.loadout.is_empty(), prep.loadout)
 	prep.aircraft_info_button.pressed.emit()

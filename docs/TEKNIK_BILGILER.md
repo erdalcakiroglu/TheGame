@@ -306,3 +306,4 @@ Düzey: A = üretici ya da resmi belge, B = güvenilir basın / kurum, C = ikinc
 | Blue Arrow 7, FT-9, FT-7 menzil ve ağırlık | 47 kg / 2–7 km; ~5 km; 90 km: bu aramada doğrulanmadı | — | C |
 | XQ-58A | iç istasyon en az iki, belki dört GBU-39; atış testi yalnız ALTIUS-600 ile | https://www.twz.com/40068/xq-58a-valkyrie-uses-weapons-bay-for-first-time-to-launch-smaller-drone | B |
 | RQ-4B | silahsız | — | A |
+| SOM-J | 200 km, 3,9 m, 540 kg, 140 kg yüksek patlayıcı harp başlığı; INS + GPS + arazi referanslı seyrüsefer + kızılötesi görüntüleyici arayıcı; iç yuva ya da kanat altı | Roketsan SOM-J föyü (kullanıcının verdiği PDF, 14 Aralık 2026; KURALLAR §75) | A |

@@ -6,7 +6,7 @@ extends Node3D
 const Models := preload("res://scripts/view3d/models.gd")
 const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 
-const POWERED_SHAPES := ["missile", "rocket"]   # motorlu biçimler: alev ve duman izi; ötekiler (MAM, bomba) süzülür
+const POWERED_SHAPES := ["missile", "rocket", "som"]   # motorlu biçimler: alev ve duman izi; ötekiler (MAM, bomba) süzülür
 const STORE_LENGTH := 8.5   # kanat altı biçimi (1 birim boy) uçarken bu boya büyür: uzaktan seçilsin
 
 const SMOKE_INTERVAL := 0.28

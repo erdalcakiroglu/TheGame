@@ -502,7 +502,7 @@ Fark etme ve sensör çarpanları kademeye bağlıdır, uçağa göre değişmez
 
 - Gökyüzü, güneş, pus, yağmur ve dumanın sürüklenmesi görünümdür (`data/view3d.json` › `weather`).
 - Kanat altında kalan mühimmat görünür: büyükler içte, istasyon sayısından fazlası çizilmez, atışta boşalır ve mühimmat o istasyondan çıkar. ANKA-3 iç yuvalıdır, dışarıda mühimmat görünmez. Boyutlar `store_scale` (yalnızca görünüm).
-- **Mühimmat biçimleri (2.0 MÜHİMMAT-2, kullanıcı onayı, 14 Aralık 2026):** kanat altındaki mühimmat türüne göre sekiz biçimden biriyle çizilir (`data/view3d.json` › `store_shape`), boyu `store_scale` ile ölçeklenir. **MAM-C** (ince gri gövde, yuvarlak arayıcı burun, sarı bant, ortada dört kanat, kuyrukta dört kanatçık), **MAM-L** (kısa kalın gövde, yarım küre burun ve arayıcı camı, sarı bant, geniş kanatlar), **MAM-T** (dar arayıcı burun, geniş ön gövde, incelen arka gövde, sırtta kanat çifti) ve **TEBER** (yeşil bomba gövdesi, beyaz burun ve kuyruk kiti, beyaz kuşaklar) kullanıcının verdiği üretici görsellerine göre çizildi ve kendi renklerini taşır (2.0 MÜHİMMAT-2d, 14 Aralık 2026; oyuna resim ya da firma logosu eklenmez). **Roket** (ince uzun gövde, sivri burun): Cirit. **Füze** (eski ortak biçim): L-UMTAS, Hellfire, Brimstone, BA-7. **Bomba** (kalın gövde, burunda kanard, büyük kuyruk kanatları): Paveway IV, FT-9. **Süzülme bombası** (sivri burun, sırtta kanat çifti): TOLUN, GBU-39, FT-7. Biçimler gerçek mühimmatın genel görünüşünü andırır, ölçülü kopya değildir. Önizlemeler (2.0 MÜHİMMAT-2c): brifingde kanat altı seçilen yüklemeyi görevdeki dizilişle gösterir (büyükler içte, artı/eksi ile hemen değişir); hangarda uçağın taşıyabildiği mühimmatlar, her türden bir çift olarak istasyonlar dolana dek dizilir. Küçük resimlerde eski füze biçimi görünür. Uçan mühimmat da aynı biçimle çizilir (2.0 MÜHİMMAT-2b; uzaktan seçilsin diye kanat altındakinden büyük): füze ve roket motor alevi ve duman iziyle uçar; MAM, bomba ve süzülme bombası motorsuzdur, alev ve duman izi bırakmaz. Hava savunması füzeleri eski ortak füze biçimindedir. Yalnızca görünümdür.
+- **Mühimmat biçimleri (2.0 MÜHİMMAT-2, kullanıcı onayı, 14 Aralık 2026):** kanat altındaki mühimmat türüne göre dokuz biçimden biriyle çizilir (`data/view3d.json` › `store_shape`), boyu `store_scale` ile ölçeklenir. **MAM-C** (ince gri gövde, yuvarlak arayıcı burun, sarı bant, ortada dört kanat, kuyrukta dört kanatçık), **MAM-L** (kısa kalın gövde, yarım küre burun ve arayıcı camı, sarı bant, geniş kanatlar), **MAM-T** (dar arayıcı burun, geniş ön gövde, incelen arka gövde, sırtta kanat çifti) ve **TEBER** (yeşil bomba gövdesi, beyaz burun ve kuyruk kiti, beyaz kuşaklar) kullanıcının verdiği üretici görsellerine göre çizildi ve kendi renklerini taşır (2.0 MÜHİMMAT-2d, 14 Aralık 2026; oyuna resim ya da firma logosu eklenmez). **Roket** (ince uzun gövde, sivri burun): Cirit. **Füze** (eski ortak biçim): L-UMTAS, Hellfire, Brimstone, BA-7. **Bomba** (kalın gövde, burunda kanard, büyük kuyruk kanatları): Paveway IV, FT-9. **Süzülme bombası** (sivri burun, sırtta kanat çifti): TOLUN, GBU-39, FT-7. **SOM-J** (2.0 MÜHİMMAT-3, üretici görsellerine göre: köşeli açık gri gövde, keski burun, karında hava alığı, iki mavi bant, açılır kanatlar, kuyruk kanatçıkları; motorludur, alev ve duman iziyle uçar). Biçimler gerçek mühimmatın genel görünüşünü andırır, ölçülü kopya değildir. Önizlemeler (2.0 MÜHİMMAT-2c): brifingde kanat altı seçilen yüklemeyi görevdeki dizilişle gösterir (büyükler içte, artı/eksi ile hemen değişir); hangarda uçağın taşıyabildiği mühimmatlar, her türden bir çift olarak istasyonlar dolana dek dizilir. Küçük resimlerde eski füze biçimi görünür. Uçan mühimmat da aynı biçimle çizilir (2.0 MÜHİMMAT-2b; uzaktan seçilsin diye kanat altındakinden büyük): füze, roket ve SOM-J motor alevi ve duman iziyle uçar; MAM, bomba ve süzülme bombası motorsuzdur, alev ve duman izi bırakmaz. Hava savunması füzeleri eski ortak füze biçimindedir. Yalnızca görünümdür.
 - **Alttan bakış (2.0 KAMERA-1, kullanıcı isteği, 14 Aralık 2026):** takip kamerası orta tuş ya da Shift + sol sürüklemeyle uçağın altına da iner; alt sınır yatayın 40° altıdır (`chase_camera.min_pitch_deg` = −40; önce yatayın 3° üstüydü). Kanat altındaki mühimmat böyle görülür. Kamera yatayın altına indikçe yüksekteki dikleşme ve ileriye bakış kapanır, bakış uçakta kalır. Kamera araziye girmez: yere yakınken (pistte) alttan bakış arazinin izin verdiği kadar iner. F kamerayı eski açısına döndürür. Yalnızca görünümdür.
 - Filo, tamir, kredi ve görev geçmişi 2D ile aynı kurallarla işler.
 
@@ -945,6 +945,7 @@ Aynı gün yapılan maskeleme (2.0 AD-MASKE: gerçek ürün adları yerine kurgu
 | `light` / `standard` / `heavy` | MAM-C / MAM-L / MAM-T | MAM-C / MAM-L / MAM-T | TEMREN-C / TEMREN-L / TEMREN-T |
 | `teber` | Teber-82 | Teber-82 | KEMENT |
 | `tolun` | TOLUN | TOLUN | YAYLIM |
+| `somj` | SOM-J | SOM-J | (2.0 MÜHİMMAT-3 ile eklendi; maskeli adı olmadı) |
 | `cirit` / `lumtas` | Cirit / L-UMTAS (Roketsan) | Cirit / L-UMTAS | — |
 | `hellfire` / `gbu39` | AGM-114R Hellfire (Lockheed Martin) / GBU-39 SDB (Boeing) | aynı | — |
 | `brimstone` / `paveway4` | Brimstone 3 (MBDA) / Paveway IV (Raytheon UK) | aynı | — |
@@ -1010,6 +1011,7 @@ Değerler `data/munitions.json` (`supply`) ve `data/game_settings.json` (`econom
 | Blue Arrow 7 (ba7) | 2 | 40 | 1 gün | 4 | 24 |
 | FT-9 (ft9) | 2 | 40 | 1 gün | 4 | 24 |
 | FT-7 (ft7) | 1 | 60 | 3 gün | 2 | 8 |
+| SOM-J (somj) | 1 | 150 | 4 gün | 0 | 4 |
 
 - **Hazırlık:** yükleme depodaki adedi aşamaz ("Depoda kalmadı"); kredi yüklemeyi etkilemez. Hazırlık ekranı yüklemenin değerini (birim değer × adet) bilgi olarak yazar.
 - **Görevde:** uçağa yüklenen mühimmat depodan çıkar; depo = stok − yükleme. Üste ikmal eksiği depodan tamamlar, depoda yoksa eksik yükler (uyarı). Yükleme azaltılınca ya da uçak değiştirilince üstündeki mühimmat depoya döner. Hangar penceresinde seçilebilen adet = depo + yerdeki uçağın üstündeki. Hangar dışı (hızlı) görevde depo sınırsızdır ve kayda işlenmez.
@@ -1027,9 +1029,9 @@ Değerler `data/munitions.json` ve `data/aircraft.json` (`equipment_ids`) içind
 |---|---|---|
 | Bayraktar TB2 | MAM-C, MAM-L, Cirit | MAM-C/L kullanımda; Cirit birkaç kaynakta |
 | TUSAŞ ANKA | MAM-C, MAM-L, Cirit | 2017 silahlı ANKA: MAM-L ve Cirit podu |
-| Bayraktar Akıncı | MAM-C, MAM-L, MAM-T, Cirit, L-UMTAS, Teber-82, TOLUN | üretici ve atış testleri |
-| TUSAŞ ANKA-3 | Teber-82, TOLUN | TOLUN iç istasyondan atıldı |
-| Bayraktar Kızılelma | MAM-C, MAM-L, MAM-T, Teber-82, TOLUN | TOLUN ve Teber-82 atıldı; MAM ailesi planlı |
+| Bayraktar Akıncı | MAM-C, MAM-L, MAM-T, Cirit, L-UMTAS, Teber-82, TOLUN, SOM-J (§75) | üretici ve atış testleri |
+| TUSAŞ ANKA-3 | Teber-82, TOLUN, SOM-J (§75) | TOLUN iç istasyondan atıldı |
+| Bayraktar Kızılelma | MAM-C, MAM-L, MAM-T, Teber-82, TOLUN, SOM-J (§75) | TOLUN ve Teber-82 atıldı; MAM ailesi planlı |
 | TUSAŞ AKSUNGUR | MAM-C, MAM-L, Cirit, L-UMTAS, Teber-82 | TUSAŞ föyü |
 | MQ-9B SkyGuardian | AGM-114R Hellfire, Brimstone 3, GBU-39 SDB, Paveway IV | Hindistan satış bildirimi (Hellfire, GBU-39B/B); İngiltere Protector (Brimstone 3, Paveway IV) |
 | Wing Loong II | Blue Arrow 7, FT-9, FT-7 | RUSI envanteri ve basın; Blue Arrow 7 kullanımı belgeli |
@@ -1052,9 +1054,25 @@ Değerler `data/munitions.json` ve `data/aircraft.json` (`equipment_ids`) içind
 - **Güdüm sadeleştirmesi:** oyunda yalnız `laser` ve `gps` vardır. Brimstone 3'ün milimetre dalga radarı `laser` (atışta görüş hattı ister), Paveway IV ve GBU-39B/B'nin lazer modu `gps` sayılır.
 - **Yabancı uçaklar** artık Türk mühimmatı taşımaz (11 Aralık'taki geçici listelerin yerine; §69'daki gerçek ad kararıyla tutarlı). Eski kayıtta bu uçaklara seçilmiş uyumsuz yükleme hazırlık ekranında düşürülür ("yükleme ayarlandı").
 - **Depo:** yeni mühimmatlar da başlangıç stoğuyla gelir (§72 tablosu); eski kayıtlar yüklenirken eksik mühimmat başlangıç stoğunu alır. Komuta Merkezi'ndeki depo paneli yalnız filodaki ya da siparişteki uçakların taşıyabildiği mühimmatları (ve yolda paketi olanları) iki sütunda listeler; Lojistik › Mühimmat sekmesi hepsini gösterir.
-- **Kapsam dışı (gerçekte var, oyuna alınmadı):** Bozok, TOGAN, KGK-82 / HGK / LGK-82 (Teber-82 ile aynı gövde ve rol), MK-81/82/83 güdümsüz bombalar, SOM, Çakır, Şimşek, Kemankeş; hava-hava füzeleri (Gökdoğan, Bozdoğan; oyunda hava hedefi yok); GBU-12 / GBU-38 (yalnız eski MQ-9A için doğrulandı); FT-10, LS-6, TL-2, AG-300/M, GB3; XQ-58A'nın küçük İHA yükleri.
+- **Kapsam dışı (gerçekte var, oyuna alınmadı):** Bozok, TOGAN, KGK-82 / HGK / LGK-82 (Teber-82 ile aynı gövde ve rol), MK-81/82/83 güdümsüz bombalar, SOM-A/B (SOM-J §75 ile eklendi), Çakır, Şimşek, Kemankeş; hava-hava füzeleri (Gökdoğan, Bozdoğan; oyunda hava hedefi yok); GBU-12 / GBU-38 (yalnız eski MQ-9A için doğrulandı); FT-10, LS-6, TL-2, AG-300/M, GB3; XQ-58A'nın küçük İHA yükleri.
 
 ## 74. Uzak menzilli mühimmat dengesi (2.0 STOK-4a, kullanıcı kararı, 13 Aralık 2026: "Fiyatı düşür, sınırı artır")
 - **Ölçüm (otomatik oyuncu, 14 görev × 10 uçak × 2 tohum):** XQ-58A görev başına ortalama 370 puan kazanıp 558 kredilik GBU-39 harcıyordu, ANKA-3 475 kazanıp 461 harcıyordu; diğer uçaklarda harcama ödülün yarısı ya da altındaydı. GBU-39 deposu (8) tek koşuda bitiyordu.
 - **Değişiklik:** TOLUN 120 → **70**, GBU-39 110 → **60**, FT-7 100 → **60** (paket fiyatı ve birim değeri). TOLUN ve GBU-39 üst sınırı 8 → **12**, başlangıç stoğu 2 → **4**. FT-7 stoğu değişmedi (2 / 8).
 - Diğer paket fiyatları, günlük kredi ve başlangıç stokları oyun testinden sonra ayrıca ele alınır (STOK-4).
+
+## 75. SOM-J seyir füzesi (2.0 MÜHİMMAT-3, kullanıcı isteği, 14 Aralık 2026: "SOM-J'yi de ekle")
+Değerler `data/munitions.json` (`somj`) içindedir. Sayıları kullanıcı onayladı (14 Aralık 2026: "onaylıyorum").
+
+| Mühimmat (kimlik) | Hasar | İsabet | Menzil / asgari | Güdüm | Hız | Yuva | Birim değer | Paket | Teslimat | Başlangıç | Üst sınır |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| SOM-J (`somj`) | 200 | %85 | 1830 / 0 | gps | 140 | 8 | 150 | 1 adet, 150 kredi | 4 gün | 0 | 4 |
+
+- **Kaynak:** kullanıcının verdiği Roketsan föyü: menzil 200 km, uzunluk 3,9 m, ağırlık 540 kg, 140 kg yüksek patlayıcı parçacık etkili harp başlığı; güdüm INS, karıştırmaya dayanıklı GPS, arazi referanslı seyrüsefer ve kızılötesi görüntüleyici arayıcı; iç silah yuvasında ya da kanat altında taşınır.
+- **Menzil** §52 kuralıyla: 500 × √(200 / 15) ≈ 1830. Oyunun en uzun menzilli mühimmatıdır (TOLUN 1300).
+- **Hasar 200:** oyunun en yüksek hasarı (Teber-82 180); 140 kg harp başlığına ve seyir füzesinin isabet hassasiyetine göre seçildi. **Hız 140:** motorlu olduğu için süzülen mühimmatlardan (100–110) ve füzelerden (130) hızlıdır.
+- **Yuva 8:** 540 kg ağırlığa göre (Teber-82 5 yuva). ANKA-3 (10 yuva) ve Kızılelma (12) bir, Akıncı (18) iki adet taşır.
+- **Fiyat ve stok:** oyunun en pahalı mühimmatı (150 kredi, tek tek alınır, 4 günde gelir); başlangıç stoğu yoktur, depoda en çok 4 adet durur. Acil durum ücretsiz paketi (§72) en ucuz uyumlu mühimmatı verdiği için SOM-J'ye denk gelmez.
+- **Taşıyan uçaklar:** Bayraktar Akıncı, Bayraktar Kızılelma, TUSAŞ ANKA-3 (uçak kartlarındaki üretici mühimmat listelerinde SOM / SOM-J geçer; atış testi bu aramada doğrulanmadı).
+- **Güdüm sadeleştirmesi:** oyunda `gps` sayılır (görüş hattı istemez, arazinin üstünden aşar); kızılötesi arayıcı ayrıca modellenmez.
+- Sınıf `standoff`; görünüm §42.

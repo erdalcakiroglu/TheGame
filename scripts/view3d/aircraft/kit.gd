@@ -274,7 +274,18 @@ static func munition(parent: Node3D, at: Vector3, pylon: float, body: Material, 
 		_store_shape(model, shape, body, black)
 
 
-const STORE_SHAPES := ["missile", "rocket", "mamc", "maml", "mamt", "bomb", "teber", "glide"]
+const STORE_SHAPES := ["missile", "rocket", "mamc", "maml", "mamt", "bomb", "teber", "glide", "som"]
+
+
+## Köşeleri pahlı dikdörtgen kesit (köşeli gövdeler için): z konumu, yarı genişlik, yarı yükseklik, dikey kayma.
+static func _box_ring(z: float, half_width: float, half_height: float, lift: float) -> PackedVector3Array:
+	var c := minf(half_width, half_height) * 0.35
+	var ring := PackedVector3Array()
+	for p in [Vector2(half_width - c, half_height), Vector2(half_width, half_height - c), Vector2(half_width, -half_height + c),
+			Vector2(half_width - c, -half_height), Vector2(-half_width + c, -half_height), Vector2(-half_width, -half_height + c),
+			Vector2(-half_width, half_height - c), Vector2(-half_width + c, half_height)]:
+		ring.append(Vector3(p.x, p.y + lift, z))
+	return ring
 
 
 ## Gövdenin kanat altı istasyonları, içten dışa (aynı uzaklıkta önce sol).
@@ -349,6 +360,25 @@ static func _store_shape(model: Node3D, shape: String, body: Material, black: Ma
 					Vector3(0, -side * 0.28, 0))
 			for turn in cross:
 				Models.part(model, Models.box(Vector3(0.28, 0.01, 0.09)), Vector3(0, 0, 0.44), grey, Vector3(0, 0, turn))
+		"som":   # SOM-J seyir füzesi: köşeli düşük görünürlüklü gövde, keski burun, karında hava alığı, açılır kanatlar, kuyruk
+			var light := Models.material(Color(0.7, 0.72, 0.73), 0.45, 0.2)
+			var blue := Models.material(Color(0.12, 0.25, 0.7), 0.5, 0.1)
+			var rings: Array = []
+			for cut in [[-0.50, 0.035, 0.012, -0.03], [-0.44, 0.07, 0.04, -0.01], [-0.34, 0.085, 0.06, 0.0], [0.30, 0.085, 0.06, 0.0],
+					[0.44, 0.06, 0.05, 0.0], [0.50, 0.045, 0.04, 0.0]]:
+				rings.append(_box_ring(float(cut[0]), float(cut[1]), float(cut[2]), float(cut[3])))
+			add(model, loft(rings, true), light)
+			Models.part(model, Models.box(Vector3(0.06, 0.004, 0.03)), Vector3(0, -0.036, -0.495), glass)   # burun penceresi
+			Models.part(model, Models.box(Vector3(0.09, 0.04, 0.2)), Vector3(0, -0.075, 0.16), light)       # hava alığı
+			Models.part(model, Models.box(Vector3(0.075, 0.03, 0.01)), Vector3(0, -0.075, 0.058), glass)
+			Models.part(model, Models.cylinder(0.036, 0.036, 0.02, 12), Vector3(0, 0, 0.502), glass, Vector3(PI / 2.0, 0, 0))   # lüle
+			for band in [-0.22, 0.28]:
+				Models.part(model, Models.box(Vector3(0.176, 0.126, 0.025)), Vector3(0, 0, band), blue)
+			for side in [-1.0, 1.0]:
+				Models.part(model, Models.box(Vector3(0.34, 0.01, 0.09)), Vector3(side * 0.24, 0.045, 0.06), light,
+					Vector3(0, -side * 0.35, 0))
+			for turn in cross:
+				Models.part(model, Models.box(Vector3(0.34, 0.01, 0.1)), Vector3(0, 0, 0.42), light, Vector3(0, 0, turn))
 		"teber":   # TEBER güdüm kiti: yeşil bomba gövdesi, beyaz burun kiti (arayıcı ve kanatçıklar), beyaz kuşaklar, beyaz kuyruk
 			add(model, tube([[Vector3(0, 0, -0.30), 0.07], [Vector3(0, 0, -0.20), 0.092], [Vector3(0, 0, 0.0), 0.096],
 				[Vector3(0, 0, 0.18), 0.086], [Vector3(0, 0, 0.28), 0.06]], 14), olive)

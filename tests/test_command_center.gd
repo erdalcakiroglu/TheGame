@@ -98,7 +98,7 @@ func _numbers() -> void:
 	var chips: Array = first.get_children().filter(func(c): return c.has_method("get_text")).map(func(c): return c.get_text())
 	_check("TB2 satırı: 2 hazır, 1 bakımda", chips == [Texts.t("cc.fleet_ready", [2]), Texts.t("cc.fleet_repair", [1])], chips)
 	var depot_ids: Array = cc.depot_list.get_children().map(func(r): return r.get_meta("munition_id", ""))
-	_check("mühimmat deposu: filonun taşıdıkları, katalog sırasıyla (§72)", depot_ids == ["light", "standard", "heavy", "teber", "tolun", "cirit", "lumtas"], depot_ids)
+	_check("mühimmat deposu: filonun taşıdıkları, katalog sırasıyla (§72)", depot_ids == ["light", "standard", "heavy", "teber", "tolun", "cirit", "lumtas", "somj"], depot_ids)
 	var standard_row: HBoxContainer = cc.depot_list.get_child(1)
 	_check("MAM-L satırı: 3 / 24 ve 2 yolda", _row_subtitle(standard_row) == Texts.t("cc.depot_count", [3, 24])
 		and _chip_text(standard_row) == Texts.t("cc.fleet_supply", [2]), [_row_subtitle(standard_row), _chip_text(standard_row)])

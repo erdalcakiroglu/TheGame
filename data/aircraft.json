@@ -82,7 +82,7 @@
       "sensors": { "scan_radius": 240, "camera_range": 640, "camera_angle_deg": 50 },
       "flight": { "turn_rate_deg": 44, "loiter_speed": 31, "takeoff_distance": 120, "final_length": 400, "landing_speed": 28, "slowdown_distance": 400, "rollout_distance": 90, "return_reserve_energy": 8 },
       "instrument_display": { "speed_scale": 6.11, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
-      "equipment_ids": ["light", "standard", "heavy", "cirit", "lumtas", "teber", "tolun"],
+      "equipment_ids": ["light", "standard", "heavy", "cirit", "lumtas", "teber", "tolun", "somj"],
       "visual": {
         "shape": "akinci",
         "size": 36,
@@ -113,7 +113,7 @@
       "sensors": { "scan_radius": 260, "camera_range": 600, "camera_angle_deg": 55 },
       "flight": { "turn_rate_deg": 40.5, "loiter_speed": 34, "takeoff_distance": 160, "final_length": 400, "landing_speed": 25, "slowdown_distance": 450, "rollout_distance": 90, "return_reserve_energy": 8 },
       "instrument_display": { "speed_scale": 7.35, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
-      "equipment_ids": ["teber", "tolun"],
+      "equipment_ids": ["teber", "tolun", "somj"],
       "visual": {
         "shape": "flying_wing",
         "size": 32,
@@ -144,7 +144,7 @@
       "sensors": { "scan_radius": 260, "camera_range": 600, "camera_angle_deg": 55 },
       "flight": { "turn_rate_deg": 46.5, "loiter_speed": 39, "takeoff_distance": 160, "final_length": 400, "landing_speed": 28, "slowdown_distance": 450, "rollout_distance": 90, "return_reserve_energy": 8 },
       "instrument_display": { "speed_scale": 9.14, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
-      "equipment_ids": ["light", "standard", "heavy", "teber", "tolun"],
+      "equipment_ids": ["light", "standard", "heavy", "teber", "tolun", "somj"],
       "visual": {
         "shape": "delta_canard",
         "size": 32,
