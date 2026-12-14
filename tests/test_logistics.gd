@@ -102,6 +102,9 @@ func _market_cards() -> void:
 		and screen.get_order_value(Texts.t("logistics.hangar_after")) == "4/%d" % int(_rules["max_aircraft"]),
 		[screen.get_order_value(Texts.t("logistics.price")), screen.get_order_value(Texts.t("logistics.credits_after"))])
 	_check("oyun değerleri katalogdan", screen.get_stat(Texts.t("hangar_v2.slots")) == Texts.t("hangar_v2.slots_value", [int(_catalog.get_aircraft(target)["game_stats"]["equipment_slots"])]), null)
+	var first_id := str(_catalog.get_aircraft(target)["equipment_ids"][0]) if not (_catalog.get_aircraft(target)["equipment_ids"] as Array).is_empty() else ""
+	_check("tedarikte uçağın taşıyabildiği mühimmatlar listelenir", (first_id == "" and screen.loadout_label.text == Texts.t("hangar_v2.loadout_none"))
+		or (first_id != "" and screen.loadout_label.text.contains(str(_catalog.get_munition(first_id)["display_name"]))), screen.loadout_label.text)
 	_check("seçim kaydı değiştirmez", _saved().credits == 5000 and _saved().deliveries.is_empty(), null)
 	screen.set_tab("maintenance")
 	_check("sekme değişir", screen.pages["maintenance"].visible and not screen.pages["market"].visible, null)
@@ -212,6 +215,13 @@ func _munitions() -> void:
 		and screen.tab_buttons["munitions"].text == Texts.t("logistics.tab_munitions", [1]) and screen.munition_delivery_list.get_child_count() == 1
 		and screen.toast.get_message() == Texts.t("logistics.pack_ordered", ["MAM-L", 2, 1]), screen.toast.get_message())
 	screen.select_munition("tolun")
+	# BİLGİ-1c: menzil birimli, güdüm açıklamalı, taşıyan uçaklar listeli.
+	_check("mühimmat özellikleri birimli ve açıklamalı", screen._grid_value(screen.munition_stats_grid, Texts.t("logistics.m_range")) == Texts.t("hangar_v2.camera_value", [_digits(1300)])
+		and screen._grid_value(screen.munition_stats_grid, Texts.t("logistics.m_guidance")) == Texts.t("logistics.m_guidance_gps")
+		and screen._grid_value(screen.munition_stats_grid, Texts.t("logistics.m_slots")) == Texts.t("hangar_v2.slots_value", [4]),
+		screen._grid_value(screen.munition_stats_grid, Texts.t("logistics.m_range")))
+	_check("mühimmatı taşıyan uçaklar listelenir", screen.carriers_label.text.contains(str(_catalog.get_aircraft("uav_anka3")["display_name"]))
+		and not screen.carriers_label.text.contains(str(_catalog.get_aircraft("uav_01")["display_name"])), screen.carriers_label.text)
 	_check("Tolun 11 + 1 paket sığar: sipariş açık", not screen.munition_order_button.disabled, screen.munition_order_button.get_block_reason())
 	screen._on_order_munitions()
 	_check("üst sınırda sipariş kapalı, neden yazılı", screen.munition_order_button.disabled

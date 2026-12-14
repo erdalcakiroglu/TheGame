@@ -19,7 +19,7 @@ func _init() -> void:
 func show_aircraft(data: Dictionary) -> void:
 	var stats: Dictionary = data["game_stats"]
 	var sensors: Dictionary = data["sensors"]
-	var game := Texts.t("info_card.aircraft_stats", [int(stats["hp"]), int(stats["move_speed"]),
+	var game := Texts.t("info_card.aircraft_stats", [int(stats["hp"]), roundi(float(stats["move_speed"]) * float(data.get("instrument_display", {}).get("speed_scale", 1.0))),
 		roundi(float(stats["energy"]) / float(stats["energy_per_second"]) / 60.0),
 		int(stats["equipment_slots"]), int(sensors["camera_range"]), int(data["price"])])
 	if float(stats["radar_signature"]) < 1.0:

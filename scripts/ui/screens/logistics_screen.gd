@@ -54,6 +54,8 @@ var munition_name_label: Label
 var munition_summary_label: Label
 var munition_chips: HBoxContainer
 var munition_stats_grid: GridContainer
+var carriers_label: Label   # bu mühimmatı taşıyan uçaklar
+var loadout_label: Label    # seçili uçak tipinin taşıyabildiği mühimmatlar
 var munition_order_grid: GridContainer
 var munition_reason_label: Label
 var munition_order_button: Button
@@ -212,7 +214,8 @@ func _build_order_details(parent: Control) -> void:
 	fleet_chips = HBoxContainer.new()
 	fleet_chips.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))
 	column.add_child(fleet_chips)
-	stats_grid = _grid(column, Texts.t("hangar_v2.stats"))
+	stats_grid = _grid(column, Texts.t("hangar_v2.specs"))
+	loadout_label = _wrapped(column, Texts.t("hangar_v2.loadout"), Texts.t("hangar_v2.loadout_tip"))
 	order_grid = _grid(column, Texts.t("logistics.order_summary"))
 	var filler := Control.new()
 	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -286,7 +289,8 @@ func _build_munitions(parent: Control) -> Control:
 	munition_chips = HBoxContainer.new()
 	munition_chips.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))
 	column.add_child(munition_chips)
-	munition_stats_grid = _grid(column, Texts.t("hangar_v2.stats"))
+	munition_stats_grid = _grid(column, Texts.t("hangar_v2.specs"))
+	carriers_label = _wrapped(column, Texts.t("logistics.m_carriers"), Texts.t("logistics.m_carriers_tip"))
 	munition_order_grid = _grid(column, Texts.t("logistics.order_summary"))
 	var filler := Control.new()
 	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -366,6 +370,21 @@ func _grid(parent: Control, caption_text: String) -> GridContainer:
 	grid.add_theme_constant_override("v_separation", UiTokens.px(UiTokens.SPACE_XS))
 	parent.add_child(grid)
 	return grid
+
+
+## Başlıklı, satır kıran metin (uzun listeler için); başlığın ipucu açıklamayı taşır.
+func _wrapped(parent: Control, caption_text: String, tip: String) -> Label:
+	var caption := Label.new()
+	caption.theme_type_variation = "KitCaption"
+	caption.text = caption_text
+	caption.tooltip_text = tip
+	caption.mouse_filter = Control.MOUSE_FILTER_STOP
+	parent.add_child(caption)
+	var label := Label.new()
+	label.theme_type_variation = "KitBody"
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	parent.add_child(label)
+	return label
 
 
 func _update_columns() -> void:
@@ -485,6 +504,14 @@ func select(id: String) -> void:
 	if float(stats.get("radar_signature", 1.0)) < 1.0:
 		stat_rows.append([Texts.t("hangar_v2.signature"), Texts.t("hangar_v2.signature_value", [roundi(float(stats["radar_signature"]) * 100.0)])])
 	_fill_grid(stats_grid, stat_rows)
+	var slots := int(stats["equipment_slots"])
+	var parts: PackedStringArray = []
+	for munition_id in type.get("equipment_ids", []):
+		var carried: Dictionary = catalog.get_munition(str(munition_id))
+		var cost := int(carried.get("game_stats", {}).get("capacity_cost", 0))
+		if cost > 0 and slots >= cost:
+			parts.append(Texts.t("hangar_v2.loadout_item", [str(carried.get("display_name", munition_id)), slots / cost]))
+	loadout_label.text = " · ".join(parts) if not parts.is_empty() else Texts.t("hangar_v2.loadout_none")
 	var price := int(type["price"])
 	var reason_id: String = FleetRules.order_block_reason(state, catalog, id)
 	var after: int = state.credits - price
@@ -524,10 +551,17 @@ func select_munition(id: String) -> void:
 	_fill_grid(munition_stats_grid, [
 		[Texts.t("logistics.m_damage"), str(int(stats["damage"]))],
 		[Texts.t("logistics.m_hit"), Texts.t("logistics.percent_value", [int(stats["base_hit_chance"])])],
-		[Texts.t("logistics.m_range"), str(int(stats["range"]))],
-		[Texts.t("hangar_v2.slots"), str(int(stats["capacity_cost"]))],
+		[Texts.t("logistics.m_range"), Texts.t("logistics.m_range_span", [int(stats["min_range"]), UiFormat.group_digits(int(stats["range"]))])
+			if int(stats["min_range"]) > 0 else Texts.t("hangar_v2.camera_value", [UiFormat.group_digits(int(stats["range"]))])],
+		[Texts.t("logistics.m_guidance"), Texts.t("logistics.m_guidance_" + str(stats["guidance"]))],
+		[Texts.t("logistics.m_slots"), Texts.t("hangar_v2.slots_value", [int(stats["capacity_cost"])])],
 		[Texts.t("logistics.m_unit_value"), Texts.t("logistics.credits_value", [UiFormat.group_digits(int(stats["credit_cost"]))])],
 	])
+	var carriers: PackedStringArray = []
+	for other in catalog.get_all_aircraft():
+		if (other.get("equipment_ids", []) as Array).has(id):
+			carriers.append(str(other.get("display_name", other["id"])))
+	carriers_label.text = " · ".join(carriers) if not carriers.is_empty() else Texts.t("logistics.m_carriers_none")
 	var supply: Dictionary = munition["supply"]
 	var price := int(supply["pack_price"])
 	var reason_id: String = FleetRules.munition_block_reason(state, catalog, id)
