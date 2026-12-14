@@ -181,11 +181,14 @@ func _apply(delta := -1.0) -> void:
 	var distance := _distance
 	if chase:
 		var forward := Vector3(_aircraft.get_forward().x, 0, _aircraft.get_forward().y)
-		focus = _view.position + forward * float(_settings["look_ahead"])
+		# Alttan bakışta ileriye bakış payı kalkar: uçak ekranın ortasında durur.
+		focus = _view.position + forward * float(_settings["look_ahead"]) * smoothstep(-0.15, 0.05, _chase_pitch)
 		yaw = _chase_yaw + _chase_offset
 		pitch = _chase_pitch
 		distance = _chase_distance
 	var height_share := _height_share(delta) if chase else 0.0
+	# Alttan bakışta (oyuncu kamerayı uçağın altına indirdiyse) yükseklik uyumu kapanır: bakış uçakta kalır.
+	height_share *= smoothstep(-0.15, 0.05, _chase_pitch)
 	if height_share > 0.0:   # yükseldikçe kamera dikleşir: uçağın önündeki yer ekranın ortasına gelir
 		var view: Dictionary = _settings["height_view"]
 		pitch = minf(pitch + (deg_to_rad(float(view["pitch_deg"])) - deg_to_rad(float(_settings["pitch_deg"]))) * height_share, 1.3)
@@ -307,7 +310,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_look.y = clampf(_look.y - event.relative.y * 0.003, -1.1, 0.6)
 		elif chase:
 			_chase_offset = wrapf(_chase_offset - event.relative.x * 0.006, -PI, PI)
-			_chase_pitch = clampf(_chase_pitch + event.relative.y * 0.005, 0.05, 1.3)
+			# Alt sınır yatayın altındadır (min_pitch_deg): kamera uçağın altına iner, kanat altı görünür.
+			_chase_pitch = clampf(_chase_pitch + event.relative.y * 0.005, deg_to_rad(float(_settings.get("min_pitch_deg", 3.0))), 1.3)
 		else:
 			_yaw -= event.relative.x * 0.006
 			_pitch = clampf(_pitch + event.relative.y * 0.005, 0.12, 1.45)

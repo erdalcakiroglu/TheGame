@@ -186,6 +186,25 @@ func _init() -> void:
 		rig._ground_height > float(chase_settings["height_view"]["to"]) * 0.8 and high_look.y < -sin(deg_to_rad(30.0))
 		and rig.camera.fov < float(chase_settings["fov"]) - 5.0 and high_px.y > root.get_visible_rect().size.y * 0.5,
 		[rig._ground_height, high_look, rig.camera.fov, high_px])
+	# Alttan bakış (KURALLAR §42): takip kamerası sürüklenerek uçağın altına iner; bakış uçakta kalır.
+	var pitch_before: float = rig._chase_pitch
+	rig._dragging = true
+	var drag := InputEventMouseMotion.new()
+	drag.button_mask = MOUSE_BUTTON_MASK_MIDDLE
+	drag.relative = Vector2(0, -2000)
+	rig._unhandled_input(drag)
+	rig._dragging = false
+	rig._apply()
+	var plane_at: Vector3 = scene.aircraft_view.global_position
+	var under_look: Vector3 = -rig.camera.global_basis.z
+	_check("takip kamerası uçağın altına iner (alt sınır min_pitch_deg), uçak kadrajda, kamera arazinin üstünde",
+		is_equal_approx(rig._chase_pitch, deg_to_rad(float(chase_settings["min_pitch_deg"]))) and float(chase_settings["min_pitch_deg"]) < 0.0
+		and rig.camera.global_position.y < plane_at.y - 10.0 and under_look.y > 0.2
+		and under_look.dot(rig.camera.global_position.direction_to(plane_at)) > 0.9
+		and rig.camera.global_position.y >= scene.terrain.get_surface(Vector2(rig.camera.global_position.x, rig.camera.global_position.z)) + 3.9,
+		[rad_to_deg(rig._chase_pitch), rig.camera.global_position.y, plane_at.y, under_look])
+	rig._chase_pitch = pitch_before
+	rig._apply()
 	_check("havada durum seyir ya da bekleme, sensör yelpazesi ve koni görünür", ["moving", "loiter"].has(panel._state_key())
 		and scene.sensor_rays.visible and scene.camera_cone.visible, [panel._state_key(), scene.sensor_rays.visible])
 	_check("havada sensör keşif yapar", scene.sight.sensors_active() and scene._sensors_active(), null)

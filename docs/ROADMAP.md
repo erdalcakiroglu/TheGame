@@ -191,6 +191,8 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **2.0 MÜHİMMAT-2 (kullanıcı onayı, 14 Aralık 2026):** kanat altındaki mühimmat türüne göre ayrı biçimle çizilir (MAM, roket, füze, bomba, süzülme bombası; KURALLAR §42); oyun kuralları ve sayıları değişmez. Kabul: 14 mühimmatın her birinin tanımlı biçimi var; kanatta istasyon başına yalnız yüklenen mühimmatın biçimi görünür; mevcut testler geçer.
 
+**2.0 KAMERA-1 (kullanıcı isteği, 14 Aralık 2026: "kamerayı uçağın altını da görebileceğim şekilde yap"):** takip kamerası uçağın altına iner (KURALLAR §42); oyun kuralları değişmez. Kabul: sürüklemeyle kamera yatayın altına iner, uçak kadrajda kalır, kamera araziye girmez; mevcut testler geçer.
+
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
 ## 5. Riskler
