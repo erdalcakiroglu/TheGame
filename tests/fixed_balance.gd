@@ -37,3 +37,17 @@ static func apply(catalog: RefCounted) -> void:
 		var stats: Dictionary = catalog.get_munition(id)["game_stats"]
 		stats["damage"] = VALUES[id][0]
 		stats["base_hit_chance"] = VALUES[id][1]
+
+
+## Filo, kredi, depo ve görev listesi testleri eski başlangıçla çalışır (3 TB2, 1500 kredi, kısmi depo, 14 kariyer görevi): başlangıç ayarı
+## (KURALLAR §77) değişse de kimlikler (ac_1..ac_3) ve hesaplar aynı kalır. Gerçek başlangıç test_save'de doğrulanır.
+const START_STOCK := {"light": 16, "standard": 8, "heavy": 4, "teber": 4, "tolun": 4, "cirit": 8, "lumtas": 4, "hellfire": 4,
+	"brimstone": 2, "paveway4": 2, "gbu39": 4, "ba7": 4, "ft9": 4, "ft7": 2, "somj": 0}
+
+
+static func pin_start(catalog: RefCounted) -> void:
+	catalog.settings["mission_settings"] = {"available_categories": ["career"]}   # eski görev listesi (§78)
+	catalog.settings["fleet_settings"].erase("starting_aircraft_ids")
+	catalog.settings["economy_settings"]["starting_credits"] = 1500
+	for id in START_STOCK:
+		catalog.get_munition(id)["supply"]["starting_stock"] = START_STOCK[id]

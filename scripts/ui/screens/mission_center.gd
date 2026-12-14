@@ -229,7 +229,7 @@ func _update_columns() -> void:
 # --- Liste ve seçim ----------------------------------------------------------------------------------------------
 
 func _fill_cards() -> void:
-	var missions: Array = catalog.get_all_missions()
+	var missions: Array = catalog.get_available_missions()
 	if missions.is_empty():
 		var empty: VBoxContainer = EmptyState.new()
 		card_grid.add_child(empty)
@@ -246,15 +246,24 @@ func _fill_cards() -> void:
 		if GRADE_KINDS.has(grade):
 			card.add_footer(StatusChip.make(GRADE_KINDS[grade], Texts.t("mission_center.grade_" + grade), "stats"))
 		var best: Variant = state.best_scores.get(id)
-		card.add_footer(StatusChip.make(StatusChip.Kind.INFO, Texts.t("mission_center.card_best", [int(best)]), "stats")
-			if best != null else StatusChip.make(StatusChip.Kind.NEUTRAL, Texts.t("mission_center.card_new")))
+		if catalog.mission_requirement(id, state.best_scores) != "":   # sıradaki eğitim tamamlanmadan açılmaz (§78)
+			card.add_footer(StatusChip.make(StatusChip.Kind.NEUTRAL, Texts.t("mission_center.card_locked")))
+		else:
+			card.add_footer(StatusChip.make(StatusChip.Kind.INFO, Texts.t("mission_center.card_best", [int(best)]), "stats")
+				if best != null else StatusChip.make(StatusChip.Kind.NEUTRAL, Texts.t("mission_center.card_new")))
 		card.set_meta("mission_id", id)
 		card.chosen.connect(select.bind(id))
 		card.focus_entered.connect(select.bind(id))   # klavye oklarıyla gezinti seçer
 		cards[id] = card
 	_update_columns()
-	if catalog.get_mission(mission_id).is_empty():
+	if not cards.has(mission_id):
+		# Varsayılan ilk görevdir. Eğitim listesinde sıradaki (kilidi açık, henüz tamamlanmamış) eğitim seçilir (§78).
 		mission_id = str(missions[0]["id"])
+		for mission in (missions if str(missions[0].get("category", "career")) == "training" else []):
+			var id := str(mission["id"])
+			if not state.best_scores.has(id) and catalog.mission_requirement(id, state.best_scores) == "":
+				mission_id = id
+				break
 	select(mission_id)
 	await get_tree().process_frame   # yerleşim bitince seçili kart görünür alana kaydırılır
 	if is_inside_tree() and cards.has(mission_id):
@@ -277,6 +286,15 @@ func select(id: String) -> void:
 	for node in [name_label, grade_chip, objective_chip, grade_note, facts_grid, prepare_button]:
 		node.visible = has
 	description_label.text = str(mission.get("description", ""))
+	var steps: Array = mission.get("steps", [])
+	if not steps.is_empty():   # eğitim: adımlar açık liste olarak (§78)
+		var lines := PackedStringArray([description_label.text, "", Texts.t("mission_center.steps_title")])
+		for i in steps.size():
+			lines.append("%d. %s" % [i + 1, str(steps[i])])
+		description_label.text = "\n".join(lines)
+	var required: String = catalog.mission_requirement(id, state.best_scores) if has else ""
+	prepare_button.set_blocked("" if required == "" else Texts.t("mission_center.locked_reason",
+		[str(catalog.get_mission(required).get("display_name", required))]))
 	if not has:
 		preview.texture = null
 		preview_note.text = ""
@@ -345,7 +363,7 @@ func _on_map(id: String, texture: Texture2D) -> void:
 
 ## Hazırlık ekranı bu görev seçili açılır; uçak, ekipman ve ortam orada seçilir.
 func _on_prepare() -> void:
-	if catalog.get_mission(mission_id).is_empty():
+	if not catalog.is_mission_open(mission_id, state.best_scores):
 		return
 	SceneFlow.go_to_preparation(get_tree(), catalog, mission_id, "", "", "missions")
 

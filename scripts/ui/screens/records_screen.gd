@@ -91,7 +91,7 @@ func _ready() -> void:
 ## Geçmişten türetilen istatistikler. En iyi puanlar kaydın best_scores alanından okunur (yeniden hesaplanmaz).
 static func compute_stats(history: Array, best_scores: Dictionary, source: RefCounted) -> Dictionary:
 	var result := {"total": history.size(), "successes": 0, "failures": 0, "rate": 0, "average": 0, "top": 0,
-		"completed": 0, "mission_total": source.get_all_missions().size(), "missions": {}, "aircraft": {}, "aircraft_order": []}
+		"completed": 0, "mission_total": source.get_available_missions().size(), "missions": {}, "aircraft": {}, "aircraft_order": []}
 	var score_sum := 0
 	for item in history:
 		var success := bool(item.get("success", false))
@@ -116,7 +116,7 @@ static func compute_stats(history: Array, best_scores: Dictionary, source: RefCo
 	if history.size() > 0:
 		result["rate"] = roundi(100.0 * result["successes"] / history.size())
 		result["average"] = roundi(float(score_sum) / history.size())
-	for mission in source.get_all_missions():
+	for mission in source.get_available_missions():
 		if best_scores.has(str(mission["id"])):
 			result["completed"] += 1
 	# En çok uçan uçak üstte; eşitlikte ilk uçan önce (sıralama kararlı olsun diye ilk uçuş sırası ikinci ölçüt).
@@ -267,7 +267,7 @@ func _build_history_page(parent: Control) -> Control:
 
 ## Görev başına en iyi puan: katalog sırasıyla; puanı olmayan görev "—".
 func _fill_best() -> void:
-	for mission in catalog.get_all_missions():
+	for mission in catalog.get_available_missions():
 		var best: Variant = state.best_scores.get(str(mission["id"]))
 		var line := _pair(best_list, str(mission["display_name"]), UiFormat.group_digits(int(best)) if best != null else "—")
 		line.set_meta("mission_id", str(mission["id"]))

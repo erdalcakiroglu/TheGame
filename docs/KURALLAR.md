@@ -998,21 +998,21 @@ Değerler `data/munitions.json` (`supply`) ve `data/game_settings.json` (`econom
 
 | Mühimmat | paket | paket fiyatı | teslim | başlangıç | üst sınır |
 |---|---|---|---|---|---|
-| MAM-C (light) | 4 | 20 | 1 gün | 16 | 40 |
-| MAM-L (standard) | 2 | 40 | 1 gün | 8 | 24 |
-| MAM-T (heavy) | 2 | 80 | 2 gün | 4 | 16 |
-| Teber-82 (teber) | 2 | 120 | 2 gün | 4 | 12 |
-| Tolun (tolun) | 1 | 70 | 3 gün | 4 | 12 |
-| Cirit (cirit) | 4 | 20 | 1 gün | 8 | 40 |
-| L-UMTAS (lumtas) | 2 | 50 | 1 gün | 4 | 24 |
-| AGM-114R Hellfire (hellfire) | 2 | 50 | 1 gün | 4 | 24 |
-| Brimstone 3 (brimstone) | 2 | 80 | 2 gün | 2 | 16 |
-| Paveway IV (paveway4) | 2 | 130 | 2 gün | 2 | 12 |
-| GBU-39 SDB (gbu39) | 1 | 60 | 3 gün | 4 | 12 |
-| Blue Arrow 7 (ba7) | 2 | 40 | 1 gün | 4 | 24 |
-| FT-9 (ft9) | 2 | 40 | 1 gün | 4 | 24 |
-| FT-7 (ft7) | 1 | 60 | 3 gün | 2 | 8 |
-| SOM-J (somj) | 1 | 150 | 4 gün | 0 | 4 |
+| MAM-C (light) | 4 | 20 | 1 gün | 40 | 40 |
+| MAM-L (standard) | 2 | 40 | 1 gün | 24 | 24 |
+| MAM-T (heavy) | 2 | 80 | 2 gün | 16 | 16 |
+| Teber-82 (teber) | 2 | 120 | 2 gün | 12 | 12 |
+| Tolun (tolun) | 1 | 70 | 3 gün | 12 | 12 |
+| Cirit (cirit) | 4 | 20 | 1 gün | 40 | 40 |
+| L-UMTAS (lumtas) | 2 | 50 | 1 gün | 24 | 24 |
+| AGM-114R Hellfire (hellfire) | 2 | 50 | 1 gün | 24 | 24 |
+| Brimstone 3 (brimstone) | 2 | 80 | 2 gün | 16 | 16 |
+| Paveway IV (paveway4) | 2 | 130 | 2 gün | 12 | 12 |
+| GBU-39 SDB (gbu39) | 1 | 60 | 3 gün | 12 | 12 |
+| Blue Arrow 7 (ba7) | 2 | 40 | 1 gün | 24 | 24 |
+| FT-9 (ft9) | 2 | 40 | 1 gün | 24 | 24 |
+| FT-7 (ft7) | 1 | 60 | 3 gün | 8 | 8 |
+| SOM-J (somj) | 1 | 150 | 4 gün | 4 | 4 |
 
 - **Hazırlık:** yükleme depodaki adedi aşamaz ("Depoda kalmadı"); kredi yüklemeyi etkilemez. Hazırlık ekranı yüklemenin değerini (birim değer × adet) bilgi olarak yazar.
 - **Görevde:** uçağa yüklenen mühimmat depodan çıkar; depo = stok − yükleme. Üste ikmal eksiği depodan tamamlar, depoda yoksa eksik yükler (uyarı). Yükleme azaltılınca ya da uçak değiştirilince üstündeki mühimmat depoya döner. Hangar penceresinde seçilebilen adet = depo + yerdeki uçağın üstündeki. Hangar dışı (hızlı) görevde depo sınırsızdır ve kayda işlenmez.
@@ -1067,7 +1067,7 @@ Değerler `data/munitions.json` (`somj`) içindedir. Sayıları kullanıcı onay
 
 | Mühimmat (kimlik) | Hasar | İsabet | Menzil / asgari | Güdüm | Hız | Yuva | Birim değer | Paket | Teslimat | Başlangıç | Üst sınır |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| SOM-J (`somj`) | 200 | %85 | 1830 / 0 | gps | 140 | 8 | 150 | 1 adet, 150 kredi | 4 gün | 0 | 4 |
+| SOM-J (`somj`) | 200 | %85 | 1830 / 0 | gps | 140 | 8 | 150 | 1 adet, 150 kredi | 4 gün | 4 (§77; önce 0) | 4 |
 
 - **Kaynak:** kullanıcının verdiği Roketsan föyü: menzil 200 km, uzunluk 3,9 m, ağırlık 540 kg, 140 kg yüksek patlayıcı parçacık etkili harp başlığı; güdüm INS, karıştırmaya dayanıklı GPS, arazi referanslı seyrüsefer ve kızılötesi görüntüleyici arayıcı; iç silah yuvasında ya da kanat altında taşınır.
 - **Menzil** §52 kuralıyla: 500 × √(200 / 15) ≈ 1830. Oyunun en uzun menzilli mühimmatıdır (TOLUN 1300).
@@ -1090,3 +1090,33 @@ Yeni sayı yoktur; kural uçağın `sensors.camera_range` değerini ve `view3d.j
 - **Etkilenen yüklemeler** (bugünkü değerlerle): yalnız MAM-T. Akıncı'da 700 → 640, Kızılelma'da 700 → 600 (Yüksek kademe). Öteki lazer güdümlü mühimmatların menzili taşıyan uçakların kamera menzilinden kısadır.
 - **Sadeleştirmeler:** işaretleme yalnız atış anında aranır (mühimmat yoldayken uçak uzaklaşabilir, §53). Hareketli hedef bir kez keşfedilince haritada canlı izlenmeye devam eder (§65); kural yalnız atışı sınırlar.
 - **Denge ölçümü** (§64'teki otomatik oyuncu, kuraldan önce ve sonra; 11 taarruz görevi, 2 tohum, yüksek irtifa, 3 uçaklık filo, depo sınırsız): varsayılan yüklemeyle (9 uçak, 198 oyun) kazanma 181 → 181, kaybedilen uçak 122 → 122, harcanan mühimmat 1483 → 1483. Uzak menzilli GPS yüklemesiyle (TOLUN, GBU-39, FT-7; 6 uçak, 132 oyun) kazanma 131 → 131, kayıp 39 → 39, mühimmat 950 → 950; toplam görev süresi 29 258 → 29 332 sn (gemi ve konvoya yaklaşma payı; en büyük tek fark Körfez Limanı'nda ALADAĞ + FT-7, 435 → 475 sn). **Ölçmediği:** otomatik oyuncu savunmalara ateş etmez; devriye gezen HİSAR A+ ve KORKUT'a uzaktan GPS atışının kalkması ölçülmedi. MAM-T de ölçülmedi (otomatik oyuncu Akıncı ve Kızılelma'ya MAM-L yükler).
+
+## 77. Yeni oyun başlangıcı (2.0 BAŞLANGIÇ-1, kullanıcı kararı, 14 Aralık 2026: "başlangıç bakiyesi 10K olsun, her uçaktan birer adet default verelim, mühimmat stokları dolu olsun")
+Değerler `data/game_settings.json` (`economy_settings.starting_credits`, `fleet_settings.starting_aircraft_ids`) ve `data/munitions.json` (`supply.starting_stock`) içindedir. §26, §29 ve §72'deki başlangıç değerlerinin yerine geçer.
+
+- **Kredi:** yeni oyun **10.000** krediyle başlar (önce 1.500).
+- **Filo:** her uçak tipinden **bir adet**, katalog sırasıyla (on uçak: `starting_aircraft_ids`); önce üç TB2 idi. Liste yoksa eski kural geçerlidir (`starting_aircraft` adet `aircraft_id`). Hangar sınırı 12'dir; iki boş yer kalır.
+- **Depo:** her mühimmatın başlangıç stoğu üst sınırına eşittir (`starting_stock` = `max_stock`; §72 tablosu güncellendi). SOM-J de 4 adetle başlar (§75'te 0'dı).
+- **Mevcut kayıtlar değişmez:** kural yalnız yeni oyunu (ilk açılış ve ana menüden "Yeni kariyer") etkiler. Eski sürüm kayıtları (1–2) ve kayıtta olmayan mühimmatlar yüklenirken yeni başlangıç stoğunu, yani dolu depoyu alır.
+- **Testler:** filo, kredi ve depo testleri eski başlangıca sabitlenir (`tests/fixed_balance.gd` › `pin_start`); gerçek başlangıç `tests/test_save.gd` içinde doğrulanır.
+- **Denge:** bu başlangıçla ekonomi baskısı ölçülmedi; değerler eğitim ve kariyer tasarımıyla (`docs/OYUN_DEGERLENDIRMESI.md`) birlikte yeniden ele alınacak.
+
+## 78. Eğitim görevleri ve görev kategorileri (2.0 EĞİTİM-1, kullanıcı kararı, 14 Aralık 2026: "Mevcut görevleri disable edelim", "oyunu ilk defa açan kullanıcı training adımlarını açık olarak görmeli", "diğer alanları da hazırlayalım")
+Değerler `data/missions.json` (`category`, `requires`), `data/game_settings.json` (`mission_settings.available_categories`) ve dil dosyalarındadır (`data.mission.<id>.steps`).
+
+- **Kategori:** her görevin kategorisi `training` ya da `career`'dir; yazılmamışsa `career`. Oyuncuya yalnız `available_categories` içindeki kategoriler sunulur. Şu an değer `["training"]`: **mevcut 14 görev kapalıdır** (katalogda durur, silinmedi; Görev Merkezi, hazırlık ve kayıtlar ekranında listelenmez). Ayar yoksa bütün görevler sunulur. Kariyer görevlerinin nasıl açılacağı eğitim aşamasından sonra kararlaştırılacak.
+- **Sıralı kilit:** `requires` yazılı görev, o görev başarıyla tamamlanmadan (en iyi puanı olmadan) hazırlanamaz. Görev Merkezi'nde kartta "Kilitli" yazar, "Göreve Hazırla" kapalıdır ve nedeni söyler; hazırlık ekranı yalnız açık görevleri listeler.
+- **Adımlar:** eğitim görevinin adımları Görev Merkezi'nde açıklamanın altında numaralı liste olarak görünür. Eğitim listesinde ekran, sıradaki (açık ve henüz tamamlanmamış) eğitim seçili açılır.
+- **Altı eğitim görevi** (hepsi `island_01`, 15 dk, derece kolay):
+
+| Sıra | Kimlik | Tür | Hedefler | Savunma | Öğrettiği |
+|---|---|---|---|---|---|
+| 1 | `training_flight` | keşif | depo (833, 1156) | yok | kalkış, hareket, yükseklik, tespit, iniş |
+| 2 | `training_recon` | keşif | depo, komuta, radar | yok | sensör ve kamera, arazi gölgesi, hedef bilgisi |
+| 3 | `training_strike` | taarruz | radar (1200, 1100) | yok | mühimmat seçimi, menzil halkaları, atak dairesi, lazer güdüm (§76) |
+| 4 | `training_standoff` | taarruz | komuta, depo | yok | keşif uçağıyla haritalama, üste uçak değiştirme (§51), GPS ile uzaktan atış (§54, §76) |
+| 5 | `training_defense` | taarruz | komuta (1250, 800) | KORKUT (1300, 650) | savunma menzili ve tavanı, kilit, yükseklik ve arazi arkası (§42, §55) |
+| 6 | `training_graduation` | taarruz | depo, radar | SUNGUR (1000, 1000) | uçak ve yükleme seçimi, depo, sonuç raporu |
+
+- **Sınama:** otomatik oyuncu (§64) altı görevi TB2 ve Akıncı ile, ikişer tohumda, uçak kaybetmeden tamamladı. Yerleşimler `tests/test_map_layout.gd`, kilit ve liste `tests/test_training.gd` ile doğrulanır. Eski görev listesi testleri `pin_start` ile `career` kategorisine sabitlenir.
+- **Bu pakette olmayanlar:** görev içinde adım adım yönlendirme (adımlar yalnız Görev Merkezi'nde yazılıdır; oyun adımın yapıldığını denetlemez, örneğin 4. eğitimde ANKA ile haritalama zorunlu değildir); eğitime özel ödünç filo ve ayrı envanter (eğitim oyuncunun kendi filosunu, deposunu ve kredisini kullanır, ödül ve gider normal işler); mezuniyet ekranı ve kariyere geçiş.

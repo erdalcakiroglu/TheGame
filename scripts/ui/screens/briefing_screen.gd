@@ -134,11 +134,21 @@ func _ready() -> void:
 
 
 ## Başlangıç seçimleri: geçersiz görev/zorlukta ayarlardaki başlangıç değeri; istenen uçak hazır değilse ilk hazır uçak.
+func _open_missions() -> Array:
+	return catalog.get_available_missions().filter(func(m): return catalog.mission_requirement(str(m["id"]), state.best_scores) == "")
+
+
 func _resolve_initial() -> void:
 	if catalog.get_mission(mission_id).is_empty():
 		mission_id = str(catalog.settings["start_mission_id"])
 		if catalog.get_mission(mission_id).is_empty():
 			mission_id = str(catalog.get_all_missions()[0]["id"])
+	# Yalnız oyuncuya sunulan ve kilidi açık görev hazırlanır (KURALLAR §78); değilse sıradaki açık görev.
+	if not catalog.is_mission_open(mission_id, state.best_scores):
+		var open: Array = _open_missions()
+		if not open.is_empty():
+			var pending: Array = open.filter(func(m): return not state.best_scores.has(str(m["id"])))
+			mission_id = str((pending[0] if not pending.is_empty() else open[0])["id"])
 	if catalog.get_difficulty(difficulty_id).is_empty():
 		difficulty_id = str(catalog.settings["start_difficulty_id"])
 	weather_id = str(catalog.settings.get("briefing_weather_id", catalog.settings["start_weather_id"]))
@@ -218,7 +228,7 @@ func _build_mission_column(parent: Control) -> void:
 	_caption(column, "briefing.mission")
 	mission_picker = OptionButton.new()
 	mission_picker.clip_text = true
-	for mission in catalog.get_all_missions():
+	for mission in _open_missions():
 		mission_picker.add_item(str(mission["display_name"]))
 		mission_picker.set_item_metadata(mission_picker.item_count - 1, str(mission["id"]))
 	mission_picker.item_selected.connect(func(index: int): set_mission(str(mission_picker.get_item_metadata(index))))

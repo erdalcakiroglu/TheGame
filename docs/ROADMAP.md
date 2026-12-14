@@ -199,6 +199,10 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **2.0 MENZİL-1 (kullanıcı kararı, 14 Aralık 2026: "ikisi ile başla"):** lazer güdümlü mühimmat kamera menzilinin dışından atılmaz; hareketli hedefe GPS güdümlü mühimmat da kamera teması ister (KURALLAR §76). Keşfedilmiş sabit hedefe GPS ile uzaktan atış değişmez. Kabul: MAM-T halkası Akıncı ve Kızılelma'da kamera menziline iner; gemi ve konvoya uzaktan TOLUN atışı "Kamera menzili dışında" diye reddedilir, yaklaşınca atılır; arayıcılı SOM-J muaftır, uzaktan atılır; mevcut testler geçer.
 
+**2.0 BAŞLANGIÇ-1 (kullanıcı kararı, 14 Aralık 2026):** yeni oyun 10.000 kredi, her uçak tipinden bir adet ve dolu mühimmat deposuyla başlar (KURALLAR §77). Kabul: ana menüden "Yeni kariyer" sonrası hangarda on uçak, komuta merkezinde 10.000 kredi ve depoda her mühimmat üst sınırında görünür; mevcut kayıt değişmez; testler geçer.
+
+**2.0 EĞİTİM-1 (kullanıcı kararı, 14 Aralık 2026):** altı eğitim görevi eklenir, mevcut 14 görev kapatılır (KURALLAR §78): görev kategorisi, sıralı kilit, Görev Merkezi'nde adım listesi. Kabul: yeni kariyerde Görev Merkezi yalnız altı eğitimi gösterir, ilki seçili ve adımları yazılıdır, ikincisi kilitlidir; bir eğitim tamamlanınca sıradaki açılır; testler geçer. Sonraki paketler: görev içi yönlendirme (EĞİTİM-2), ödünç filo ve mezuniyet (EĞİTİM-3).
+
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
 ## 5. Riskler

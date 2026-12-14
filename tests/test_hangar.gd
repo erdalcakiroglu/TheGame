@@ -24,6 +24,7 @@ func _init() -> void:
 	await process_frame
 	_catalog = CatalogLoader.new()
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
+	load("res://tests/fixed_balance.gd").pin_start(_catalog)
 	Texts.load_locale("tr")
 	_check("hangar yolu pistten hangarın içine gider", BaseModel.hangar_pose(0.0)["point"] == Vector3.ZERO
 		and BaseModel.hangar_pose(1.0)["point"].is_equal_approx(BaseModel.HANGAR_END), BaseModel.hangar_pose(1.0))

@@ -30,6 +30,7 @@ func _init() -> void:
 	_clean()
 	var catalog := CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
+	load("res://tests/fixed_balance.gd").pin_start(catalog)
 	catalog.settings["briefing_weather_id"] = "clear"   # testler rastgele havaya bağlı kalmasın (KURALLAR §63)
 	Texts.load_locale("tr")
 
@@ -394,7 +395,14 @@ func _test_new_game(catalog: RefCounted) -> void:
 	menu.new_career_dialog.get_ok_button().pressed.emit()
 	await process_frame
 	var fresh: RefCounted = SaveService.load_or_create(catalog)["state"]
-	_check("onayla sıfırlanır", fresh.day == 1 and fresh.credits == 1500 and fresh.aircraft.size() == 3, fresh.to_dict())
+	# Ana menü kendi kataloğunu yükler: gerçek başlangıç (KURALLAR §77) — 10.000 kredi, her tipten bir uçak, dolu depo.
+	var real := CatalogLoader.new()
+	real.load_all()
+	var types: Array = real.get_all_aircraft().map(func(a): return str(a["id"]))
+	_check("onayla sıfırlanır: 10.000 kredi, her tipten bir uçak", fresh.day == 1 and fresh.credits == 10000
+		and fresh.aircraft.map(func(a): return str(a["type_id"])) == types, fresh.to_dict())
+	_check("yeni oyunda depo dolu (her mühimmat üst sınırında)", real.get_all_munitions().all(func(m):
+		return fresh.get_stock(str(m["id"])) == int(m["supply"]["max_stock"]) and int(m["supply"]["max_stock"]) > 0), fresh.munitions)
 	_check("eski kayıt .old olarak saklanır", FileAccess.get_file_as_string(PATH + ".old").contains("9999"), [])
 	DirAccess.remove_absolute(PATH + ".old")
 

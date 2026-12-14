@@ -27,8 +27,10 @@ func _init() -> void:
 	await process_frame
 	var catalog: RefCounted = CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
+	load("res://tests/fixed_balance.gd").pin_start(catalog)
 	catalog.settings["briefing_weather_id"] = "clear"   # testler rastgele havaya bağlı kalmasın (KURALLAR §63)
-	_check("on dört görev var", catalog.get_all_missions().size() == 14, [])
+	_check("on dört kariyer görevi ve altı eğitim görevi var", catalog.get_all_missions().size() == 20
+		and catalog.get_available_missions().size() == 14, [catalog.get_all_missions().size(), catalog.get_available_missions().size()])
 	# Oyuncunun yolu: hazırlık ekranı → seçili gelen görev → Başla düğmesi
 	Texts.load_locale(catalog.language)
 	SaveService.load_or_create(catalog)

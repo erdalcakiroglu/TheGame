@@ -27,8 +27,9 @@ func _init() -> void:
 	DirAccess.remove_absolute(TEST_OPTIONS)
 	var catalog := CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
+	load("res://tests/fixed_balance.gd").pin_start(catalog)
 	Texts.load_locale("tr")
-	var missions: Array = catalog.get_all_missions()
+	var missions: Array = catalog.get_available_missions()   # 14 kariyer görevi (eğitim §78 ayrı)
 	_check("on dört görev", missions.size() == 14, missions.size())
 	for m in missions:
 		var spawn_point: Array = catalog.get_map(str(m["map_id"]))["spawn_points"][0]["position"]

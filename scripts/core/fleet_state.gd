@@ -27,6 +27,12 @@ static func new_game(catalog: RefCounted, today := Time.get_date_string_from_sys
 	state.credits = int(catalog.settings["economy_settings"]["starting_credits"])
 	state.munitions = starting_stock(catalog)
 	state.last_daily_credit = today
+	# `starting_aircraft_ids` varsa filo o tiplerden birer uçakla kurulur (KURALLAR §77); yoksa eski kural:
+	# `starting_aircraft` adet `aircraft_id`.
+	if fleet.has("starting_aircraft_ids"):
+		for type_id in fleet["starting_aircraft_ids"]:
+			state.add_aircraft(catalog, str(type_id))
+		return state
 	for i in int(fleet["starting_aircraft"]):
 		state.add_aircraft(catalog, str(fleet["aircraft_id"]))
 	return state

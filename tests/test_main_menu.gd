@@ -118,7 +118,7 @@ func _loaded_save() -> void:
 	_check("geçerli kayıtta Komuta Merkezine Dön birincil", menu.menu_buttons["continue"].text == Texts.t("menu2.continue")
 		and menu.menu_buttons["new_career"].visible and not menu.save_chip.visible, null)
 	_check("özet: gün, filo, kredi", menu.summary_values["day"].text == "229" and menu.summary_values["credits"].text == "49.226"
-		and menu.summary_values["fleet"].text == "4/%d" % int(_catalog.settings["fleet_settings"]["max_aircraft"]),
+		and menu.summary_values["fleet"].text == "%d/%d" % [state.aircraft.size(), int(_catalog.settings["fleet_settings"]["max_aircraft"])],
 		[menu.summary_values["day"].text, menu.summary_values["fleet"].text, menu.summary_values["credits"].text])
 	_check("menüyü açmak kaydı değiştirmez", FileAccess.get_file_as_string(SAVE) == before, null)
 	_check("arka planda filodan uçak (Orta kalite)", menu.backdrop != null and menu.backdrop.aircraft != null, menu.backdrop)

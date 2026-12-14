@@ -29,6 +29,7 @@ func _init() -> void:
 	await process_frame
 	_catalog = CatalogLoader.new()
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
+	load("res://tests/fixed_balance.gd").pin_start(_catalog)
 	Texts.load_locale(_catalog.language)
 	_stage()
 	await _selection()

@@ -91,6 +91,9 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 				MapScale.apply_mission(mission, MapScale.of(_maps[mission["map_id"]]))
 	if not missions_root.is_empty():
 		_missions = _validate_list(missions_root, "missions", paths["missions"], _validate_mission)
+		for mission: Dictionary in _missions.values():
+			if mission.has("requires") and (not _missions.has(mission["requires"]) or mission["requires"] == mission["id"]):
+				_err("%s › %s" % [paths["missions"], mission["id"]], "requires invalid reference: '%s'" % str(mission["requires"]))
 	if not aircraft_root.is_empty():
 		_aircraft = _validate_list(aircraft_root, "aircraft", paths["aircraft"], _validate_aircraft)
 	if not settings_root.is_empty():
@@ -116,9 +119,30 @@ func get_mission(mission_id: String) -> Dictionary:
 	return _missions.get(mission_id, {})
 
 
-## Görev kayıtları, dosyadaki sırayla.
+## Görev kayıtları, dosyadaki sırayla (kapalı kategoriler dahil).
 func get_all_missions() -> Array:
 	return _missions.values()
+
+
+## Oyuncuya sunulan görevler (KURALLAR §78): `mission_settings.available_categories` içindeki kategoriler.
+## Ayar yoksa hepsi. Kategorisi yazılmamış görev "career" sayılır.
+func get_available_missions() -> Array:
+	var allowed: Array = settings.get("mission_settings", {}).get("available_categories", [])
+	if allowed.is_empty():
+		return get_all_missions()
+	return get_all_missions().filter(func(m): return allowed.has(str(m.get("category", "career"))))
+
+
+## Görev kilitliyse önce başarıyla tamamlanması gereken görevin kimliği (`requires`); açıksa "".
+func mission_requirement(mission_id: String, best_scores: Dictionary) -> String:
+	var required := str(get_mission(mission_id).get("requires", ""))
+	return "" if required == "" or best_scores.has(required) else required
+
+
+## Görev oyuncuya sunuluyor ve kilidi açık mı.
+func is_mission_open(mission_id: String, best_scores: Dictionary) -> bool:
+	return get_available_missions().any(func(m): return str(m["id"]) == mission_id) \
+		and mission_requirement(mission_id, best_scores) == ""
 
 
 ## Zorluk kaydı (game_settings.difficulty_levels); yoksa boş sözlük.
@@ -160,6 +184,9 @@ func localize(language_id := "") -> bool:
 			if Texts.has_key(prefix + "summary") and typeof(Texts.value(prefix + "rows")) == TYPE_ARRAY:
 				entry["info_card"] = {"summary": Texts.t(prefix + "summary"), "rows": Texts.value(prefix + "rows")}
 	for entry: Dictionary in _missions.values():
+		var steps: Variant = Texts.value("data.mission.%s.steps" % entry["id"])   # isteğe bağlı adım listesi (eğitim)
+		if typeof(steps) == TYPE_ARRAY:
+			entry["steps"] = steps
 		if not entry.has("description"):
 			missing.append("data.mission.%s.description" % entry["id"])
 	if not missing.is_empty():
@@ -445,6 +472,8 @@ func _validate_mission(m: Dictionary, ctx: String) -> void:
 	# İsteğe bağlı görev derecesi (KURALLAR: zorluk seçiminden ayrıdır); Görev Merkezi'nde etiket olarak gösterilir.
 	if m.has("grade") and not MISSION_GRADES.has(m["grade"]):
 		_err(ctx, "'grade' must be 'easy', 'medium' or 'hard'")
+	if m.has("category") and not ["training", "career"].has(m["category"]):
+		_err(ctx, "'category' must be 'training' or 'career'")
 	# İsteğe bağlı görev ödül çarpanı (KURALLAR §30): zor görev, beklenen uçak kaybını karşılayacak kadar öder.
 	if m.has("reward_multiplier"):
 		_check_number(m, "reward_multiplier", ctx, 0.0, 10.0, false, true)
@@ -800,6 +829,15 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 		if _check_number(fleet, "max_aircraft", flctx, 0.0, INF, true, true) and fleet.has("starting_aircraft") \
 				and float(fleet["max_aircraft"]) < float(fleet["starting_aircraft"]):
 			_err(flctx, "max_aircraft cannot be less than starting_aircraft")
+		if fleet.has("starting_aircraft_ids"):
+			if not (fleet["starting_aircraft_ids"] is Array) or (fleet["starting_aircraft_ids"] as Array).is_empty():
+				_err(flctx, "starting_aircraft_ids must be a non-empty list")
+			else:
+				for type_id in fleet["starting_aircraft_ids"]:
+					if not _aircraft.has(type_id):
+						_err(flctx, "starting_aircraft_ids invalid reference: '%s' (not in aircraft.json)" % str(type_id))
+				if fleet.has("max_aircraft") and float(fleet["max_aircraft"]) < float((fleet["starting_aircraft_ids"] as Array).size()):
+					_err(flctx, "max_aircraft cannot be less than the starting_aircraft_ids count")
 	var economy := _get_dict(s, "economy_settings", ctx)
 	if not economy.is_empty():
 		_check_number(economy, "starting_credits", ctx + " › economy_settings", 0.0, INF, true)

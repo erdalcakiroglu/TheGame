@@ -38,6 +38,7 @@ func _init() -> void:
 	_check("Komuta Merkezi → Hangar", hangar.scene_file_path == SceneFlow.HANGAR_PATH, hangar.scene_file_path)
 	hangar.select("ac_2")
 	var catalog: RefCounted = hangar.catalog
+	catalog.settings["mission_settings"] = {"available_categories": ["career"]}   # eski görev listesi (KURALLAR §78)
 	hangar.prepare_button.pressed.emit()
 	var prep: Node = await _wait_new(hangar)
 	_check("uçak seç → hazırlık ekranı", prep.scene_file_path == SceneFlow.BRIEFING_PATH and prep.aircraft_uid == "ac_2", prep.scene_file_path)

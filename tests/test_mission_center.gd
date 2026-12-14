@@ -30,6 +30,7 @@ func _init() -> void:
 	await process_frame
 	_catalog = CatalogLoader.new()
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
+	load("res://tests/fixed_balance.gd").pin_start(_catalog)
 	Texts.load_locale(_catalog.language)
 	_grades()
 	_maps()
@@ -50,7 +51,7 @@ func _clean() -> void:
 ## Geçmişi olan kayıt: ilk görev iki kez (bir başarı), en iyi puan 420.
 func _sample_state() -> RefCounted:
 	var state: RefCounted = FleetState.new_game(_catalog)
-	var first := str(_catalog.get_all_missions()[0]["id"])
+	var first := str(_catalog.get_available_missions()[0]["id"])
 	state.history.append({"day": 1, "mission_id": first, "success": true, "score": 420, "aircraft_uid": "ac_1"})
 	state.history.append({"day": 2, "mission_id": first, "success": false, "score": 0, "aircraft_uid": "ac_2"})
 	state.best_scores[first] = 420
@@ -66,9 +67,9 @@ func _open(mission_id := "") -> Node:
 
 ## Görev derecesi veride ayrı alandır (KURALLAR: zorluk seçiminden ayrı); geçersiz değer reddedilir.
 func _grades() -> void:
-	var missing: Array = _catalog.get_all_missions().filter(func(m): return not ["easy", "medium", "hard"].has(m.get("grade")))
+	var missing: Array = _catalog.get_available_missions().filter(func(m): return not ["easy", "medium", "hard"].has(m.get("grade")))
 	_check("her görevin derecesi var", missing.is_empty(), missing.map(func(m): return m["id"]))
-	var bad: Dictionary = _catalog.get_all_missions()[0].duplicate(true)
+	var bad: Dictionary = _catalog.get_available_missions()[0].duplicate(true)
 	bad["grade"] = "extreme"
 	_catalog.errors = PackedStringArray()
 	_catalog._validate_mission(bad, "test")
@@ -79,7 +80,7 @@ func _grades() -> void:
 ## Harita görseli: oyunun arazisinden 16:9 resim; üs ve görev bölgesi görüntü alanında.
 func _maps() -> void:
 	var settings := ViewSettings.read()
-	var mission: Dictionary = MapVariant.mission_data(_catalog.get_all_missions()[0], settings)
+	var mission: Dictionary = MapVariant.mission_data(_catalog.get_available_missions()[0], settings)
 	var map: Dictionary = MapVariant.map_data(_catalog.get_map(str(mission["map_id"])), settings)
 	var model: RefCounted = TerrainModel.new()
 	model.build(map, settings)
@@ -112,7 +113,7 @@ func _cards() -> void:
 	SaveService.save(_sample_state())
 	var before := FileAccess.get_file_as_string(SAVE)
 	var center: Node = await _open()
-	var missions: Array = _catalog.get_all_missions()
+	var missions: Array = _catalog.get_available_missions()
 	_check("her görev için bir kart", center.cards.size() == missions.size() and center.cards.keys()
 		== missions.map(func(m): return str(m["id"])), center.cards.keys())
 	var wrong: Array = []
@@ -138,7 +139,7 @@ func _cards() -> void:
 func _selection() -> void:
 	SaveService.save(_sample_state())
 	var before := FileAccess.get_file_as_string(SAVE)
-	var missions: Array = _catalog.get_all_missions()
+	var missions: Array = _catalog.get_available_missions()
 	var center: Node = await _open()
 	_check("başta ilk görev seçili", center.mission_id == missions[0]["id"] and center.cards[missions[0]["id"]].selected, center.mission_id)
 	_check("ilk görevin sonuçları", center.get_fact(Texts.t("mission_center.best")) == "420"
@@ -176,7 +177,7 @@ func _selection() -> void:
 ## Göreve Hazırla görev seçili hazırlığı açar (oyunu başlatmaz); geri ve Esc Komuta Merkezi'ne döner.
 func _actions() -> void:
 	SaveService.save(_sample_state())
-	var mission_id := str(_catalog.get_all_missions()[2]["id"])
+	var mission_id := str(_catalog.get_available_missions()[2]["id"])
 	var center: Node = await _open(mission_id)
 	center.prepare_button.pressed.emit()
 	for i in 3:

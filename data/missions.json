@@ -306,6 +306,97 @@
         { "position": [4980, 2210], "radius": 320 },
         { "position": [5150, 3350], "radius": 280 }
       ]
+    },
+    {
+      "id": "training_flight",
+      "category": "training",
+      "map_id": "island_01",
+      "objective": "recon",
+      "grade": "easy",
+      "time_limit_seconds": 900,
+      "object_spawns": [
+        { "id": "depot_01", "target_id": "depot", "position": [833, 1156] }
+      ],
+      "air_defense_spawns": [],
+      "fog_zones": [ { "position": [833, 1156], "radius": 220 } ]
+    },
+    {
+      "id": "training_recon",
+      "category": "training",
+      "requires": "training_flight",
+      "map_id": "island_01",
+      "objective": "recon",
+      "grade": "easy",
+      "time_limit_seconds": 900,
+      "object_spawns": [
+        { "id": "depot_01", "target_id": "depot", "position": [800, 1150] },
+        { "id": "command_01", "target_id": "command_center", "position": [1250, 800] },
+        { "id": "radar_01", "target_id": "radar", "position": [1350, 1200] }
+      ],
+      "air_defense_spawns": [],
+      "fog_zones": [ { "position": [1070, 1050], "radius": 380 } ]
+    },
+    {
+      "id": "training_strike",
+      "category": "training",
+      "requires": "training_recon",
+      "map_id": "island_01",
+      "objective": "strike",
+      "grade": "easy",
+      "time_limit_seconds": 900,
+      "object_spawns": [
+        { "id": "radar_01", "target_id": "radar", "position": [1200, 1100] }
+      ],
+      "air_defense_spawns": [],
+      "fog_zones": [ { "position": [1200, 1100], "radius": 240 } ]
+    },
+    {
+      "id": "training_standoff",
+      "category": "training",
+      "requires": "training_strike",
+      "map_id": "island_01",
+      "objective": "strike",
+      "grade": "easy",
+      "time_limit_seconds": 900,
+      "object_spawns": [
+        { "id": "command_01", "target_id": "command_center", "position": [1086, 712] },
+        { "id": "depot_01", "target_id": "depot", "position": [750, 850] }
+      ],
+      "air_defense_spawns": [],
+      "fog_zones": [ { "position": [920, 780], "radius": 360 } ]
+    },
+    {
+      "id": "training_defense",
+      "category": "training",
+      "requires": "training_standoff",
+      "map_id": "island_01",
+      "objective": "strike",
+      "grade": "easy",
+      "time_limit_seconds": 900,
+      "object_spawns": [
+        { "id": "command_01", "target_id": "command_center", "position": [1250, 800] }
+      ],
+      "air_defense_spawns": [
+        { "id": "defense_01", "defense_id": "korkut", "position": [1300, 650] }
+      ],
+      "fog_zones": [ { "position": [1250, 780], "radius": 300 } ]
+    },
+    {
+      "id": "training_graduation",
+      "category": "training",
+      "requires": "training_defense",
+      "map_id": "island_01",
+      "objective": "strike",
+      "grade": "easy",
+      "time_limit_seconds": 900,
+      "object_spawns": [
+        { "id": "depot_01", "target_id": "depot", "position": [800, 1150] },
+        { "id": "radar_01", "target_id": "radar", "position": [1350, 1200] }
+      ],
+      "air_defense_spawns": [
+        { "id": "defense_01", "defense_id": "sungur", "position": [1000, 1000] }
+      ],
+      "fog_zones": [ { "position": [1070, 1050], "radius": 380 } ]
     }
   ]
 }
