@@ -659,6 +659,8 @@ func _setup_targets() -> void:
 		highlight.set_shader_parameter(key, float(light[key]))
 	var heat := TargetWindow.make_heat_material()   # termal sensör görüntüsünde sıcak cisim (KURALLAR §66)
 	highlight.next_pass = heat
+	effects_3d.heat_material = heat
+	var thermal_look: Dictionary = _view_settings["target_window"]["thermal"]
 	for object in _ground_objects:
 		var defense := _air_defenses.has(object)
 		var view: Node3D = DefenseView.new() if defense else GroundTargetView.new()
@@ -678,7 +680,9 @@ func _setup_targets() -> void:
 				float(_view_settings["model_scale"]))
 			view.setup_soldiers(terrain, object.get_soldier_count(), _view_settings["soldiers"],
 				float(_view_settings["model_scale"]), camp_spots)
-		view.add_highlight(highlight, _view_settings["target_window"]["thermal"]["cold_surfaces"])
+		# Soğuk cisimler (köprü gibi motoru, insanı olmayan yapılar) bütünüyle soğuk kalır.
+		var all_cold: bool = (thermal_look["cold_shapes"] as Array).has(object.get_shape())
+		view.add_highlight(highlight, range(32) if all_cold else thermal_look["cold_surfaces"])
 		view.add_heat(heat)
 		view.label.layers = 1 << (TargetWindow.LABEL_LAYER - 1)
 		view.visible = object.visible

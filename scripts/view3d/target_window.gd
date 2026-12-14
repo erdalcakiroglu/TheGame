@@ -54,7 +54,7 @@ func setup(settings: Dictionary) -> void:
 	_thermal_material = ShaderMaterial.new()
 	_thermal_material.shader = ThermalScreen
 	var look: Dictionary = settings["thermal"]
-	for key in ["lift", "terrain_max", "hot_min", "grain", "scanline"]:
+	for key in ["lift", "terrain_max", "hot_min", "flare_from", "grain", "scanline"]:
 		_thermal_material.set_shader_parameter(key, float(look[key]))
 	visible = false
 

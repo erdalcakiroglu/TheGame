@@ -28,6 +28,10 @@ var _soft: GradientTexture2D
 var _quad := QuadMesh.new()
 
 
+## Termal sensör görüntüsünde sıcak cisim malzemesi (KURALLAR §66); sahne verir, yoksa mühimmat sıcak çizilmez.
+var heat_material: Material
+
+
 func setup(clock: RefCounted, visual_seed: int) -> void:
 	_clock = clock
 	_rng.seed = visual_seed
@@ -65,6 +69,9 @@ func launch(from: Vector3, to: Vector3, duration: float, on_arrive: Callable, fo
 	flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	flame.albedo_color = Color(1.0, 0.7, 0.25)
 	Models.part(missile, Models.cylinder(0.45, 0.0, 3.0, 8), Vector3(0, 0, 5.0), flame, Vector3(PI / 2.0, 0, 0))
+	if heat_material != null:   # uçan mühimmat (gövde ve motor alevi) termalde sıcak görünür
+		for part in missile.get_children():
+			(part as MeshInstance3D).material_overlay = heat_material
 	add_child(missile)
 	missile.position = from
 	_munitions.append({"node": missile, "from": from, "to": to, "age": 0.0, "duration": duration,

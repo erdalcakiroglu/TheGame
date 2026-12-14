@@ -11,6 +11,7 @@ const Texts := preload("res://scripts/core/texts.gd")
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
+const GroundTargetView := preload("res://scripts/view3d/ground_target_view.gd")
 const AltitudeSystem := preload("res://scripts/systems/altitude_system.gd")
 
 var _total := 0
@@ -618,6 +619,21 @@ func _strike(catalog: RefCounted) -> void:
 		and heat_parts.any(is_cold) and not heat_parts.all(is_cold)
 		and heat_parts.all(func(p): return (p.get_instance_shader_parameter("heat") == 0.0) == is_cold.call(p)),
 		[heat_parts.size(), heat_parts.filter(is_cold).size()])
+	# Uçan mühimmat termalde sıcak; köprü gibi soğuk cisimler bütünüyle soğuk.
+	var flying_before: int = scene.effects_3d._munitions.size()
+	scene.effects_3d.launch(Vector3(0, 500, 0), Vector3(50, 500, 0), 5.0, func(): pass)
+	var shell: Node3D = scene.effects_3d._munitions[flying_before]["node"]
+	_check("uçan mühimmatın parçaları sıcaklık malzemesi taşır", scene.effects_3d.heat_material is ShaderMaterial
+		and shell.get_child_count() > 0 and shell.get_children().all(func(p): return p.material_overlay == scene.effects_3d.heat_material), null)
+	scene.effects_3d._munitions.remove_at(flying_before)
+	shell.free()
+	var probe_view: Node3D = GroundTargetView.new()
+	root.add_child(probe_view)
+	probe_view.setup(radar, Vector3.ZERO, radar.get_visual_size(), scene.effects_3d)
+	probe_view.add_highlight(scene.target_views["radar_01"]._model.find_children("*", "MeshInstance3D", true, false)[0].material_overlay, range(32))
+	_check("soğuk cisimde bütün parçalar soğuk (köprü: cold_shapes)", (win_settings["thermal"]["cold_shapes"] as Array).has("bridge")
+		and probe_view._model.find_children("*", "MeshInstance3D", true, false).all(func(p): return p.get_instance_shader_parameter("heat") == 0.0), null)
+	probe_view.free()
 	hud3d.choose_sensor("auto")
 	rig.set_inside(true)
 	scene.refresh_view()
