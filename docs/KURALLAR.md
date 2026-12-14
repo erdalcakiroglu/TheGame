@@ -1140,3 +1140,21 @@ Değerler `data/missions.json` (`tasks`) ve dil dosyalarındadır (`data.mission
 
 - **Not:** uçak kendiliğinden kalkmaz; ilk hareket komutuyla kalkar (ilk adımların metni buna göredir).
 - **Bilinen eksikler:** adım durumu görev kaydına (§61) yazılmaz; kaydedilip sürdürülen görevde anlık koşullara bağlı adımlar (`altitude_changed`, `target_inspected`, `shot_fired`) işaretsiz başlar. Sinematik HUD modunda liste (bütün HUD gibi) gizlidir. Ekranda işaret ya da ok gösteren yönlendirme yoktur.
+
+## 80. Büyük harita denemesi: Sınır Bölgesi (2.0 KARİYER-1, kullanıcı kararı, 14–15 Aralık 2026: "Tek büyük bir harita", "Kurgusal", "Her seviye farklı haritalar")
+Değerler `data/maps.json` (`border_01`), `data/view3d.json` › `maps` › `border_01` ve `data/missions.json` (`border_preview`). Tasarım `docs/KARIYER_TASARIMI.md` içindedir.
+
+- **Harita:** `border_01`, kurgusal, **12.000 × 12.000 birim** (Kıyı Cephesi 6.000). Tek anakara; batı ve güney deniz. Üs güneybatıda (1800, 10200). Kuzeybatı–güneydoğu doğrultulu sıradağ iki parçadır, ortasında geçit vardır (yaklaşık 7350, 5350); bir nehir geçitten güneybatıya denize akar. Yedi sırt, on dört orman.
+- **Arazi çözünürlüğü:** örnek aralığı 16 birim (750 × 750 örnek). Kıyı Cephesi'nde 12 birimdir; büyük haritada arazi ayrıntısı biraz kabalaşır.
+- **Deneme görevi:** `border_preview` (kategori `preview`, keşif, savunmasız, üç hedef, sis bölgesi yarıçap 800). Yalnız haritayı uçup görmek içindir; kariyerin parçası değildir ve kariyer görevleri gelince kaldırılır. Görev Merkezi'nde eğitimlerin ardından listelenir, kilitsizdir. `mission_settings.available_categories` artık `["training", "preview"]`.
+- **Ölçüm (ekransız, bu makinede; aynı betik):**
+
+| Harita | Örnek aralığı | Örnek sayısı | Görev ekranı açılışı | 300 oyun saniyesi benzetim | Bellek |
+|---|---|---|---|---|---|
+| Kıyı Cephesi (6.000) | 12 | 250.000 | 8,1 sn | 2,3 sn | 131 MB |
+| Sınır Bölgesi (12.000) | 24 | 250.000 | 8,5 sn | 1,6 sn | 134 MB |
+| Sınır Bölgesi (12.000) | **16** | 562.500 | 10,8 sn | 1,7 sn | 141 MB |
+| Sınır Bölgesi (12.000) | 12 | 1.000.000 | 13,5 sn | 1,7 sn | 152 MB |
+
+- TB2 üsten (9600, 3000) noktasına, yani kuzeydoğu platosuna 300 oyun saniyesinden kısa sürede varır.
+- **Ölçülmeyen:** ekransız çalıştırma çizim yapmaz; kare hızı, ekran kartı belleği, arazi dokusu ve görünüm kalitesi ölçülmedi. Bunlar oyun açılarak sınanmalıdır.

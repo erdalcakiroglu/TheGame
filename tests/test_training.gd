@@ -28,8 +28,9 @@ func _init() -> void:
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
 	Texts.load_locale(_catalog.language)
 	var available: Array = _catalog.get_available_missions().map(func(m): return str(m["id"]))
-	_check("yalnız altı eğitim görevi sunulur, sırayla", available == ORDER, available)
-	_check("kariyer görevleri katalogda durur (14)", _catalog.get_all_missions().size() == 20
+	_check("altı eğitim görevi sırayla sunulur (ardından harita denemesi)", available.slice(0, 6) == ORDER
+		and available.slice(6) == ["border_preview"], available)
+	_check("kariyer görevleri katalogda durur (14)", _catalog.get_all_missions().size() == 21
 		and not _catalog.get_mission("first_sortie").is_empty(), _catalog.get_all_missions().size())
 	_check("her eğitimin adım listesi var", ORDER.all(func(id):
 		return (_catalog.get_mission(id).get("steps", []) as Array).size() >= 4), null)
@@ -44,7 +45,7 @@ func _init() -> void:
 	bad.load_all()
 	_check("ayar yoksa bütün görevler sunulur", (func():
 		bad.settings.erase("mission_settings")
-		return bad.get_available_missions().size() == 20).call(), null)
+		return bad.get_available_missions().size() == 21).call(), null)
 	_guide()
 	await _mission_center()
 	await _briefing()
@@ -70,7 +71,7 @@ func _open(state: RefCounted, mission_id := "") -> Node:
 func _mission_center() -> void:
 	var state: RefCounted = FleetState.new_game(_catalog)
 	var screen: Node = await _open(state)
-	_check("Görev Merkezi: altı kart, ilk eğitim seçili", screen.cards.keys() == ORDER and screen.mission_id == ORDER[0],
+	_check("Görev Merkezi: altı kart, ilk eğitim seçili", screen.cards.keys().slice(0, 6) == ORDER and screen.mission_id == ORDER[0],
 		[screen.cards.keys(), screen.mission_id])
 	_check("adımlar açık liste olarak yazılır", screen.description_label.text.contains(Texts.t("mission_center.steps_title"))
 		and screen.description_label.text.contains("1. ") and screen.description_label.text.contains("5. "), screen.description_label.text)
@@ -97,7 +98,7 @@ func _briefing() -> void:
 	var listed: Array = []
 	for i in prep.mission_picker.item_count:
 		listed.append(str(prep.mission_picker.get_item_metadata(i)))
-	_check("hazırlık yalnız açık eğitimleri listeler", listed == [ORDER[0], ORDER[1]], listed)
+	_check("hazırlık yalnız açık eğitimleri listeler", listed == [ORDER[0], ORDER[1], "border_preview"], listed)
 	_check("kapalı görev yerine sıradaki eğitim seçilir", prep.mission_id == ORDER[1], prep.mission_id)
 
 

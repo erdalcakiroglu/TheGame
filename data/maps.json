@@ -1597,6 +1597,110 @@
         ]
       },
       "scale": 1.0
+    },
+    {
+      "id": "border_01",
+      "asset_path": "",
+      "world_size": [12000, 12000],
+      "seed": 5005,
+      "base_radius": 60,
+      "runway_heading_deg": 0,
+      "runway_length": 360,
+      "runway_click_width": 126,
+      "recovery_zone": {"side": 150, "radius": 35},
+      "pattern_side": "left",
+      "spawn_points": [{"id": "base", "position": [1800, 10200]}],
+      "visual": {
+        "sea_color": "1a5a86",
+        "land_color": "a3a463",
+        "forest_color": "3d6334",
+        "mountain_color": "9a8d76",
+        "shallow_color": "3fb0c2",
+        "foam_color": "e4f6f2",
+        "sand_color": "dcc891",
+        "land_light_color": "c2bd7c",
+        "land_dark_color": "7a7f45",
+        "forest_light_color": "5d8a4a",
+        "mountain_light_color": "d0c6b0",
+        "mountain_shadow_color": "5b5045",
+        "snow_color": "f2f4f6",
+        "river_color": "3f97c4",
+        "road_color": "8a5a2b",
+        "grid_color": "ffffff22",
+        "border_color": "ff3b30",
+        "base_color": "3b5b7a",
+        "runway_color": "4a4f57",
+        "grid_step": 512,
+        "island_radius_ratio": 0.08,
+        "island_noise": 0.18,
+        "island_point_count": 72,
+        "tree_spacing": 30,
+        "snow_min_size": 70,
+        "ridges": [
+          {"points": [[4800, 2600], [5500, 3350], [6200, 4150], [6950, 4950]], "size_range": [90, 130]},
+          {"points": [[7750, 5750], [8500, 6500], [9300, 7400], [10200, 8400]], "size_range": [90, 130]},
+          {"points": [[2700, 7700], [3200, 7450], [3700, 7250]], "size_range": [55, 80]},
+          {"points": [[6000, 8200], [6450, 8500], [6900, 8850]], "size_range": [60, 85]},
+          {"points": [[8300, 2300], [8800, 2000], [9400, 1800], [10000, 1900]], "size_range": [70, 100]},
+          {"points": [[10400, 3600], [10600, 4200], [10500, 4800]], "size_range": [60, 90]},
+          {"points": [[2600, 4000], [3100, 4500], [3400, 5100]], "size_range": [60, 90]}
+        ],
+        "forests": [
+          {"position": [2600, 9300], "radius": 300},
+          {"position": [3500, 8900], "radius": 260},
+          {"position": [3000, 6500], "radius": 340},
+          {"position": [4800, 6000], "radius": 300},
+          {"position": [6400, 7400], "radius": 320},
+          {"position": [7300, 6600], "radius": 280},
+          {"position": [5600, 3900], "radius": 300},
+          {"position": [8600, 4300], "radius": 320},
+          {"position": [9400, 3300], "radius": 280},
+          {"position": [9900, 6100], "radius": 300},
+          {"position": [8200, 8800], "radius": 340},
+          {"position": [6900, 10200], "radius": 300},
+          {"position": [3600, 3000], "radius": 320},
+          {"position": [1900, 5200], "radius": 300}
+        ],
+        "rivers": [
+          {"points": [[7600, 4300], [6900, 4950], [6300, 5700], [5700, 6700], [5100, 7700], [4600, 8700], [4350, 9700], [4250, 10600], [4200, 11200]], "width": [8, 26]}
+        ],
+        "coastlines": [
+          {
+            "noise": 30,
+            "points": [
+              [900, 700],
+              [2400, 500],
+              [4200, 650],
+              [6000, 450],
+              [7800, 600],
+              [9600, 500],
+              [11300, 700],
+              [11500, 2400],
+              [11350, 4200],
+              [11500, 6000],
+              [11300, 7800],
+              [11450, 9400],
+              [11200, 11100],
+              [9600, 11350],
+              [8000, 11150],
+              [6600, 11400],
+              [5400, 11200],
+              [4600, 11450],
+              [3800, 11150],
+              [3000, 11300],
+              [2200, 11050],
+              [1300, 11200],
+              [750, 10600],
+              [900, 9600],
+              [650, 8400],
+              [850, 7000],
+              [600, 5600],
+              [800, 4200],
+              [650, 2600]
+            ]
+          }
+        ]
+      }
     }
   ]
 }

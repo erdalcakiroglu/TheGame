@@ -486,8 +486,8 @@ func _validate_mission(m: Dictionary, ctx: String) -> void:
 			for task in m["tasks"]:
 				if not TrainingGuide.CONDITIONS.has(task):
 					_err(ctx, "'tasks' unknown condition: '%s'" % str(task))
-	if m.has("category") and not ["training", "career"].has(m["category"]):
-		_err(ctx, "'category' must be 'training' or 'career'")
+	if m.has("category") and not ["training", "career", "preview"].has(m["category"]):
+		_err(ctx, "'category' must be 'training', 'career' or 'preview'")
 	# İsteğe bağlı görev ödül çarpanı (KURALLAR §30): zor görev, beklenen uçak kaybını karşılayacak kadar öder.
 	if m.has("reward_multiplier"):
 		_check_number(m, "reward_multiplier", ctx, 0.0, 10.0, false, true)

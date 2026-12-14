@@ -403,6 +403,21 @@
         { "id": "defense_01", "defense_id": "sungur", "position": [1000, 1000] }
       ],
       "fog_zones": [ { "position": [1070, 1050], "radius": 380 } ]
+    },
+    {
+      "id": "border_preview",
+      "category": "preview",
+      "map_id": "border_01",
+      "objective": "recon",
+      "grade": "easy",
+      "time_limit_seconds": 3600,
+      "object_spawns": [
+        { "id": "depot_01", "target_id": "depot", "position": [3600, 8600] },
+        { "id": "radar_01", "target_id": "radar", "position": [3250, 8150] },
+        { "id": "command_01", "target_id": "command_center", "position": [4050, 8250] }
+      ],
+      "air_defense_spawns": [],
+      "fog_zones": [ { "position": [3650, 8350], "radius": 800 } ]
     }
   ]
 }
