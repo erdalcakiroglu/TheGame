@@ -646,6 +646,20 @@ func _strike(catalog: RefCounted) -> void:
 		and shell.get_child_count() > 0 and shell.get_children().all(func(p): return p.material_overlay == scene.effects_3d.heat_material), null)
 	scene.effects_3d._munitions.remove_at(flying_before)
 	shell.free()
+	# Uçan mühimmat kendi biçimiyle çizilir (KURALLAR §42): bomba motorsuzdur, alev ve duman izi yoktur.
+	scene.effects_3d.launch(Vector3(0, 500, 0), Vector3(50, 500, 0), 5.0, func(): pass, Callable(), false, 0.0, "bomb")
+	var bomb_entry: Dictionary = scene.effects_3d._munitions[flying_before]
+	var bomb_node: Node3D = bomb_entry["node"]
+	scene.effects_3d.launch(Vector3(0, 500, 0), Vector3(50, 500, 0), 5.0, func(): pass, Callable(), false, 0.0, "rocket")
+	var rocket_entry: Dictionary = scene.effects_3d._munitions[flying_before + 1]
+	_check("uçan bomba: biçim modeli var, motorsuz (alev yok); roket motorlu", bomb_node.get_meta("shape") == "bomb"
+		and not bomb_entry["powered"] and rocket_entry["powered"] and bomb_node.get_child_count() == 1
+		and (rocket_entry["node"] as Node3D).get_child_count() == 2
+		and bomb_node.find_children("*", "MeshInstance3D", true, false).all(func(p): return p.material_overlay == scene.effects_3d.heat_material),
+		[bomb_node.get_child_count(), bomb_entry["powered"]])
+	for entry in [rocket_entry, bomb_entry]:
+		scene.effects_3d._munitions.erase(entry)
+		(entry["node"] as Node3D).free()
 	var probe_view: Node3D = GroundTargetView.new()
 	root.add_child(probe_view)
 	probe_view.setup(radar, Vector3.ZERO, radar.get_visual_size(), scene.effects_3d)

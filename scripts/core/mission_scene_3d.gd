@@ -19,6 +19,7 @@ const GroundTargetView := preload("res://scripts/view3d/ground_target_view.gd")
 const OnboardDefenseView := preload("res://scripts/view3d/onboard_defense_view.gd")
 const CampLayout := preload("res://scripts/view3d/camp_layout.gd")
 const Effects3D := preload("res://scripts/view3d/effects_3d.gd")
+const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 const GroundRing := preload("res://scripts/view3d/ground_ring.gd")
 const SensorRays := preload("res://scripts/view3d/sensor_rays.gd")
 const MapVariant := preload("res://scripts/view3d/map_variant.gd")
@@ -803,7 +804,8 @@ func _on_attack_launched(result: Dictionary) -> void:
 	var follow := Callable()
 	if view.target.is_moving() and bool(result["hit"]):   # gemi ve konvoy: mühimmat hareketli hedefi izler
 		follow = func(): return _impact_point(view, true)
-	effects_3d.launch(from, to, seconds, func(): pass, follow, true, arc)
+	var shape := str((_view_settings.get("store_shape", {}) as Dictionary).get(str(result.get("munition_id", "")), Kit.DEFAULT_STORE_SHAPE))
+	effects_3d.launch(from, to, seconds, func(): pass, follow, true, arc, shape)
 
 
 ## Varış: hasar görüntüsü ve patlama (ıskada hedefin yanında toz).

@@ -4,6 +4,10 @@ extends Node3D
 ## Rastgelelik görsel akıştır (oyun zarlarından ayrı).
 
 const Models := preload("res://scripts/view3d/models.gd")
+const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
+
+const POWERED_SHAPES := ["missile", "rocket"]   # motorlu biçimler: alev ve duman izi; ötekiler (MAM, bomba) süzülür
+const STORE_LENGTH := 8.5   # kanat altı biçimi (1 birim boy) uçarken bu boya büyür: uzaktan seçilsin
 
 const SMOKE_INTERVAL := 0.28
 const MAX_SCORCHES := 12
@@ -57,26 +61,36 @@ func setup(clock: RefCounted, visual_seed: int) -> void:
 ## Mühimmat `from`dan `to`ya `duration` saniyede uçar; varınca on_arrive çağrılır.
 ## `follow` verilirse hareketli hedefe doğru gider (her adımda hedef noktası sorulur).
 ## game_timed: süre oyun zamanıdır ve `advance_game` ile ilerler. arc: yolun ortasındaki yükselme (birim).
+## shape: uçağın attığı mühimmatın kanat altı biçimi (Kit.STORE_SHAPES); boşsa ortak füze (hava savunması füzesi).
 func launch(from: Vector3, to: Vector3, duration: float, on_arrive: Callable, follow := Callable(),
-		game_timed := false, arc := 0.0) -> void:
+		game_timed := false, arc := 0.0, shape := "") -> void:
 	var missile := Node3D.new()
 	var body := Models.material(Color(0.82, 0.84, 0.86), 0.5, 0.3)
-	Models.part(missile, Models.cylinder(0.55, 0.55, 7.0, 10), Vector3.ZERO, body, Vector3(PI / 2.0, 0, 0))
-	Models.part(missile, Models.cylinder(0.0, 0.55, 1.8, 10), Vector3(0, 0, -4.4), body, Vector3(-PI / 2.0, 0, 0))
-	for angle in [0.0, PI / 2.0]:
-		Models.part(missile, Models.box(Vector3(3.0, 0.12, 1.4)), Vector3(0, 0, 2.8), body, Vector3(0, 0, angle))
-	var flame := StandardMaterial3D.new()
-	flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	flame.albedo_color = Color(1.0, 0.7, 0.25)
-	Models.part(missile, Models.cylinder(0.45, 0.0, 3.0, 8), Vector3(0, 0, 5.0), flame, Vector3(PI / 2.0, 0, 0))
+	var powered := shape == "" or POWERED_SHAPES.has(shape)
+	if shape == "":
+		Models.part(missile, Models.cylinder(0.55, 0.55, 7.0, 10), Vector3.ZERO, body, Vector3(PI / 2.0, 0, 0))
+		Models.part(missile, Models.cylinder(0.0, 0.55, 1.8, 10), Vector3(0, 0, -4.4), body, Vector3(-PI / 2.0, 0, 0))
+		for angle in [0.0, PI / 2.0]:
+			Models.part(missile, Models.box(Vector3(3.0, 0.12, 1.4)), Vector3(0, 0, 2.8), body, Vector3(0, 0, angle))
+	else:
+		var model := Node3D.new()
+		model.scale = Vector3.ONE * STORE_LENGTH
+		missile.add_child(model)
+		Kit._store_shape(model, shape, body, Kit.dark())
+	if powered:
+		var flame := StandardMaterial3D.new()
+		flame.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		flame.albedo_color = Color(1.0, 0.7, 0.25)
+		Models.part(missile, Models.cylinder(0.45, 0.0, 3.0, 8), Vector3(0, 0, 5.0), flame, Vector3(PI / 2.0, 0, 0))
+	missile.set_meta("shape", shape)
 	if heat_material != null:   # uçan mühimmat (gövde ve motor alevi) termalde sıcak görünür
-		for part in missile.get_children():
+		for part in missile.find_children("*", "MeshInstance3D", true, false):
 			(part as MeshInstance3D).material_overlay = heat_material
 	add_child(missile)
 	missile.position = from
 	_munitions.append({"node": missile, "from": from, "to": to, "age": 0.0, "duration": duration,
 		"on_arrive": on_arrive, "trail": from, "follow": follow,
-		"game_timed": game_timed, "arc": arc})
+		"game_timed": game_timed, "arc": arc, "powered": powered})
 
 
 ## Hedef yıkılırken büyük patlama.
@@ -248,7 +262,7 @@ func _advance_munitions(delta: float, game_timed: bool) -> void:
 		else:
 			node.position = next
 		var travelled: float = (next - munition["trail"]).length()
-		for i in int(travelled / 6.0):
+		for i in (int(travelled / 6.0) if munition["powered"] else 0):   # motorsuz mühimmat duman izi bırakmaz
 			_puff("trail", (munition["trail"] as Vector3).lerp(next, float(i) / maxf(1.0, travelled / 6.0)),
 				_jitter(0.6), 1.1, 4.5, 8.0, Color(0.86, 0.86, 0.84, 0.35))
 		if travelled >= 6.0:
