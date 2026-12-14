@@ -17,6 +17,8 @@ var best_scores: Dictionary = {}   # mission_id -> puan
 var worlds: Dictionary = {}        # kalıcı bölgeler: bölge_id -> {targets, fog} (KURALLAR §82)
 var munitions: Dictionary = {}       # depodaki mühimmat: mühimmat_id -> adet (KURALLAR §72)
 var munition_deliveries: Array = []  # yoldaki mühimmat paketleri: {days_left, munition_id, count}
+## Son gün geçişinde işleyen acil durum (KURALLAR §87): {aircraft: [ad], munition_id}; kaydedilmez, yalnız rapor içindir.
+var last_emergency: Dictionary = {}
 var last_daily_credit := ""          # günlük kredinin son verildiği takvim günü (YYYY-AA-GG); "" hiç verilmedi
 
 

@@ -8,6 +8,7 @@ extends Control
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
+const DayReport := preload("res://scripts/ui/day_report.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
@@ -110,7 +111,7 @@ func _build_hero(parent: Control) -> void:
 	hero.add_child(icon)
 	title_label = Label.new()
 	title_label.theme_type_variation = "KitScreenTitle"
-	title_label.text = Texts.t("result.success" if is_success() else "result.failed")
+	title_label.text = Texts.t("result.success" if is_success() else ("result.paused" if _is_pause() else "result.failed"))
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_label.add_theme_color_override("font_color", color)
 	title_label.add_theme_font_size_override("font_size", UiTokens.px(52))
@@ -120,7 +121,13 @@ func _build_hero(parent: Control) -> void:
 		_centered(hero, heading, "KitBody")
 	var reason := str(result.get("reason", ""))
 	if reason != "":
-		_centered(hero, Texts.t("result.reason." + reason), "KitMuted")
+		_centered(hero, Texts.t("result.reason." + ("paused" if _is_pause() else reason)), "KitMuted")
+
+
+## Bölge harekâtını bırakmak ara vermektir (KURALLAR §82): bölge durumu korunur, harekât sonra sürdürülür.
+func _is_pause() -> bool:
+	return str(result.get("reason", "")) == "abandoned" \
+		and catalog.get_mission(str(result.get("mission_id", ""))).has("world_id")
 
 
 func _mission_heading() -> String:
@@ -209,6 +216,11 @@ func _build_details(parent: Control) -> void:
 			_detail(Texts.t("debrief.supply"), Texts.t("result.fleet_delivery", [outcome["delivery_days"]]))
 		elif outcome["status"] == "lost":
 			_detail(Texts.t("debrief.supply"), Texts.t("result.fleet_order_hint"))
+		if not (outcome.get("emergency", {}) as Dictionary).is_empty():
+			_detail(Texts.t("debrief.supply"), DayReport.emergency_text(outcome["emergency"], catalog))
+		if outcome.has("level_up"):
+			_detail(Texts.t("debrief.level_up"), Texts.t("result.level_up", [int(outcome["level_up"]["level"]),
+				", ".join(PackedStringArray(outcome["level_up"]["gifts"]))]))
 		var pack: Dictionary = outcome.get("munition_delivery", {})
 		if not pack.is_empty():
 			_detail(Texts.t("debrief.supply"), Texts.t("result.pack_delivery",

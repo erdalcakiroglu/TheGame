@@ -9,6 +9,12 @@ const Texts := preload("res://scripts/core/texts.gd")
 
 ## Rapor: tamiri biten, teslim edilen ve (tıkanma önleminden) yola çıkan uçaklar; depoya giren ve yola çıkan
 ## mühimmat paketleri (KURALLAR §72).
+static func emergency_text(emergency: Dictionary, catalog: RefCounted) -> String:
+	var munition_id := str(emergency.get("munition_id", ""))
+	return Texts.t("base.emergency_granted", [", ".join(PackedStringArray(emergency.get("aircraft", []))),
+		str(catalog.get_munition(munition_id).get("display_name", munition_id))])
+
+
 static func advance(state: RefCounted, catalog: RefCounted) -> String:
 	var repairing: int = state.aircraft.filter(func(e): return int(e["repair_days"]) > 0).size()
 	var owned: int = state.aircraft.size()
@@ -24,7 +30,10 @@ static func advance(state: RefCounted, catalog: RefCounted) -> String:
 		parts.append(Texts.t("base.day_repaired", [repaired]))
 	if arrived > 0:
 		parts.append(Texts.t("base.day_arrived", [arrived]))
-	if state.deliveries.size() > pending - arrived:
+	if not state.last_emergency.is_empty():   # acil durum (KURALLAR §87): uçaklar hemen verildi
+		parts.erase(Texts.t("base.day_arrived", [arrived]))
+		parts.append(emergency_text(state.last_emergency, catalog))
+	elif state.deliveries.size() > pending - arrived:
 		parts.append(Texts.t("base.day_emergency"))
 	if packs_due > 0:
 		parts.append(Texts.t("base.day_packs", [packs_due]))

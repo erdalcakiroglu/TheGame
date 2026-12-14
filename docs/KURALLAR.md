@@ -1209,4 +1209,28 @@ Sis: merkez (3650, 8500), yarıçap 1200. Savunmaların menzilleri birbirini ör
 ## 85. Dört uçaklı başlangıç ve harekât ödülü (2.0 KARİYER-2a, kullanıcı kararı, 15 Aralık 2026: "Başlangıçta 4 uçak açık kalsın", "Ödül harekât bitince verilmeli")
 - Yeni oyun dört uçakla başlar: Bayraktar TB2, TUSAŞ ANKA, TUSAŞ AKSUNGUR, Bayraktar Akıncı (`fleet_settings.starting_aircraft_ids`). §77'deki on uçaklı başlangıcın yerine geçer; kredi (10.000) ve dolu depo aynı kalır. Var olan kayıtlar değişmez.
 - Ödül yalnız harekât tamamlanınca verilir (bütün hedefler tamam ve uçak üste). Bırakılan ya da uçak kaybıyla biten harekât ödül vermez; ama bölge durumu korunur (§82).
-- **Henüz yapılmadı (KARİYER-2b):** diğer uçakların seviyeyle açılması ve seviye atlayınca uçak hediyesi; filo ve kredi tükenince ücretsiz TB2, ANKA ve en ucuz mühimmat; askıdaki görev varken gün geçirme.
+- Seviye, uçak kilidi ve acil durum: §86, §87.
+
+## 86. Kariyer seviyesi, uçak kilidi ve seviye hediyesi (2.0 KARİYER-2b, kullanıcı kararı, 14–15 Aralık 2026: "seviyeler atlandıkça diğer uçaklar da açılsın", "Filoya bir uçak hediye edilsin")
+- Seviyeler `data/game_settings.json › career_levels` içindedir: her seviyenin uçakları (`aircraft_ids`), son harekâtı (`final_mission_id`) ve o seviyeye geçince verilen hediye uçak (`gift_aircraft_id`).
+- Oyuncu Seviye 1'de başlar. Bir seviyenin son harekâtı ilk kez tamamlanınca sonraki seviyeye geçilir.
+- Bir uçak tipi ancak kendi seviyesine gelince sipariş edilebilir; Lojistik ekranı kilitli tipte "Bu uçak Seviye N'de açılır" yazar. Hangardaki uçaklar kilitten etkilenmez.
+- Seviye atlanınca yeni seviyenin hediye uçağı filoya hemen ve ücretsiz katılır (filo sınırı aranmaz); sonuç ekranı bunu yazar. Aynı harekât yeniden tamamlanınca hediye yinelenmez.
+
+| Seviye | Uçaklar | Hediye | Son harekât |
+|---|---|---|---|
+| 1 | TB2, ANKA, AKSUNGUR, Akıncı | — | Karakol Baskını (**geçici**) |
+| 2 | ANKA-3, AĞRI, ALADAĞ | ANKA-3 | henüz yok |
+| 3 | Kızılelma, HASANDAĞ, HONAZ | Kızılelma | henüz yok |
+
+- **Geçici:** Seviye 1'in son harekâtı şimdilik Karakol Baskını'dır ki kural denenebilsin. B, C ve D kesimleri gelince son harekât D kesiminin taarruzu olacak (KARİYER-4).
+- Seviye ayarı yoksa bütün uçaklar açıktır (eski testler böyle çalışır).
+
+## 87. Acil durum (2.0 KARİYER-2b, kullanıcı kararı, 15 Aralık 2026: "Kullanıcıya TB2 ve ANKA uçakları ücretsiz olarak verilecek. En ucuz mühimmat ise full stok olarak hediye edilir")
+- Koşul: hangarda (tamirdekiler dahil) hiç uçak yok, yolda sipariş yok ve kredi, seviyesi açık en ucuz uçağa yetmiyor. Gün geçişinde ve görev sonunda denetlenir.
+- Bir TB2 ve bir ANKA hemen ve ücretsiz verilir (`fleet_settings.emergency_aircraft_ids`); teslim beklenmez.
+- Bu iki uçağın taşıyabildiği, adet fiyatı en düşük mühimmatın (bugün MAM-C) deposu üst sınırına doldurulur.
+- Kullanım sınırı yoktur: koşul her oluştuğunda işler. Gün raporu ve sonuç ekranı verilenleri yazar.
+- §28'deki "ücretsiz yedek uçak 5 gün sonra gelir" kuralının yerine geçer. §72'deki ücretsiz mühimmat paketi kuralı korunur: uçağı olup hiç silahlanamayan ve krediye sahip olmayan oyuncu için tek çıkış odur.
+- Bölge harekâtını bırakınca sonuç ekranı "GÖREV BAŞARISIZ" yerine "HAREKÂTA ARA VERİLDİ" yazar (§82).
+- **Askıdaki görev ve gün geçişi:** uçuşun ortasında "Kaydet ve Çık" ile askıya alınan görev varken "Sonraki Gün" ve sipariş kapalı kalır (§61); çünkü o kayıt uçağı havada tutar. Harekât sırasında gün geçirmenin yolu harekâta ara vermektir (görevi bırakmak): bölge durumu korunur, gün ilerler, onarım ve teslimat işler.

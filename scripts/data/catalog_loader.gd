@@ -921,6 +921,28 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 	if not wind.is_empty():
 		_check_number(wind, "speed_effect_per_unit", ctx + " › wind_settings", 0.0, 0.05)
 		_check_number(wind, "min_speed_factor", ctx + " › wind_settings", 0.0, 1.0, false, true)
+	if s.has("career_levels"):   # kariyer seviyeleri ve uçak kilidi (KURALLAR §86)
+		if typeof(s["career_levels"]) != TYPE_ARRAY:
+			_err(ctx, "'career_levels' must be a list")
+		else:
+			for i in (s["career_levels"] as Array).size():
+				var lctx := "%s › career_levels[%d]" % [ctx, i]
+				var entry: Variant = s["career_levels"][i]
+				if typeof(entry) != TYPE_DICTIONARY or int(entry.get("level", 0)) != i + 1 or typeof(entry.get("aircraft_ids")) != TYPE_ARRAY:
+					_err(lctx, "must be an object with 'level' %d and an 'aircraft_ids' list" % (i + 1))
+					continue
+				for type_id in (entry["aircraft_ids"] as Array) + ([entry["gift_aircraft_id"]] if entry.has("gift_aircraft_id") else []):
+					if not _aircraft.has(type_id):
+						_err(lctx, "invalid aircraft reference: '%s'" % str(type_id))
+				if entry.has("gift_aircraft_id") and not (entry["aircraft_ids"] as Array).has(entry["gift_aircraft_id"]):
+					_err(lctx, "gift_aircraft_id must be one of the level's aircraft_ids")
+				if entry.has("final_mission_id") and not _missions.has(entry["final_mission_id"]):
+					_err(lctx, "final_mission_id invalid reference: '%s'" % str(entry["final_mission_id"]))
+	var emergency_ids: Variant = s.get("fleet_settings", {}).get("emergency_aircraft_ids") if typeof(s.get("fleet_settings")) == TYPE_DICTIONARY else null
+	if emergency_ids != null:   # acil durum uçakları (KURALLAR §87)
+		if typeof(emergency_ids) != TYPE_ARRAY or (emergency_ids as Array).is_empty() \
+				or (emergency_ids as Array).any(func(id): return not _aircraft.has(id)):
+			_err(ctx + " › fleet_settings", "emergency_aircraft_ids must be a non-empty list of aircraft ids")
 	if s.has("enemy_repair"):   # düşman onarımı (KURALLAR §83)
 		var repair := _get_dict(s, "enemy_repair", ctx)
 		_check_number(repair, "percent_per_day", ctx + " › enemy_repair", 0.0, 100.0, false, true)

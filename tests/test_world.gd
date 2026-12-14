@@ -190,6 +190,8 @@ func _carry_over() -> void:
 	scene._controller.abandon()
 	for i in 5:
 		await process_frame
+	_check("bırakılan harekâtın sonuç ekranı 'ara verildi' der", current_scene != null and current_scene.get("title_label") != null
+		and current_scene.title_label.text == Texts.t("result.paused"), current_scene)
 	var state: RefCounted = SaveService.load_or_create(_catalog)["state"]
 	var rules: Dictionary = _catalog.settings["enemy_repair"]
 	var saved: Dictionary = state.worlds.get(WORLD, {}).get("targets", {})

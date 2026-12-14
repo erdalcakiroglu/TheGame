@@ -8,6 +8,7 @@ extends Control
 
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const FleetRules := preload("res://scripts/systems/fleet_rules.gd")
+const CareerRules := preload("res://scripts/systems/career_rules.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
@@ -522,7 +523,9 @@ func select(id: String) -> void:
 		[Texts.t("logistics.hangar_after"), "%d/%d" % [mini(used_slots() + 1, limit()) if reason_id != "full" else used_slots(), limit()]],
 	])
 	var reason := ""
-	if reason_id == "full":
+	if reason_id == "locked":
+		reason = Texts.t("logistics.blocked_level", [CareerRules.aircraft_level(catalog, id)])
+	elif reason_id == "full":
 		reason = Texts.t("base.order_full", [limit()])
 	elif reason_id == "credits":
 		reason = Texts.t("logistics.blocked_credits", [UiFormat.group_digits(price - state.credits)])

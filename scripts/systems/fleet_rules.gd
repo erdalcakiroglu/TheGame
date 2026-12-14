@@ -3,6 +3,7 @@ extends RefCounted
 ## mühimmat deposu ve günlük kredi. Yalnızca FleetState'i değiştirir; kaydetme çağıranın işidir.
 
 const DifficultyRules := preload("res://scripts/systems/difficulty_rules.gd")
+const CareerRules := preload("res://scripts/systems/career_rules.gd")
 const WorldState := preload("res://scripts/systems/world_state.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 
@@ -23,6 +24,7 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 	var rules: Dictionary = catalog.settings["fleet_settings"]
 	var outcome := {"name": str(entry["name"]), "type_id": str(entry["type_id"]), "status": "ok", "repair_days": 0, "delivery_days": 0,
 		"reward": 0, "ammo_cost": 0, "repair_cost": 0, "credits": 0, "munition_delivery": {}}
+	var level_before := CareerRules.level(state, catalog)
 	state.history.append({"day": state.day, "mission_id": str(result["mission_id"]), "success": bool(result["success"]),
 		"score": int(result["score"]), "aircraft_uid": uid, "aircraft_name": str(entry["name"])})
 	if result["success"]:
@@ -31,6 +33,14 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 		outcome["reward"] = mission_reward(int(result["score"]), catalog,
 			DifficultyRules.reward_multiplier(catalog, mission_id, str(result.get("difficulty_id", ""))))
 		state.credits += outcome["reward"]
+		# Seviye atlama (KURALLAR §86): yeni seviyenin hediye uçağı filoya hemen ve ücretsiz katılır (filo sınırı aranmaz).
+		var level_after := CareerRules.level(state, catalog)
+		if level_after > level_before:
+			var gift_names := []
+			for gift in CareerRules.gifts(catalog, level_before, level_after):
+				state.add_aircraft(catalog, str(gift))
+				gift_names.append(str(catalog.get_aircraft(str(gift)).get("display_name", gift)))
+			outcome["level_up"] = {"level": level_after, "gifts": gift_names}
 	var lost_aircraft := LOSS_REASONS.has(str(result["reason"]))
 	_apply_munitions(state, result, lost_aircraft, outcome)
 	outcome["credits"] = state.credits
@@ -43,6 +53,7 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 		outcome["delivery_days"] = _order_emergency(state, catalog)
 		outcome["munition_delivery"] = _order_emergency_pack(state, catalog)
 		outcome["munitions"] = state.munitions.duplicate()
+		outcome["emergency"] = state.last_emergency.duplicate(true)
 		return outcome
 	var max_hp := int(catalog.get_aircraft(entry["type_id"])["game_stats"]["hp"])
 	var damage := max_hp - int(result["aircraft_hp"])
@@ -56,6 +67,7 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 	outcome["delivery_days"] = _order_emergency(state, catalog)
 	outcome["munition_delivery"] = _order_emergency_pack(state, catalog)
 	outcome["munitions"] = state.munitions.duplicate()
+	outcome["emergency"] = state.last_emergency.duplicate(true)
 	return outcome
 
 
@@ -114,6 +126,7 @@ static func repair_days(damage: int, hp_per_day: int) -> int:
 static func advance_day(state: RefCounted, catalog: RefCounted) -> void:
 	var rules: Dictionary = catalog.settings["fleet_settings"]
 	state.day += 1
+	state.last_emergency = {}
 	for entry in state.aircraft:
 		if int(entry["repair_days"]) > 0:
 			entry["repair_days"] = int(entry["repair_days"]) - 1
@@ -192,9 +205,12 @@ static func grant_daily_credit(state: RefCounted, catalog: RefCounted, today: St
 	return amount
 
 
-## Satın alma engeli: "full" (filo sınırı), "credits" (kredi yetmiyor) veya "" (sipariş verilebilir).
+## Satın alma engeli: "locked" (seviyesi gelmedi, KURALLAR §86), "full" (filo sınırı), "credits" (kredi yetmiyor)
+## veya "" (sipariş verilebilir).
 static func order_block_reason(state: RefCounted, catalog: RefCounted, type_id: String) -> String:
 	var rules: Dictionary = catalog.settings["fleet_settings"]
+	if not CareerRules.is_unlocked(state, catalog, type_id):
+		return "locked"
 	if state.aircraft.size() + state.deliveries.size() >= int(rules["max_aircraft"]):
 		return "full"
 	if state.credits < int(catalog.get_aircraft(type_id)["price"]):
@@ -211,9 +227,38 @@ static func order_aircraft(state: RefCounted, catalog: RefCounted, type_id: Stri
 	return true
 
 
-## En ucuz uçak tipinin fiyatı.
-static func cheapest_price(catalog: RefCounted) -> int:
-	return int(catalog.get_all_aircraft().map(func(a): return int(a["price"])).min())
+## En ucuz uçak tipinin fiyatı; `state` verilirse yalnız seviyesi açılmış tipler sayılır (KURALLAR §86).
+static func cheapest_price(catalog: RefCounted, state: RefCounted = null) -> int:
+	var types: Array = catalog.get_all_aircraft()
+	if state != null:
+		types = types.filter(func(a): return CareerRules.is_unlocked(state, catalog, str(a["id"])))
+	return int(types.map(func(a): return int(a["price"])).min())
+
+
+## Acil durum (KURALLAR §87): `fleet_settings.emergency_aircraft_ids` tanımlıysa, hiç uçak ve sipariş kalmayıp kredi
+## açık en ucuz uçağa yetmediğinde bu uçaklar hemen ve ücretsiz verilir; taşıyabildikleri en ucuz mühimmatın (adet
+## fiyatı) deposu üst sınırına doldurulur. İşlediyse true; ayrıntı `state.last_emergency` içindedir.
+static func _grant_emergency(state: RefCounted, catalog: RefCounted) -> bool:
+	var ids: Array = catalog.settings["fleet_settings"].get("emergency_aircraft_ids", [])
+	if ids.is_empty() or not state.aircraft.is_empty() or not state.deliveries.is_empty() \
+			or state.credits >= cheapest_price(catalog, state):
+		return false
+	var names := []
+	var cheapest := ""
+	var cheapest_unit := INF
+	for type_id in ids:
+		state.add_aircraft(catalog, str(type_id))
+		names.append(str(catalog.get_aircraft(str(type_id)).get("display_name", type_id)))
+		for munition_id in catalog.get_aircraft(str(type_id))["equipment_ids"]:
+			var supply: Dictionary = catalog.get_munition(str(munition_id))["supply"]
+			var unit := float(supply["pack_price"]) / float(supply["pack_size"])
+			if unit < cheapest_unit:
+				cheapest_unit = unit
+				cheapest = str(munition_id)
+	if cheapest != "":
+		state.munitions[cheapest] = maxi(state.get_stock(cheapest), int(catalog.get_munition(cheapest)["supply"]["max_stock"]))
+	state.last_emergency = {"aircraft": names, "munition_id": cheapest}
+	return true
 
 
 ## Aynı tipte, göreve hazır (tamirde olmayan) başka bir uçak: sonuç ekranındaki "Tekrar Dene" kaybedilen ya da
@@ -252,6 +297,9 @@ static func relevant_munition_ids(state: RefCounted, catalog: RefCounted) -> Arr
 ## Tıkanma önlemi (uçak): hiç uçak ve sipariş yok, kredi en ucuz uçağa da yetmiyorsa 1 ücretsiz başlangıç tipi gönderilir.
 ## Sipariş verildiyse teslim süresini, verilmediyse 0 döndürür.
 static func _order_emergency(state: RefCounted, catalog: RefCounted) -> int:
+	if catalog.settings["fleet_settings"].has("emergency_aircraft_ids"):   # yeni kural (§87): teslim beklenmez
+		_grant_emergency(state, catalog)
+		return 0
 	if not state.aircraft.is_empty() or not state.deliveries.is_empty() or state.credits >= cheapest_price(catalog):
 		return 0
 	var rules: Dictionary = catalog.settings["fleet_settings"]

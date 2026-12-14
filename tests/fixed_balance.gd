@@ -48,6 +48,8 @@ const START_STOCK := {"light": 16, "standard": 8, "heavy": 4, "teber": 4, "tolun
 static func pin_start(catalog: RefCounted) -> void:
 	catalog.settings["mission_settings"] = {"available_categories": ["career"]}   # eski görev listesi (§78)
 	catalog.settings["fleet_settings"].erase("starting_aircraft_ids")
+	catalog.settings["fleet_settings"].erase("emergency_aircraft_ids")   # eski tıkanma önlemi (§28); yenisi test_career'da
+	catalog.settings.erase("career_levels")                               # bütün uçaklar açık (§86 öncesi)
 	catalog.settings["economy_settings"]["starting_credits"] = 1500
 	for id in START_STOCK:
 		catalog.get_munition(id)["supply"]["starting_stock"] = START_STOCK[id]
