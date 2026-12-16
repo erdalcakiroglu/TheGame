@@ -139,10 +139,9 @@ func _open_missions() -> Array:
 
 
 func _resolve_initial() -> void:
-	if catalog.get_mission(mission_id).is_empty():
-		mission_id = str(catalog.settings["start_mission_id"])
-		if catalog.get_mission(mission_id).is_empty():
-			mission_id = str(catalog.get_all_missions()[0]["id"])
+	var start := str(catalog.settings["start_mission_id"])
+	if catalog.get_mission(mission_id).is_empty() and not state.best_scores.has(start):
+		mission_id = start
 	# Yalnız oyuncuya sunulan ve kilidi açık görev hazırlanır (KURALLAR §78); değilse sıradaki açık görev.
 	if not catalog.is_mission_open(mission_id, state.best_scores):
 		var open: Array = _open_missions()

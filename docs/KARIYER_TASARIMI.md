@@ -124,7 +124,7 @@ Harekâtlar sırayla açılır (`requires`). Harekât yarıda bırakılabilir; o
 | Puan ve ödül | Hedef başına 100, başarıya 50, kalan enerjiye 1 puan; ödül görev bitince | Ödül harekât bitince verilir (karar 14); uzun harekât için ödül ölçeği kayıp uçak ve mühimmat maliyetine göre ayarlanmalı | Orta |
 | Görev Merkezi | Düz kart listesi | Bölgelere göre gruplanmış liste ya da harita üstünde bölge seçimi | Orta |
 | Eğitimden geçiş | Altıncı eğitimden sonra bir şey açılmıyor | Mezuniyet sonrası Seviye 1'in ilk harekâtı açılır | Düşük |
-| Eski içerik | 14 görev kapalı, üç harita duruyor | Görevler, haritalar ve onlara bağlı testler kaldırılır | Orta (test sayısı) |
+| Eski içerik | 14 eski görev ve üç eski harita kaldırıldı | Etkin katalogda altı eğitim ve sekiz harekât var | Tamamlandı |
 
 ## 6. İş paketleri
 
@@ -136,10 +136,10 @@ Her paket ayrı onayla başlar; her birinin sonunda oyun oynanabilir durumda kal
 4. **KARİYER-3, B ve C bölgeleri.** Dört harekât, köprü ve konvoy, HİSAR A+. Kabul: aynı.
 5. **KARİYER-4, D bölgesi ve Seviye 1 kapanışı.** Son iki harekât, depo ve ödül ayarı.
 6. **KARİYER-5, Görev Merkezi.** Bölgelere göre gruplanmış görünüm.
-7. **KARİYER-6, temizlik.** Eski 14 görev, üç eski harita ve onlara bağlı testler kaldırılır; KURALLAR.md'deki eski bölümler "kaldırıldı" diye işaretlenir.
+7. **KARİYER-6, temizlik (tamamlandı).** Eski 14 görev ve üç harita kaldırıldı. Güncel katalog ve kayıt geçişi [KURALLAR §97](KURALLAR.md) bölümünde açıklanıyor.
 8. **Seviye 2 ve 3** ayrı tasarım turlarıyla.
 
-Temizlik (paket 7) bilerek sona bırakıldı: eski görevler bugün birçok otomatik testin dayanağı ve yeni içerik gelmeden kaldırılırsa oyun kurallarının sınandığı zemin kaybolur.
+Temizlik sırasında haritaya özgü eski senaryoların yerini etkin görev sırasını sınayan testler aldı. Küçük sahne testleri için gereken örnekler yalnızca test sırasında belleğe yüklenir.
 
 ## 7. Bu belgenin sınırları
 

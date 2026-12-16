@@ -35,6 +35,7 @@ func _init() -> void:
 	await process_frame
 	var catalog: RefCounted = CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
+	load("res://tests/fixed_balance.gd").pin_scenarios(catalog)
 	Texts.load_locale(catalog.language)
 	SaveService.load_or_create(catalog)
 
@@ -57,7 +58,7 @@ func _init() -> void:
 	_check("etiket seçimi: saldırılan hedef kalır, çakışan gizlenir", picked == [false, true, true, false], picked)
 
 	root.size = Vector2i(1280, 720)   # headless pencerenin varsayılan boyu küçük; HUD ölçeği pencereye bakar
-	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "first_sortie", "ac_1", "normal")
+	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "sample_basic", "ac_1", "normal")
 	var scene: Node = await _wait_scene("MissionScene")
 	_check("görev sahnesi açılır", scene != null, [])
 	if scene == null:
@@ -363,7 +364,7 @@ func _init() -> void:
 	OptionsService.save_hud_color("ice")
 	OptionsService.save_hud_scale(125)
 	var old_scene := scene
-	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "first_sortie", "ac_1", "normal")
+	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "sample_basic", "ac_1", "normal")
 	scene = await _wait_new_scene(old_scene)
 	hud = scene._hud
 	_check("yeniden açılışta mini harita büyük", hud.minimap == "large" and hud.minimap_buttons["large"].button_pressed, hud.minimap)

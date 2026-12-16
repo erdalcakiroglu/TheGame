@@ -29,15 +29,13 @@ func _init() -> void:
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
 	load("res://tests/fixed_balance.gd").pin_start(catalog)
 	catalog.settings["briefing_weather_id"] = "clear"   # testler rastgele havaya bağlı kalmasın (KURALLAR §63)
-	_check("14 eski görev, 6 eğitim ve 8 harekât var", catalog.get_all_missions().size() == 28
-		and catalog.get_available_missions().size() == 14, [catalog.get_all_missions().size(), catalog.get_available_missions().size()])
 	# Oyuncunun yolu: hazırlık ekranı → seçili gelen görev → Başla düğmesi
 	Texts.load_locale(catalog.language)
 	SaveService.load_or_create(catalog)
-	SceneFlow.go_to_preparation(self, catalog, "first_sortie", "ac_1")
+	SceneFlow.go_to_preparation(self, catalog, "sample_basic", "ac_1")
 	var prep: Node = await _wait_scene("BriefingScreen")
-	_check("hazırlıkta ilk görev seçili, dört hava seçeneği var", prep.mission_id == "first_sortie"
-		and prep.mission_picker.item_count == 14 and prep.weather_buttons.size() == 5, prep.mission_id)
+	_check("hazırlıkta ilk görev seçili, dört hava seçeneği var", prep.mission_id == "sample_basic"
+		and prep.mission_picker.item_count == catalog.get_available_missions().size() and prep.weather_buttons.size() == 5, prep.mission_id)
 	prep.change_count("light", 2)
 	prep._on_start()
 	var scene: Node = await _wait_scene("MissionScene")
@@ -439,8 +437,8 @@ func _init() -> void:
 	scene._hud.abandon_dialog.confirmed.emit()
 	var results: Node = await _wait_scene("DebriefingScreen")
 	_check("görevi bırakınca sonuç ekranı", results != null and results.result["reason"] == "abandoned"
-		and results.result["mission_id"] == "first_sortie", current_scene)
-	SceneFlow.start_mission(self, catalog, {"light": 1}, "cloudy", "first_sortie", "ac_2")
+		and results.result["mission_id"] == "sample_basic", current_scene)
+	SceneFlow.start_mission(self, catalog, {"light": 1}, "cloudy", "sample_basic", "ac_2")
 	scene = await _wait_scene("MissionScene")
 	_check("yeni 3D görev temiz başlar", scene != null and scene.get("world") != null and scene._clock.elapsed < 2.0
 		and scene.altitude.level == 0, [])
@@ -465,9 +463,9 @@ func _init() -> void:
 	quit(1 if _failed > 0 else 0)
 
 
-## "1. İlk Sorti" baştan sona: bul, seç, vur, üsse dön, kazan.
+## "Örnek A" baştan sona: bul, seç, vur, üsse dön, kazan.
 func _strike(catalog: RefCounted) -> void:
-	SceneFlow.start_mission(self, catalog, {"light": 8}, "clear", "first_sortie", "ac_1")
+	SceneFlow.start_mission(self, catalog, {"light": 8}, "clear", "sample_basic", "ac_1")
 	await process_frame
 	var scene: Node = await _wait_scene("MissionScene")
 	scene.set_process(false)
@@ -738,7 +736,7 @@ func _defense_ticks(scene: Node, seconds: float) -> void:
 
 
 func _defense(catalog: RefCounted) -> void:
-	SceneFlow.start_mission(self, catalog, {"light": 6}, "clear", "three_targets", "ac_1")
+	SceneFlow.start_mission(self, catalog, {"light": 6}, "clear", "sample_standard", "ac_1")
 	await process_frame
 	var scene: Node = await _wait_scene("MissionScene")
 	scene.set_process(false)
@@ -750,7 +748,7 @@ func _defense(catalog: RefCounted) -> void:
 		and float(scene._defense_system.weather_modifiers["radar"]) == 0.0 and float(scene._defense_system.weather_modifiers["infrared"]) == 0.0,
 		scene._defense_system.weather_modifiers)
 	var view: Node3D = scene.target_views["defense_01"]
-	var source: Array = catalog.get_mission("three_targets")["air_defense_spawns"][0]["position"]
+	var source: Array = catalog.get_mission("sample_standard")["air_defense_spawns"][0]["position"]
 	_check("harita büyür, konumlar kayar, veri dosyası değişmez", scene.terrain.size * scene.terrain.cell == 3072.0
 		and defense.position == Vector2(source[0], source[1]) + SHIFT and source[0] == 1000
 		and aircraft.get_base_position() == Vector2(1536, 1962), [scene.terrain.size, defense.position])
@@ -893,7 +891,7 @@ func _defense(catalog: RefCounted) -> void:
 	await process_frame
 
 	# Gizli ve devriye savunma
-	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "guarded_command", "ac_2")
+	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "sample_complex", "ac_2")
 	await process_frame
 	scene = await _wait_scene("MissionScene")
 	scene.set_process(false)
@@ -915,21 +913,16 @@ func _defense(catalog: RefCounted) -> void:
 	_check("görüşe girince açılır", not dormant.is_dormant, [])
 
 
-## "5. Takımada Keşfi": sensör araziye takılır, alçakta daralır; dört nokta bulunup üsse dönülür.
+## Keşif: sensör araziye takılır, alçakta daralır; üç nokta bulunup üsse dönülür.
 func _recon(catalog: RefCounted) -> void:
-	SceneFlow.start_mission(self, catalog, {}, "clear", "archipelago_recon", "ac_2")
+	SceneFlow.start_mission(self, catalog, {}, "clear", "sample_survey", "ac_2")
 	await process_frame
 	var scene: Node = await _wait_scene("MissionScene")
 	scene.set_process(false)
 	var aircraft: Node2D = scene._aircraft
 	var sight: RefCounted = scene.sight
 	var fog: RefCounted = scene._fog
-	_check("takımada 3D açılır, büyütülmez, mühimmatsız", scene.get("world") != null
-		and scene.terrain.size * scene.terrain.cell == 2048.0 and aircraft.position == Vector2(225, 1755)
-		and aircraft.get_ammo_ids().is_empty(), [aircraft.position, aircraft.get_ammo_ids()])
-	_check("takımada keşif: üs hiçbir savunmanın (SİPER dahil) menzilinde değil", scene._air_defenses.all(func(d):
-		return d.position.distance_to(aircraft.get_base_position()) > d.weapon_range + 150.0),
-		scene._air_defenses.map(func(d): return [d.display_name, int(d.position.distance_to(aircraft.get_base_position())), d.weapon_range]))
+	_check("keşif sahnesi açılır", scene.get("world") != null and aircraft.get_ammo_ids().is_empty(), null)
 	scene.altitude.altitude = 60.0
 	var low: float = sight.sensor_factor()
 	scene.altitude.altitude = 360.0
@@ -951,7 +944,7 @@ func _recon(catalog: RefCounted) -> void:
 	aircraft.hp = 100000          # keşif akışı savunma zarlarına bağlı kalmasın
 	scene.altitude.set_level(2)
 	var points: Array = scene._ground_objects.filter(func(o): return not scene._air_defenses.has(o))
-	_check("dört nokta başta gizli", points.size() == 4 and points.all(func(o): return not o.visible), [])
+	_check("üç nokta başta gizli", points.size() == 3 and points.all(func(o): return not o.visible), [])
 	var fogged_before: int = fog.get_cells().count(1)
 	for point in points:
 		if point.visible:
@@ -981,7 +974,7 @@ func _recon(catalog: RefCounted) -> void:
 func _content(catalog: RefCounted) -> void:
 	DirAccess.remove_absolute(SaveService.path)
 	SaveService.load_or_create(catalog)
-	for mission in catalog.get_all_missions():
+	for mission in catalog.get_available_missions():
 		var id := str(mission["id"])
 		SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", id, "ac_1")
 		await process_frame
@@ -1035,7 +1028,7 @@ func _content(catalog: RefCounted) -> void:
 		await process_frame
 
 	# Efektler: yanık izi, enkaz, sarsıntı, toz, egzoz, şimşek
-	SceneFlow.start_mission(self, catalog, {"light": 3}, "rain", "three_targets")
+	SceneFlow.start_mission(self, catalog, {"light": 3}, "rain", "sample_standard")
 	await process_frame
 	var fx_scene: Node = await _wait_scene("MissionScene")
 	fx_scene.set_process(false)
@@ -1087,19 +1080,19 @@ func _content(catalog: RefCounted) -> void:
 		[fx_scene.world.environment.ambient_light_energy, ambient, heard])
 
 	# Gün saati: hazırlık ekranından seçilir, yalnızca ışığı değiştirir
-	SceneFlow.go_to_preparation(self, catalog, "archipelago_strike")
+	SceneFlow.go_to_preparation(self, catalog, "sample_standard")
 	var prep: Node = await _wait_scene("BriefingScreen")
 	_check("hazırlıkta dört gün saati ve rastgele; varsayılan rastgele", prep.daytime_buttons.size() == 5 and prep.daytime_id == "random"
 		and prep.daytime_buttons["random"].button_pressed, [prep.daytime_buttons.keys(), prep.daytime_id])
 	var lights := {}
 	for id in ["noon", "morning", "night", "evening"]:
 		prep.daytime_buttons[id].pressed.emit()
-		SceneFlow.start_mission(self, catalog, {"light": 3}, "clear", "archipelago_strike", "ac_1")
+		SceneFlow.start_mission(self, catalog, {"light": 3}, "clear", "sample_standard", "ac_1")
 		await process_frame
 		var lit: Node = await _wait_scene("MissionScene")
 		var sun: DirectionalLight3D = lit.world.sun
 		lights[id] = [rad_to_deg(sun.rotation.x), sun.light_color, lit._combat.hit_modifier, sun.shadow_enabled, sun.light_energy]
-		SceneFlow.go_to_preparation(self, catalog, "archipelago_strike")
+		SceneFlow.go_to_preparation(self, catalog, "sample_standard")
 		await process_frame
 		prep = await _wait_scene("BriefingScreen")
 	_check("öğle bugünkü ışıktır", is_equal_approx(lights["noon"][0], -34.0) and lights["noon"][1].is_equal_approx(Color.html("fff0d6")), lights["noon"])
@@ -1113,13 +1106,13 @@ func _content(catalog: RefCounted) -> void:
 	var weathers: Array = []
 	for seed_value in [21, 21, 22, 23, 24, 25, 26, 27, 28]:
 		catalog.settings["mission_seed"] = seed_value
-		SceneFlow.start_mission(self, catalog, {"light": 3}, "random", "archipelago_strike", "ac_1")
+		SceneFlow.start_mission(self, catalog, {"light": 3}, "random", "sample_standard", "ac_1")
 		await process_frame
 		var windy: Node = await _wait_scene("MissionScene")
 		var setup: Dictionary = windy.capture()["setup"]
 		weathers.append([windy.weather_id, windy.weather_choice, setup["weather_id"], setup["weather_choice"],
 			is_equal_approx(windy._combat.hit_modifier, float(catalog.get_weather(windy.weather_id)["game_stats"]["hit_modifier"]))])
-		SceneFlow.go_to_preparation(self, catalog, "archipelago_strike")
+		SceneFlow.go_to_preparation(self, catalog, "sample_standard")
 		await process_frame
 		await _wait_scene("BriefingScreen")
 	catalog.settings["mission_seed"] = 0
@@ -1133,11 +1126,11 @@ func _content(catalog: RefCounted) -> void:
 	var rolled: Array = []
 	for seed_value in [11, 11, 12, 13, 14, 15, 16, 17]:
 		catalog.settings["mission_seed"] = seed_value
-		SceneFlow.start_mission(self, catalog, {"light": 3}, "clear", "archipelago_strike", "ac_1")
+		SceneFlow.start_mission(self, catalog, {"light": 3}, "clear", "sample_standard", "ac_1")
 		await process_frame
 		var lit: Node = await _wait_scene("MissionScene")
 		rolled.append(lit.daytime_id)
-		SceneFlow.go_to_preparation(self, catalog, "archipelago_strike")
+		SceneFlow.go_to_preparation(self, catalog, "sample_standard")
 		await process_frame
 		await _wait_scene("BriefingScreen")
 	catalog.settings["mission_seed"] = 0
@@ -1146,7 +1139,7 @@ func _content(catalog: RefCounted) -> void:
 		and rolled[0] == rolled[1] and rolled.any(func(id): return id != rolled[0]), rolled)
 	# Hava savunması görüş örtüsü üst üste binince koyulaşmaz (stencil); gece soluklaşır (KURALLAR §66)
 	OptionsService.save_daytime("night")
-	SceneFlow.start_mission(self, catalog, {"light": 3}, "clear", "archipelago_strike", "ac_1")
+	SceneFlow.start_mission(self, catalog, {"light": 3}, "clear", "sample_standard", "ac_1")
 	await process_frame
 	var dark: Node = await _wait_scene("MissionScene")
 	var danger: ShaderMaterial = dark.coverage._material
@@ -1165,7 +1158,7 @@ func _content(catalog: RefCounted) -> void:
 			fan_scale = float(level["sensor_scale"])
 	_check("gece sensör yelpazesinin dolgusu soluk (sensor_scale)", fan_scale < 1.0
 		and is_equal_approx(dark.sensor_rays._fan_scale, fan_scale), [dark.sensor_rays._fan_scale, fan_scale])
-	SceneFlow.go_to_preparation(self, catalog, "archipelago_strike")
+	SceneFlow.go_to_preparation(self, catalog, "sample_standard")
 	await process_frame
 	await _wait_scene("BriefingScreen")
 	OptionsService.save_daytime("noon")
@@ -1173,7 +1166,7 @@ func _content(catalog: RefCounted) -> void:
 	var energy := {}
 	var sea_states := {}
 	for weather in ["clear", "cloudy", "rain", "fog"]:
-		SceneFlow.start_mission(self, catalog, {"light": 3, "standard": 2}, weather, "archipelago_strike", "ac_1")
+		SceneFlow.start_mission(self, catalog, {"light": 3, "standard": 2}, weather, "sample_standard", "ac_1")
 		await process_frame
 		var scene: Node = await _wait_scene("MissionScene")
 		var environment: Environment = scene.world.environment

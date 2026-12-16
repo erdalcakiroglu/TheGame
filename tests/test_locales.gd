@@ -121,7 +121,7 @@ func _default_and_choice() -> void:
 		and Texts.current() == "en", catalog.language)
 	_check("seçilebilir diller: en, tr", catalog.settings["languages"] == ["en", "tr"], catalog.settings["languages"])
 	_check("katalog adları İngilizce", catalog.get_weather("clear")["display_name"] == "Clear"
-		and str(catalog.get_mission("first_sortie")["display_name"]) == "1. First Sortie",
+		and str(catalog.get_mission("training_flight")["display_name"]) == "Training 1: First Flight",
 		catalog.get_weather("clear")["display_name"])
 	_check("pusula yönleri seçili dilde", Texts.compass(0.0) == "N" and Texts.compass(315.0) == "NW" and Texts.compass(359.0) == "N", Texts.compass(315.0))
 	_check("hata başlığı seçili dilde", ErrorOverlay.data_title().begins_with("DATA ERROR"), ErrorOverlay.data_title())
@@ -135,7 +135,7 @@ func _default_and_choice() -> void:
 	# Kayıttaki otomatik uçak adları seçili dile çevrilir; oyuncuya ait olmayan kalıp dışı adlar aynen kalır.
 	var fleet: RefCounted = FleetState.new_game(catalog)
 	_check("Türkçede yeni uçak adı İHA", fleet.aircraft[0]["name"] == "İHA-01", fleet.aircraft[0]["name"])
-	fleet.history.append({"day": 1, "mission_id": "first_sortie", "success": true, "score": 10, "aircraft_uid": fleet.aircraft[0]["uid"], "aircraft_name": "İHA-01"})
+	fleet.history.append({"day": 1, "mission_id": "training_flight", "success": true, "score": 10, "aircraft_uid": fleet.aircraft[0]["uid"], "aircraft_name": "İHA-01"})
 	var saved: Dictionary = fleet.to_dict()
 	saved["aircraft"][1]["name"] = "Kartal"
 	catalog.localize("en")

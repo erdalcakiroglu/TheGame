@@ -74,7 +74,7 @@ func _open(mission_id := "", uid := "", difficulty_id := "", origin := "") -> No
 ## Hazırlık her zaman Görev Hazırlığı ekranını açar.
 func _routing() -> void:
 	SaveService.save(_state())
-	var screen: Node = await _open("three_targets", "ac_1")
+	var screen: Node = await _open("sample_standard", "ac_1")
 	_check("Görev Hazırlığı açılır", screen.scene_file_path == SceneFlow.BRIEFING_PATH, screen.scene_file_path)
 
 
@@ -82,20 +82,20 @@ func _routing() -> void:
 func _initial() -> void:
 	SaveService.save(_state())
 	var before := FileAccess.get_file_as_string(SAVE)
-	var screen: Node = await _open("guarded_command", "ac_4", "hard")
-	_check("gelen görev, uçak ve zorluk seçili", screen.mission_id == "guarded_command" and screen.aircraft_uid == "ac_4"
+	var screen: Node = await _open("sample_complex", "ac_4", "hard")
+	_check("gelen görev, uçak ve zorluk seçili", screen.mission_id == "sample_complex" and screen.aircraft_uid == "ac_4"
 		and screen.difficulty_id == "hard" and screen.difficulty_buttons["hard"].button_pressed
-		and screen.mission_picker.get_item_metadata(screen.mission_picker.selected) == "guarded_command", null)
+		and screen.mission_picker.get_item_metadata(screen.mission_picker.selected) == "sample_complex", null)
 	var heavy: Dictionary = _catalog.get_aircraft("uav_heavy")
 	_check("ekipman kartları uçağın ekipmanıyla aynı", screen.munition_rows.keys() == heavy["equipment_ids"], screen.munition_rows.keys())
 	_check("kapasite yuva sayısını gösterir", screen.capacity_bar.get_value_text() == "0/%d" % int(heavy["game_stats"]["equipment_slots"]),
 		screen.capacity_bar.get_value_text())
 	_check("uçak listesinde yalnız hazır uçaklar", screen.aircraft_picker.item_count == 4, screen.aircraft_picker.item_count)
-	_check("açıklama ve derece katalogdan", screen.description_label.text == _catalog.get_mission("guarded_command")["description"]
+	_check("açıklama ve derece katalogdan", screen.description_label.text == _catalog.get_mission("sample_complex")["description"]
 		and screen.grade_chip.get_text() == Texts.t("mission_center.grade_medium"), null)
-	var plain: Node = await _open("three_targets")
+	var plain: Node = await _open("sample_standard")
 	_check("uçak verilmezse ilk hazır uçak", plain.aircraft_uid == "ac_1" and plain.notice == "", plain.aircraft_uid)
-	var repairing: Node = await _open("three_targets", "ac_2")
+	var repairing: Node = await _open("sample_standard", "ac_2")
 	_check("bakımdaki uçak istenirse ilk hazır uçak ve bildirim", repairing.aircraft_uid == "ac_1"
 		and repairing.notice == Texts.t("briefing.not_ready"), repairing.aircraft_uid)
 	var defaults: Node = await _open("yok", "", "yok")
@@ -107,7 +107,7 @@ func _initial() -> void:
 ## Adet, Doldur, kapasite sınırı ve sıfır ekipman (eski hazırlık ekranının kurallarıyla aynı).
 func _equipment() -> void:
 	SaveService.save(_state())
-	var screen: Node = await _open("three_targets", "ac_1")
+	var screen: Node = await _open("sample_standard", "ac_1")
 	var slots := int(_catalog.get_aircraft("uav_01")["game_stats"]["equipment_slots"])
 	_check("sıfır ekipman: başlatma gerekçeyle kapalı", screen.start_button.disabled
 		and screen.start_button.get_block_reason() == Texts.t("prep.need_one")
@@ -129,19 +129,19 @@ func _equipment() -> void:
 	screen.munition_rows["standard"]["minus"].pressed.emit()
 	_check("eksi adet çıkarır", int(screen.loadout["standard"]) == 1, screen.loadout)
 	_check("uyumsuz ekipman eklenmez", not screen.can_add("heavy"), null)
-	var recon: Node = await _open("archipelago_recon", "ac_1")
+	var recon: Node = await _open("sample_survey", "ac_1")
 	_check("keşifte mühimmatsız başlatılabilir, bilgi yazılır", not recon.start_button.disabled
 		and recon.validation_label.text == Texts.t("prep.recon_no_ammo"), recon.validation_label.text)
-	recon.set_mission("three_targets")
+	recon.set_mission("sample_standard")
 	_check("görev saldırıya değişince sıfır ekipman yine engeller", recon.start_button.disabled, null)
 	var state := _state()
 	var unarmed: String = state.add_aircraft(_catalog, "uav_hasandag")["uid"]
 	SaveService.save(state)
-	var strike: Node = await _open("three_targets", unarmed)
+	var strike: Node = await _open("sample_standard", unarmed)
 	_check("silahsız uçak saldırı görevine çıkamaz, nedeni yazılır", strike.aircraft_uid == unarmed and strike.munition_rows.is_empty()
 		and strike.start_button.disabled and strike.start_button.get_block_reason() == Texts.t("prep.unarmed_aircraft"),
 		strike.start_button.get_block_reason())
-	strike.set_mission("archipelago_recon")
+	strike.set_mission("sample_survey")
 	_check("silahsız uçak keşif görevine çıkar", strike.aircraft_uid == unarmed and not strike.start_button.disabled, strike.start_button.get_block_reason())
 
 
@@ -151,7 +151,7 @@ func _stock() -> void:
 	state.credits = 50
 	state.munitions["standard"] = 2
 	SaveService.save(state)
-	var screen: Node = await _open("three_targets", "ac_1")
+	var screen: Node = await _open("sample_standard", "ac_1")
 	screen.fill_with("standard")
 	_check("depodaki kadar eklenir", screen.loadout == {"standard": 2}, screen.loadout)
 	# BİLGİ-1d: kartın ikinci satırı hasar, menzil ve güdümü yazar; ipucu güdümü açıklar.
@@ -169,7 +169,7 @@ func _stock() -> void:
 ## Uçak değişince ekipman kartları ve taslak yükleme yeni kurallara göre yenilenir, oyuncuya bildirilir.
 func _aircraft_change() -> void:
 	SaveService.save(_state())
-	var screen: Node = await _open("three_targets", "ac_4")
+	var screen: Node = await _open("sample_standard", "ac_4")
 	screen.fill_with("heavy")
 	_check("Akıncı ağır mühimmatla dolar", int(screen.loadout.get("heavy", 0)) == 6, screen.loadout)
 	for i in screen.aircraft_picker.item_count:
@@ -199,7 +199,7 @@ func _aircraft_change() -> void:
 ## Hava, gün saati ve zorluk: seçim grupları; gün saati eskisi gibi seçeneğe yazılır, zorluk etkisi gösterilir.
 func _environment() -> void:
 	SaveService.save(_state())
-	var screen: Node = await _open("three_targets", "ac_1")
+	var screen: Node = await _open("sample_standard", "ac_1")
 	_check("hava seçenekleri katalogdan ve rastgele; rastgele seçili gelir", screen.weather_buttons.size() == _catalog.get_all_weather().size() + 1
 		and screen.weather_buttons["random"].button_pressed and screen.weather_id == "random"
 		and screen.summary_label.text.contains("Rastgele"), screen.summary_label.text)
@@ -211,7 +211,7 @@ func _environment() -> void:
 	var hard: Dictionary = _catalog.get_difficulty("hard")
 	_check("zorluk etkisi yazılır", screen.difficulty_id == "hard" and screen.difficulty_info.text.begins_with(
 		Texts.t("prep.difficulty_info", [int(hard["hit_chance_modifier"]), "x", "x"]).split("·")[0]), screen.difficulty_info.text)
-	screen.set_mission("first_sortie")
+	screen.set_mission("sample_basic")
 	_check("savunmasız görevde zorluk etkisiz yazılır", screen.difficulty_info.text == Texts.t("prep.difficulty_none"), null)
 
 
@@ -221,7 +221,7 @@ func _no_aircraft() -> void:
 	for entry in state.aircraft:
 		entry["repair_days"] = 1
 	SaveService.save(state)
-	var screen: Node = await _open("three_targets")
+	var screen: Node = await _open("sample_standard")
 	_check("hazır uçak yok: boş durum ve kapalı başlatma", screen.aircraft_uid == "" and screen.no_aircraft.visible
 		and not screen.preview.visible and screen.start_button.get_block_reason() == Texts.t("briefing.blocked_no_aircraft"), null)
 	_check("ekipman eklenemez", screen.munition_rows.is_empty() and not screen.can_add("light"), null)
@@ -234,19 +234,19 @@ func _no_aircraft() -> void:
 ## Geri ve Esc geldiği ekrana döner, seçimi korur.
 func _back() -> void:
 	SaveService.save(_state())
-	var screen: Node = await _open("crete_port", "ac_4", "", "missions")
+	var screen: Node = await _open("sample_complex", "ac_4", "", "missions")
 	screen.back_button.activated.emit()
 	for i in 3:
 		await process_frame
 	_check("Görev Merkezi'nden gelince görev seçili döner", current_scene.scene_file_path == SceneFlow.MISSION_CENTER_PATH
-		and current_scene.mission_id == "crete_port", current_scene.scene_file_path)
-	screen = await _open("crete_port", "ac_4", "", "hangar")
+		and current_scene.mission_id == "sample_complex", current_scene.scene_file_path)
+	screen = await _open("sample_complex", "ac_4", "", "hangar")
 	screen.shell.back_requested.emit()
 	for i in 3:
 		await process_frame
 	_check("Hangar'dan gelince uçak seçili döner", current_scene.scene_file_path == SceneFlow.HANGAR_PATH
 		and current_scene.aircraft_uid == "ac_4", current_scene.scene_file_path)
-	screen = await _open("crete_port", "ac_4")
+	screen = await _open("sample_complex", "ac_4")
 	screen._unhandled_input(_escape())
 	for i in 3:
 		await process_frame
@@ -284,7 +284,7 @@ func _layout() -> void:
 ## Görevi Başlat mevcut akışla görevi seçimlerle başlatır; tekrar komutu engellenir.
 func _start() -> void:
 	SaveService.save(_state())
-	var screen: Node = await _open("three_targets", "ac_4", "hard")
+	var screen: Node = await _open("sample_standard", "ac_4", "hard")
 	screen.change_count("standard", 1)
 	screen.weather_buttons["cloudy"].pressed.emit()
 	screen.start_button.pressed.emit()
@@ -292,7 +292,7 @@ func _start() -> void:
 	for i in 5:
 		await process_frame
 	var mission: Node = current_scene
-	_check("görev seçimlerle başlar", mission.scene_file_path == SceneFlow.MISSION_PATH and mission.mission_id == "three_targets"
+	_check("görev seçimlerle başlar", mission.scene_file_path == SceneFlow.MISSION_PATH and mission.mission_id == "sample_standard"
 		and mission.aircraft_uid == "ac_4" and mission.difficulty_id == "hard" and mission.weather_id == "cloudy"
 		and mission.loadout == {"standard": 1}, [mission.scene_file_path, mission.get("loadout")])
 	mission.set_process(false)

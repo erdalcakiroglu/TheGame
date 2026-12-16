@@ -17,9 +17,9 @@ var _catalog: RefCounted
 
 
 func _init() -> void:
-	SaveService.path = "user://test_save.json"
-	OptionsService.path = "user://test_options.json"
-	DirAccess.remove_absolute("user://test_options.json")
+	SaveService.path = "user://test_hangar_save.json"
+	OptionsService.path = "user://test_hangar_options.json"
+	DirAccess.remove_absolute("user://test_hangar_options.json")
 	DirAccess.remove_absolute(SaveService.path)
 	await process_frame
 	_catalog = CatalogLoader.new()
@@ -203,14 +203,14 @@ func _blocked(base: Node3D, path: Array[Vector3], half_span: float, half_length:
 	return blocked
 
 
-## Yeni kayıt: 3 TB2 ve 1 ANKA; İHA-01 ile "2. Üç Hedef".
+## Yeni kayıt: 3 TB2 ve 1 ANKA; İHA-01 ile "Örnek B".
 func _start() -> Node:
 	DirAccess.remove_absolute(SaveService.path)
 	var state: RefCounted = SaveService.load_or_create(_catalog)["state"]
 	state.add_aircraft(_catalog, "uav_scout")
 	state.credits = 1000
 	SaveService.save(state)
-	SceneFlow.start_mission(self, _catalog, {"light": 4}, "clear", "three_targets", "ac_1")
+	SceneFlow.start_mission(self, _catalog, {"light": 4}, "clear", "sample_standard", "ac_1")
 	for i in 5:
 		await process_frame
 	current_scene.set_process(false)
@@ -329,7 +329,7 @@ func _replacement() -> void:
 
 func _no_spare() -> void:
 	DirAccess.remove_absolute(SaveService.path)
-	SceneFlow.start_mission(self, _catalog, {"light": 2}, "clear", "three_targets")
+	SceneFlow.start_mission(self, _catalog, {"light": 2}, "clear", "sample_standard")
 	for i in 5:
 		await process_frame
 	var scene := current_scene

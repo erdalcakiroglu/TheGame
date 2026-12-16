@@ -24,13 +24,14 @@ func _init() -> void:
 	SaveService.path = TEST_SAVE
 	var catalog := CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
+	load("res://tests/fixed_balance.gd").pin_scenarios(catalog)
 	SaveService.save(FleetState.new_game(catalog))
 	Texts.load_locale("tr")
 	_check("pusula: 0 K, 90 D, 270 B, 359 K", InstrumentPanel.wind_name(0) == "K" and InstrumentPanel.wind_name(90) == "D" and InstrumentPanel.wind_name(270) == "B" and InstrumentPanel.wind_name(359) == "K", [])
 
 	await process_frame
 	root.size = Vector2i(1280, 720)   # ekransız çalışmada pencere 64×64 kalır; HUD yerleşimi gerçek boyda ölçülür
-	SceneFlow.start_mission(self, catalog, {"light": 2}, "cloudy", "three_targets")
+	SceneFlow.start_mission(self, catalog, {"light": 2}, "cloudy", "sample_standard")
 	for i in 3:
 		await process_frame
 	var scene := current_scene
@@ -220,6 +221,7 @@ func _init() -> void:
 	_check("onay penceresi Türkçe", hud.abandon_dialog.title == "Görevi Bırak" and hud.abandon_dialog.get_ok_button().text == "Görevi Bırak"
 		and hud.abandon_dialog.get_cancel_button().text == "Devam Et", [hud.abandon_dialog.title, hud.abandon_dialog.get_ok_button().text])
 	hud.show_message("Deneme mesajı")
+	await process_frame   # Yeni metnin genişliği yerleşime yansısın.
 	_check("mesaj bandı görünür ve metni taşır", hud.get_message() == "Deneme mesajı" and hud._message_panel.visible, hud.get_message())
 	var middle: float = hud._message_panel.get_global_rect().get_center().x
 	_check("mesaj bandı üst ortada", absf(middle - screen_size.x / 2.0) < 2.0, [middle, screen_size.x])
@@ -237,7 +239,7 @@ func _init() -> void:
 	_check("dolunca doldur kapalı", prep.munition_rows["light"]["fill"].disabled and prep.munition_rows["standard"]["fill"].disabled, [])
 
 	# Sonuç ekranı: kapalı "Tekrar Dene"nin nedeni yazar
-	var result := {"success": true, "mission_id": "three_targets", "difficulty_id": "normal", "reason": "objectives_done",
+	var result := {"success": true, "mission_id": "sample_standard", "difficulty_id": "normal", "reason": "objectives_done",
 		"elapsed": 100, "aircraft_hp": 60, "aircraft_max_hp": 100, "energy_left": 50, "objective": "strike",
 		"targets_down": 3, "targets_total": 3, "munitions_used": {"light": 2}, "score": 200, "seed": 1, "aircraft_uid": "ac_1",
 		"fleet": {"status": "damaged", "name": "İHA-01", "repair_days": 2, "others": [], "delivery_days": 0,

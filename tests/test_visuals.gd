@@ -22,12 +22,13 @@ func _init() -> void:
 	OptionsService.save_volume_percent(100)
 	var catalog := CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
+	load("res://tests/fixed_balance.gd").pin_scenarios(catalog)
 	Texts.load_locale("tr")
 
 	await _test_theme(catalog)
 	_test_terrain(catalog)
 
-	SceneFlow.start_mission(self, catalog, {"light": 3}, "clear", "three_targets")
+	SceneFlow.start_mission(self, catalog, {"light": 3}, "clear", "sample_standard")
 	for i in 5:
 		await process_frame
 	var scene := current_scene
@@ -120,7 +121,7 @@ func _test_sound_timing(scene: Node) -> void:
 
 ## Ekranlar arayüz kiti temasını kullanır; açık ve kapalı düğme ayırt edilir; asıl eylem vurguludur.
 func _test_theme(catalog: RefCounted) -> void:
-	SceneFlow.go_to_preparation(self, catalog, "three_targets")
+	SceneFlow.go_to_preparation(self, catalog, "sample_standard")
 	for i in 3:
 		await process_frame
 	var prep: Control = current_scene
@@ -136,17 +137,18 @@ func _test_theme(catalog: RefCounted) -> void:
 
 ## Arazi: her haritada dağ, orman ve nehir vardır; üs ve pist boştur; aynı seed aynı araziyi verir.
 func _test_terrain(catalog: RefCounted) -> void:
-	for map_id in ["island_01", "island_02"]:
+	for map_id in ["island_01", "border_01"]:
 		var data: Dictionary = catalog.get_map(map_id)
 		var view: RefCounted = MapLayout.new()
 		view.setup(data)
 		var base := Vector2(data["spawn_points"][0]["position"][0], data["spawn_points"][0]["position"][1])
-		_check("%s: dağ, orman, nehir var" % map_id, view._ridges.size() >= 2 and view._trees.size() > 200 and view._rivers.size() == 2,
+		_check("%s: dağ, orman, nehir var" % map_id, view._ridges.size() >= 2 and view._trees.size() > 200 and view._rivers.size() == data["visual"]["rivers"].size() and not view._rivers.is_empty(),
 			[view._ridges.size(), view._trees.size(), view._rivers.size()])
 		_check("%s: üs çevresinde dağ ve ağaç yok" % map_id,
 			view._ridges.all(func(r): return r.all(func(c): return c["top"].distance_to(base) > 190.0)) and view._trees.all(func(t): return t[0].distance_to(base) > 140.0), [])
-		_check("%s: nehirler karada doğup denize ulaşır" % map_id, view._rivers.all(func(r):
-			return view.is_on_land(r["path"][0]) and not view.is_on_land(r["path"][-1])), view._rivers.map(func(r): return [r["path"][0], r["path"][-1]]))
+		if map_id == "island_01":
+			_check("%s: nehirler karada doğup denize ulaşır" % map_id, view._rivers.all(func(r):
+				return view.is_on_land(r["path"][0]) and not view.is_on_land(r["path"][-1])), view._rivers.map(func(r): return [r["path"][0], r["path"][-1]]))
 		var again: RefCounted = MapLayout.new()
 		again.setup(data)
 		_check("%s: aynı seed aynı arazi" % map_id, again._trees == view._trees and again._rivers == view._rivers, [])

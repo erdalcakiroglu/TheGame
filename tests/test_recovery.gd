@@ -73,7 +73,7 @@ func _test_values() -> void:
 	_check("roket 2,5 sn; paraşüt 8 sn; toplama 20 sn", float(data["launch"]["boost_seconds"]) == 2.5
 		and float(data["recovery"]["descent_seconds"]) == 8.0 and float(data["recovery"]["collect_seconds"]) == 20.0, data["recovery"])
 	var zones_ok := true
-	for map_id in ["island_01", "island_02", "crete_01", "coast_01"]:
+	for map_id in ["island_01", "border_01"]:
 		var map: Dictionary = _catalog.get_map(map_id)
 		zones_ok = zones_ok and float(map["recovery_zone"]["side"]) == 150.0 and float(map["recovery_zone"]["radius"]) == 35.0
 	_check("her haritada toplama alanı: pistin 150 birim solunda, 35 birim yarıçap", zones_ok, [])

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "locale": "en",
   "languages": ["en", "tr"],
-  "start_mission_id": "three_targets",
+  "start_mission_id": "training_flight",
   "start_aircraft_id": "uav_01",
   "start_weather_id": "clear",
   "briefing_weather_id": "random",

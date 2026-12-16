@@ -59,7 +59,7 @@ func _catalog_rules() -> void:
 		and (watch["object_spawns"] as Array).size() == 23 and (raid["air_defense_spawns"] as Array).size() == 10, watch.get("map_id"))
 	_check("hedef sayısı harekâta özgüdür: keşif 5, taarruz 4", CatalogLoader.objective_count(watch) == 5
 		and CatalogLoader.objective_count(raid) == 4, [CatalogLoader.objective_count(watch), CatalogLoader.objective_count(raid)])
-	_check("eski görevde hedef sayısı bütün hedeflerdir", CatalogLoader.objective_count(_catalog.get_mission("three_targets")) == 3, null)
+	_check("eğitimde hedef sayısı bütün hedeflerdir", CatalogLoader.objective_count(_catalog.get_mission("training_recon")) == 3, null)
 	_check("harekâtta süre sınırı yok (0)", float(watch["time_limit_seconds"]) == 0.0 and float(raid["time_limit_seconds"]) == 0.0, null)
 	var available: Array = _catalog.get_available_missions().map(func(m): return str(m["id"]))
 	_check("sunulan görevler: altı eğitim, ardından sekiz harekât", available == TRAINING + ["border_watch", "border_raid", "border_river_watch", "border_bridges", "border_pass_watch", "border_pass_open", "border_plateau_watch", "border_final"], available)

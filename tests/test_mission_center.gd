@@ -123,7 +123,7 @@ func _maps() -> void:
 	model.free_layout()
 	var maps: Node = MissionMaps.new()
 	root.add_child(maps)
-	maps.render(_catalog, ["first_sortie"])
+	maps.render(_catalog, ["sample_basic"])
 	_check("ekransız çalışmada arka plan çizimi yapılmaz", maps._tasks.is_empty() and MissionMaps.cache.is_empty(), null)
 	maps.queue_free()
 

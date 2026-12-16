@@ -108,6 +108,11 @@ func _write_variant(mutations: Dictionary) -> Dictionary:
 	var paths := {}
 	for key in CatalogLoader.DEFAULT_PATHS:
 		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CatalogLoader.DEFAULT_PATHS[key]))
+		if key == "missions" and mutations.has(key):
+			var samples: Array = preload("res://tests/fixed_balance.gd").SAMPLES.duplicate(true)
+			for sample in samples:
+				sample.erase("category")
+			data["missions"] = samples + data["missions"]
 		if mutations.has(key):
 			mutations[key].call(data)
 		var path: String = "%s/%s.json" % [TMP_DIR, key]
@@ -240,7 +245,7 @@ func _test_munition_data() -> void:
 		extra["id"] = "storm"
 		d["weather"].append(extra)})
 	_expect_error("dil dosyasında adı olmayan kayıt hata verir (L10N)", errs, "data.weather.storm.name")
-	errs = _run({"maps": func(d): d["maps"][1]["visual"]["islands"][0]["radius"] = 0})
+	errs = _run({"maps": func(d): d["maps"][0]["visual"]["islands"] = [{"position": [200, 200], "radius": 0}]})
 	_expect_error("harita: ada yarıçapı pozitif olmalı", errs, "radius")
 	errs = _run({"settings": func(d): d["locale"] = "xx"})
 	_expect_error("locale seçilebilir dillerden olmalı", errs, "'locale' must be one of")
@@ -268,7 +273,7 @@ func _test_air_defense_data() -> void:
 	_expect_error("savunma: bilinmeyen algılayıcı", errs, "sensor")
 	errs = _run({"air_defense": func(d): d["air_defense"][0]["game_stats"].erase("ceiling_m")})
 	_expect_error("savunma: tavan zorunlu", errs, "ceiling_m")
-	errs = _run({"maps": func(d): d["maps"][2]["visual"]["coastlines"][0]["points"] = [[0, 0], [10, 0]]})
+	errs = _run({"maps": func(d): d["maps"][0]["visual"]["coastlines"] = [{"points": [[0, 0], [10, 0]]}]})
 	_expect_error("harita: kıyı en az 3 nokta", errs, "points")
 	errs = _run({"air_defense": func(d): d["air_defense"][0]["visual"]["model"] = "tank"})
 	_expect_error("savunma: bilinmeyen model", errs, "model")

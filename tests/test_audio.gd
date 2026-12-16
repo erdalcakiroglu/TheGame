@@ -23,6 +23,7 @@ func _init() -> void:
 	DirAccess.remove_absolute(TEST_OPTIONS)
 	var catalog := CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
+	load("res://tests/fixed_balance.gd").pin_scenarios(catalog)
 	var rate := int(catalog.settings["audio_settings"]["mix_rate"])
 	var sounds: Array = catalog.get_all_sounds()
 	_check("16 ses tanımlı", sounds.size() == 16, sounds.size())
@@ -114,7 +115,7 @@ func _test_engine(catalog: RefCounted, rate: int) -> void:
 			and stream.loop_end == int(float(engine["duration"]) * rate), stream.loop_end)
 		_check("%s: sessiz değil, taşma yok" % engine["id"], peak > 3000 and clipped == 0, [peak, clipped])
 	Texts.load_locale("tr")
-	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "three_targets")
+	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "sample_standard")
 	for i in 3:
 		await process_frame
 	var scene := current_scene

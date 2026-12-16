@@ -28,6 +28,7 @@ func _init() -> void:
 	await process_frame
 	var catalog: RefCounted = CatalogLoader.new()
 	catalog.load_all()
+	load("res://tests/fixed_balance.gd").pin_scenarios(catalog)
 	Texts.load_locale(catalog.language)
 	var results := []
 	for run in ["1", "2"]:
@@ -46,7 +47,7 @@ func _init() -> void:
 ## Görevi açar, uçağı pist yönünde uçurur, ısınmadan sonra kare sürelerini toplar.
 func _measure(catalog: RefCounted, style: String, frames: int) -> Dictionary:
 	var old_scene := current_scene
-	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "first_sortie", "ac_1", "normal")
+	SceneFlow.start_mission(self, catalog, {"light": 2}, "clear", "sample_basic", "ac_1", "normal")
 	while current_scene == old_scene or current_scene == null or not current_scene.is_node_ready():
 		await process_frame
 	var scene: Node = current_scene

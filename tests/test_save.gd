@@ -48,14 +48,14 @@ func _init() -> void:
 	state.get_aircraft("ac_2")["repair_days"] = 3
 	state.aircraft.erase(state.get_aircraft("ac_3"))
 	state.deliveries.append({"days_left": 5, "type_id": "uav_heavy"})
-	state.history.append({"day": 6, "mission_id": "three_targets", "success": true, "score": 400, "aircraft_uid": "ac_1"})
-	state.best_scores["three_targets"] = 400
+	state.history.append({"day": 6, "mission_id": "sample_standard", "success": true, "score": 400, "aircraft_uid": "ac_1"})
+	state.best_scores["sample_standard"] = 400
 	_check("kaydedilir", SaveService.save(state), [])
 	var second := SaveService.load_or_create(catalog)
 	var loaded: RefCounted = second["state"]
 	_check("yüklenir", second["status"] == "loaded", second)
 	_check("gün, uçaklar, hasar ve tamir korunur", loaded.day == 7 and loaded.aircraft.size() == 2 and loaded.get_aircraft("ac_2")["hp"] == 40 and loaded.get_aircraft("ac_2")["repair_days"] == 3, loaded.to_dict())
-	_check("teslimat, geçmiş ve en iyi puan korunur", loaded.deliveries == [{"days_left": 5, "type_id": "uav_heavy"}] and loaded.history.size() == 1 and loaded.best_scores == {"three_targets": 400}, loaded.to_dict())
+	_check("teslimat, geçmiş ve en iyi puan korunur", loaded.deliveries == [{"days_left": 5, "type_id": "uav_heavy"}] and loaded.history.size() == 1 and loaded.best_scores == {"sample_standard": 400}, loaded.to_dict())
 	_check("kredi korunur", loaded.credits == 1234, loaded.credits)
 	_check("silinen uçağın kimliği yeniden kullanılmaz", loaded.add_aircraft(catalog, "uav_01")["uid"] == "ac_4", [])
 	_check("geçici dosya kalmaz", not FileAccess.file_exists(PATH + ".tmp"), [])
@@ -83,8 +83,8 @@ func _init() -> void:
 	fleet.get_aircraft("ac_2")["hp"] = 50
 	fleet.get_aircraft("ac_2")["repair_days"] = 2
 	fleet.deliveries.append({"days_left": 4})
-	fleet.history.append({"day": 1, "mission_id": "first_sortie", "success": true, "score": 270, "aircraft_uid": "ac_1", "aircraft_name": "İHA-01"})
-	fleet.best_scores["first_sortie"] = 270
+	fleet.history.append({"day": 1, "mission_id": "training_flight", "success": true, "score": 270, "aircraft_uid": "ac_1", "aircraft_name": "İHA-01"})
+	fleet.best_scores["training_flight"] = 270
 	SaveService.save(fleet)
 	var base: Control = load(SceneFlow.COMMAND_CENTER_PATH).instantiate()
 	root.add_child(base)
@@ -93,7 +93,7 @@ func _init() -> void:
 		and base.kpis["supply"].get_value() == "1" and base.kpis["hangar"].get_value() == "4/12",
 		[base.kpis["ready"].get_value(), base.kpis["maintenance"].get_value(), base.kpis["supply"].get_value(), base.kpis["hangar"].get_value()])
 	var texts := _all_text(base)
-	_check("tamir, teslimat ve geçmiş görünür", texts.contains("İHA-02") and texts.contains("1. İlk Sorti") and texts.contains("270 puan"), texts)
+	_check("tamir, teslimat ve geçmiş görünür", texts.contains("İHA-02") and texts.contains("Eğitim 1: İlk Uçuş") and texts.contains("270 puan"), texts)
 	base._on_next_day()
 	await process_frame
 	_check("sonraki gün: ekran ve kayıt güncellenir", base.shell.get_status("day") == "2" and SaveService.load_or_create(catalog)["state"].day == 2,
@@ -119,7 +119,7 @@ func _init() -> void:
 
 
 func _result(uid: String, success: bool, reason: String, hp: int, score := 0) -> Dictionary:
-	return {"aircraft_uid": uid, "mission_id": "three_targets", "success": success, "reason": reason, "aircraft_hp": hp, "score": score}
+	return {"aircraft_uid": uid, "mission_id": "sample_standard", "success": success, "reason": reason, "aircraft_hp": hp, "score": score}
 
 
 ## Alan türü beklenenden farklıysa betik hatası değil, "bozuk kayıt" sonucu çıkar.
@@ -139,7 +139,7 @@ func _test_wrong_types(catalog: RefCounted) -> void:
 		_check("%s: bozuk kayıt bildirilir ve yedeklenir" % case_name, result["status"] == "corrupt"
 			and not result["errors"].is_empty() and FileAccess.file_exists(PATH + ".bak"), result["errors"])
 	var old: Dictionary = good.duplicate(true)
-	old["history"] = [{"day": 1, "mission_id": "three_targets", "success": true, "score": 10, "aircraft_uid": "ac_1"}]
+	old["history"] = [{"day": 1, "mission_id": "sample_standard", "success": true, "score": 10, "aircraft_uid": "ac_1"}]
 	_clean()
 	_write(JSON.stringify(old))
 	_check("eski geçmiş satırı (uçak adı yok) yüklenir", SaveService.load_or_create(catalog)["status"] == "loaded", [])
@@ -151,12 +151,12 @@ func _test_fleet_rules(catalog: RefCounted) -> void:
 	var s: RefCounted = FleetState.new_game(catalog)
 	var o: Dictionary = FleetRules.apply_mission_result(s, _result("ac_1", true, "objectives_done", 100, 400), catalog)
 	_check("hasarsız dönüş: hazır, gün +1", o["status"] == "ok" and s.get_aircraft("ac_1")["repair_days"] == 0 and s.day == 2, o)
-	_check("geçmiş ve en iyi puan yazılır", s.history.size() == 1 and s.history[0]["day"] == 1 and s.best_scores["three_targets"] == 400, s.history)
+	_check("geçmiş ve en iyi puan yazılır", s.history.size() == 1 and s.history[0]["day"] == 1 and s.best_scores["sample_standard"] == 400, s.history)
 	o = FleetRules.apply_mission_result(s, _result("ac_2", false, "abandoned", 40), catalog)
 	_check("görevi bırakınca uçak hasarıyla döner: 60 hasar = 3 gün", o["status"] == "damaged" and o["repair_days"] == 3 and s.get_aircraft("ac_2")["hp"] == 40 and s.aircraft.size() == 3, o)
 	FleetRules.apply_mission_result(s, _result("ac_1", true, "objectives_done", 100, 300), catalog)
 	_check("başka görev de tamiri ilerletir", s.get_aircraft("ac_2")["repair_days"] == 2, s.get_aircraft("ac_2"))
-	_check("en iyi puan düşmez", s.best_scores["three_targets"] == 400, s.best_scores)
+	_check("en iyi puan düşmez", s.best_scores["sample_standard"] == 400, s.best_scores)
 	FleetRules.advance_day(s, catalog)
 	_check("tamir bitmeden can dolmaz", s.get_aircraft("ac_2")["hp"] == 40, [])
 	FleetRules.advance_day(s, catalog)
@@ -240,7 +240,7 @@ func _test_stock_limits(catalog: RefCounted) -> void:
 	poor.aircraft[0]["type_id"] = "uav_heavy"
 	poor.aircraft[0]["hp"] = 160
 	SaveService.save(poor)
-	SceneFlow.go_to_preparation(self, catalog, "first_sortie", "ac_1")
+	SceneFlow.go_to_preparation(self, catalog, "sample_basic", "ac_1")
 	for i in 3:
 		await process_frame
 	var prep := current_scene
@@ -254,7 +254,7 @@ func _test_stock_limits(catalog: RefCounted) -> void:
 	poor.munitions["standard"] = 2
 	poor.munitions["light"] = 2
 	SaveService.save(poor)
-	SceneFlow.start_mission(self, catalog, {"standard": 2, "light": 1}, "clear", "first_sortie", "ac_1")
+	SceneFlow.start_mission(self, catalog, {"standard": 2, "light": 1}, "clear", "sample_basic", "ac_1")
 	for i in 3:
 		await process_frame
 	var aircraft: Node2D = current_scene._aircraft
@@ -360,10 +360,10 @@ func _test_difficulty(catalog: RefCounted) -> void:
 	_check("kolay: ödül ×0,75", FleetRules.apply_mission_result(state, r, catalog)["reward"] == 300, [])
 	r = _result("ac_3", true, "objectives_done", 100, 400)
 	r["difficulty_id"] = "hard"
-	r["mission_id"] = "first_sortie"
+	r["mission_id"] = "sample_basic"
 	_check("savunmasız görevde zorluk etkisiz", FleetRules.apply_mission_result(state, r, catalog)["reward"] == 400, [])
 	SaveService.save(FleetState.new_game(catalog))
-	SceneFlow.go_to_preparation(self, catalog, "guarded_command", "ac_1", "hard")
+	SceneFlow.go_to_preparation(self, catalog, "sample_complex", "ac_1", "hard")
 	for i in 3:
 		await process_frame
 	_check("hazırlık zorluk etkisini yazar", current_scene.difficulty_info.text == "Savunma isabeti +10 puan · atış aralığı ×0.8 · ödül ×1.5",
@@ -377,7 +377,7 @@ func _test_difficulty(catalog: RefCounted) -> void:
 	current_scene._controller.abandon()
 	for i in 3:
 		await process_frame
-	_check("sonuç ekranı zorluğu yazar", _all_text(current_scene).contains("3. Korunan Komuta · Zorluk: Zor"), _all_text(current_scene))
+	_check("sonuç ekranı zorluğu yazar", _all_text(current_scene).contains("Örnek C · Zorluk: Zor"), _all_text(current_scene))
 
 
 func _test_new_game(catalog: RefCounted) -> void:
@@ -445,7 +445,7 @@ func _test_types(catalog: RefCounted) -> void:
 	await process_frame
 	var saved: RefCounted = SaveService.load_or_create(catalog)["state"]
 	_check("tedarik: ağır İHA siparişi kaydedilir", saved.credits == 900 and saved.deliveries[-1]["type_id"] == "uav_heavy", saved.to_dict())
-	SceneFlow.start_mission(self, catalog, {"light": 4}, "clear", "first_sortie", "ac_4")
+	SceneFlow.start_mission(self, catalog, {"light": 4}, "clear", "sample_basic", "ac_4")
 	for i in 3:
 		await process_frame
 	var aircraft: Node2D = current_scene._aircraft
@@ -507,7 +507,7 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	fleet.add_aircraft(catalog, "uav_anka3")
 	fleet.credits = 1000
 	SaveService.save(fleet)
-	SceneFlow.go_to_preparation(self, catalog, "three_targets", "ac_4")
+	SceneFlow.go_to_preparation(self, catalog, "sample_standard", "ac_4")
 	for i in 3:
 		await process_frame
 	var prep := current_scene
@@ -523,7 +523,7 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	text = prep._info_card.get_body_text()
 	_check("mühimmat bilgi kartı", prep._info_card.title == "TOLUN" and text.contains("Menzil: 102 km") and text.contains("menzil 1300 birim"), text)
 	prep._info_card.hide()
-	SceneFlow.start_mission(self, catalog, {"teber": 1}, "clear", "three_targets", "ac_4")
+	SceneFlow.start_mission(self, catalog, {"teber": 1}, "clear", "sample_standard", "ac_4")
 	for i in 3:
 		await process_frame
 	var defense: Node2D = current_scene._air_defenses[0]
@@ -543,7 +543,7 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 ## Uçtan uca: hangardaki uçakla görev → hasar → kayıt → sonuç ekranı.
 func _test_mission_updates_fleet(catalog: RefCounted) -> void:
 	SaveService.save(FleetState.new_game(catalog))
-	SceneFlow.start_mission(self, catalog, {"light": 1}, "clear", "first_sortie", "ac_3")
+	SceneFlow.start_mission(self, catalog, {"light": 1}, "clear", "sample_basic", "ac_3")
 	for i in 3:
 		await process_frame
 	current_scene._aircraft.apply_damage(30)
@@ -560,7 +560,7 @@ func _test_mission_updates_fleet(catalog: RefCounted) -> void:
 	_check("tamirdeki uçakla tekrar denenmez: hazır yedek uçar (§29)", not current_scene.retry_button.disabled
 		and current_scene.retry_uid == "ac_1", current_scene.retry_uid)
 	# Düşen uçak
-	SceneFlow.start_mission(self, catalog, {"light": 1}, "clear", "first_sortie", "ac_1")
+	SceneFlow.start_mission(self, catalog, {"light": 1}, "clear", "sample_basic", "ac_1")
 	for i in 3:
 		await process_frame
 	current_scene._aircraft.apply_damage(1000)

@@ -183,6 +183,8 @@ Değerler `data/aircraft.json` (`energy`, `energy_per_second`, `low_energy_thres
 - Araç seçiliyken, elde bulunan her mühimmat türü için menzil halkası çizilir; seçili mühimmatınki kalın ve parlak, diğerleri soluktur. Biten mühimmatın halkası gösterilmez. Renk: `aircraft.json` → `visual.range_color`.
 
 ## 20. Görevler (0.2)
+> **KARİYER-6** — Bu bölümdeki eski görev veya harita içeriği kaldırıldı. Genel oyun kuralları geçerliliğini korur. Güncel liste için §97’ye bakın.
+
 Değerler `data/missions.json` içindedir; başlangıçta seçili görev `game_settings.json` → `start_mission_id`. Yerleşimler artık haritada değil görevdedir (§12 ve §15'teki yerleşimler "2. Üç Hedef" görevine aittir).
 - Tek görev türü vardır: görevdeki tüm yer hedeflerini devre dışı bırak ve üsse dön (§7). Savunmalar hedef sayılmaz.
 | Görev | Hedefler | Hava savunması | Süre |
@@ -378,11 +380,15 @@ Kaynaklar ve üretici sayfalarıyla farklar: `docs/TEKNIK_BILGILER.md` §4.
 - **Hangar ve tedarikte uçak özellikleri (2.0 BİLGİ-1, kullanıcı isteği, 14 Aralık 2026: "UAV bilgilerini daha anlaşılır yapmalıyız"):** değerler birimleriyle yazılır: seyir hızı km/s (görevdeki hız göstergesiyle aynı çevrim: `move_speed` × `instrument_display.speed_scale`), uçuş süresi dakika, mühimmat yükü "n yuva" (yuvası olmayan uçakta "Silahsız"), kamera menzili "n birim", radar izi "%n (düşük iyi)". Hangarda her özelliğin altındaki çubuk, değeri katalogdaki en iyi uçağa oranlar (radar izinde çubuk gizliliği gösterir); fareyle üstüne gelince özelliğin oyunda ne işe yaradığı bir cümleyle açıklanır. "Taşıyabildiği mühimmat" satırı, uçağın mühimmatlarını yalnız o türle yüklendiğinde taşıyabildiği en çok adetle listeler (yuva ÷ mühimmatın yuva bedeli). "Bilgi" kartındaki oyun değerleri satırı da aynı birimleri kullanır (uçak: gövde, seyir hızı km/s, uçuş süresi, yuva, kamera menzili birim; mühimmat: menzil birim, kapladığı yuva, birim değeri). Tedarik ekranı (2.0 BİLGİ-1c): uçak ayrıntısında aynı "Taşıyabildiği mühimmat" listesi; mühimmat ayrıntısında menzil birimli (asgari menzili olan mühimmatta "130 – 360 birim"), güdüm açıklamalı ("Lazer (hedefi görmesi gerekir)", "GPS (arazinin üstünden aşar)"), "Kapladığı yer n yuva" ve o mühimmatı kullanabilen uçak tiplerini sayan "Taşıyan uçaklar" satırı. Hazırlık ekranı (2.0 BİLGİ-1d): her mühimmat kartında "n yuva · depoda n" satırının altında "Hasar n · menzil n · lazer/GPS" satırı; üstüne gelince güdümün ne anlama geldiği yazar. Hazırlık kartındaki ipucu asgari atış mesafesini de yazar. İngilizce metinlerde tekil düzeltmesi (2.0 BİLGİ-1e): "1 slots", "1 days", "1 units", "1 credits" yerine "1 slot", "1 day"…; sözcük listesi `data/locales/en.json` › `format.singular_words` içindedir, Türkçede liste boştur. Yalnızca gösterimdir; hiçbir oyun değeri değişmedi.
 
 ## 35. İkinci harita (0.6, iş paketi 2)
+> **KARİYER-6** — Bu bölümdeki eski görev veya harita içeriği kaldırıldı. Genel oyun kuralları geçerliliğini korur. Güncel liste için §97’ye bakın.
+
 Değerler `data/maps.json` (`island_02`) ve `data/missions.json` (`archipelago_strike`).
 - Takımada-02: dört ada, pist **doğuya** bakar (`runway_heading_deg` 90), üs güneybatı adasında (225, 1755; 8 Aralık 2026'da güneybatıya taşındı: keşif görevindeki SİPER dahil hiçbir savunmanın menzili üsse ulaşmaz, kalkışta kaçınılmaz hasar olmaz). `visual.islands` ada listesidir; verilmezse haritada ortada tek ada çizilir. Arazi dekoratiftir.
 - "4. Takımada Baskını": üç hedef üç ayrı adada, iki sabit hava savunması, süre 900 sn.
 
 ## 36. Keşif görevi (0.6, iş paketi 3)
+> **KARİYER-6** — Bu bölümdeki eski görev veya harita içeriği kaldırıldı. Genel oyun kuralları geçerliliğini korur. Güncel liste için §97’ye bakın.
+
 Her görevin `data/missions.json` içinde `objective` alanı vardır: `strike` (taarruz) veya `recon` (keşif).
 - Keşifte hedef, `object_spawns` noktalarını sensör veya kamerayla **tespit etmektir**; nokta görünür olunca sayılır. Atış gerekmez; vurmak ek puan vermez. Hava savunmaları sayılmaz.
 - Başarı: tüm noktalar tespit edilmiş **ve** araç hayatta üste. Puan: tespit başına `points_per_target` (100) + hayatta kalma + kalan enerji; kredi ve zorluk kuralları aynıdır.
@@ -720,6 +726,8 @@ Değerler `data/air_defense.json`, `data/aircraft.json` (`radar_signature`) ve `
   - Savunmanın isabet oranı ve araca verdiği hasar parça hasarıyla değişmez.
 
 ## 56. Kurgusal Girit haritası (1.9, kullanıcı kararı)
+> **KARİYER-6** — Bu bölümdeki eski görev veya harita içeriği kaldırıldı. Genel oyun kuralları geçerliliğini korur. Güncel liste için §97’ye bakın.
+
 Değerler `data/maps.json` (`crete_01`), `data/view3d.json` › `maps` › `crete_01`, `data/missions.json` (`crete_*`) ve `data/ground_targets.json` (`naval_base`) içindedir. Kaynak: `Girit/` klasöründeki coğrafya belgesi ve harita resmi.
 - **Dünya:** 4096 × 4096 birim, arazi örnek aralığı 8 (örnek sayısı büyütülmüş Island-01 ile aynı: 512). Büyütme (margin) yoktur.
 - **Ana ada:** Girit silüetinden elle çizilmiş kıyı çokgeni (`visual.coastlines`; noktalar resimden 4 birim/piksel ölçekle alındı, kıyıya 14 birimlik kıvrım eklenir). Doğu–batı uzunluğu yaklaşık 3.450 birim.
@@ -807,6 +815,8 @@ Oyun kuralları ve ekonomi değişmez; yalnız süren görev askıya alınıp s�
 - **Yüklenemeyen kayıt** (bozuk dosya, başka kayıt sürümü, değişmiş oyun verisi) yedeklenip kaldırılır; kredi ve filo etkilenmez.
 
 ## 62. Dördüncü harita "Kıyı Cephesi" ve harita ölçeği (2.0 HARİTA-01, kullanıcı isteği, 8 Aralık 2026)
+> **KARİYER-6** — Bu bölümdeki eski görev veya harita içeriği kaldırıldı. Genel oyun kuralları geçerliliğini korur. Güncel liste için §97’ye bakın.
+
 Değerler `data/maps.json` (`coast_01`), `data/missions.json` (`coast_recon`), `data/view3d.json` › `maps` › `coast_01`.
 - **Harita:** 6000 × 6000 birim, hayali. Kuzeyde büyük bir kara kütlesi (batıda burun, kuzeybatıda geniş körfez, güneyde denize uzanan yarımada; kıyı hattı kullanıcının verdiği referans görselin genel biçimini izler), güneyinde boğazlarla ayrılan dokuz ada. Kara, haritanın kenarına taşmaz: dünya sınırında kesik arazi görünmesin diye kuzey ve doğu kıyısı da çizildi.
 - **Arazi:** ortada doğu-batı yönünde ana sıradağ (en yüksek), güneyinde ona koşut ikinci sıra (ortasında nehrin geçtiği boğaz); ikisinin arası vadi, güneyi kıyı ovası. Batıda, doğuda ve batı burnunda küçük sıralar; on bir orman; dört nehir (güneye, kuzey körfezine, batıya ve doğu kıyısına).
@@ -828,6 +838,8 @@ Değerler `data/game_settings.json` (`briefing_weather_id`, `weather_random_weig
 - Doğrudan açılışta (hazırlık ekranı olmadan, testler) hava verilmezse eskisi gibi `start_weather_id` kullanılır.
 
 ## 64. Kıyı Cephesi görevleri (2.0 HARİTA-03, 9 Aralık 2026)
+> **KARİYER-6** — Bu bölümdeki eski görev veya harita içeriği kaldırıldı. Genel oyun kuralları geçerliliğini korur. Güncel liste için §97’ye bakın.
+
 Değerler `data/missions.json`. Dört görevin süresi 1200 sn; zor görevlerde ödül çarpanı 2 (§30).
 
 | Görev | Derece | Hedefler | Savunmalar (2D koordinatı) |
@@ -1104,7 +1116,7 @@ Değerler `data/game_settings.json` (`economy_settings.starting_credits`, `fleet
 ## 78. Eğitim görevleri ve görev kategorileri (2.0 EĞİTİM-1, kullanıcı kararı, 14 Aralık 2026: "Mevcut görevleri disable edelim", "oyunu ilk defa açan kullanıcı training adımlarını açık olarak görmeli", "diğer alanları da hazırlayalım")
 Değerler `data/missions.json` (`category`, `requires`), `data/game_settings.json` (`mission_settings.available_categories`) ve dil dosyalarındadır (`data.mission.<id>.steps`).
 
-- **Kategori:** her görevin kategorisi `training` ya da `career`'dir; yazılmamışsa `career`. Oyuncuya yalnız `available_categories` içindeki kategoriler sunulur. Şu an değer `["training"]`: **mevcut 14 görev kapalıdır** (katalogda durur, silinmedi; Görev Merkezi, hazırlık ve kayıtlar ekranında listelenmez). Ayar yoksa bütün görevler sunulur. Kariyer görevlerinin nasıl açılacağı eğitim aşamasından sonra kararlaştırılacak.
+- **Görev kategorileri** `training` ve `operation` olarak tanımlanır. Görev Merkezi, hazırlık ve kayıtlar ekranı `mission_settings.available_categories` ayarını kullanır. Ayar yoksa tüm görevler sunulur.
 - **Sıralı kilit:** `requires` yazılı görev, o görev başarıyla tamamlanmadan (en iyi puanı olmadan) hazırlanamaz. Görev Merkezi'nde kartta "Kilitli" yazar, "Göreve Hazırla" kapalıdır ve nedeni söyler; hazırlık ekranı yalnız açık görevleri listeler.
 - **Adımlar:** eğitim görevinin adımları Görev Merkezi'nde açıklamanın altında numaralı liste olarak görünür. Eğitim listesinde ekran, sıradaki (açık ve henüz tamamlanmamış) eğitim seçili açılır.
 - **Altı eğitim görevi** (hepsi `island_01`, 15 dk, derece kolay):
@@ -1333,3 +1345,14 @@ Geçidi Aç tamamlanınca Plato Keşfi (`border_plateau_watch`) açılır. Bu ha
 ## 96. Görev Merkezi (2.0 KARİYER-5)
 
 Eğitimler tek grupta, harekâtlar ise bölge kimliğine göre ayrı gruplarda gösterilir. Başlıklarda tamamlanan görev sayısı ve toplam görev sayısı yer alır. Başarı kaydı bulunan görev sıfır puanla da tamamlanmış sayılır. Tekrarlar sayacı artırmaz. Önceden seçilmiş görev korunur. Eğitimle başlayan listede seçim yoksa ilk açık ve tamamlanmamış görev seçilir.
+
+## 97. Etkin görevler ve eski kayıtlar (2.0 KARİYER-6)
+
+| Harita | İçerik | Başlangıç |
+|---|---|---|
+| `island_01` | 6 eğitim | İlk Uçuş |
+| `border_01` | 8 harekât | Eğitim mezuniyeti |
+
+Eski 14 bağımsız görev ve yalnızca bu görevlerin kullandığı Takımada, Girit ve Kıyı Cephesi haritaları katalogdan kaldırıldı. Yeni oyunun başlangıç görevi `training_flight`. Hazırlık ekranına artık bulunmayan bir görev kimliği gelirse sıradaki açık ve tamamlanmamış görev seçilir. Hepsi bittiyse ilk açık görev seçilir.
+
+Kariyer kaydındaki geçmiş ve en iyi puanlar korunur. Katalogda bulunmayan görevler geçmişte kimlikleriyle görünebilir. Askıdaki görev kayıtları için §61’deki veri uyumluluğu kontrolü geçerlidir. Katalog değiştiğinde önceki sürümden kalan askı kaydı geçersiz sayılabilir.

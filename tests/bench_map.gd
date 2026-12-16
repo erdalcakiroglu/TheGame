@@ -18,7 +18,7 @@ const WARMUP_FRAMES := 240
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var frames := int(args[0]) if args.size() > 0 else 600
-	var missions: Array = Array(args[1].split(",")) if args.size() > 1 else ["training_flight", "coast_recon", "border_watch"]
+	var missions: Array = Array(args[1].split(",")) if args.size() > 1 else ["training_flight", "border_watch"]
 	SaveService.path = BENCH_SAVE
 	OptionsService.path = BENCH_OPTIONS
 	_clean()

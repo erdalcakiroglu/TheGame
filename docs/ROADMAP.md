@@ -221,6 +221,8 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **2.0 KARİYER-5 (16 Aralık 2026)** Görev Merkezi eğitimleri ve her bölgenin harekâtlarını ayrı başlıklarda gösterir. Grup ilerlemesi ve görev seçimi §96 kapsamında test edildi.
 
+**2.0 KARİYER-6 (16 Aralık 2026)** Eski 14 görev ve üç harita kaldırıldı. İki etkin haritadaki 14 görev için sıra ve kilit testleri eklendi. Küçük sahne testleri üretim kataloğundan ayrıldı. Kayıt uyumluluğu için KURALLAR §97’ye bakın.
+
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
 ## 5. Riskler

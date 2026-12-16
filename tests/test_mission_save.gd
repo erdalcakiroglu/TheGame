@@ -34,6 +34,7 @@ func _init() -> void:
 	root.size = Vector2i(1280, 720)
 	_catalog = CatalogLoader.new()
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
+	load("res://tests/fixed_balance.gd").pin_scenarios(_catalog)
 	# Sabit seed: senaryodaki uçağın savunmadan sağ çıkıp çıkmaması saate bağlı kalmasın.
 	_catalog.settings["mission_seed"] = TEST_SEED
 	SaveService.save(FleetState.new_game(_catalog))
@@ -62,10 +63,10 @@ func _clean() -> void:
 func _file_rules() -> void:
 	_check("kayıt yokken: none", MissionSaveService.read()["status"] == "none" and not MissionSaveService.exists(),
 		MissionSaveService.read()["status"])
-	var payload := {"summary": {"mission_id": "first_sortie"}, "setup": {"seed": "9007199254740993"}, "state": {"value": 0.1 + 0.2}}
+	var payload := {"summary": {"mission_id": "sample_basic"}, "setup": {"seed": "9007199254740993"}, "state": {"value": 0.1 + 0.2}}
 	_check("kayıt yazılır", MissionSaveService.write(payload) and MissionSaveService.exists(), null)
 	var loaded: Dictionary = MissionSaveService.read()
-	_check("okunur: ok", loaded["status"] == "ok" and loaded["data"]["summary"]["mission_id"] == "first_sortie", loaded["status"])
+	_check("okunur: ok", loaded["status"] == "ok" and loaded["data"]["summary"]["mission_id"] == "sample_basic", loaded["status"])
 	_check("ondalık sayı birebir geri gelir", float(loaded["data"]["state"]["value"]) == 0.1 + 0.2, loaded["data"]["state"]["value"])
 	var numbers: Array = []
 	var generator := RandomNumberGenerator.new()
@@ -108,7 +109,7 @@ func _write_raw(text: String) -> void:
 func _equivalence() -> void:
 	var career_before := FileAccess.get_file_as_string(SAVE)
 	Engine.time_scale = 0.0   # sahne kurulurken geçen gerçek kareler oyunu ilerletmesin: senaryo her seferinde aynı başlar
-	SceneFlow.start_mission(self, _catalog, {"light": 4, "standard": 1}, "cloudy", "guarded_command", "ac_1", "normal")
+	SceneFlow.start_mission(self, _catalog, {"light": 4, "standard": 1}, "cloudy", "sample_complex", "ac_1", "normal")
 	var scene: Node = await _wait_mission(null)
 	_check("görev kurulur", scene != null and scene.can_save(), null)
 	scene.set_process(false)
@@ -123,7 +124,7 @@ func _equivalence() -> void:
 	_check("görev kaydedilir", scene.save_mission() and MissionSaveService.exists(), null)
 	var at_save: Dictionary = scene.capture()
 	_check("kaydetmek kariyer kaydına dokunmaz", FileAccess.get_file_as_string(SAVE) == career_before, null)
-	_check("özet kartı dolu", at_save["summary"]["mission_id"] == "guarded_command" and at_save["summary"]["aircraft_name"] == "İHA-01"
+	_check("özet kartı dolu", at_save["summary"]["mission_id"] == "sample_complex" and at_save["summary"]["aircraft_name"] == "İHA-01"
 		and absf(at_save["summary"]["elapsed"] - 60.0) < 1.0 and at_save["summary"]["targets_total"] == 3, at_save["summary"])
 	# Kesintisiz kol
 	var stopped_a := _play_rest(scene)
@@ -222,7 +223,7 @@ func _difference(a: Variant, b: Variant, at := "") -> String:
 # --- Geri kurulan ayrıntılar ---------------------------------------------------------------------------------
 
 func _restore_details() -> void:
-	SceneFlow.start_mission(self, _catalog, {"light": 2}, "clear", "first_sortie", "ac_2", "easy")
+	SceneFlow.start_mission(self, _catalog, {"light": 2}, "clear", "sample_basic", "ac_2", "easy")
 	var scene: Node = await _wait_mission(null)
 	scene.set_process(false)
 	scene._clock.set_speed(1.0)
@@ -300,7 +301,7 @@ func _step(scene: Node) -> void:
 # --- Görev bitince kayıt silinir -----------------------------------------------------------------------------
 
 func _finish_removes_save() -> void:
-	SceneFlow.start_mission(self, _catalog, {"light": 1}, "clear", "first_sortie", "ac_3", "easy")
+	SceneFlow.start_mission(self, _catalog, {"light": 1}, "clear", "sample_basic", "ac_3", "easy")
 	var scene: Node = await _wait_mission(null)
 	scene.set_process(false)
 	_check("askı kaydı yazılır", scene.save_mission() and MissionSaveService.exists(), null)
@@ -340,7 +341,7 @@ func _check(test_name: String, condition: bool, details: Variant) -> void:
 
 func _interface() -> void:
 	SaveService.save(FleetState.new_game(_catalog))
-	SceneFlow.start_mission(self, _catalog, {"light": 3}, "clear", "first_sortie", "ac_1", "easy")
+	SceneFlow.start_mission(self, _catalog, {"light": 3}, "clear", "training_graduation", "ac_1", "easy")
 	var scene: Node = await _wait_mission(null)
 	scene.set_process(false)
 	scene._clock.set_speed(1.0)
@@ -372,7 +373,7 @@ func _interface() -> void:
 		and menu.menu_buttons["resume_mission"].text == "Göreve Devam Et" and menu._first_item() == menu.menu_buttons["resume_mission"]
 		and menu.menu_buttons["resume_mission"].get_index() == 0, menu.menu_buttons["resume_mission"].text)
 	_check("satırın ipucunda görev ve uçak adı", menu.menu_buttons["resume_mission"].tooltip_text.contains("İHA-01")
-		and menu.menu_buttons["resume_mission"].tooltip_text.contains(str(_catalog.get_mission("first_sortie")["display_name"])),
+		and menu.menu_buttons["resume_mission"].tooltip_text.contains(str(_catalog.get_mission("training_graduation")["display_name"])),
 		menu.menu_buttons["resume_mission"].tooltip_text)
 	# Komuta Merkezi
 	SceneFlow.go_to_base(self, _catalog)
@@ -385,7 +386,7 @@ func _interface() -> void:
 	_check("askıdayken Sonraki Gün gerekçeyle kapalı", base.next_day_button.disabled and base.state.day == day
 		and base.next_day_button.get_block_reason() == Texts.t("save.blocked"), base.next_day_button.get_block_reason())
 	# Hazırlık ve tedarik
-	SceneFlow.go_to_preparation(self, _catalog, "first_sortie", "ac_2")
+	SceneFlow.go_to_preparation(self, _catalog, "training_graduation", "ac_2")
 	var prep: Node = await _wait_scene(SceneFlow.BRIEFING_PATH, base)
 	prep.loadout = {"light": 1}
 	prep._refresh()
@@ -475,7 +476,7 @@ func _autosave() -> void:
 	MissionSaveService.delete()
 	var interval := float(_catalog.settings["save_settings"]["autosave_seconds"])
 	_check("otomatik kayıt aralığı veri dosyasında: 120 oyun saniyesi", interval == 120.0, interval)
-	SceneFlow.start_mission(self, _catalog, {"light": 1}, "clear", "first_sortie", "ac_1", "easy")
+	SceneFlow.start_mission(self, _catalog, {"light": 1}, "clear", "sample_basic", "ac_1", "easy")
 	var scene: Node = await _wait_mission(null)
 	scene.set_process(false)
 	scene._clock.set_speed(1.0)
@@ -522,7 +523,7 @@ func _autosave() -> void:
 
 func _sortie_message() -> void:
 	SaveService.save(FleetState.new_game(_catalog))
-	SceneFlow.start_mission(self, _catalog, {"light": 1}, "clear", "first_sortie", "ac_1", "easy")
+	SceneFlow.start_mission(self, _catalog, {"light": 1}, "clear", "sample_basic", "ac_1", "easy")
 	var scene: Node = await _wait_mission(null)
 	scene.set_process(false)
 	scene._clock.set_speed(1.0)
@@ -530,8 +531,9 @@ func _sortie_message() -> void:
 	for obj in scene._ground_objects:
 		obj.apply_damage(obj.max_hp)
 	scene._aircraft.needs_sortie = true   # düşen uçağın yerine gelen yedek, üste hazır
+	hud.show_message("Test iletisi")
 	hud._process(0.0)
-	_check("süren ileti örtülmez", hud.get_message() != Texts.t("objectives.sortie_needed") and hud.get_message() != Texts.t("objectives.done"), hud.get_message())
+	_check("süren ileti örtülmez", hud.get_message() == "Test iletisi", hud.get_message())
 	hud._set_message("")
 	hud._process(0.0)
 	_check("yedek üsteyken 'üsse dön' denmez, kalkıp inmesi söylenir", hud.get_message() == Texts.t("objectives.sortie_needed")
@@ -543,7 +545,7 @@ func _sortie_message() -> void:
 	await _wait_scene(SceneFlow.DEBRIEFING_PATH, scene)
 	# Olağan durum: uçak havadayken hedefler biter
 	SaveService.save(FleetState.new_game(_catalog))
-	SceneFlow.start_mission(self, _catalog, {"light": 1}, "clear", "first_sortie", "ac_1", "easy")
+	SceneFlow.start_mission(self, _catalog, {"light": 1}, "clear", "sample_basic", "ac_1", "easy")
 	var second: Node = await _wait_mission(null)
 	second.set_process(false)
 	second._clock.set_speed(1.0)

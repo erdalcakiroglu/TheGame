@@ -30,22 +30,22 @@ func _init() -> void:
 	var available: Array = _catalog.get_available_missions().map(func(m): return str(m["id"]))
 	_check("altı eğitim görevi sırayla sunulur (ardından sekiz harekât)", available.slice(0, 6) == ORDER
 		and available.slice(6) == ["border_watch", "border_raid", "border_river_watch", "border_bridges", "border_pass_watch", "border_pass_open", "border_plateau_watch", "border_final"], available)
-	_check("kariyer görevleri katalogda durur (14)", _catalog.get_all_missions().size() == 28
-		and not _catalog.get_mission("first_sortie").is_empty(), _catalog.get_all_missions().size())
+	_check("katalog yalnızca eğitimleri ve harekâtları içerir", _catalog.get_all_missions().size() == 14
+		and _catalog.get_all_missions().all(func(m): return m["category"] in ["training", "operation"]), _catalog.get_all_missions().size())
 	_check("her eğitimin adım listesi var", ORDER.all(func(id):
 		return (_catalog.get_mission(id).get("steps", []) as Array).size() >= 4), null)
 	_check("ilk eğitim açık, ikincisi kilitli", _catalog.is_mission_open(ORDER[0], {})
 		and _catalog.mission_requirement(ORDER[1], {}) == ORDER[0] and not _catalog.is_mission_open(ORDER[1], {}), null)
 	_check("önceki tamamlanınca sıradaki açılır", _catalog.is_mission_open(ORDER[1], {ORDER[0]: 150})
 		and not _catalog.is_mission_open(ORDER[2], {ORDER[0]: 150}), null)
-	_check("kapalı kategorideki görev açık sayılmaz", not _catalog.is_mission_open("first_sortie", {}), null)
+	_check("olmayan görev açık sayılmaz", not _catalog.is_mission_open("unknown_mission", {}), null)
 	_check("ilk iki eğitim keşif (mühimmatsız), sonrakiler taarruz", ORDER.map(func(id): return str(_catalog.get_mission(id)["objective"]))
 		== ["recon", "recon", "strike", "strike", "strike", "strike"], null)
 	var bad := CatalogLoader.new()
 	bad.load_all()
 	_check("ayar yoksa bütün görevler sunulur", (func():
 		bad.settings.erase("mission_settings")
-		return bad.get_available_missions().size() == 28).call(), null)
+		return bad.get_available_missions().size() == 14).call(), null)
 	_guide()
 	await _mission_center()
 	await _briefing()
@@ -91,7 +91,7 @@ func _briefing() -> void:
 	var state: RefCounted = FleetState.new_game(_catalog)
 	state.best_scores[ORDER[0]] = 150
 	SaveService.save(state)
-	SceneFlow.go_to_preparation(self, _catalog, "first_sortie", "", "", "missions")   # kapalı görev istenirse
+	SceneFlow.go_to_preparation(self, _catalog, "unknown_mission", "", "", "missions")   # kapalı görev istenirse
 	for i in 4:
 		await process_frame
 	var prep: Node = current_scene
