@@ -160,6 +160,10 @@ static func view_rect(map_data: Dictionary, mission: Dictionary) -> Rect2:
 ## Görev bölgesi: hedeflerin ortası ve en uzak hedefi payla içine alan yarıçap (dünya birimi).
 static func mission_area(mission: Dictionary) -> Dictionary:
 	var spawns: Array = mission.get("object_spawns", [])
+	# Aynı dünyadaki diğer harekâtlar bu kartın önizlemesini genişletmemeli.
+	if mission.has("objective_ids"):
+		var ids: Array = mission["objective_ids"]
+		spawns = spawns.filter(func(spawn): return ids.has(spawn["id"]))
 	if spawns.is_empty():
 		return {}
 	var center := Vector2.ZERO

@@ -46,6 +46,11 @@ func _init() -> void:
 
 
 func _regions() -> void:
+	var areas := []
+	for id in ["border_watch", "border_river_watch", "border_pass_watch", "border_plateau_watch"]:
+		var area := MissionMaps.mission_area(_catalog.get_mission(id))
+		_check(id + " kendi kesimini gösterir", not area.is_empty() and not areas.has(area), area)
+		areas.append(area)
 	var state: RefCounted = FleetState.new_game(_catalog)
 	for mission in _catalog.get_available_missions():
 		if mission["category"] == "training":
@@ -61,6 +66,11 @@ func _regions() -> void:
 		_check("bölge başlığında tamamlanan sayı", region.get_parent().get_child(region.get_index() - 1).text.contains("1/8"), null)
 		_check("açık harekât seçili", center.mission_id == "border_raid", center.mission_id)
 		_check("bölge sütunları uyumlu", region.columns == center.card_grid.columns, region.columns)
+		await process_frame
+		var heading: Control = region.get_parent().get_child(region.get_index() - 1)
+		var viewport_rect: Rect2 = center._scroll.get_global_rect()
+		_check("ilk satır seçilince bölge başlığı ve kart görünür", viewport_rect.encloses(heading.get_global_rect())
+			and viewport_rect.encloses(center.cards[center.mission_id].get_global_rect()), viewport_rect)
 
 
 func _clean() -> void:

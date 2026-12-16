@@ -157,7 +157,7 @@ func _build_details(parent: Control) -> void:
 	preview_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layers.add_child(preview_note)
 	var legend_back := PanelContainer.new()   # açıklama haritanın üzerinde okunur kalsın
-	legend_back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	legend_back.size_flags_horizontal = Control.SIZE_SHRINK_END
 	var back_box := StyleBoxFlat.new()
 	back_box.bg_color = Color(UiTokens.BG_BASE, 0.78)
 	back_box.set_corner_radius_all(UiTokens.px(6))
@@ -282,7 +282,13 @@ func _fill_cards() -> void:
 	select(mission_id)
 	await get_tree().process_frame   # yerleşim bitince seçili kart görünür alana kaydırılır
 	if is_inside_tree() and cards.has(mission_id):
-		_scroll.ensure_control_visible(cards[mission_id])
+		var selected: Control = cards[mission_id]
+		_scroll.ensure_control_visible(selected)
+		var grid: GridContainer = selected.get_parent()
+		if selected.get_index() < grid.columns:
+			var heading: Control = _sections.get_child(grid.get_index() - 1)
+			if selected.get_global_rect().end.y - heading.global_position.y <= _scroll.size.y:
+				_scroll.scroll_vertical = roundi(heading.position.y)
 
 
 func _fill_section(grid: GridContainer, missions: Array) -> void:
