@@ -13,6 +13,7 @@ var next_number := 1          # sıradaki uçağın numarası (kimlikler tekrar 
 var aircraft: Array = []      # {uid, type_id, name, hp, repair_days}
 var deliveries: Array = []    # yoldaki uçaklar: {days_left, type_id}
 var history: Array = []       # {day, mission_id, success, score, aircraft_uid}
+var legacy_level_two := false  # KARİYER-3 geçici finaliyle kazanılan seviye
 var best_scores: Dictionary = {}   # mission_id -> puan
 var worlds: Dictionary = {}        # kalıcı bölgeler: bölge_id -> {targets, fog} (KURALLAR §82)
 var munitions: Dictionary = {}       # depodaki mühimmat: mühimmat_id -> adet (KURALLAR §72)
@@ -77,7 +78,7 @@ func get_aircraft(uid: String) -> Dictionary:
 
 func to_dict() -> Dictionary:
 	return {
-		"save_version": SAVE_VERSION, "day": day, "credits": credits, "next_number": next_number,
+		"legacy_level_two": legacy_level_two, "save_version": SAVE_VERSION, "day": day, "credits": credits, "next_number": next_number,
 		"aircraft": aircraft.duplicate(true), "deliveries": deliveries.duplicate(true),
 		"history": history.duplicate(true), "best_scores": best_scores.duplicate(), "worlds": worlds.duplicate(true),
 		"munitions": munitions.duplicate(), "munition_deliveries": munition_deliveries.duplicate(true),
@@ -102,6 +103,8 @@ static func from_dict(data: Variant, catalog: RefCounted, errors: PackedStringAr
 	for key in ["aircraft", "deliveries", "history"]:
 		if typeof(data.get(key)) != TYPE_ARRAY:
 			errors.append("'%s' must be a list" % key)
+	if data.has("legacy_level_two") and typeof(data["legacy_level_two"]) != TYPE_BOOL:
+		errors.append("'legacy_level_two' must be a boolean")
 	if typeof(data.get("best_scores")) != TYPE_DICTIONARY:
 		errors.append("'best_scores' must be an object")
 	if version >= 3:
@@ -115,6 +118,7 @@ static func from_dict(data: Variant, catalog: RefCounted, errors: PackedStringAr
 		return null
 	var state: RefCounted = load("res://scripts/core/fleet_state.gd").new()
 	state.day = int(data["day"])
+	state.legacy_level_two = data.get("legacy_level_two", data["best_scores"].has("border_pass_open"))
 	# Sürüm 1 kaydında kredi yoktur: başlangıç kredisiyle devam edilir.
 	state.credits = int(data["credits"]) if version >= 2 else int(catalog.settings["economy_settings"]["starting_credits"])
 	state.next_number = int(data["next_number"])

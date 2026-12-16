@@ -28,9 +28,9 @@ func _init() -> void:
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
 	Texts.load_locale(_catalog.language)
 	var available: Array = _catalog.get_available_missions().map(func(m): return str(m["id"]))
-	_check("altı eğitim görevi sırayla sunulur (ardından altı harekât)", available.slice(0, 6) == ORDER
-		and available.slice(6) == ["border_watch", "border_raid", "border_river_watch", "border_bridges", "border_pass_watch", "border_pass_open"], available)
-	_check("kariyer görevleri katalogda durur (14)", _catalog.get_all_missions().size() == 26
+	_check("altı eğitim görevi sırayla sunulur (ardından sekiz harekât)", available.slice(0, 6) == ORDER
+		and available.slice(6) == ["border_watch", "border_raid", "border_river_watch", "border_bridges", "border_pass_watch", "border_pass_open", "border_plateau_watch", "border_final"], available)
+	_check("kariyer görevleri katalogda durur (14)", _catalog.get_all_missions().size() == 28
 		and not _catalog.get_mission("first_sortie").is_empty(), _catalog.get_all_missions().size())
 	_check("her eğitimin adım listesi var", ORDER.all(func(id):
 		return (_catalog.get_mission(id).get("steps", []) as Array).size() >= 4), null)
@@ -45,7 +45,7 @@ func _init() -> void:
 	bad.load_all()
 	_check("ayar yoksa bütün görevler sunulur", (func():
 		bad.settings.erase("mission_settings")
-		return bad.get_available_missions().size() == 26).call(), null)
+		return bad.get_available_missions().size() == 28).call(), null)
 	_guide()
 	await _mission_center()
 	await _briefing()

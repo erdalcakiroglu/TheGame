@@ -217,6 +217,8 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **2.0 PERF-1 (kullanıcı gözlemi, 15 Aralık 2026):** büyük haritada kare hızı ölçümü, ağaç görünme sınırı, küçük sis alanları (KURALLAR §89). Kabul: ölçüm tablosu; kullanıcının oyun testi. Yeni harita ve kesim eklenmeden önce arazi görünümü kararı beklenir.
 
+**2.0 KARİYER-4 (16 Aralık 2026)** D kesiminin iki harekâtı, sekizinci harekâtta Seviye 1 kapanışı ve önceki kayıtların seviye koruması eklendi (KURALLAR §95). D kesiminin savunma içeriği, depo dengesi ve görsel oynanış kontrolü açık.
+
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
 ## 5. Riskler

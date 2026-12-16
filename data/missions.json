@@ -464,6 +464,28 @@
       "grade": "hard",
       "reward_multiplier": 2.0,
       "time_limit_seconds": 0
+    },
+    {
+      "id": "border_plateau_watch",
+      "category": "operation",
+      "requires": "border_pass_open",
+      "world_id": "border_level_1",
+      "objective_ids": ["d_radar_01", "d_radar_02", "d_command_center_01", "d_airfield_01", "d_depot_01", "d_depot_02", "d_depot_03"],
+      "objective": "recon",
+      "grade": "hard",
+      "reward_multiplier": 2.0,
+      "time_limit_seconds": 0
+    },
+    {
+      "id": "border_final",
+      "category": "operation",
+      "requires": "border_plateau_watch",
+      "world_id": "border_level_1",
+      "objective_ids": ["d_radar_01", "d_radar_02", "d_command_center_01", "d_airfield_01", "d_depot_01", "d_depot_02", "d_depot_03"],
+      "objective": "strike",
+      "grade": "hard",
+      "reward_multiplier": 3.0,
+      "time_limit_seconds": 0
     }
   ],
   "worlds": [
@@ -486,7 +508,14 @@
         { "id": "c_command_01", "target_id": "command_center", "position": [8000, 5100] },
         { "id": "c_depot_01", "target_id": "depot", "position": [8300, 4800] },
         { "id": "c_depot_02", "target_id": "depot", "position": [7900, 4500] },
-        { "id": "c_depot_03", "target_id": "depot", "position": [8350, 5350] }
+        { "id": "c_depot_03", "target_id": "depot", "position": [8350, 5350] },
+        {"id": "d_radar_01", "target_id": "radar", "position": [8900, 3600]},
+        {"id": "d_radar_02", "target_id": "radar", "position": [9850, 3150]},
+        {"id": "d_command_center_01", "target_id": "command_center", "position": [9450, 3450]},
+        {"id": "d_airfield_01", "target_id": "airfield", "position": [9600, 3950]},
+        {"id": "d_depot_01", "target_id": "depot", "position": [9000, 4000]},
+        {"id": "d_depot_02", "target_id": "depot", "position": [9250, 3050]},
+        {"id": "d_depot_03", "target_id": "depot", "position": [10000, 3700]}
       ],
       "air_defense_spawns": [
         { "id": "a_korkut_01", "defense_id": "korkut", "position": [3400, 8300] },
@@ -510,7 +539,14 @@
         { "position": [6330, 6580], "radius": 350 },
         { "position": [6050, 7225], "radius": 520 },
         { "position": [5200, 7720], "radius": 480 },
-        { "position": [7980, 4950], "radius": 600 }
+        { "position": [7980, 4950], "radius": 600 },
+        {"position": [8900, 3600], "radius": 290},
+        {"position": [9850, 3150], "radius": 290},
+        {"position": [9450, 3450], "radius": 290},
+        {"position": [9600, 3950], "radius": 290},
+        {"position": [9000, 4000], "radius": 290},
+        {"position": [9250, 3050], "radius": 290},
+        {"position": [10000, 3700], "radius": 290}
       ]
     }
   ]

@@ -22,7 +22,7 @@
   "fleet_settings": { "aircraft_id": "uav_01", "starting_aircraft": 3, "starting_aircraft_ids": ["uav_01", "uav_scout", "uav_aksungur", "uav_heavy"], "emergency_aircraft_ids": ["uav_01", "uav_scout"], "repair_hp_per_day": 25, "replacement_days": 5, "max_aircraft": 12 },
   "mission_settings": { "available_categories": ["training", "operation"] },
   "career_levels": [
-    { "level": 1, "aircraft_ids": ["uav_01", "uav_scout", "uav_aksungur", "uav_heavy"], "final_mission_id": "border_pass_open" },
+    { "level": 1, "aircraft_ids": ["uav_01", "uav_scout", "uav_aksungur", "uav_heavy"], "final_mission_id": "border_final" },
     { "level": 2, "aircraft_ids": ["uav_anka3", "uav_agri", "uav_aladag"], "gift_aircraft_id": "uav_anka3" },
     { "level": 3, "aircraft_ids": ["uav_kizilelma", "uav_hasandag", "uav_honaz"], "gift_aircraft_id": "uav_kizilelma" }
   ],

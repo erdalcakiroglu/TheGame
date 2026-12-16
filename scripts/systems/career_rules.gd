@@ -13,7 +13,8 @@ static func level(state: RefCounted, catalog: RefCounted) -> int:
 	var current := 1
 	for entry in _levels(catalog):
 		var final_id := str(entry.get("final_mission_id", ""))
-		if final_id == "" or not state.best_scores.has(final_id):
+		var retained: bool = int(entry["level"]) == 1 and state.legacy_level_two
+		if not retained and (final_id == "" or not state.best_scores.has(final_id)):
 			break
 		current = int(entry["level"]) + 1
 	return current

@@ -1219,7 +1219,7 @@ Sis: §89 (önce tek alan: merkez (3650, 8500), yarıçap 1200). Savunmaların m
 
 | Seviye | Uçaklar | Hediye | Son harekât |
 |---|---|---|---|
-| 1 | TB2, ANKA, AKSUNGUR, Akıncı | — | Geçidi Aç (**geçici**, §88) |
+| 1 | TB2, ANKA, AKSUNGUR, Akıncı | — | Komutanlığı Sustur (§95) |
 | 2 | ANKA-3, AĞRI, ALADAĞ | ANKA-3 | henüz yok |
 | 3 | Kızılelma, HASANDAĞ, HONAZ | Kızılelma | henüz yok |
 
@@ -1277,7 +1277,7 @@ HİSAR A+ (menzil 500, tavan 10.000 m) beş tesisin hepsini örter; yüksekten u
 | Harekât 5: Geçit Keşfi (`border_pass_watch`) | keşif | C'nin beş hedefi | orta | Harekât 4 |
 | Harekât 6: Geçidi Aç (`border_pass_open`) | taarruz | C'nin beş hedefi | zor | Harekât 5 |
 
-- Seviye 1'in (geçici) son harekâtı artık Harekât 6'dır: tamamlanınca Seviye 2 ve hediye ANKA-3 (§86).
+- KARİYER-3 sürümünde Harekât 6 geçici finaldi. Güncel final ve eski kayıtların geçişi §95'te açıklanıyor.
 - Konumlar yerleşim denetiminden (`tests/test_map_layout.gd`) geçti: su, eğim, nehir, üst üste binme yok.
 - Harekât 6 zor derecelidir ve diğer zor görevler gibi ödülü ×2'dir (`reward_multiplier`, §30).
 - **Otomatik oyuncu ölçümü (15 Aralık 2026, 2 deneme):** otomatik oyuncu bölgedeki bütün sis alanlarını gezip gördüğü her hedefi vurur; bu yüzden sonuç tek harekâtı değil bütün bölgeyi (A+B+C) ölçer ve her deneme temiz bölgeyle başlar.
@@ -1316,3 +1316,16 @@ HİSAR A+ (menzil 500, tavan 10.000 m) beş tesisin hepsini örter; yüksekten u
 
 - **Açık kalan:** hedef kesimlerinin arası düz ve ayrıntısız bir ova; Kıyı Cephesi'ndeki kıyı, dağ ve nehir çeşitliliği yok. Harita boyu kare hızını artık az etkiliyor (orta kalitede Kıyı Cephesi ile fark birkaç kare), ama boş ova uzun uçuşlarda tekdüze görünüyor. Seçenekler kullanıcıyla konuşulacak: araziyi zenginleştirmek ya da haritayı küçültmek.
 - **Ölçülmeyen:** tam ekran, daha yüksek çözünürlük, gece ve yağmur; editör açıkken oyun (editör de ekran kartını kullanır).
+
+## 95. D kesimi ve Seviye 1 kapanışı (2.0 KARİYER-4)
+
+Geçidi Aç tamamlanınca Plato Keşfi (`border_plateau_watch`) açılır. Bu harekâtta oyuncu yedi noktayı keşfedip üsse döner. Ardından aynı yedi noktayı kullanan Komutanlığı Sustur (`border_final`) açılır. İki harekât da Sınır Bölgesi'nin kalıcı durumunu paylaşır. D kesiminin yedi sis alanı önceki alanların sonuna eklenir.
+
+| Harekât | İlk başarı ödül çarpanı | Sonuç |
+|---|---|---|
+| 7. Plato Keşfi | 2 | Final açılır |
+| 8. Komutanlığı Sustur | 3 | Seviye 2 açılır ve seviye hediyesi bir kez verilir |
+
+Çarpanlar görev puanına uygulanır ve oyuncu testi için başlangıç değerleridir. Depo sınırları değişmedi.
+
+**Kayıt uyumluluğu.** Eski kayıtta Geçidi Aç başarısı varsa oyuncu kazandığı Seviye 2'yi korur. Bu hak `legacy_level_two` alanına yazılır. Yeni kariyerlerde alan baştan kapalıdır. Eski oyuncu D kesimini yine sırayla oynar ve ilk başarı kredilerini kazanır. Finalde ikinci kez seviye hediyesi almaz.

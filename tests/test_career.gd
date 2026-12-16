@@ -10,7 +10,7 @@ const DayReport := preload("res://scripts/ui/day_report.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 
-const FINAL := "border_pass_open"   # Seviye 1'in (geçici) son harekâtı, KURALLAR §86
+const FINAL := "border_final"   # Seviye 1'in son harekâtı, KURALLAR §86
 const SAVE := "user://test_career_save.json"
 
 var _total := 0
@@ -26,6 +26,25 @@ func _init() -> void:
 	Texts.load_locale(_catalog.language)
 	_check("Seviye 1'in son harekâtı ayarda tanımlı", str(_catalog.settings["career_levels"][0]["final_mission_id"]) == FINAL, null)
 	_levels()
+	var progress: RefCounted = FleetState.new_game(_catalog)
+	progress.best_scores["border_pass_open"] = 500
+	var saved: Dictionary = progress.to_dict()
+	var errors := PackedStringArray()
+	var current: RefCounted = FleetState.from_dict(saved, _catalog, errors)
+	_check("geçit sonrası yeni kayıt hâlâ Seviye 1", CareerRules.level(current, _catalog) == 1, errors)
+	_check("geçit yalnızca platoyu açar", _catalog.is_mission_open("border_plateau_watch", current.best_scores)
+		and not _catalog.is_mission_open(FINAL, current.best_scores), null)
+	current.best_scores["border_plateau_watch"] = 500
+	_check("plato finali açar", _catalog.is_mission_open(FINAL, current.best_scores), null)
+	saved.erase("legacy_level_two")
+	var old: RefCounted = FleetState.from_dict(saved, _catalog, errors)
+	_check("eski kaydın seviyesi korunur", CareerRules.level(old, _catalog) == 2, errors)
+	var restored: RefCounted = FleetState.from_dict(old.to_dict(), _catalog, errors)
+	var finish: Dictionary = FleetRules.apply_mission_result(restored, _result(FINAL, true), _catalog)
+	_check("eski kayıt finalde ikinci hediye almaz", not finish.has("level_up") and int(finish["reward"]) == 1500, finish)
+	var survey: Dictionary = FleetRules.apply_mission_result(progress, _result("border_plateau_watch", true), _catalog)
+	_check("plato keşfi iki kat ödül verir ve seviyeyi değiştirmez", int(survey["reward"]) == 1000
+		and CareerRules.level(progress, _catalog) == 1, survey)
 	_gift()
 	_emergency()
 	for suffix in ["", ".old", ".bak", ".tmp"]:
