@@ -167,8 +167,10 @@ func _harbor() -> void:
 	var existing := FogSystem.new(Vector2(12000, 12000), _catalog.get_world(WORLD)["fog_zones"], 24.0)
 	state.worlds[WORLD] = {"targets": {}, "fog": WorldState.pack_fog(existing.to_save())}
 	state.best_scores["border_final"] = 500
-	var old_fog: Dictionary = state.worlds[WORLD]["fog"].duplicate(true)
 	SaveService.save(state)
+	var before: RefCounted = SaveService.load_or_create(_catalog)["state"]
+	var old_fog: Dictionary = before.worlds[WORLD]["fog"].duplicate(true)
+	_check("sınır sisi kayıttan geri okunur", WorldState.unpack_fog(old_fog)["cells"] == existing.to_save()["cells"], null)
 	var scene := await _open_mission("harbor_beacon")
 	_check("Fener Burnu açılır", scene != null, null)
 	if scene == null:
