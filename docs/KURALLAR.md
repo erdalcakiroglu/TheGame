@@ -1329,3 +1329,7 @@ Geçidi Aç tamamlanınca Plato Keşfi (`border_plateau_watch`) açılır. Bu ha
 Çarpanlar görev puanına uygulanır ve oyuncu testi için başlangıç değerleridir. Depo sınırları değişmedi.
 
 **Kayıt uyumluluğu.** Eski kayıtta Geçidi Aç başarısı varsa oyuncu kazandığı Seviye 2'yi korur. Bu hak `legacy_level_two` alanına yazılır. Yeni kariyerlerde alan baştan kapalıdır. Eski oyuncu D kesimini yine sırayla oynar ve ilk başarı kredilerini kazanır. Finalde ikinci kez seviye hediyesi almaz.
+
+## 96. Görev Merkezi (2.0 KARİYER-5)
+
+Eğitimler tek grupta, harekâtlar ise bölge kimliğine göre ayrı gruplarda gösterilir. Başlıklarda tamamlanan görev sayısı ve toplam görev sayısı yer alır. Başarı kaydı bulunan görev sıfır puanla da tamamlanmış sayılır. Tekrarlar sayacı artırmaz. Önceden seçilmiş görev korunur. Eğitimle başlayan listede seçim yoksa ilk açık ve tamamlanmamış görev seçilir.

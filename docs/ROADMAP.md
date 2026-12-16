@@ -219,6 +219,8 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **2.0 KARİYER-4 (16 Aralık 2026)** D kesiminin iki harekâtı, sekizinci harekâtta Seviye 1 kapanışı ve önceki kayıtların seviye koruması eklendi (KURALLAR §95). D kesiminin savunma içeriği, depo dengesi ve görsel oynanış kontrolü açık.
 
+**2.0 KARİYER-5 (16 Aralık 2026)** Görev Merkezi eğitimleri ve her bölgenin harekâtlarını ayrı başlıklarda gösterir. Grup ilerlemesi ve görev seçimi §96 kapsamında test edildi.
+
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
 ## 5. Riskler

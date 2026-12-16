@@ -30,6 +30,8 @@ func _init() -> void:
 	await process_frame
 	_catalog = CatalogLoader.new()
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
+	await _regions()
+	_clean()
 	load("res://tests/fixed_balance.gd").pin_start(_catalog)
 	Texts.load_locale(_catalog.language)
 	_grades()
@@ -41,6 +43,24 @@ func _init() -> void:
 	_clean()
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
+
+
+func _regions() -> void:
+	var state: RefCounted = FleetState.new_game(_catalog)
+	for mission in _catalog.get_available_missions():
+		if mission["category"] == "training":
+			state.best_scores[mission["id"]] = 0
+	state.best_scores["border_watch"] = 100
+	SaveService.save(state)
+	var center := await _open()
+	var groups: Dictionary = center.section_grids
+	_check("eğitim ve bölge sıralı", groups.keys() == ["training", "border_level_1"], groups.keys())
+	if groups.has("border_level_1") and groups.has("training"):
+		var region: GridContainer = groups["border_level_1"]
+		_check("altı eğitim ve sekiz harekât", groups["training"].get_child_count() == 6 and region.get_child_count() == 8, null)
+		_check("bölge başlığında tamamlanan sayı", region.get_parent().get_child(region.get_index() - 1).text.contains("1/8"), null)
+		_check("açık harekât seçili", center.mission_id == "border_raid", center.mission_id)
+		_check("bölge sütunları uyumlu", region.columns == center.card_grid.columns, region.columns)
 
 
 func _clean() -> void:

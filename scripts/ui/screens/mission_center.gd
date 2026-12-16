@@ -34,6 +34,8 @@ var state: RefCounted
 var shell: Control
 var cards := {}                 # mission_id -> SelectableCard (katalog sırasıyla)
 var card_grid: GridContainer
+var section_grids: Dictionary = {}
+var _sections: VBoxContainer
 var preview: TextureRect
 var preview_note: Label
 var name_label: Label
@@ -111,11 +113,10 @@ func _build() -> void:
 	_scroll.follow_focus = true
 	_scroll.resized.connect(_update_columns)
 	left.add_child(_scroll)
-	card_grid = GridContainer.new()
-	card_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card_grid.add_theme_constant_override("h_separation", UiTokens.px(UiTokens.SPACE_M))
-	card_grid.add_theme_constant_override("v_separation", UiTokens.px(UiTokens.SPACE_M))
-	_scroll.add_child(card_grid)
+	_sections = VBoxContainer.new()
+	_sections.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sections.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_M))
+	_scroll.add_child(_sections)
 	_build_details(row)
 
 
@@ -223,24 +224,73 @@ func _legend(parent: Control, icon_name: String, color: Color, text: String) -> 
 ## Sütun sayısı ekran genişliğine göre: 720p'de üç, dar pencerede daha az.
 func _update_columns() -> void:
 	var gap := UiTokens.px(UiTokens.SPACE_M)
-	card_grid.columns = clampi(int((_scroll.size.x + gap) / (UiTokens.px(CARD_WIDTH) + gap)), 1, 4)
+	for grid in section_grids.values():
+		grid.columns = clampi(int((_scroll.size.x + gap) / (UiTokens.px(CARD_WIDTH) + gap)), 1, 4)
 
 
 # --- Liste ve seçim ----------------------------------------------------------------------------------------------
+
+func _add_section(key: String, missions: Array) -> GridContainer:
+	if not missions.is_empty():
+		var title := Texts.t("mission_center.group_" + key) if key in ["training", "career"] else str(catalog.get_map(missions[0]["map_id"])["display_name"])
+		var completed := 0
+		for mission in missions:
+			if state.best_scores.has(mission["id"]):
+				completed += 1
+		var heading := Label.new()
+		heading.text = Texts.t("mission_center.progress", [title, completed, missions.size()])
+		heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		heading.add_theme_color_override("font_color", UiTokens.ACCENT)
+		_sections.add_child(heading)
+	var grid := GridContainer.new()
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", UiTokens.px(UiTokens.SPACE_M))
+	grid.add_theme_constant_override("v_separation", UiTokens.px(UiTokens.SPACE_M))
+	_sections.add_child(grid)
+	section_grids[key] = grid
+	if card_grid == null:
+		card_grid = grid
+	return grid
+
 
 func _fill_cards() -> void:
 	var missions: Array = catalog.get_available_missions()
 	if missions.is_empty():
 		var empty: VBoxContainer = EmptyState.new()
-		card_grid.add_child(empty)
+		_add_section("empty", []).add_child(empty)
 		empty.setup(Texts.t("mission_center.empty_title"), Texts.t("mission_center.empty_message"), "mission")
 		select("")
 		return
+	var groups := {}
+	for mission in missions:
+		var key := str(mission.get("world_id", mission.get("category", "career")))
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(mission)
+	for key in groups:
+		var grid := _add_section(key, groups[key])
+		_fill_section(grid, groups[key])
+	_update_columns()
+	if not cards.has(mission_id):
+		# Varsayılan ilk görevdir. Eğitim listesinde sıradaki (kilidi açık, henüz tamamlanmamış) eğitim seçilir (§78).
+		mission_id = str(missions[0]["id"])
+		for mission in (missions if str(missions[0].get("category", "career")) == "training" else []):
+			var id := str(mission["id"])
+			if not state.best_scores.has(id) and catalog.mission_requirement(id, state.best_scores) == "":
+				mission_id = id
+				break
+	select(mission_id)
+	await get_tree().process_frame   # yerleşim bitince seçili kart görünür alana kaydırılır
+	if is_inside_tree() and cards.has(mission_id):
+		_scroll.ensure_control_visible(cards[mission_id])
+
+
+func _fill_section(grid: GridContainer, missions: Array) -> void:
 	for mission in missions:
 		var id := str(mission["id"])
 		var card: PanelContainer = SelectableCard.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card_grid.add_child(card)
+		grid.add_child(card)
 		card.setup(str(mission["display_name"]), _subtitle(mission), MissionMaps.cache.get(id), "mission", 190.0)
 		var grade := str(mission.get("grade", ""))
 		if GRADE_KINDS.has(grade):
@@ -255,19 +305,6 @@ func _fill_cards() -> void:
 		card.chosen.connect(select.bind(id))
 		card.focus_entered.connect(select.bind(id))   # klavye oklarıyla gezinti seçer
 		cards[id] = card
-	_update_columns()
-	if not cards.has(mission_id):
-		# Varsayılan ilk görevdir. Eğitim listesinde sıradaki (kilidi açık, henüz tamamlanmamış) eğitim seçilir (§78).
-		mission_id = str(missions[0]["id"])
-		for mission in (missions if str(missions[0].get("category", "career")) == "training" else []):
-			var id := str(mission["id"])
-			if not state.best_scores.has(id) and catalog.mission_requirement(id, state.best_scores) == "":
-				mission_id = id
-				break
-	select(mission_id)
-	await get_tree().process_frame   # yerleşim bitince seçili kart görünür alana kaydırılır
-	if is_inside_tree() and cards.has(mission_id):
-		_scroll.ensure_control_visible(cards[mission_id])
 
 
 func _subtitle(mission: Dictionary) -> String:
