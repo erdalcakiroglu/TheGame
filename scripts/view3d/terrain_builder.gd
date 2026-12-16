@@ -27,6 +27,8 @@ static func build(parent: Node, model: RefCounted, seed_value: int) -> Node3D:
 		asset.albedo_texture = _packed(LAYERS[id][0] + "_color", LAYERS[id][0] + "_height")
 		asset.normal_texture = _packed(LAYERS[id][0] + "_normal", LAYERS[id][0] + "_rough")
 		asset.uv_scale = LAYERS[id][1]
+		asset.detiling_rotation = 0.18 if id == ROCK else 0.35
+		asset.detiling_shift = 0.32 if id == ROCK else 0.55
 		if id == ROCK:
 			asset.albedo_color = Color(1.45, 1.38, 1.25)   # indirilen kaya dokusu koyu
 		assets.set_texture_asset(id, asset)
@@ -70,6 +72,10 @@ static func _maps(model: RefCounted, seed_value: int) -> Array[Image]:
 	patches.seed = seed_value + 2
 	patches.frequency = 0.01
 	patches.fractal_octaves = 4
+	var moisture := FastNoiseLite.new()
+	moisture.seed = seed_value + 31
+	moisture.frequency = 0.0025
+	moisture.fractal_octaves = 2
 	# Orman zemini: kaba ızgarada ağaç yoğunluğu, ara değerlenerek yumuşak kenarlı koyuluk verir.
 	var coarse := int(side * model.cell / FOREST_STEP) + 2
 	var forest := PackedFloat32Array()
@@ -77,6 +83,7 @@ static func _maps(model: RefCounted, seed_value: int) -> Array[Image]:
 	for tree in model.layout._trees:
 		var at := Vector2i(tree[0] / FOREST_STEP)
 		forest[clampi(at.y, 0, coarse - 1) * coarse + clampi(at.x, 0, coarse - 1)] = 1.0
+	var banks: PackedByteArray = model.river_influence
 	for y in side:
 		for x in side:
 			var h: float = model.heights[y * side + x]
@@ -89,10 +96,16 @@ static func _maps(model: RefCounted, seed_value: int) -> Array[Image]:
 			var over := ROCK
 			var blend := smoothstep(0.45, 0.95, slope + noise * 0.25)
 			blend = maxf(blend, smoothstep(65.0, 120.0, h + noise * 30.0))
-			if h < 6.0 and model.coast[y * side + x] < 30.0 + noise * 14.0:
+			var bank := 0.0 if banks.is_empty() else banks[y * side + x] / 255.0
+			var shore: bool = h < 8.0 and model.coast[y * side + x] < 43.0 + noise * 18.0
+			if shore:
 				base = SAND
-				over = GRASS
-				blend = smoothstep(3.0, 6.0, h + noise * 2.0)
+				over = ROCK if slope + noise * 0.14 > 0.45 else GRASS
+				blend = smoothstep(2.5, 7.5, h + noise * 2.8) if over == GRASS else smoothstep(0.3, 0.75, slope)
+			elif bank > 0.0 and h < 110.0:
+				var gravel := smoothstep(0.29, 0.76, bank + noise * 0.16)
+				over = SAND if slope < 0.44 else ROCK
+				blend = maxf(blend, gravel)
 			elif h > 125.0 + noise * 30.0 and slope < 1.5:
 				base = ROCK
 				over = SNOW
@@ -102,6 +115,17 @@ static func _maps(model: RefCounted, seed_value: int) -> Array[Image]:
 			control.set_pixel(x, y, Color(util.as_float(bits), 0, 0))
 			var shade := 0.92 + noise * 0.22
 			var color := Color(shade, shade, shade * 0.96)
+			if base == GRASS:
+				var damp := smoothstep(-0.55, 0.55, moisture.get_noise_2dv(point) + noise * 0.32 - slope * 0.35)
+				var valley := (1.0 - smoothstep(8.0, 38.0, h)) * (1.0 - smoothstep(0.1, 0.5, slope))
+				damp = clampf(damp + valley * 0.22 + bank * 1.6, 0.0, 1.0)
+				var grass_tint := Color(1.04, 0.83, 0.69).lerp(Color(0.64, 0.91, 0.84), damp)
+				color *= grass_tint.lerp(Color.WHITE, blend)
+			if shore:
+				var wet := 1.0 - smoothstep(0.2, 2.4, h + noise * 0.8)
+				color *= Color.WHITE.lerp(Color(0.54, 0.58, 0.63), wet)
+			elif bank > 0.0:
+				color *= Color.WHITE.lerp(Color(0.56, 0.54, 0.49), bank)
 			if h < 110.0:
 				color = color.darkened(0.3 * model._sample(forest, coarse, point / FOREST_STEP - Vector2(0.5, 0.5)))
 			color.a = 0.5   # pürüzlülük değiştirilmez

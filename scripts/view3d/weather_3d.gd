@@ -12,6 +12,9 @@ var rain: GPUParticles3D     # yağmur yoksa null
 var bolt: MeshInstance3D      # şimşek yoksa null
 
 var _camera: Camera3D
+var cloud_material: ShaderMaterial
+var _wind := Vector2.ZERO
+var _drift := Vector2.ZERO
 var _clock: RefCounted
 var _world: Node3D
 var _rng := RandomNumberGenerator.new()   # görsel akış: oyun zarlarından ayrı
@@ -47,8 +50,21 @@ func setup(world: Node3D, look: Dictionary, wind_to: Vector2, visual_seed: int, 
 	sky.ground_horizon_color = Color.html(look["sky_horizon"]).darkened(0.08)
 	var cover := float(look["cloud_cover"])
 	if cover > 0.0:
-		sky.sky_cover = _cloud_texture(visual_seed, cover)
 		sky.sky_cover_modulate = Color(Color.html(look["cloud_color"]), cover)
+		_wind = wind_to
+		var layer := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2(2, 2)
+		layer.mesh = quad
+		layer.extra_cull_margin = 30000
+		layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cloud_material = ShaderMaterial.new()
+		cloud_material.shader = preload("res://scripts/view3d/cloud_layer.gdshader")
+		cloud_material.render_priority = -100
+		cloud_material.set_shader_parameter("pattern", _cloud_texture(visual_seed))
+		cloud_material.set_shader_parameter("cover", cover)
+		layer.material_override = cloud_material
+		add_child(layer)
 	var environment: Environment = world.environment
 	environment.ambient_light_energy = float(look["ambient_energy"])
 	environment.fog_light_color = Color.html(look["fog_color"])
@@ -62,6 +78,13 @@ func setup(world: Node3D, look: Dictionary, wind_to: Vector2, visual_seed: int, 
 
 
 func _process(delta: float) -> void:
+	if cloud_material != null:
+		if _clock.multiplier != 0.0:
+			_drift += _wind * delta
+		cloud_material.set_shader_parameter("drift", _drift)
+		cloud_material.set_shader_parameter("sun_dir", _world.sun.global_basis.z)
+		cloud_material.set_shader_parameter("shade", clampf(_world.sun.light_energy * 0.28, 0.0, 0.23))
+		cloud_material.set_shader_parameter("tint", _world.sky_material.sky_cover_modulate)
 	if bolt != null and _clock.multiplier != 0.0:
 		advance_storm(delta)
 	if rain == null:
@@ -136,20 +159,16 @@ func _bolt_mesh(ground: Vector3, side: Vector3) -> ArrayMesh:
 	return surface.commit()
 
 
-func _cloud_texture(visual_seed: int, cover: float) -> NoiseTexture2D:
+func _cloud_texture(visual_seed: int) -> NoiseTexture2D:
 	var noise := FastNoiseLite.new()
 	noise.seed = visual_seed
 	noise.frequency = 0.006
 	noise.fractal_octaves = 5
-	var ramp := Gradient.new()
-	ramp.offsets = PackedFloat32Array([0.0, 0.75 - cover * 0.35, 1.0])
-	ramp.colors = PackedColorArray([Color.BLACK, Color(0.08, 0.08, 0.08), Color(0.75, 0.75, 0.75)])
 	var texture := NoiseTexture2D.new()
 	texture.width = 1024
 	texture.height = 512
 	texture.seamless = true
 	texture.noise = noise
-	texture.color_ramp = ramp
 	return texture
 
 

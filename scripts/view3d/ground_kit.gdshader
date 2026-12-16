@@ -83,6 +83,59 @@ vec3 bump(vec3 n, vec3 view_pos, float h) {
 	return normalize(abs(det) * n - grad);
 }
 
+uniform int yard = 0; // 1 depo, 2 komuta avlusu, 3 apron, 4 komuta çatısı
+uniform float pad_half = 14.4;
+
+float stripe(float d, float half_width, float aa) {
+	return 1.0 - smoothstep(half_width - aa, half_width + aa, abs(d));
+}
+
+// Modelin yerel metre koordinatları. Boya da betonla birlikte aşınır.
+vec3 yard_paint(vec3 concrete, vec2 p, float aa, float erosion) {
+	vec2 q = p;
+	float yellow = 0.0;
+	float white = 0.0;
+	float tracks = 0.0;
+	if (yard == 4) {
+		q = p + vec2(3.0, 0.35);
+		float chevron = q.y - abs(q.x) * 0.55;
+		white = stripe(abs(chevron + 0.4) - 0.49, 0.19, aa) * stripe(q.x, 1.95, aa);
+		concrete *= 0.65 + 0.35 * smoothstep(2.5, 3.3, length(q));
+	} else if (yard == 3) {
+		// Üç park yerinin köşeleri ve kesikli arka sınır.
+		q.x = mod(p.x + 23.5, 10.0) - 5.0;
+		q.y -= 2.0;
+		vec2 border = abs(q) - vec2(4.6, 8.7);
+		white = stripe(max(border.x, border.y), 0.11, aa)
+			* smoothstep(-2.3, -1.9, min(border.x, border.y));
+		yellow = stripe(q.y - 8.7, 0.09, aa) * stripe(fract(q.x * 0.5) - 0.5, 0.28, aa * 0.5);
+		tracks = stripe(abs(q.x) - 1.45, 0.24, aa + 0.22);
+		if (p.x > 6.5) {
+			return concrete;
+		}
+	} else {
+		vec2 edge = vec2(1.0, 0.85) * pad_half - abs(p);
+		white = stripe(min(edge.x, edge.y) - 0.65, 0.08, aa);
+		if (yard == 1) {
+			vec2 bay = abs(p - vec2(7.2, 5.1)) - vec2(3.8, 3.45);
+			yellow = stripe(max(bay.x, bay.y), 0.11, aa);
+			float lane = stripe(p.x - 1.65, 0.8, aa) * smoothstep(-2.0, -1.6, p.y);
+			lane *= smoothstep(0.9, 1.2, edge.y);
+			yellow = max(yellow, lane * stripe(fract((p.x + p.y) * 0.72) - 0.5, 0.23, aa));
+			tracks = stripe(abs(p.x + 0.7) - 0.88, 0.22, aa + 0.18) * smoothstep(-3.0, 0.0, p.y);
+		} else {
+			vec2 court = abs(p - vec2(-1.2, 8.9)) - vec2(4.4, 1.95);
+			yellow = stripe(max(court.x, court.y), 0.10, aa);
+			float divider = stripe(abs(p.x + 1.2) - 1.45, 0.08, aa);
+			white = max(white, divider * stripe(p.y - 8.9, 1.85, aa));
+		}
+	}
+	float opacity = (1.0 - smoothstep(0.17, 0.46, aa)) * erosion;
+	vec3 worn = concrete * (1.0 - tracks * 0.32);
+	worn = mix(worn, vec3(0.65, 0.62, 0.49), white * opacity);
+	return mix(worn, vec3(0.78, 0.45, 0.055), yellow * opacity);
+}
+
 void fragment() {
 	// Kırık: cut_y üstü düzensiz bir çizgiyle silinir.
 	float above = cut_above(local_pos);
@@ -123,6 +176,11 @@ void fragment() {
 		color *= 1.0 - joint * 0.35 * coarse;
 		height = -joint * 0.02 * coarse + grain * 0.004 * detail;
 		rough = max(rough, 0.88);
+		if (yard != 0 && up > 0.95) {
+			vec2 local = root_pos.xz - vec2(seed);
+			color = yard_paint(color, local, max(0.015, footprint * 0.46),
+				(0.48 + grain * 0.37) * (1.0 - joint * 0.55));
+		}
 		if (surface == RUBBLE) {
 			color = mix(color, vec3(0.05, 0.045, 0.04), smoothstep(0.45, 0.8, big) * 0.6);
 			height = grain * 0.03;
@@ -132,7 +190,11 @@ void fragment() {
 		float along = dot(mesh_pos, rib_axis) / 0.33;
 		float wave = abs(fract(along) - 0.5) * 2.0;
 		height = smoothstep(0.25, 0.75, wave) * 0.035 * detail;
-		color *= 0.92 + wave * 0.1 * detail;
+		color *= 0.96 + (wave - 0.5) * 0.18 * detail;
+		// Sac bindirme şeritleri uzaktan tek tona karışır.
+		float seam = stripe(fract(along / 6.0) - 0.5, 0.034, max(0.01, footprint * 0.25));
+		color *= 1.0 - seam * coarse * 0.32;
+		height += seam * coarse * 0.012;
 		float rust = smoothstep(0.7, 0.95, fbm(vec3(root_pos.x * 2.5, root_pos.y * 0.3, root_pos.z * 2.5) + 9.0));
 		color = mix(color, vec3(0.33, 0.21, 0.13), rust * 0.22);
 		rough = mix(rough, 0.85, rust);

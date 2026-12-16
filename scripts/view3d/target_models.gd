@@ -37,6 +37,9 @@ static func build(shape: String, size: float, model := "") -> Node3D:
 	var root := Node3D.new()
 	var s := size / 36.0
 	var concrete := Models.material(Color(0.27, 0.26, 0.22), 0.95)
+	if shape in ["depot", "command"]:
+		concrete.set_meta("yard", 1 if shape == "depot" else 2)
+		concrete.set_meta("pad_size", size)
 	# Temel zemine gömülür: eğimli arazide havada kalmaz.
 	if shape == "naval":   # rıhtım: kıyıda deniz dibine kadar inen beton blok
 		Models.part(root, Models.box(Vector3(size * 2.0, 44, size * 1.7)), Vector3(0, -21.2, 0), concrete)
@@ -164,6 +167,10 @@ static func skin(root: Node3D, unit: float) -> void:
 		var mat := ShaderMaterial.new()
 		mat.shader = KIT
 		mat.set_shader_parameter("base", source.albedo_color)
+		if source.has_meta("yard"):
+			mat.set_shader_parameter("yard", source.get_meta("yard"))
+		if source.has_meta("pad_size"):
+			mat.set_shader_parameter("pad_half", float(source.get_meta("pad_size")) / unit)
 		mat.set_shader_parameter("surface", _surface_of(source))
 		mat.set_shader_parameter("roughness", source.roughness)
 		mat.set_shader_parameter("metallic", source.metallic)
@@ -1014,6 +1021,10 @@ static func _model_vehicle(root: Node3D, path: String, vehicle_name: String, at:
 		part.name = "%s_%s" % [bucket["group"], bucket["material"]]
 		part.mesh = _merged[key]
 		var mat := surface(Models.material(paint[0], paint[1], paint[2]), PAINT if bucket["plain"] else paint[3])
+		if path == AIRFIELD_PATH and bucket["material"] == "apron":
+			mat.set_meta("yard", 3)
+		elif path == COMMAND_PATH and bucket["material"] == "concrete" and bucket["group"] == "Roof":
+			mat.set_meta("yard", 4)
 		if paint.size() > 4:   # 5. alan: oluklu sacta olukların sıralandığı eksen, boyada kamuflaj leke renkleri
 			mat.set_meta("rib" if paint[3] == SHEET else "camo", paint[4])
 		part.material_override = mat

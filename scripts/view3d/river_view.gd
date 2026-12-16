@@ -3,7 +3,6 @@ extends Node3D
 
 const SHADER := preload("res://scripts/view3d/river.gdshader")
 const ACROSS := [-1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0]
-const MOUTH_STEPS := 8   # denize bu kadar örnek kala su deniz seviyesine iner
 const SOURCE_STEPS := 14  # kaynakta su bu kadar örnekte tam genişliğe ulaşır
 
 
@@ -21,8 +20,8 @@ func build(model: RefCounted, settings: Dictionary, waves: Texture2D) -> void:
 
 ## Şeridin i. noktasındaki su yüksekliği.
 static func water_level(settings: Dictionary, river: Dictionary, i: int) -> float:
-	var to_mouth := clampf(float(int(river["mouth"]) - i) / MOUTH_STEPS, 0.0, 1.0)
-	return lerpf(0.15, float(river["bed"][i]) + float(settings["depth"]), to_mouth)
+	var level := lerpf(-0.18, float(river["bed"][i]) + float(settings["depth"]), river["inland"][i])
+	return level - smoothstep(-1.0, 1.0, float(i - int(river["mouth"])))
 
 
 func _ribbon(settings: Dictionary, river: Dictionary) -> ArrayMesh:
@@ -40,9 +39,12 @@ func _ribbon(settings: Dictionary, river: Dictionary) -> ArrayMesh:
 		var level := water_level(settings, river, i)
 		for across in ACROSS:
 			var at: Vector2 = path[i] + side * half * float(across)
+			# Denize giren şeridin kenarları ortasından önce suya dalar.
+			var sink: float = (1.0 - smoothstep(0.0, 0.45, river["inland"][i])) * across * across
 			surface.set_normal(Vector3.UP)
 			surface.set_uv(Vector2(across, travelled))
-			surface.add_vertex(Vector3(at.x, level, at.y))
+			surface.set_uv2(Vector2(river["inland"][i], 0.0))
+			surface.add_vertex(Vector3(at.x, level - sink, at.y))
 	var columns := ACROSS.size()
 	for i in last - 1:
 		for k in columns - 1:

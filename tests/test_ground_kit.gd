@@ -34,6 +34,14 @@ func _init() -> void:
 	var depot: Node3D = TargetModels.build("depot", 36.0)
 	var command: Node3D = TargetModels.build("command", 40.0)
 	var airfield: Node3D = TargetModels.build("airfield", 60.0)
+	var depot_pad := depot.get_child(0).material_override as ShaderMaterial
+	var command_pad := command.get_child(0).material_override as ShaderMaterial
+	_check("avlu işaretleri beton genişliğini izler",
+		depot_pad.get_shader_parameter("yard") == 1 and command_pad.get_shader_parameter("yard") == 2
+		and is_equal_approx(depot_pad.get_shader_parameter("pad_half"), 36.0 / depot_pad.get_shader_parameter("unit"))
+		and is_equal_approx(command_pad.get_shader_parameter("pad_half"), 40.0 / command_pad.get_shader_parameter("unit")), [])
+	_check("apron boyası", _meshes(airfield).any(func(m): return m.material_override.get_shader_parameter("yard") == 3), [])
+	_check("çatı arması", _meshes(command.get_node("Roof")).any(func(m): return m.material_override.get_shader_parameter("yard") == 4), [])
 	var gun: Node3D = TargetModels.build("air_defense", 28.0, "gun")
 	_check("yüzey türleri: kemer çatı oluklu sac, kum torbası branda, palet lastik, pist asfalt, zemin beton",
 		_has_surface(depot, TargetModels.SHEET) and _has_surface(command, TargetModels.CANVAS)
