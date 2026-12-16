@@ -137,7 +137,7 @@ Her paket ayrı onayla başlar; her birinin sonunda oyun oynanabilir durumda kal
 5. **KARİYER-4, D bölgesi ve Seviye 1 kapanışı.** Son iki harekât, depo ve ödül ayarı.
 6. **KARİYER-5, Görev Merkezi.** Bölgelere göre gruplanmış görünüm.
 7. **KARİYER-6, temizlik (tamamlandı).** Eski 14 görev ve üç harita kaldırıldı. Güncel katalog ve kayıt geçişi [KURALLAR §97](KURALLAR.md) bölümünde açıklanıyor.
-8. **Seviye 2 ve 3** ayrı tasarım turlarıyla.
+8. **Seviye 2** için [Kıyı ve Liman taslağı](SEVIYE_2_KIYI_VE_LIMAN.md) dört kesim ve sekiz harekât öneriyor. Seviye 3 ayrı bir tasarım turunda ele alınacak.
 
 Temizlik sırasında haritaya özgü eski senaryoların yerini etkin görev sırasını sınayan testler aldı. Küçük sahne testleri için gereken örnekler yalnızca test sırasında belleğe yüklenir.
 

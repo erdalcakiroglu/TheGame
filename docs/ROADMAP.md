@@ -223,6 +223,8 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **2.0 KARİYER-6 (16 Aralık 2026)** Eski 14 görev ve üç harita kaldırıldı. İki etkin haritadaki 14 görev için sıra ve kilit testleri eklendi. Küçük sahne testleri üretim kataloğundan ayrıldı. Kayıt uyumluluğu için KURALLAR §97’ye bakın.
 
+**Seviye 2 — [Kıyı ve Liman](SEVIYE_2_KIYI_VE_LIMAN.md) (taslak, 16 Aralık 2026)** İlk uygulama paketi KIYI-1, yeni harita ve Fener Burnu’ndaki iki harekâtı kapsar. Geçici finalden Seviye 2 hakkı kazanan kayıtlar da geçiş testine dahildir.
+
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
 ## 5. Riskler
