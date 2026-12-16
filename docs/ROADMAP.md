@@ -225,6 +225,10 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **Seviye 2 — [Kıyı ve Liman](SEVIYE_2_KIYI_VE_LIMAN.md) (taslak, 16 Aralık 2026)** İlk uygulama paketi KIYI-1, yeni harita ve Fener Burnu’ndaki iki harekâtı kapsar. Geçici finalden Seviye 2 hakkı kazanan kayıtlar da geçiş testine dahildir.
 
+**2.0 KIYI-1 (16 Aralık 2026)** Yelken Körfezi, Fener Burnu ve Kıyı Hattı eklendi. Seviye 2 erişimi, önceki kayıtlar ve dünya geçişi sınandı. [Kontrol raporu](kiyi-1/README.md).
+
+**2.0 KIYI-2** Üç Ada ve Açık Deniz harekâtları ile bir fırkateyn ve bir korvet eklendi. [Kontrol raporu](kiyi-2/README.md). Sıradaki paket KIYI-3, kuzey havaalanı.
+
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
 ## 5. Riskler

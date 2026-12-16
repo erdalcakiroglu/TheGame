@@ -10,20 +10,20 @@ func _init() -> void:
 	var catalog := CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
 	var missions := catalog.get_available_missions()
-	_check("altı eğitim ve sekiz harekât", missions.size() == 14 and catalog.get_all_missions().size() == 14, missions.size())
+	_check("altı eğitim ve on iki harekât", missions.size() == 18 and catalog.get_all_missions().size() == 18, missions.size())
 	_check("başlangıç ilk eğitimdir", catalog.settings["start_mission_id"] == "training_flight", null)
 	var scores := {}
 	for i in missions.size():
 		var mission: Dictionary = missions[i]
 		var id := str(mission["id"])
 		var training := i < 6
-		_check(id + " doğru haritada", mission["map_id"] == ("island_01" if training else "border_01"), mission["map_id"])
+		_check(id + " doğru haritada", mission["map_id"] == ("island_01" if training else ("border_01" if i < 14 else "harbor_02")), mission["map_id"])
 		_check(id + " doğru kategoride", mission.get("category") == ("training" if training else "operation"), null)
 		_check(id + " sırayla açılır", catalog.is_mission_open(id, scores), scores.keys())
 		if i + 1 < missions.size():
 			_check(id + " bitmeden sonraki görev kapalı", not catalog.is_mission_open(missions[i + 1]["id"], scores), null)
 		scores[id] = 100
-	_check("final son sırada", missions.back()["id"] == catalog.settings["career_levels"][0]["final_mission_id"], null)
+	_check("Sınır Bölgesi sekizinci harekâtta kapanır", missions[13]["id"] == catalog.settings["career_levels"][0]["final_mission_id"], null)
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
 

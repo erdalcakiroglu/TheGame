@@ -59,7 +59,7 @@ func _regions() -> void:
 	SaveService.save(state)
 	var center := await _open()
 	var groups: Dictionary = center.section_grids
-	_check("eğitim ve bölge sıralı", groups.keys() == ["training", "border_level_1"], groups.keys())
+	_check("eğitim ve bölge sıralı", groups.keys() == ["training", "border_level_1", "harbor_level_2"], groups.keys())
 	if groups.has("border_level_1") and groups.has("training"):
 		var region: GridContainer = groups["border_level_1"]
 		_check("altı eğitim ve sekiz harekât", groups["training"].get_child_count() == 6 and region.get_child_count() == 8, null)
@@ -71,6 +71,22 @@ func _regions() -> void:
 		var viewport_rect: Rect2 = center._scroll.get_global_rect()
 		_check("ilk satır seçilince bölge başlığı ve kart görünür", viewport_rect.encloses(heading.get_global_rect())
 			and viewport_rect.encloses(center.cards[center.mission_id].get_global_rect()), viewport_rect)
+
+
+	center.select("harbor_beacon")
+	_check("final öncesinde kıyı kilitli", center.prepare_button.disabled, null)
+	_check("kıyıda açıklama sol altta", center._legend_back.size_flags_horizontal == Control.SIZE_SHRINK_BEGIN, null)
+	center.state.legacy_level_two = true
+	center.select("harbor_beacon")
+	_check("eski seviye hakkı ilk kıyı görevini açar", not center.prepare_button.disabled, null)
+	center.select("harbor_shore")
+	_check("eski seviye hakkı keşif koşulunu atlamaz", center.prepare_button.disabled, null)
+	_check("kıyı grubunda dört harekât", groups["harbor_level_2"].get_child_count() == 4, groups.keys())
+	center.state.best_scores["harbor_shore"] = 500
+	center.select("harbor_islets")
+	_check("Üç Ada açık", not center.prepare_button.disabled, null)
+	center.select("harbor_channel")
+	_check("Açık Deniz için keşif gerekir", center.prepare_button.disabled, null)
 
 
 func _clean() -> void:

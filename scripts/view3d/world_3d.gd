@@ -32,9 +32,39 @@ func build(terrain_model: RefCounted, map_data: Dictionary, settings: Dictionary
 	river_view.build(model, settings["river"], _waves)
 	vegetation = Vegetation.new()
 	add_child(vegetation)
+	if map_data["visual"].has("lighthouse"):
+		var at: Array = map_data["visual"]["lighthouse"]
+		var point := Vector2(at[0], at[1])
+		clear_spots = clear_spots.duplicate()
+		clear_spots.append(point)
+		_build_lighthouse(point)
 	vegetation.build(model, settings["vegetation"], seed_value, clear_spots)
 	_setup_base(map_data, settings["airbase"])
 	model.free_layout()
+
+
+func _build_lighthouse(point: Vector2) -> void:
+	var tower := Node3D.new()
+	tower.name = "Lighthouse"
+	add_child(tower)
+	tower.position = ground(point)
+	var stone := Models.material(Color("f7eed7"))
+	var red := Models.material(Color("c3422d"))
+	var iron := Models.material(Color("28343b"))
+	var lamp := Models.material(Color("fff2af"))
+	lamp.emission_enabled = true
+	lamp.emission = Color("ffda76")
+	lamp.emission_energy_multiplier = 4.0
+	Models.part(tower, Models.cylinder(9.0, 11.0, 7.0), Vector3.DOWN, iron)
+	for i in 5:
+		Models.part(tower, Models.cylinder(6.4 - i * 0.6, 7.0 - i * 0.6, 7.0),
+			Vector3.UP * (6.0 + i * 7.0), stone if i % 2 == 0 else red)
+	Models.part(tower, Models.cylinder(5.6, 4.0, 1.6), Vector3.UP * 38.3, iron)
+	Models.part(tower, Models.cylinder(3.3, 3.3, 5.0), Vector3.UP * 41.6, lamp)
+	for i in 8:
+		var post := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 8.0) * 3.3
+		Models.part(tower, Models.box(Vector3(0.35, 5.0, 0.35)), post + Vector3.UP * 41.6, iron)
+	Models.part(tower, Models.cylinder(0.3, 4.6, 3.5), Vector3.UP * 45.85, red)
 
 
 ## Haritadaki noktanın zemin (veya su) üstündeki 3D karşılığı.

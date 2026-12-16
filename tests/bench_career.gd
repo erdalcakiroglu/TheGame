@@ -16,6 +16,8 @@ func _init() -> void:
 		var opening: int = state.credits
 		var subtotal := 0
 		for m in catalog.get_available_missions():
+			if m.get("world_id", "border_level_1") != "border_level_1":
+				continue
 			var count := Catalog.objective_count(m)
 			var points := count * int(scoring["points_per_target"]) + int(scoring["survival_bonus"]) + 50 * int(scoring["points_per_energy"])
 			var hp := int(catalog.get_aircraft(state.aircraft[0]["type_id"])["game_stats"]["hp"])

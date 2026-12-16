@@ -247,6 +247,12 @@ func _test_munition_data() -> void:
 	_expect_error("dil dosyasında adı olmayan kayıt hata verir (L10N)", errs, "data.weather.storm.name")
 	errs = _run({"maps": func(d): d["maps"][0]["visual"]["islands"] = [{"position": [200, 200], "radius": 0}]})
 	_expect_error("harita: ada yarıçapı pozitif olmalı", errs, "radius")
+	for key in ["radius", "period_seconds"]:
+		errs = _run({"maps": func(d):
+			var route := {"center": [100, 100], "radius": 40, "period_seconds": 30}
+			route[key] = 0
+			d["maps"][0]["visual"]["naval_route"] = route})
+		_expect_error("gemi rotası pozitif değer ister", errs, key)
 	errs = _run({"settings": func(d): d["locale"] = "xx"})
 	_expect_error("locale seçilebilir dillerden olmalı", errs, "'locale' must be one of")
 	errs = _run({"settings": func(d): d["languages"] = ["tr", "xx"]})

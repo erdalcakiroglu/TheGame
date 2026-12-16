@@ -38,6 +38,7 @@ var section_grids: Dictionary = {}
 var _sections: VBoxContainer
 var preview: TextureRect
 var preview_note: Label
+var _legend_back: PanelContainer
 var name_label: Label
 var grade_chip: PanelContainer
 var objective_chip: PanelContainer
@@ -156,19 +157,19 @@ func _build_details(parent: Control) -> void:
 	preview_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	preview_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layers.add_child(preview_note)
-	var legend_back := PanelContainer.new()   # açıklama haritanın üzerinde okunur kalsın
-	legend_back.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_legend_back = PanelContainer.new()   # açıklama haritanın üzerinde okunur kalsın
+	_legend_back.size_flags_horizontal = Control.SIZE_SHRINK_END
 	var back_box := StyleBoxFlat.new()
 	back_box.bg_color = Color(UiTokens.BG_BASE, 0.78)
 	back_box.set_corner_radius_all(UiTokens.px(6))
 	back_box.set_content_margin_all(UiTokens.px(UiTokens.SPACE_XS))
 	back_box.content_margin_left = UiTokens.px(UiTokens.SPACE_S)
 	back_box.content_margin_right = UiTokens.px(UiTokens.SPACE_S)
-	legend_back.add_theme_stylebox_override("panel", back_box)
-	layers.add_child(legend_back)
+	_legend_back.add_theme_stylebox_override("panel", back_box)
+	layers.add_child(_legend_back)
 	var legend := HBoxContainer.new()
 	legend.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_L))
-	legend_back.add_child(legend)
+	_legend_back.add_child(legend)
 	_legend(legend, "aircraft", UiTokens.ACCENT, Texts.t("mission_center.legend_base"))
 	_legend(legend, "mission", UiTokens.WARNING, Texts.t("mission_center.legend_area"))
 
@@ -276,7 +277,7 @@ func _fill_cards() -> void:
 		mission_id = str(missions[0]["id"])
 		for mission in (missions if str(missions[0].get("category", "career")) == "training" else []):
 			var id := str(mission["id"])
-			if not state.best_scores.has(id) and catalog.mission_requirement(id, state.best_scores) == "":
+			if not state.best_scores.has(id) and catalog.mission_requirement(id, state.best_scores, state) == "":
 				mission_id = id
 				break
 	select(mission_id)
@@ -302,7 +303,7 @@ func _fill_section(grid: GridContainer, missions: Array) -> void:
 		if GRADE_KINDS.has(grade):
 			card.add_footer(StatusChip.make(GRADE_KINDS[grade], Texts.t("mission_center.grade_" + grade), "stats"))
 		var best: Variant = state.best_scores.get(id)
-		if catalog.mission_requirement(id, state.best_scores) != "":   # sıradaki eğitim tamamlanmadan açılmaz (§78)
+		if catalog.mission_requirement(id, state.best_scores, state) != "":   # sıradaki eğitim tamamlanmadan açılmaz (§78)
 			card.add_footer(StatusChip.make(StatusChip.Kind.NEUTRAL, Texts.t("mission_center.card_locked")))
 		else:
 			card.add_footer(StatusChip.make(StatusChip.Kind.INFO, Texts.t("mission_center.card_best", [int(best)]), "stats")
@@ -335,7 +336,7 @@ func select(id: String) -> void:
 		for i in steps.size():
 			lines.append("%d. %s" % [i + 1, str(steps[i])])
 		description_label.text = "\n".join(lines)
-	var required: String = catalog.mission_requirement(id, state.best_scores) if has else ""
+	var required: String = catalog.mission_requirement(id, state.best_scores, state) if has else ""
 	prepare_button.set_blocked("" if required == "" else Texts.t("mission_center.locked_reason",
 		[str(catalog.get_mission(required).get("display_name", required))]))
 	if not has:
@@ -350,6 +351,11 @@ func select(id: String) -> void:
 		grade_chip.setup(GRADE_KINDS[grade], Texts.t("mission_center.grade_" + grade), "stats")
 	objective_chip.setup(StatusChip.Kind.INFO, Texts.t("mission_center.objective_" + str(mission["objective"])), "mission")
 	_fill_facts(mission)
+	# Harita açıklamasını üs simgesinin karşı tarafına al.
+	var map: Dictionary = catalog.get_map(str(mission["map_id"]))
+	var base_x := float(map["spawn_points"][0]["position"][0])
+	var middle := MissionMaps.view_rect(map, mission).get_center().x
+	_legend_back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if base_x > middle else Control.SIZE_SHRINK_END
 	preview.texture = MissionMaps.cache.get(id)
 	preview_note.text = "" if preview.texture != null else Texts.t("mission_center.preparing")
 
@@ -407,7 +413,7 @@ func _on_map(id: String, texture: Texture2D) -> void:
 
 ## Hazırlık ekranı bu görev seçili açılır; uçak, ekipman ve ortam orada seçilir.
 func _on_prepare() -> void:
-	if not catalog.is_mission_open(mission_id, state.best_scores):
+	if not catalog.is_mission_open(mission_id, state.best_scores, state):
 		return
 	SceneFlow.go_to_preparation(get_tree(), catalog, mission_id, "", "", "missions")
 

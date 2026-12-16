@@ -1356,3 +1356,27 @@ Eğitimler tek grupta, harekâtlar ise bölge kimliğine göre ayrı gruplarda g
 Eski 14 bağımsız görev ve yalnızca bu görevlerin kullandığı Takımada, Girit ve Kıyı Cephesi haritaları katalogdan kaldırıldı. Yeni oyunun başlangıç görevi `training_flight`. Hazırlık ekranına artık bulunmayan bir görev kimliği gelirse sıradaki açık ve tamamlanmamış görev seçilir. Hepsi bittiyse ilk açık görev seçilir.
 
 Kariyer kaydındaki geçmiş ve en iyi puanlar korunur. Katalogda bulunmayan görevler geçmişte kimlikleriyle görünebilir. Askıdaki görev kayıtları için §61’deki veri uyumluluğu kontrolü geçerlidir. Katalog değiştiğinde önceki sürümden kalan askı kaydı geçersiz sayılabilir.
+
+## 98. Kıyı ve Liman (2.0 KIYI-1)
+
+Güncel katalogda 6 eğitim, 8 Sınır Bölgesi harekâtı ve 2 Kıyı ve Liman harekâtı bulunur. Yeni harita `harbor_02` 12.000 × 12.000 birimdir. `harbor_level_2` dünyasının sisi ve nesne durumları Sınır Bölgesi’nden ayrı kaydedilir. Kırmızı beyaz fener görsel bir işarettir ve görev sayacına girmez.
+
+| Harekât | Erişim | Amaç ve tamamlanma | İlk başarı çarpanı |
+|---|---|---|---:|
+| Fener Burnu (`harbor_beacon`) | `border_final` başarısı veya korunmuş Seviye 2 hakkı | Dört keşif noktası ve üsse dönüş | 1,5 |
+| Kıyı Hattı (`harbor_shore`) | Fener Burnu başarısı | Dört görev hedefi ve üsse dönüş | 2 |
+
+İki harekât da orta derecelidir ve süre sınırı yoktur. Önceki kaydın Seviye 2 hakkı ikinci harekâtın koşulunu atlamaz. Harita değişiminde filo, bakiye ve envanter korunur. Kıyı Hattı geçici final sayılmaz ve Seviye 3’ü açmaz.
+
+## 99. Dış Adalar (2.0 KIYI-2)
+
+Katalogda altı eğitim ve on iki harekât bulunur. Dış Adalar, Fener Burnu ile aynı kalıcı dünyayı paylaşır. A kesiminin dört noktası ve B kesiminin beş noktası ayrı sayaçlara sahiptir.
+
+| Harekât | Ön koşul | Derece | İlk başarı çarpanı |
+|---|---|---|---:|
+| Üç Ada (`harbor_islets`) | Kıyı Hattı | Orta | 1,5 |
+| Açık Deniz (`harbor_channel`) | Üç Ada | Zor | 2 |
+
+İki harekâtta da süre sınırı yoktur. Beş amacı tamamlayıp üsse dönmek gerekir. Açık Deniz henüz Seviye 3’ü açmaz.
+
+Fırkateyn ve korvet aynı dairesel rotada yarım tur arayla dolaşır. Rota [harita verisinde](../data/maps.json) `visual.naval_route` ile tanımlanır. Bir tur 240 oyun saniyesidir. Konum ve yön geçen oyun süresinden hesaplanır. Gemiler görev sayacına, puana ve dünya kaydına dahil edilmez.

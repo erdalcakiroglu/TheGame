@@ -4,7 +4,7 @@
 
 **Oyuncunun amacı** kurgusal Yelken Körfezi’nde dış adalardan iç limana kadar ilerlemek. İlk uçuşta kıyı feneri ve adalar yön bulmayı kolaylaştırır. Son harekâtta oyuncu önceki uçuşlarda tanıdığı kıyıyı, limanı ve havaalanını aynı haritada görür.
 
-Mevcut oyunda Seviye 2 filo erişimi var. Bu belgedeki harita, sekiz harekât ve ödül çarpanları henüz oyun kataloğuna eklenmedi.
+**KIYI-1 ve KIYI-2 uygulandı.** A ve B kesimlerindeki dört harekât oyun kataloğunda. C ve D kesimlerinin dört harekâtı taslak aşamasında. [Fener Burnu kontrolü](kiyi-1/README.md) · [Dış Adalar kontrolü](kiyi-2/README.md)
 
 ## Harita ve ilerleme
 
@@ -43,7 +43,7 @@ Her kesim keşifle açılır. Tablodaki sayı, o harekâtın başarı sayacını
 ### Kesimler oyuncuya ne öğretiyor?
 
 - **A — Fener Burnu.** İlk uçuşta kıyı çizgisi, fener ve üs aynı kadraja sığar. Oyuncu ikinci harekâta geçtiğinde önceki keşfin haritada kaldığını görür. Yeni uçak satın almak gerekmez.
-- **B — Dış Adalar.** Adalar birbirinden şekil ve renkleriyle ayrılır. Hareketli bir gemi deniz trafiğini görünür kılar. İlk prototipte gemi dekor olarak kalır. Böylece kayıt yüklerken hareketli bir nesnenin konumu görev sayacını etkilemez.
+- **B — Dış Adalar.** Üç ada kıyı şekilleri ve büyüklükleriyle ayrılır. Kurgusal bir fırkateyn ve bir korvet adalar arasında dolaşır. Gemiler görsel amaçlıdır. Görev sayacı yalnızca adalardaki beş noktayı izler.
 - **C — Havaalanı.** Beş keşif noktasının ardından altı amaç içeren harekât açılır. Hazırlık ekranı iki sayacın farklı olduğunu açıkça gösterir. Oyuncu birden fazla uçuş yapabilir ve arada üs günü ilerletebilir.
 - **D — İç Liman.** İskeleler ve vinçler önceki kesimlerden daha yoğun bir çevre oluşturur. Sonuç ekranında sekiz harekâtın tamamlandığı, açılan seviye ve tek seferlik filo hediyesi ayrı satırlarda görünür.
 

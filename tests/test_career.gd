@@ -40,11 +40,32 @@ func _init() -> void:
 	var old: RefCounted = FleetState.from_dict(saved, _catalog, errors)
 	_check("eski kaydın seviyesi korunur", CareerRules.level(old, _catalog) == 2, errors)
 	var restored: RefCounted = FleetState.from_dict(old.to_dict(), _catalog, errors)
+	_check("geçici final kıyıyı açar ve sahte puan oluşturmaz", _catalog.is_mission_open("harbor_beacon", restored.best_scores, restored)
+		and not restored.best_scores.has(FINAL) and not _catalog.is_mission_open("harbor_shore", restored.best_scores, restored), errors)
+	_check("yeni kariyerde finalden önce kıyı kapalı", not _catalog.is_mission_open("harbor_beacon", current.best_scores, current), null)
+	var normal: RefCounted = FleetState.new_game(_catalog)
+	FleetRules.apply_mission_result(normal, _result(FINAL, true), _catalog)
+	_check("normal final kıyıyı açar", _catalog.is_mission_open("harbor_beacon", normal.best_scores, normal), null)
+	var beacon := FleetRules.apply_mission_result(normal, _result("harbor_beacon", true), _catalog)
+	_check("ilk keşif 750 kredi ve ikinci harekât", beacon["reward"] == 750
+		and _catalog.is_mission_open("harbor_shore", normal.best_scores, normal), beacon)
+	var shore := FleetRules.apply_mission_result(normal, _result("harbor_shore", true), _catalog)
+	_check("kıyı 1000 kredi verir, Seviye 3 açılmaz", shore["reward"] == 1000 and not shore.has("level_up")
+		and CareerRules.level(normal, _catalog) == 2, shore)
 	var finish: Dictionary = FleetRules.apply_mission_result(restored, _result(FINAL, true), _catalog)
 	_check("eski kayıt finalde ikinci hediye almaz", not finish.has("level_up") and int(finish["reward"]) == 1500, finish)
 	var survey: Dictionary = FleetRules.apply_mission_result(progress, _result("border_plateau_watch", true), _catalog)
 	_check("plato keşfi iki kat ödül verir ve seviyeyi değiştirmez", int(survey["reward"]) == 1000
 		and CareerRules.level(progress, _catalog) == 1, survey)
+	_check("Kıyı Hattı yalnız Üç Ada görevini açar", _catalog.is_mission_open("harbor_islets", normal.best_scores, normal)
+		and not _catalog.is_mission_open("harbor_channel", normal.best_scores, normal), null)
+	var islands := _result("harbor_islets", true)
+	islands["score"] = 600
+	FleetRules.apply_mission_result(normal, islands, _catalog)
+	var channel := _result("harbor_channel", true)
+	channel["score"] = 600
+	var sea := FleetRules.apply_mission_result(normal, channel, _catalog)
+	_check("Açık Deniz 1200 kredi verir, Seviye 3 açılmaz", sea["reward"] == 1200 and CareerRules.level(normal, _catalog) == 2, sea)
 	_gift()
 	_emergency()
 	for suffix in ["", ".old", ".bak", ".tmp"]:

@@ -135,7 +135,7 @@ func _ready() -> void:
 
 ## Başlangıç seçimleri: geçersiz görev/zorlukta ayarlardaki başlangıç değeri; istenen uçak hazır değilse ilk hazır uçak.
 func _open_missions() -> Array:
-	return catalog.get_available_missions().filter(func(m): return catalog.mission_requirement(str(m["id"]), state.best_scores) == "")
+	return catalog.get_available_missions().filter(func(m): return catalog.mission_requirement(str(m["id"]), state.best_scores, state) == "")
 
 
 func _resolve_initial() -> void:
@@ -143,7 +143,7 @@ func _resolve_initial() -> void:
 	if catalog.get_mission(mission_id).is_empty() and not state.best_scores.has(start):
 		mission_id = start
 	# Yalnız oyuncuya sunulan ve kilidi açık görev hazırlanır (KURALLAR §78); değilse sıradaki açık görev.
-	if not catalog.is_mission_open(mission_id, state.best_scores):
+	if not catalog.is_mission_open(mission_id, state.best_scores, state):
 		var open: Array = _open_missions()
 		if not open.is_empty():
 			var pending: Array = open.filter(func(m): return not state.best_scores.has(str(m["id"])))

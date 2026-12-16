@@ -1,4 +1,6 @@
 extends RefCounted
+
+const CareerRules := preload("res://scripts/systems/career_rules.gd")
 ## Katalog yükleyici: JSON dosyalarını okur, doğrular ve kimlikle çözümler.
 ## Hatalar `errors` içinde toplanır (hepsi birden); sessiz varsayım yapılmaz.
 ## Kapsam (0.0.9): game_settings, maps, aircraft, ground_targets, munitions, air_defense, weather.
@@ -149,15 +151,22 @@ func get_available_missions() -> Array:
 
 
 ## Görev kilitliyse önce başarıyla tamamlanması gereken görevin kimliği (`requires`); açıksa "".
-func mission_requirement(mission_id: String, best_scores: Dictionary) -> String:
+func mission_requirement(mission_id: String, best_scores: Dictionary, fleet: RefCounted = null) -> String:
 	var required := str(get_mission(mission_id).get("requires", ""))
-	return "" if required == "" or best_scores.has(required) else required
+	if required == "" or best_scores.has(required):
+		return ""
+	# Geçici finalle kazanılmış seviye hakkı yalnızca seviye geçişinde geçerlidir.
+	if fleet != null and fleet.legacy_level_two:
+		for entry in settings.get("career_levels", []):
+			if entry.get("final_mission_id") == required and CareerRules.level(fleet, self) > int(entry["level"]):
+				return ""
+	return required
 
 
 ## Görev oyuncuya sunuluyor ve kilidi açık mı.
-func is_mission_open(mission_id: String, best_scores: Dictionary) -> bool:
+func is_mission_open(mission_id: String, best_scores: Dictionary, fleet: RefCounted = null) -> bool:
 	return get_available_missions().any(func(m): return str(m["id"]) == mission_id) \
-		and mission_requirement(mission_id, best_scores) == ""
+		and mission_requirement(mission_id, best_scores, fleet) == ""
 
 
 ## Zorluk kaydı (game_settings.difficulty_levels); yoksa boş sözlük.
@@ -793,6 +802,17 @@ func _validate_visual_states(t: Dictionary, ctx: String) -> void:
 
 
 func _validate_map_visual(v: Dictionary, ctx: String) -> void:
+	if v.has("naval_route"):
+		var route_ctx := ctx + " › naval_route"
+		if typeof(v["naval_route"]) != TYPE_DICTIONARY:
+			_err(route_ctx, "expected an object")
+		else:
+			var route: Dictionary = v["naval_route"]
+			_check_number_array(route, "center", route_ctx, 2, 0)
+			for key in ["radius", "period_seconds"]:
+				_check_number(route, key, route_ctx, 0, INF, false, true)
+	if v.has("lighthouse"):
+		_check_number_array(v, "lighthouse", ctx, 2)
 	for color_key in ["sea_color", "shallow_color", "foam_color", "sand_color", "land_color", "land_light_color", "land_dark_color",
 			"forest_color", "forest_light_color", "mountain_color", "mountain_light_color", "mountain_shadow_color", "snow_color",
 			"river_color", "road_color", "grid_color", "border_color", "base_color", "runway_color"]:

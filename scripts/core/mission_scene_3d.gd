@@ -35,6 +35,8 @@ const TargetWindow := preload("res://scripts/view3d/target_window.gd")
 const TargetReticle := preload("res://scripts/ui/target_reticle.gd")
 const RadarScope := preload("res://scripts/ui/radar_scope.gd")
 const BaseModel := preload("res://scripts/view3d/base_model.gd")
+const NavalTraffic := preload("res://scripts/view3d/naval_traffic.gd")
+var naval_traffic: NavalTraffic
 const RecoveryZoneView := preload("res://scripts/view3d/recovery_zone_view.gd")
 
 const WEATHER_VISUAL_SALT := 0x5A5A5A   # görsel rastgelelik akışı, oyun zarlarından ayrı
@@ -124,6 +126,10 @@ func _ready() -> void:
 	camp_spots = CampLayout.plan(terrain, _ground_objects, _view_settings["camp"], float(_view_settings["model_scale"]))
 	world.build(terrain, map_data, _view_settings,
 		_ground_objects.map(func(o): return o.position) + camp_spots.map(func(spot): return spot["position"]))
+	if map_data["visual"].has("naval_route"):
+		naval_traffic = NavalTraffic.new()
+		world.add_child(naval_traffic)
+		naval_traffic.build(map_data["visual"]["naval_route"])
 	effects_3d = Effects3D.new()
 	add_child(effects_3d)
 	effects_3d.setup(_clock, int(map_data["seed"]) + 7)
@@ -474,6 +480,8 @@ func refresh_view() -> void:
 		view.update(game_delta)
 	for view in onboard_views.values():
 		view.update(game_delta)
+	if naval_traffic != null:
+		naval_traffic.update(_clock.elapsed)
 	_update_range_rings()
 	_update_sensor_rings()
 	var focus: Variant = null

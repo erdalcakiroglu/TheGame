@@ -180,6 +180,50 @@
       "grade": "hard",
       "reward_multiplier": 3.0,
       "time_limit_seconds": 0
+    },
+    {
+      "id": "harbor_beacon",
+      "category": "operation",
+      "requires": "border_final",
+      "world_id": "harbor_level_2",
+      "objective_ids": ["cape_1", "cape_2", "cape_3", "cape_4"],
+      "objective": "recon",
+      "grade": "medium",
+      "reward_multiplier": 1.5,
+      "time_limit_seconds": 0
+    },
+    {
+      "id": "harbor_shore",
+      "category": "operation",
+      "requires": "harbor_beacon",
+      "world_id": "harbor_level_2",
+      "objective_ids": ["cape_1", "cape_2", "cape_3", "cape_4"],
+      "objective": "strike",
+      "grade": "medium",
+      "reward_multiplier": 2.0,
+      "time_limit_seconds": 0
+    },
+    {
+      "id": "harbor_islets",
+      "category": "operation",
+      "requires": "harbor_shore",
+      "world_id": "harbor_level_2",
+      "objective_ids": ["islet_1", "islet_2", "islet_3", "islet_4", "islet_5"],
+      "objective": "recon",
+      "grade": "medium",
+      "reward_multiplier": 1.5,
+      "time_limit_seconds": 0
+    },
+    {
+      "id": "harbor_channel",
+      "category": "operation",
+      "requires": "harbor_islets",
+      "world_id": "harbor_level_2",
+      "objective_ids": ["islet_1", "islet_2", "islet_3", "islet_4", "islet_5"],
+      "objective": "strike",
+      "grade": "hard",
+      "reward_multiplier": 2.0,
+      "time_limit_seconds": 0
     }
   ],
   "worlds": [
@@ -241,6 +285,33 @@
         {"position": [9000, 4000], "radius": 290},
         {"position": [9250, 3050], "radius": 290},
         {"position": [10000, 3700], "radius": 290}
+      ]
+    },
+    {
+      "id": "harbor_level_2",
+      "map_id": "harbor_02",
+      "object_spawns": [
+        {"id": "cape_1", "target_id": "depot", "position": [3200, 8130]},
+        {"id": "cape_2", "target_id": "radar", "position": [3480, 8460]},
+        {"id": "cape_3", "target_id": "depot", "position": [4020, 8730]},
+        {"id": "cape_4", "target_id": "command_center", "position": [3010, 8710]},
+        {"id": "islet_1", "target_id": "depot", "position": [1840, 5840]},
+        {"id": "islet_2", "target_id": "radar", "position": [2190, 3980]},
+        {"id": "islet_3", "target_id": "depot", "position": [2580, 4140]},
+        {"id": "islet_4", "target_id": "command_center", "position": [3770, 5130]},
+        {"id": "islet_5", "target_id": "depot", "position": [4350, 5270]}
+      ],
+      "air_defense_spawns": [],
+      "fog_zones": [
+        {"position": [3200, 8130], "radius": 315},
+        {"position": [3480, 8460], "radius": 315},
+        {"position": [4020, 8730], "radius": 315},
+        {"position": [3010, 8710], "radius": 315},
+        {"position": [1840, 5840], "radius": 285},
+        {"position": [2190, 3980], "radius": 285},
+        {"position": [2580, 4140], "radius": 285},
+        {"position": [3770, 5130], "radius": 285},
+        {"position": [4350, 5270], "radius": 285}
       ]
     }
   ]
