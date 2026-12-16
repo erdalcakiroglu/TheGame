@@ -227,7 +227,15 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **2.0 KIYI-1 (16 Aralık 2026)** Yelken Körfezi, Fener Burnu ve Kıyı Hattı eklendi. Seviye 2 erişimi, önceki kayıtlar ve dünya geçişi sınandı. [Kontrol raporu](kiyi-1/README.md).
 
-**2.0 KIYI-2** Üç Ada ve Açık Deniz harekâtları ile bir fırkateyn ve bir korvet eklendi. [Kontrol raporu](kiyi-2/README.md). Sıradaki paket KIYI-3, kuzey havaalanı.
+**2.0 KIYI-2** Üç Ada ve Açık Deniz harekâtları ile bir fırkateyn ve bir korvet eklendi. [Kontrol raporu](kiyi-2/README.md).
+
+**2.0 KIYI-3** Kuzey Havaalanı, servis yolları, Sırtın Ardında ve Kuzey Pisti eklendi. [Kontrol raporu](kiyi-3/README.md).
+
+**2.0 KIYI-4** İç Liman ile Seviye 2’nin sekiz harekâtı tamamlandı. [Kontrol raporu](kiyi-4/README.md). [Ekonomi senaryoları ve oyuncu testi](seviye2-kontrol/README.md) hazır. Son dört harekâta isteğe bağlı enerji ve süre hedefleri eklendi. Sırada gerçek uçuş sürelerini, ek hedef başarılarını ve deneme sayılarını karşılaştırmak var.
+
+**2.0 DERİNLİK-1–4** [Turna Havzası](SEVIYE_3_STRATEJIK_DERINLIK.md) ve sekiz harekât eklendi. [Kontrol raporu](seviye3-kontrol/README.md) otomatik uçuş sürelerini içeriyor. Oyuncu testinde Yayla Hattı’nın ikinci kalkışı ve finaldeki aşama geçişi değerlendirilecek.
+
+**Kariyer kontrolü** [Eğitimden Dört Ufuk’a](KARIYER_KONTROLU.md) üç zorlukta kayıt ve geçiş ölçümleri tamamlandı. Görev Merkezi ortak önizlemeleri paylaşıyor ve rota görevlerinin ilk aşamasını gösteriyor.
 
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 

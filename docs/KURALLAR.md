@@ -294,7 +294,7 @@ Değerler `data/game_settings.json` (`difficulty_levels`, `start_difficulty_id`)
 | Zor | %75 (+10) | 8 sn (×0,8) | ×1,5 |
 
 - Zorluk yalnızca hava savunmasını ve kredi ödülünü değiştirir; puan değişmez.
-- Hava savunması olmayan görevde (1. İlk Sorti) zorluk etkisizdir, ödül ×1'dir.
+- Hava savunması olmayan görevde temel ödülün zorluk çarpanı ×1’dir. Varsa ek hedefler ayrıca değerlendirilir (§102).
 - **Görev ödül çarpanı (2.0, kullanıcı kararı, 8 Aralık 2026):** `missions.json` › `reward_multiplier` (isteğe bağlı, yoksa 1) zorluk çarpanıyla çarpılır. Derecesi **zor** olan dört görevde (Takımadalar saldırı ve keşif, Girit ova ve kalkan) **×2**: Normal'de ×2, Zor'da ×3, Kolay'da ×1,5. Neden: ölçümde (10 görev × 5 uçak × 10 seed) zor görevlerde TB2 ile görev başına 1,3–2,8 uçak kaybedilirken ödül orta görevlerle aynıydı (≈150–270 kredi; bir TB2 600 kredi). Puan değişmez.
 - Görev tanımlarındaki "görev derecesi" (kolay/orta/zor) zorluk seçiminden ayrıdır. 2.0 (UI-05) ile `missions.json` içinde ayrı `grade` alanında da tutulur (`easy` / `medium` / `hard`, açıklamadaki dereceyle aynı); yalnızca Görev Merkezi'nde etiket olarak gösterilir, oyun kurallarını değiştirmez.
 - **Yeni Oyun** (ana menü): onaydan sonra filo, kredi ve geçmiş sıfırlanır. Eski kayıt `save.json.old` olarak saklanır (yalnızca son bir tane).
@@ -1380,3 +1380,31 @@ Katalogda altı eğitim ve on iki harekât bulunur. Dış Adalar, Fener Burnu il
 İki harekâtta da süre sınırı yoktur. Beş amacı tamamlayıp üsse dönmek gerekir. Açık Deniz henüz Seviye 3’ü açmaz.
 
 Fırkateyn ve korvet aynı dairesel rotada yarım tur arayla dolaşır. Rota [harita verisinde](../data/maps.json) `visual.naval_route` ile tanımlanır. Bir tur 240 oyun saniyesidir. Konum ve yön geçen oyun süresinden hesaplanır. Gemiler görev sayacına, puana ve dünya kaydına dahil edilmez.
+
+## 100. Kuzey Havaalanı (2.0 KIYI-3)
+
+Açık Deniz tamamlandığında Sırtın Ardında (`harbor_ridge`) açılır. Oyuncu havaalanı çevresindeki beş noktayı keşfedip üsse döner. Kuzey Pisti (`harbor_airfield`) bu keşfi devralır ve havaalanını altıncı amaç olarak ekler. Her iki harekât zor sınıfındadır ve süresizdir.
+
+İlk başarı çarpanları sırasıyla 2 ve 2,5’tir. Normal zorlukta 50 enerjiyle dönüşte 600 ve 700 puan, 1.200 ve 1.750 kredi getirir. Kuzey Pisti ile Seviye 2 devam eder.
+
+Kuzeydeki altı nokta aynı bölge kaydını kullanır. Eski dokuz noktanın kimlikleri ve sis alanlarının sırası korunur. Haritanın `road_site_prefix` ayarı servis yollarını yalnızca `north_` kimlikli tesislere bağlar.
+
+## 101. İç Liman ve Seviye 2 finali (2.0 KIYI-4)
+
+Kuzey Pisti tamamlanınca Liman Işıkları açılır. Oyuncu altı noktayı keşfedip üsse döner. Körfezin Sonu bu keşfi devralır ve yedinci amacı ekler. İki harekât da zor sınıfındadır ve süre sınırı yoktur. İskeleler, vinçler ve konteynerler yalnızca çevre öğesidir.
+
+Normal zorlukta 50 enerjiyle dönüşte ilk başarı ödülleri 1.400 ve 2.400 kredidir. Yarım bırakılan final seviye atlatmaz. İlk başarıda Seviye 3 uçakları Lojistik’te açılır ve filoya bir Kızılelma eklenir. Tekrar oynandığında ilk başarı kredisi ve hediye yinelenmez. Körfezin Sonu tamamlandığında Turna Havzası açılır.
+
+## 102. Kıyı ek hedefleri
+
+Son dört harekâtta hazırlık ekranı seçilen zorluğa ait ek hedefi ve kredi tutarını gösterir. [Eşik tablosu](seviye2-kontrol/README.md#ek-hedefler) görev kataloğundaki bonus_goals alanını izler. İniş enerjisi ikmalden önce ölçülür. Süre o görevin oyun saatinden alınır. Sınır değerler dahildir. Süre aşımı görevi bitirmez.
+
+Ek kredi yalnız ilk başarıda, temel ödül hesaplandıktan sonra eklenir. Puan ve seviye koşulları değişmez. Başarısız deneme hakkı tüketmez. Sonuç ekranındaki kredi toplamı kazanılan ek krediyi içerir. İlk başarıdan sonraki tekrarlar ek kredi vermez.
+
+## 103. Turna Havzası ve kariyer kapanışı
+
+Körfezin Sonu’nun ardından sekiz [rota görevi](SEVIYE_3_STRATEJIK_DERINLIK.md) sırayla açılır. Haritada bir noktanın görünmesi o noktayı ziyaret edilmiş saymaz. Uçak işaretin 185 birim çevresine girdiğinde geçerli ziyaret kaydedilir. Sıra dışı geçiş önceki ilerlemeyi silmez. Seçmeli görevler istenen sayıda durur.
+
+Yayla Hattı’nda üç sahaya ikişer paket teslim edilir. Bir kalkışta üç paket taşınır. Askıda yük korunur. Üsse dönüşte veya yeni uçuşta yük yenilenir, teslim edilen paketler korunur. Tüm görevler üsse dönünce tamamlanır. Tekrarda rota sıfırlanır ve ilk başarı kredisi yinelenmez.
+
+Dört Ufuk tamamlanınca sonuç ekranı 8/8 ilerlemeyi ve kariyerin tamamlandığını gösterir. Filo erişimi Seviye 3’te kalır.

@@ -10,6 +10,7 @@ const COAST_STEP := 24.0             # çizilmiş kıyıda noktalar arası en ç
 
 var _world_size := Vector2.ZERO
 var _visual: Dictionary = {}
+var lakes: Array = []
 var _islands: Array = []     # her öğe: kıyı çokgeni (PackedVector2Array)
 var _centers: Array = []     # her öğe: [merkez Vector2, yarıçap float]
 var _rivers: Array = []      # her öğe: {path: PackedVector2Array, start: genişlik, end: genişlik}
@@ -42,6 +43,8 @@ func setup(map_data: Dictionary) -> void:
 		_islands.append(polygon)
 		var area := absf(_area(polygon))
 		_centers.append([_centroid(polygon), sqrt(area / PI)])
+	for lake in _visual.get("lakes", []):
+		lakes.append(_coast_polygon(rng, lake["points"], float(lake["noise"])))
 	var spawn: Array = map_data["spawn_points"][0]["position"]
 	_road = PackedVector2Array([Vector2(spawn[0], spawn[1]), _centers[0][0]])
 	_pad_position = Vector2(spawn[0], spawn[1])
@@ -54,7 +57,7 @@ func setup(map_data: Dictionary) -> void:
 
 
 func is_on_land(point: Vector2) -> bool:
-	return _islands.any(func(island): return Geometry2D.is_point_in_polygon(point, island))
+	return not lakes.any(func(lake): return Geometry2D.is_point_in_polygon(point, lake)) and _islands.any(func(island): return Geometry2D.is_point_in_polygon(point, island))
 
 
 func _base_radius() -> float:

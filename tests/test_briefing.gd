@@ -37,6 +37,7 @@ func _init() -> void:
 	await _stock()
 	await _aircraft_change()
 	await _environment()
+	await _bonus()
 	await _no_aircraft()
 	await _back()
 	await _layout()
@@ -197,6 +198,26 @@ func _aircraft_change() -> void:
 
 
 ## Hava, gün saati ve zorluk: seçim grupları; gün saati eskisi gibi seçeneğe yazılır, zorluk etkisi gösterilir.
+func _bonus() -> void:
+	var actual := CatalogLoader.new()
+	actual.load_all()
+	var previous := _catalog
+	_catalog = actual
+	var state: RefCounted = FleetState.new_game(actual)
+	state.best_scores = {"border_final": 500, "harbor_docks": 700}
+	SaveService.save(state)
+	var screen: Node = await _open("harbor_final", "ac_1", "normal")
+	_check("finalin iki koşulu ve ödülü görünür", screen.difficulty_info.text.contains("+250")
+		and screen.difficulty_info.text.contains("55") and screen.difficulty_info.text.contains("12"), screen.difficulty_info.text)
+	screen.difficulty_buttons["hard"].pressed.emit()
+	_check("zor seçiminde eşikler güncellenir", screen.difficulty_info.text.contains("+375")
+		and screen.difficulty_info.text.contains("65") and screen.difficulty_info.text.contains("10"), screen.difficulty_info.text)
+	screen.state.best_scores["harbor_final"] = 800
+	screen._show_difficulty_info()
+	_check("tekrarda ek kredi vaat edilmez", screen.difficulty_info.text == Texts.t("prep.bonus_replay"), screen.difficulty_info.text)
+	_catalog = previous
+
+
 func _environment() -> void:
 	SaveService.save(_state())
 	var screen: Node = await _open("sample_standard", "ac_1")

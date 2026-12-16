@@ -95,3 +95,15 @@ static func unpack_fog(packed: Dictionary) -> Dictionary:
 	fog_save.erase("raw_size")
 	fog_save["cells"] = Marshalls.raw_to_base64(raw)
 	return fog_save
+
+
+## Askıdan bırakma ve normal sonuç aynı bölge ilerlemesini korur.
+static func keep_routes(state: RefCounted, world_id: String, mission_id: String, snapshot: Dictionary, route: Dictionary, success: bool) -> void:
+	var routes: Dictionary = state.worlds.get(world_id, {}).get("routes", {}).duplicate(true)
+	if success:
+		routes.erase(mission_id)
+	elif not route.is_empty():
+		routes[mission_id] = {"counts": route["counts"].duplicate()}
+	if not routes.is_empty():
+		snapshot["routes"] = routes
+	state.worlds[world_id] = snapshot

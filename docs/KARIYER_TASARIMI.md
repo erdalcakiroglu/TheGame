@@ -137,7 +137,8 @@ Her paket ayrı onayla başlar; her birinin sonunda oyun oynanabilir durumda kal
 5. **KARİYER-4, D bölgesi ve Seviye 1 kapanışı.** Son iki harekât, depo ve ödül ayarı.
 6. **KARİYER-5, Görev Merkezi.** Bölgelere göre gruplanmış görünüm.
 7. **KARİYER-6, temizlik (tamamlandı).** Eski 14 görev ve üç harita kaldırıldı. Güncel katalog ve kayıt geçişi [KURALLAR §97](KURALLAR.md) bölümünde açıklanıyor.
-8. **Seviye 2** için [Kıyı ve Liman taslağı](SEVIYE_2_KIYI_VE_LIMAN.md) dört kesim ve sekiz harekât öneriyor. Fener Burnu, Kıyı Hattı, Üç Ada ve Açık Deniz oynanabilir. Seviye 3 ayrı bir tasarım turunda ele alınacak.
+8. [Seviye 2 · Kıyı ve Liman](SEVIYE_2_KIYI_VE_LIMAN.md) dört kesimde sekiz harekât içeriyor. Körfezin Sonu tamamlanınca Seviye 3 uçakları açılır ve oyuncu bir kez Kızılelma kazanır.
+9. [Seviye 3 · Stratejik Derinlik](SEVIYE_3_STRATEJIK_DERINLIK.md) Turna Havzası’nda sekiz harekât içeriyor. Dört Ufuk ile kariyer tamamlanıyor. [Kontrol raporu](seviye3-kontrol/README.md)
 
 Temizlik sırasında haritaya özgü eski senaryoların yerini etkin görev sırasını sınayan testler aldı. Küçük sahne testleri için gereken örnekler yalnızca test sırasında belleğe yüklenir.
 

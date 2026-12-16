@@ -77,7 +77,7 @@ static func abandon(catalog: RefCounted) -> Dictionary:
 		var state: RefCounted = SaveService.load_or_create(catalog)["state"]
 		var world_id := str(catalog.get_mission(str(setup["mission_id"])).get("world_id", ""))
 		if world_id != "":   # bölge durumu bırakılan görevden de taşınır (KURALLAR §82)
-			state.worlds[world_id] = WorldState.from_mission_save(save["state"])
+			WorldState.keep_routes(state, world_id, str(setup["mission_id"]), WorldState.from_mission_save(save["state"]), save["state"].get("route", {}), false)
 		result["fleet"] = FleetRules.apply_mission_result(state, result, catalog)
 		SaveService.save(state)
 	MissionSaveService.delete()

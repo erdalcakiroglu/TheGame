@@ -224,6 +224,159 @@
       "grade": "hard",
       "reward_multiplier": 2.0,
       "time_limit_seconds": 0
+    },
+    {
+      "id": "harbor_ridge",
+      "category": "operation",
+      "requires": "harbor_channel",
+      "world_id": "harbor_level_2",
+      "objective_ids": ["north_1", "north_2", "north_3", "north_4", "north_5"],
+      "objective": "recon",
+      "grade": "hard",
+      "reward_multiplier": 2.0,
+      "bonus_goals": {
+        "easy": {"credits": 50, "energy": 40},
+        "normal": {"credits": 100, "energy": 55},
+        "hard": {"credits": 150, "energy": 65}
+      },
+      "time_limit_seconds": 0
+    },
+    {
+      "id": "harbor_airfield",
+      "category": "operation",
+      "requires": "harbor_ridge",
+      "world_id": "harbor_level_2",
+      "objective_ids": ["north_1", "north_2", "north_3", "north_4", "north_5", "north_6"],
+      "objective": "strike",
+      "grade": "hard",
+      "reward_multiplier": 2.5,
+      "bonus_goals": {
+        "easy": {"credits": 75, "minutes": 15},
+        "normal": {"credits": 150, "minutes": 12},
+        "hard": {"credits": 225, "minutes": 10}
+      },
+      "time_limit_seconds": 0
+    },
+    {
+      "id": "harbor_docks",
+      "category": "operation",
+      "requires": "harbor_airfield",
+      "world_id": "harbor_level_2",
+      "objective_ids": ["dock_1", "dock_2", "dock_3", "dock_4", "dock_5", "dock_6"],
+      "objective": "recon",
+      "grade": "hard",
+      "reward_multiplier": 2.0,
+      "bonus_goals": {
+        "easy": {"credits": 100, "energy": 50},
+        "normal": {"credits": 200, "energy": 60},
+        "hard": {"credits": 300, "energy": 70}
+      },
+      "time_limit_seconds": 0
+    },
+    {
+      "id": "harbor_final",
+      "category": "operation",
+      "requires": "harbor_docks",
+      "world_id": "harbor_level_2",
+      "objective_ids": ["dock_1", "dock_2", "dock_3", "dock_4", "dock_5", "dock_6", "dock_7"],
+      "objective": "strike",
+      "grade": "hard",
+      "reward_multiplier": 3.0,
+      "bonus_goals": {
+        "easy": {"credits": 125, "energy": 40, "minutes": 14},
+        "normal": {"credits": 250, "energy": 55, "minutes": 12},
+        "hard": {"credits": 375, "energy": 65, "minutes": 10}
+      },
+      "time_limit_seconds": 0
+    },
+    {
+      "id": "basin_lake",
+      "category": "operation",
+      "requires": "harbor_final",
+      "world_id": "basin_level_3",
+      "objective": "recon",
+      "grade": "medium",
+      "reward_multiplier": 2,
+      "time_limit_seconds": 0,
+      "route": [{"need": 5, "points": [[2350, 8400], [3300, 7600], [4300, 8550], [3050, 9500], [4500, 7200]]}]
+    },
+    {
+      "id": "basin_post",
+      "category": "operation",
+      "requires": "basin_lake",
+      "world_id": "basin_level_3",
+      "objective": "recon",
+      "grade": "medium",
+      "reward_multiplier": 2,
+      "time_limit_seconds": 0,
+      "route": [{"need": 6, "points": [[2350, 8400], [3300, 7600], [4300, 8550], [3050, 9500], [4500, 7200], [1850, 9550], [2100, 6950], [3950, 9850]]}]
+    },
+    {
+      "id": "basin_pass",
+      "category": "operation",
+      "requires": "basin_post",
+      "world_id": "basin_level_3",
+      "objective": "recon",
+      "grade": "hard",
+      "reward_multiplier": 2.5,
+      "time_limit_seconds": 0,
+      "route": [{"need": 5, "points": [[2350, 5600], [3200, 4900], [2800, 3950], [3700, 3200], [3100, 2200]], "ordered": true}]
+    },
+    {
+      "id": "basin_valleys",
+      "category": "operation",
+      "requires": "basin_pass",
+      "world_id": "basin_level_3",
+      "objective": "recon",
+      "grade": "hard",
+      "reward_multiplier": 2.5,
+      "time_limit_seconds": 0,
+      "route": [{"need": 3, "points": [[1520, 4800], [1900, 3900], [1400, 3000], [1900, 2000]], "label": "west"}, {"need": 3, "points": [[4100, 4550], [4600, 3600], [4050, 2500], [4950, 1700]], "label": "east"}]
+    },
+    {
+      "id": "basin_supply",
+      "category": "operation",
+      "requires": "basin_valleys",
+      "world_id": "basin_level_3",
+      "objective": "recon",
+      "grade": "hard",
+      "reward_multiplier": 2.5,
+      "time_limit_seconds": 0,
+      "route": [{"need": 6, "points": [[7750, 2450], [9550, 3000], [7900, 4650]], "units": 2}],
+      "capacity": 3
+    },
+    {
+      "id": "basin_observatory",
+      "category": "operation",
+      "requires": "basin_supply",
+      "world_id": "basin_level_3",
+      "objective": "recon",
+      "grade": "hard",
+      "reward_multiplier": 2.5,
+      "time_limit_seconds": 0,
+      "route": [{"need": 2, "points": [[6900, 3000], [8800, 3400]]}, {"need": 5, "points": [[7750, 2450], [9550, 3000], [7900, 4650], [7900, 3650], [9800, 4550], [10300, 2200], [8500, 1600]], "stage": 2}]
+    },
+    {
+      "id": "basin_city",
+      "category": "operation",
+      "requires": "basin_observatory",
+      "world_id": "basin_level_3",
+      "objective": "recon",
+      "grade": "hard",
+      "reward_multiplier": 3,
+      "time_limit_seconds": 0,
+      "route": [{"need": 2, "points": [[8100, 7800], [7750, 7100]], "ordered": true, "label": "a"}, {"need": 2, "points": [[9050, 8850], [8700, 8150]], "ordered": true, "label": "b"}, {"need": 2, "points": [[10400, 7550], [10050, 6850]], "ordered": true, "label": "c"}]
+    },
+    {
+      "id": "basin_final",
+      "category": "operation",
+      "requires": "basin_city",
+      "world_id": "basin_level_3",
+      "objective": "recon",
+      "grade": "hard",
+      "reward_multiplier": 3,
+      "time_limit_seconds": 0,
+      "route": [{"need": 1, "points": [[2350, 8400], [3300, 7600]], "label": "a"}, {"need": 1, "points": [[2350, 5600], [3200, 4900]], "label": "b"}, {"need": 1, "points": [[7750, 2450], [9550, 3000]], "label": "c"}, {"need": 1, "points": [[8100, 7800], [9050, 8850]], "label": "d"}, {"need": 4, "points": [[7400, 5300], [7700, 6450], [6900, 7600], [6000, 8900]], "stage": 2, "ordered": true}]
     }
   ],
   "worlds": [
@@ -299,7 +452,20 @@
         {"id": "islet_2", "target_id": "radar", "position": [2190, 3980]},
         {"id": "islet_3", "target_id": "depot", "position": [2580, 4140]},
         {"id": "islet_4", "target_id": "command_center", "position": [3770, 5130]},
-        {"id": "islet_5", "target_id": "depot", "position": [4350, 5270]}
+        {"id": "islet_5", "target_id": "depot", "position": [4350, 5270]},
+        {"id": "north_1", "target_id": "depot", "position": [7100, 2080]},
+        {"id": "north_2", "target_id": "depot", "position": [7560, 1650]},
+        {"id": "north_3", "target_id": "command_center", "position": [8470, 1780]},
+        {"id": "north_4", "target_id": "depot", "position": [8940, 2620]},
+        {"id": "north_5", "target_id": "depot", "position": [9490, 2050]},
+        {"id": "north_6", "target_id": "airfield", "position": [8500, 2240]},
+        {"id": "dock_1", "target_id": "depot", "position": [9910, 5400]},
+        {"id": "dock_2", "target_id": "depot", "position": [10450, 5280]},
+        {"id": "dock_3", "target_id": "command_center", "position": [10800, 5650]},
+        {"id": "dock_4", "target_id": "depot", "position": [10340, 5950]},
+        {"id": "dock_5", "target_id": "depot", "position": [9820, 6250]},
+        {"id": "dock_6", "target_id": "depot", "position": [10660, 6590]},
+        {"id": "dock_7", "target_id": "command_center", "position": [9660, 6840]}
       ],
       "air_defense_spawns": [],
       "fog_zones": [
@@ -311,8 +477,22 @@
         {"position": [2190, 3980], "radius": 285},
         {"position": [2580, 4140], "radius": 285},
         {"position": [3770, 5130], "radius": 285},
-        {"position": [4350, 5270], "radius": 285}
+        {"position": [4350, 5270], "radius": 285},
+        {"position": [7100, 2080], "radius": 310},
+        {"position": [7560, 1650], "radius": 310},
+        {"position": [8470, 1780], "radius": 310},
+        {"position": [8940, 2620], "radius": 310},
+        {"position": [9490, 2050], "radius": 310},
+        {"position": [8500, 2240], "radius": 310},
+        {"position": [9910, 5400], "radius": 310},
+        {"position": [10450, 5280], "radius": 310},
+        {"position": [10800, 5650], "radius": 310},
+        {"position": [10340, 5950], "radius": 310},
+        {"position": [9820, 6250], "radius": 310},
+        {"position": [10660, 6590], "radius": 310},
+        {"position": [9660, 6840], "radius": 310}
       ]
-    }
+    },
+    {"id": "basin_level_3", "map_id": "basin_03", "object_spawns": [], "air_defense_spawns": [], "fog_zones": [{"position": [2350, 8400], "radius": 350}, {"position": [3300, 7600], "radius": 350}, {"position": [4300, 8550], "radius": 350}, {"position": [3050, 9500], "radius": 350}, {"position": [4500, 7200], "radius": 350}, {"position": [2350, 5600], "radius": 350}, {"position": [3200, 4900], "radius": 350}, {"position": [2800, 3950], "radius": 350}, {"position": [3700, 3200], "radius": 350}, {"position": [3100, 2200], "radius": 350}, {"position": [7750, 2450], "radius": 350}, {"position": [9550, 3000], "radius": 350}, {"position": [7900, 4650], "radius": 350}, {"position": [8100, 7800], "radius": 350}, {"position": [9050, 8850], "radius": 350}, {"position": [10400, 7550], "radius": 350}]}
   ]
 }

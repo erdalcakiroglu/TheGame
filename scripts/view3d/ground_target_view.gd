@@ -191,11 +191,17 @@ func _lie_on_ground(at: Vector2) -> void:
 func span_gap(terrain: RefCounted, size: float) -> void:
 	if target.get_shape() != "bridge":
 		return
-	var at := Vector2(position.x, position.z)
+	var span := bridge_span(terrain, Vector2(position.x, position.z), size)
+	_model.rotation.y = -(span["direction"] as Vector2).angle()
+	position.y = span["top"]
+
+
+## Köprünün doğrultusu ve tabliyenin oturduğu kıyı yüksekliği: {direction, top}. Yol planlayıcı da bunu okur.
+static func bridge_span(terrain: RefCounted, at: Vector2, size: float) -> Dictionary:
 	var reach := size * 1.5
 	var best := Vector2.RIGHT
 	var best_low := -INF
-	var top := position.y
+	var top: float = terrain.get_surface(at)
 	for i in 36:
 		var direction := Vector2.from_angle(PI * i / 36.0)
 		var a: float = terrain.get_surface(at + direction * reach)
@@ -204,8 +210,7 @@ func span_gap(terrain: RefCounted, size: float) -> void:
 			best_low = minf(a, b)
 			best = direction
 			top = maxf(a, b)
-	_model.rotation.y = -best.angle()
-	position.y = top
+	return {"direction": best, "top": top}
 
 
 ## Kameranın hedefi seçerken baktığı nokta.

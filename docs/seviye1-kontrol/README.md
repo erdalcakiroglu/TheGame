@@ -12,7 +12,7 @@ Normal zorlukta son iki harekât, sekiz harekâtın toplam ödülünün **%48,8�
 | Normal | 1.600 | 8.200 | 19.800 |
 | Zor | 1.850 | 12.300 | 24.150 |
 
-[Ölçüm betiği](../../tests/bench_career.gd) her zorluk için 10.000 krediyle yeni bir filo oluşturur. Altı eğitimi ve sekiz harekâtı katalog sırasıyla işler. Her görev için tüm amaçların tamamlandığı, inişte 50 enerji kaldığı ve hasar alınmadığı varsayılır. Günlük gelir, alışveriş, stok tüketimi ve araç kaybı hesaba katılmaz. Betik sonuçları doğrudan filo kurallarına iletir. Tablo gerçek oyuncuların ortalama kazancını göstermez.
+[Ölçüm betiği](../../tests/bench_career.gd) her zorluk için 10.000 krediyle yeni bir filo oluşturur. Altı eğitimi ve iki seviyenin harekâtlarını katalog sırasıyla işler. Bu tabloda Seviye 1 sonundaki bakiye kullanılır. [Seviye 2 sonuçları](../seviye2-kontrol/README.md) ayrıca raporlanır. Her görev için tüm amaçların tamamlandığı, inişte 50 enerji kaldığı ve hasar alınmadığı varsayılır. Günlük gelir, alışveriş, stok tüketimi ve araç kaybı hesaba katılmaz. Betik sonuçları doğrudan filo kurallarına iletir. Tablo gerçek oyuncuların ortalama kazancını göstermez.
 
 | Normal zorluk | A | B | C | D |
 |---|---:|---:|---:|---:|

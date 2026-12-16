@@ -374,6 +374,8 @@ func _advance(game_step: float) -> void:
 		object.patrol_step(game_step)
 	_combat.tick(game_step)
 	_update_fog(true)
+	if _controller.route != null and not _aircraft.is_disabled:
+		_controller.route.update(_aircraft.position, _aircraft.is_airborne())
 	_controller.check()
 	if guide != null:
 		guide.update(_guide_facts())
@@ -668,7 +670,8 @@ func _apply_to_fleet(result: Dictionary) -> void:
 	# Bölge durumu önce yazılır: görevin sayıldığı üs günü, yeni hasarın onarımını da başlatır (KURALLAR §83).
 	var world_id := _world_id()
 	if world_id != "":
-		state.worlds[world_id] = WorldState.capture(_ground_objects, _fog)
+		var snapshot := WorldState.capture(_ground_objects, _fog)
+		WorldState.keep_routes(state, world_id, mission_id, snapshot, _controller.route.snapshot() if _controller.route != null else {}, result["success"])
 	result["fleet"] = FleetRules.apply_mission_result(state, result, catalog)
 	SaveService.save(state)
 
@@ -688,6 +691,8 @@ func apply_world() -> void:
 	if snapshot.is_empty():
 		return
 	_restoring = true
+	if _controller.route != null:
+		_controller.route.restore(snapshot.get("routes", {}).get(mission_id, {}), false)
 	WorldState.apply(snapshot, _ground_objects, _fog)
 	for defense in _onboard_defenses():
 		defense.follow_host()
@@ -752,6 +757,7 @@ func capture() -> Dictionary:
 			"aircraft_uid": aircraft_uid, "loadout": loadout.duplicate(), "seed": str(_mission_seed),
 		},
 		"state": {
+			"route": _controller.route.snapshot() if _controller.route != null else {},
 			"clock": _clock.to_save(), "return_speed": _return_speed.to_save(),
 			"random": {"combat": _combat_random.to_save(), "part": _combat.part_random.to_save(), "defense": _defense_random.to_save()},
 			"aircraft": _aircraft.to_save(), "targets": targets, "fog": _fog.to_save(), "combat": _combat.to_save(),
@@ -777,6 +783,8 @@ func restore_state(state: Dictionary) -> void:
 	for defense in _onboard_defenses():
 		defense.follow_host()
 	_fog.from_save(state["fog"])
+	if _controller.route != null:
+		_controller.route.restore(state.get("route", {}), true)
 	_combat.from_save(state["combat"], _find_ground_object)
 	_pending_swap = {}
 	if not (state["pending_swap"] as Dictionary).is_empty():

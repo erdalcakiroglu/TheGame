@@ -26,6 +26,7 @@ func _init() -> void:
 	Texts.load_locale(_catalog.language)
 	_check("Seviye 1'in son harekâtı ayarda tanımlı", str(_catalog.settings["career_levels"][0]["final_mission_id"]) == FINAL, null)
 	_levels()
+	_bonus_goals()
 	var progress: RefCounted = FleetState.new_game(_catalog)
 	progress.best_scores["border_pass_open"] = 500
 	var saved: Dictionary = progress.to_dict()
@@ -66,6 +67,38 @@ func _init() -> void:
 	channel["score"] = 600
 	var sea := FleetRules.apply_mission_result(normal, channel, _catalog)
 	_check("Açık Deniz 1200 kredi verir, Seviye 3 açılmaz", sea["reward"] == 1200 and CareerRules.level(normal, _catalog) == 2, sea)
+	_check("Açık Deniz yalnız keşfi açar", _catalog.is_mission_open("harbor_ridge", normal.best_scores, normal)
+		and not _catalog.is_mission_open("harbor_airfield", normal.best_scores, normal), null)
+	var ridge := _result("harbor_ridge", true)
+	ridge["score"] = 600
+	var ridge_reward := FleetRules.apply_mission_result(normal, ridge, _catalog)
+	_check("keşif 1200 kredi verir ve Kuzey Pisti açılır", ridge_reward["reward"] == 1200
+		and _catalog.is_mission_open("harbor_airfield", normal.best_scores, normal), ridge_reward)
+	var runway := _result("harbor_airfield", true)
+	runway["score"] = 700
+	var north := FleetRules.apply_mission_result(normal, runway, _catalog)
+	_check("Kuzey Pisti 1750 kredi verir ve seviye 2 sürer", north["reward"] == 1750 and CareerRules.level(normal, _catalog) == 2, north)
+	_check("Kuzey Pisti yalnız liman keşfini açar", _catalog.is_mission_open("harbor_docks", normal.best_scores, normal)
+		and not _catalog.is_mission_open("harbor_final", normal.best_scores, normal), null)
+	var docks := _result("harbor_docks", true)
+	docks["score"] = 700
+	var port := FleetRules.apply_mission_result(normal, docks, _catalog)
+	_check("Liman Işıkları 1400 kredi verir ve finali açar", port["reward"] == 1400
+		and _catalog.is_mission_open("harbor_final", normal.best_scores, normal), port)
+	var end := _result("harbor_final", true)
+	end["score"] = 800
+	var interrupted := FleetRules.apply_mission_result(normal, _result("harbor_final", false), _catalog)
+	_check("yarım finalde ödül veya seviye yok", interrupted["reward"] == 0 and CareerRules.level(normal, _catalog) == 2, interrupted)
+	var final_reward := FleetRules.apply_mission_result(normal, end, _catalog)
+	_check("final 2400 kredi ve Seviye 3 verir", final_reward["reward"] == 2400 and CareerRules.level(normal, _catalog) == 3
+		and CareerRules.is_unlocked(normal, _catalog, "uav_kizilelma"), final_reward)
+	SaveService.save(normal)
+	var graduated: RefCounted = SaveService.load_or_create(_catalog)["state"]
+	_check("kayıt yüklenince Seviye 3 ve final puanı korunur", CareerRules.level(graduated, _catalog) == 3
+		and graduated.best_scores.get("harbor_final") == 800, graduated.best_scores)
+	var replay := FleetRules.apply_mission_result(graduated, end, _catalog)
+	_check("Kızılelma bir kez verilir", final_reward.has("level_up") and not replay.has("level_up") and replay["reward"] == 0
+		and graduated.aircraft.filter(func(a): return a["type_id"] == "uav_kizilelma").size() == 1, replay)
 	_gift()
 	_emergency()
 	for suffix in ["", ".old", ".bak", ".tmp"]:
@@ -79,6 +112,33 @@ func _result(mission_id: String, success: bool, uid := "ac_1") -> Dictionary:
 		"aircraft_max_hp": 100, "energy_left": 50, "targets_down": 4, "targets_total": 4, "munitions_used": {}, "munitions_left": {},
 		"munitions_lost": {}, "score": 500 if success else 0, "seed": 1, "weather_id": "clear", "mission_id": mission_id,
 		"objective": "strike", "aircraft_uid": uid, "difficulty_id": "", "previous_aircraft": []}
+
+
+func _bonus_goals() -> void:
+	for mode in ["easy", "normal", "hard"]:
+		var state: RefCounted = FleetState.new_game(_catalog)
+		state.best_scores = {"border_final": 500, "harbor_docks": 700}
+		var goal: Dictionary = _catalog.get_mission("harbor_final")["bonus_goals"][mode]
+		var win := _result("harbor_final", true)
+		win.merge({"elapsed": int(goal["minutes"]) * 60, "energy_left": int(goal["energy"]), "difficulty_id": mode}, true)
+		for key in ["elapsed", "energy_left"]:
+			var attempt: RefCounted = FleetState.new_game(_catalog)
+			attempt.best_scores = state.best_scores.duplicate()
+			var miss := win.duplicate()
+			miss[key] += 0.1 if key == "elapsed" else -1
+			var completed := FleetRules.apply_mission_result(attempt, miss, _catalog)
+			_check(mode + " koşul kaçınca final geçilir, ek kredi yok " + key, completed.get("bonus") == 0
+				and completed["reward"] == 1500 and CareerRules.level(attempt, _catalog) == 3, completed)
+		var failed := win.duplicate()
+		failed["success"] = false
+		var stopped := FleetRules.apply_mission_result(state, failed, _catalog)
+		_check(mode + " yarım görev ek krediyi tüketmez", not stopped.has("bonus") and stopped["reward"] == 0, stopped)
+		var opening := int(state.credits)
+		var earned := FleetRules.apply_mission_result(state, win, _catalog)
+		_check(mode + " eşikler dahil ve ek kredi bakiyede", earned.get("bonus") == goal["credits"]
+			and state.credits - opening == 1500 + int(goal["credits"]), earned)
+		var replay := FleetRules.apply_mission_result(state, win, _catalog)
+		_check(mode + " tekrarda ek kredi yok", replay["reward"] == 0 and not replay.has("bonus"), replay)
 
 
 func _levels() -> void:
@@ -115,7 +175,9 @@ func _gift() -> void:
 	_check("son harekât tamamlanınca Seviye 2 ve hediye ANKA-3", done.get("level_up", {}).get("level", 0) == 2
 		and types.count("uav_anka3") == 1 and state.aircraft.size() == 5
 		and done["level_up"]["gifts"] == [str(_catalog.get_aircraft("uav_anka3")["display_name"])], [done.get("level_up"), types])
+	var credits_before: int = state.credits
 	var again: Dictionary = FleetRules.apply_mission_result(state, _result(FINAL, true), _catalog)
+	_check("tekrar uçuşunda ödül ve kredi artışı yok", int(again["reward"]) == 0 and state.credits == credits_before, again)
 	_check("aynı harekât yeniden tamamlanınca hediye yinelenmez", not again.has("level_up") and state.aircraft.size() == 5, state.aircraft.size())
 
 

@@ -247,6 +247,16 @@ func _test_munition_data() -> void:
 	_expect_error("dil dosyasında adı olmayan kayıt hata verir (L10N)", errs, "data.weather.storm.name")
 	errs = _run({"maps": func(d): d["maps"][0]["visual"]["islands"] = [{"position": [200, 200], "radius": 0}]})
 	_expect_error("harita: ada yarıçapı pozitif olmalı", errs, "radius")
+	for bad in [[], [{"points": [[10, 20]], "need": 2}], [{"points": [[10, 20], [10, 20]], "need": 1}],
+			[{"points": [[10, 20]], "need": 1, "stage": 2}], [{"points": [[99999, 20]], "need": 1}]]:
+		errs = _run({"missions": func(d): d["missions"][-1]["route"] = bad})
+		_expect_error("geçersiz uçuş rotası", errs, "route")
+	for bad_goal in [{"energy": 101, "credits": 1}, {"minutes": 0, "credits": 10}, {"credits": 10}, {"minutes": 1, "credits": -1}]:
+		errs = _run({"missions": func(d): d["missions"][0]["bonus_goals"] = {"easy": bad_goal, "normal": bad_goal, "hard": bad_goal}})
+		_expect_error("geçersiz ek hedef", errs, "bonus_goals")
+	for piers in [true, [[300]], [[300, "x"]]]:
+		errs = _run({"maps": func(d): d["maps"][0]["visual"]["piers"] = piers})
+		_expect_error("iskeleler koordinat çiftleri ister", errs, "pier")
 	for key in ["radius", "period_seconds"]:
 		errs = _run({"maps": func(d):
 			var route := {"center": [100, 100], "radius": 40, "period_seconds": 30}

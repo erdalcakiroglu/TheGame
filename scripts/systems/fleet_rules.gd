@@ -25,14 +25,23 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 	var outcome := {"name": str(entry["name"]), "type_id": str(entry["type_id"]), "status": "ok", "repair_days": 0, "delivery_days": 0,
 		"reward": 0, "ammo_cost": 0, "repair_cost": 0, "credits": 0, "munition_delivery": {}}
 	var level_before := CareerRules.level(state, catalog)
-	state.history.append({"day": state.day, "mission_id": str(result["mission_id"]), "success": bool(result["success"]),
-		"score": int(result["score"]), "aircraft_uid": uid, "aircraft_name": str(entry["name"])})
+	var opening_credits := int(state.credits)
+	var record := {"day": state.day, "mission_id": str(result["mission_id"]), "success": bool(result["success"]),
+		"score": int(result["score"]), "aircraft_uid": uid, "aircraft_name": str(entry["name"])}
+	if result.has("elapsed"):
+		record["elapsed"] = int(result["elapsed"])
+	state.history.append(record)
 	if result["success"]:
 		var mission_id := str(result["mission_id"])
+		if not state.best_scores.has(mission_id):
+			outcome["reward"] = mission_reward(int(result["score"]), catalog,
+				DifficultyRules.reward_multiplier(catalog, mission_id, str(result.get("difficulty_id", ""))))
+			var goal := DifficultyRules.bonus_goal(catalog.get_mission(mission_id), str(result.get("difficulty_id", "")))
+			if not goal.is_empty():
+				outcome["bonus"] = DifficultyRules.earned_bonus(goal, result)
+				outcome["reward"] += outcome["bonus"]
+			state.credits += outcome["reward"]
 		state.best_scores[mission_id] = maxi(int(state.best_scores.get(mission_id, 0)), int(result["score"]))
-		outcome["reward"] = mission_reward(int(result["score"]), catalog,
-			DifficultyRules.reward_multiplier(catalog, mission_id, str(result.get("difficulty_id", ""))))
-		state.credits += outcome["reward"]
 		# Seviye atlama (KURALLAR §86): yeni seviyenin hediye uçağı filoya hemen ve ücretsiz katılır (filo sınırı aranmaz).
 		var level_after := CareerRules.level(state, catalog)
 		if level_after > level_before:
@@ -54,6 +63,7 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 		outcome["munition_delivery"] = _order_emergency_pack(state, catalog)
 		outcome["munitions"] = state.munitions.duplicate()
 		outcome["emergency"] = state.last_emergency.duplicate(true)
+		record["credit_delta"] = state.credits - opening_credits
 		return outcome
 	var max_hp := int(catalog.get_aircraft(entry["type_id"])["game_stats"]["hp"])
 	var damage := max_hp - int(result["aircraft_hp"])
@@ -68,6 +78,7 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 	outcome["munition_delivery"] = _order_emergency_pack(state, catalog)
 	outcome["munitions"] = state.munitions.duplicate()
 	outcome["emergency"] = state.last_emergency.duplicate(true)
+	record["credit_delta"] = state.credits - opening_credits
 	return outcome
 
 

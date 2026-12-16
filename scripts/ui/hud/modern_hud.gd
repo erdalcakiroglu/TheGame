@@ -355,6 +355,11 @@ func _build_time_panel(weather_name: String) -> void:
 	mission.add_child(_mission_label)
 	_objectives_label = HudStyle.label("", HudStyle.TEXT_SIZE - 1, HudStyle.SECONDARY)
 	mission.add_child(_objectives_label)
+	if _controller.route != null:
+		var board := preload("res://scripts/ui/hud/route_board.gd").new()
+		board.name = "RouteBoard"
+		mission.add_child(board)
+		board.setup(_controller.route, _aircraft)
 	var timer := _column(timer_box)
 	_time_column = timer
 	_time_label = HudStyle.label("", HudStyle.TEXT_SIZE + 5)
@@ -682,7 +687,7 @@ func _process(delta: float) -> void:
 	_time_label.text = Texts.t("hud2.time", [total / 60, total % 60, limit / 60, limit % 60]) if limit > 0 \
 		else Texts.t("hud2.time_open", [total / 60, total % 60])
 	var progress: Vector2i = _controller.get_objective_progress()
-	_objectives_label.text = Texts.t("hud2.detections" if _controller.is_recon() else "hud2.objectives", [progress.x, progress.y])
+	_objectives_label.text = ("%s %d/%d" % [Texts.t("route.stops"), progress.x, progress.y]) if _controller.route != null else Texts.t("hud2.detections" if _controller.is_recon() else "hud2.objectives", [progress.x, progress.y])
 	speed_tape.set_value(instrument_panel.speed_kmh)
 	altitude_tape.set_value(instrument_panel.altitude, UiFormat.group_digits(int(round(instrument_panel.altitude / 10.0)) * 10))
 	heading_tape.set_heading(instrument_panel.heading_deg)

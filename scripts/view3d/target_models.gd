@@ -8,6 +8,7 @@ const KIT := preload("res://scripts/view3d/ground_kit.gdshader")
 
 const CHAR := Color(0.09, 0.07, 0.055)
 const PADDED := ["depot", "command", "radar", "airfield"]   # beton zemine oturan, yıkılınca moloz bırakan yapılar
+const PAD_TOP := 0.8   # beton zeminin üst yüzü (kök yüksekliğinin üstünde)
 const VEHICLES := ["air_defense", "convoy", "ship", "thaad"]
 const WEAR := [0.0, 0.12, 0.24, 0.38, 0.52]   # hasar sırasına göre yanık payı
 const UNIT := 2.5   # model birimi / metre (view3d.json › model_scale); yalnız desen ölçeği

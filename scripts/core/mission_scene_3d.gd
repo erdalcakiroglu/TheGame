@@ -35,7 +35,12 @@ const TargetWindow := preload("res://scripts/view3d/target_window.gd")
 const TargetReticle := preload("res://scripts/ui/target_reticle.gd")
 const RadarScope := preload("res://scripts/ui/radar_scope.gd")
 const BaseModel := preload("res://scripts/view3d/base_model.gd")
+const TargetModels := preload("res://scripts/view3d/target_models.gd")
+const RoadPlanner := preload("res://scripts/view3d/road_planner.gd")
+const RoadView := preload("res://scripts/view3d/road_view.gd")
 const NavalTraffic := preload("res://scripts/view3d/naval_traffic.gd")
+var roads: RefCounted = null
+var basin_view: Node3D
 var naval_traffic: NavalTraffic
 const RecoveryZoneView := preload("res://scripts/view3d/recovery_zone_view.gd")
 
@@ -124,8 +129,17 @@ func _ready() -> void:
 	_view_settings = view_settings
 	# Binalar dünya kurulmadan yerleşir: ağaçlar bina yerlerinden de temizlenir.
 	camp_spots = CampLayout.plan(terrain, _ground_objects, _view_settings["camp"], float(_view_settings["model_scale"]))
+	_plan_roads(mission_data, str(map_data["id"]))
 	world.build(terrain, map_data, _view_settings,
-		_ground_objects.map(func(o): return o.position) + camp_spots.map(func(spot): return spot["position"]))
+		_ground_objects.map(func(o): return o.position) + camp_spots.map(func(spot): return spot["position"]) + _road_clearance())
+	if _controller.route != null:
+		basin_view = preload("res://scripts/view3d/basin_view.gd").new()
+		world.add_child(basin_view)
+		basin_view.build(world, _controller.route)
+	if roads != null:
+		var surface := RoadView.new()
+		world.add_child(surface)
+		surface.build(roads, terrain, _view_settings["roads"], weather_id == "rain")
 	if map_data["visual"].has("naval_route"):
 		naval_traffic = NavalTraffic.new()
 		world.add_child(naval_traffic)
@@ -480,6 +494,8 @@ func refresh_view() -> void:
 		view.update(game_delta)
 	for view in onboard_views.values():
 		view.update(game_delta)
+	if basin_view != null:
+		basin_view.update(_clock.elapsed)
 	if naval_traffic != null:
 		naval_traffic.update(_clock.elapsed)
 	_update_range_rings()
@@ -721,6 +737,24 @@ func _setup_targets() -> void:
 
 
 ## Beton zemin, ayak izindeki en yüksek noktaya oturur: arazi üstünden taşmaz.
+func _plan_roads(mission_data: Dictionary, map_id: String) -> void:
+	var config: Dictionary = _view_settings["maps"].get(map_id, {})
+	if not bool(config.get("roads", false)):
+		return
+	roads = RoadPlanner.new()
+	var prefix := str(config.get("road_site_prefix", ""))
+	var sites: Array = _ground_objects
+	if not prefix.is_empty():
+		sites = sites.filter(func(o): return o.instance_id.begins_with(prefix))
+	roads.plan(terrain, sites, camp_spots, mission_data.get("scenery", []), _pad_top, _view_settings)
+	roads.cut_terrain()
+
+
+## Yolun bağlandığı yükseklik: beton sahanın üstü; dağ deposunda avlu.
+func _pad_top(object: Node2D) -> float:
+	return _pad_point(object.position, object.get_visual_size()).y + (TargetModels.PAD_TOP if TargetModels.PADDED.has(object.get_shape()) else 0.0)
+
+
 func _pad_point(at: Vector2, size: float) -> Vector3:
 	var top: float = terrain.get_surface(at)
 	for x in range(-4, 5):
@@ -993,3 +1027,11 @@ func restore_state(state: Dictionary) -> void:
 
 func _restores_after_view() -> bool:
 	return true
+
+func _road_clearance() -> Array:
+	var spots := []
+	if roads != null:
+		for edge in roads.edges:
+			for i in range(0, edge.path.size(), 3):
+				spots.append(edge.path[i])
+	return spots

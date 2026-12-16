@@ -15,6 +15,8 @@ var status: Status = Status.RUNNING
 var has_spare := Callable()
 
 var _aircraft: Node2D
+const FlightRoute := preload("res://scripts/systems/flight_route.gd")
+var route: FlightRoute
 var _objectives: Array
 var _clock: RefCounted
 var _time_limit := 0.0
@@ -28,6 +30,8 @@ func _init(aircraft: Node2D, objectives: Array, clock: RefCounted, mission_rules
 		scoring: Dictionary, loadout: Dictionary, context: Dictionary) -> void:
 	_aircraft = aircraft
 	_objectives = objectives
+	if mission_rules.has("route"):
+		route = FlightRoute.new(mission_rules)
 	_clock = clock
 	_time_limit = float(mission_rules["time_limit_seconds"])
 	_recon = str(mission_rules["objective"]) == "recon"
@@ -55,6 +59,8 @@ func is_recon() -> bool:
 ## Tamamlanan (taarruz: devre dışı, keşif: tespit edilmiş) hedef sayısı ve toplam hedef sayısı.
 ## Tespit edilen nesne görünür olur ve görev boyunca görünür kalır.
 func get_objective_progress() -> Vector2i:
+	if route != null:
+		return route.progress()
 	var done := 0
 	for obj in _objectives:
 		# Keşifte imha edilmiş hedef de tespit sayılır (kalıcı bölgede önceki harekâttan vurulmuş olabilir).

@@ -38,6 +38,7 @@ var section_grids: Dictionary = {}
 var _sections: VBoxContainer
 var preview: TextureRect
 var preview_note: Label
+var _area_legend: Label
 var _legend_back: PanelContainer
 var name_label: Label
 var grade_chip: PanelContainer
@@ -171,7 +172,7 @@ func _build_details(parent: Control) -> void:
 	legend.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_L))
 	_legend_back.add_child(legend)
 	_legend(legend, "aircraft", UiTokens.ACCENT, Texts.t("mission_center.legend_base"))
-	_legend(legend, "mission", UiTokens.WARNING, Texts.t("mission_center.legend_area"))
+	_area_legend = _legend(legend, "mission", UiTokens.WARNING, Texts.t("mission_center.legend_area"))
 
 	name_label = Label.new()
 	name_label.theme_type_variation = "KitScreenTitle"
@@ -207,7 +208,7 @@ func _build_details(parent: Control) -> void:
 	column.add_child(prepare_button)
 
 
-func _legend(parent: Control, icon_name: String, color: Color, text: String) -> void:
+func _legend(parent: Control, icon_name: String, color: Color, text: String) -> Label:
 	var item := HBoxContainer.new()
 	item.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_XS))
 	parent.add_child(item)
@@ -220,6 +221,7 @@ func _legend(parent: Control, icon_name: String, color: Color, text: String) -> 
 	label.text = text
 	label.add_theme_color_override("font_color", color)
 	item.add_child(label)
+	return label
 
 
 ## Sütun sayısı ekran genişliğine göre: 720p'de üç, dar pencerede daha az.
@@ -317,7 +319,7 @@ func _fill_section(grid: GridContainer, missions: Array) -> void:
 func _subtitle(mission: Dictionary) -> String:
 	var map: Dictionary = catalog.get_map(str(mission["map_id"]))
 	return Texts.t("mission_center.card_subtitle", [str(map.get("display_name", mission["map_id"])),
-		Texts.t("mission_center.objective_" + str(mission["objective"]))])
+		Texts.t("route.route" if mission.has("route") else "mission_center.objective_" + str(mission["objective"]))])
 
 
 ## Seçili görevi gösterir: kart vurgusu, harita görseli, derece, bilgiler ve açıklama. Kayıt değişmez.
@@ -343,13 +345,14 @@ func select(id: String) -> void:
 		preview.texture = null
 		preview_note.text = ""
 		return
+	_area_legend.text = Texts.t("route.stops" if mission.has("route") else "mission_center.legend_area")
 	name_label.text = str(mission["display_name"])
 	var grade := str(mission.get("grade", ""))
 	grade_chip.visible = GRADE_KINDS.has(grade)
 	grade_note.visible = grade_chip.visible
 	if grade_chip.visible:
 		grade_chip.setup(GRADE_KINDS[grade], Texts.t("mission_center.grade_" + grade), "stats")
-	objective_chip.setup(StatusChip.Kind.INFO, Texts.t("mission_center.objective_" + str(mission["objective"])), "mission")
+	objective_chip.setup(StatusChip.Kind.INFO, Texts.t("route.route" if mission.has("route") else "mission_center.objective_" + str(mission["objective"])), "mission")
 	_fill_facts(mission)
 	# Harita açıklamasını üs simgesinin karşı tarafına al.
 	var map: Dictionary = catalog.get_map(str(mission["map_id"]))
@@ -378,7 +381,7 @@ func _fill_facts(mission: Dictionary) -> void:
 		[Texts.t("mission_center.time_limit"), Texts.t("mission_center.time_value",
 			[roundi(float(mission["time_limit_seconds"]) / 60.0)]) if float(mission["time_limit_seconds"]) > 0.0
 			else Texts.t("mission_center.time_none")],
-		[Texts.t("mission_center.targets_" + str(mission["objective"])), str(CatalogLoader.objective_count(mission))],
+		[Texts.t("route.stops" if mission.has("route") else "mission_center.targets_" + str(mission["objective"])), str(CatalogLoader.objective_count(mission))],
 		[Texts.t("mission_center.best"), str(int(best)) if best != null else "—"],
 		[Texts.t("mission_center.record"), Texts.t("mission_center.record_value", [wins, attempts])
 			if attempts > 0 else Texts.t("mission_center.record_none")],

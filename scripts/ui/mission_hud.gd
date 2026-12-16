@@ -287,7 +287,7 @@ func _process(_delta: float) -> void:
 				_show_message(Texts.t("objectives.sortie_needed"))
 		elif not _objectives_announced and not _aircraft.is_disabled:
 			_objectives_announced = true
-			_show_message(Texts.t("objectives.recon_done" if recon else "objectives.done"))
+			_show_message(Texts.t("route.done" if _controller.route != null else ("objectives.recon_done" if recon else "objectives.done")))
 
 
 ## Esc: en üstteki açık paneli kapatır (yardım, hangar penceresi, hedef bilgisi). Yedek uçak seçimi

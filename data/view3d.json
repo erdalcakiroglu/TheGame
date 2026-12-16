@@ -13,6 +13,12 @@
   "steering": { "dead_zone": 14, "full_deflection": 140 },
   "soldiers": { "walk_speed": 3.5, "run_speed": 12, "pause_seconds": 3, "patrol_ring": [1.5, 2.2], "flee_distance": 70, "alarm_distance": 160, "max_slope": 3 },
   "landing": { "glide_slope": 0.12, "max_descent_slope": 0.22, "pattern_clearance": 45, "terrain_margin": 10 },
+  "site_leveling": { "blend": 70, "pad_margin": 1.1, "tunnel_yard": { "width": 64, "depth": 44, "road_end": 25, "back_cut": 40, "back_blend": 14 } },
+  "roads": {
+    "widths": { "main": 17.5, "track": 10 }, "gate_lead": 30, "bridge_deck": 3.125, "bridge_reach": 1.6,
+    "grid_step": 32, "search_margin": 700, "max_link": 3500, "max_slope": 0.38, "min_height": 3, "slope_cost": 45,
+    "smooth_passes": 3, "sample_step": 10, "lift": 0.35, "bed_depth": 0.6, "max_grade": 0.16, "tree_clearance": 8, "draw_distance": 4200
+  },
   "camp": { "rings": [2.9, 3.9], "max_step": 7, "spacing": 10, "base_clearance": 260, "river_clearance": 1.5 },
   "attack": { "orbit_share": 0.7, "min_range_margin": 1.3, "turn_margin": 1.6, "fallback_radius": 300 },
   "range_scale": { "reference_km": 15, "reference_units": 500 },
@@ -73,7 +79,8 @@
     "fog": { "sky_top": "93a0ab", "sky_horizon": "c0c7cd", "cloud_color": "dfe3e7", "cloud_cover": 0.4, "sun_color": "f0ede4", "sun_energy": 0.45, "ambient_energy": 0.85, "fog_color": "b9c0c6", "fog_density": 0.0012, "fog_sky_affect": 0.85, "sea": { "wave_height": 0.25, "wave_length": 170, "whitecaps": 0.0, "choppiness": 0.3, "deep_color": "22343f", "shallow_color": "3f6a70" }, "rain_drops": 0 }
   },
   "maps": {
-    "harbor_02": { "margin": 0, "cell_size": 16, "relief": 1.2, "level_sites": true },
+    "basin_03": { "margin": 0, "cell_size": 16, "relief": 1.25 },
+    "harbor_02": { "margin": 0, "cell_size": 16, "relief": 1.2, "level_sites": true, "roads": true, "road_site_prefix": "north_" },
     "border_01": { "margin": 0, "cell_size": 16 },
     "island_01": {
       "margin": 512,

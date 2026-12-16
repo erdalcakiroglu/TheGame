@@ -1,10 +1,10 @@
 # Seviye 2 — Kıyı ve Liman
 
-16 Aralık 2026 · Tasarım önerisi · [Kariyer tasarımı](KARIYER_TASARIMI.md) · [Seviye 1 ölçümü](seviye1-kontrol/README.md)
+16 Aralık 2026 · Uygulanan görev akışı · [Kariyer tasarımı](KARIYER_TASARIMI.md) · [Seviye 1 ölçümü](seviye1-kontrol/README.md)
 
 **Oyuncunun amacı** kurgusal Yelken Körfezi’nde dış adalardan iç limana kadar ilerlemek. İlk uçuşta kıyı feneri ve adalar yön bulmayı kolaylaştırır. Son harekâtta oyuncu önceki uçuşlarda tanıdığı kıyıyı, limanı ve havaalanını aynı haritada görür.
 
-**KIYI-1 ve KIYI-2 uygulandı.** A ve B kesimlerindeki dört harekât oyun kataloğunda. C ve D kesimlerinin dört harekâtı taslak aşamasında. [Fener Burnu kontrolü](kiyi-1/README.md) · [Dış Adalar kontrolü](kiyi-2/README.md)
+**Dört kesimde sekiz harekât oynanabilir.** [Fener Burnu kontrolü](kiyi-1/README.md) · [Dış Adalar kontrolü](kiyi-2/README.md) · [Kuzey Havaalanı kontrolü](kiyi-3/README.md) · [İç Liman kontrolü](kiyi-4/README.md)
 
 ## Harita ve ilerleme
 
@@ -53,11 +53,11 @@ Her kesim keşifle açılır. Tablodaki sayı, o harekâtın başarı sayacını
 2. Geçici finalden kalan `legacy_level_two` hakkı olan oyuncu da A kesimine girebilir. Bunun için ilk harekâtın erişimi [kariyer seviyesinden](../scripts/systems/career_rules.gd) hesaplanmalı. Yalnızca `requires: border_final` kullanmak bu kayıtları dışarıda bırakır. Eski kayda sahte başarı puanı eklenmez.
 3. İkinci harekâttan itibaren her kayıt bir önceki kimliği `requires` olarak kullanır. Görev Merkezi ve hazırlık aynı erişim kararını gösterir. İki seviye aynı anda açıksa son seçilen erişilebilir görev korunur.
 4. Seviye 1 ve 2 ayrı dünya anahtarları kullanır. Aynı seviye içinde sis ve görev ilerlemesi korunur. Oyuncu eski haritaya dönünce kıyıdaki durum değişmez.
-5. Sekizinci harekât hazır olduğunda [kariyer ayarlarında](../data/game_settings.json) Seviye 2 için `final_mission_id` değeri `harbor_final` olur. Başarı Seviye 3 filo erişimini ve mevcut Kızılelma hediyesini açar. Seviye 3 haritası hazır olana kadar sonuç ekranı oynanabilir bir sonraki harita vaat etmez.
+5. [Kariyer ayarlarında](../data/game_settings.json) Seviye 2 için `final_mission_id` değeri `harbor_final` olur. Başarı Seviye 3 filo erişimini ve mevcut Kızılelma hediyesini açar. [Turna Havzası](SEVIYE_3_STRATEJIK_DERINLIK.md) aynı kariyer kaydından açılır.
 
 ## Ekonomi
 
-Normal zorlukta 50 enerjiyle dönüş, tam başarı ve sıfır gider varsayımıyla sekiz harekât **10.600 kredi** kazandırır. Hesapta her amaç 100 puan, başarı 50 puan ve kalan enerji 50 puan getirir. Toplam puan görev çarpanıyla çarpılır. Eğitim ve günlük gelir bu hesaba dahil değildir.
+50 enerjiyle dönüş, tam başarı ve sıfır gider varsayımıyla sekiz harekâtın temel ödülü **10.600 kredidir**. Son dört harekâtta seçilen zorluğa göre [isteğe bağlı ek hedefler](seviye2-kontrol/README.md#ek-hedefler) bulunur. Hesapta her amaç 100 puan, başarı 50 puan ve kalan enerji 50 puan getirir. Toplam puan görev çarpanıyla çarpılır. Eğitim ve günlük gelir bu hesaba dahil değildir.
 
 | Karşılaştırma | Seviye 1 ölçümü | Seviye 2 önerisi |
 |---|---:|---:|
@@ -66,9 +66,9 @@ Normal zorlukta 50 enerjiyle dönüş, tam başarı ve sıfır gider varsayımı
 | Son ikisinin payı | %48,8 | %35,8 |
 | Toplam | 8.200 | 10.600 |
 
-Öneri, artan giderleri karşılamak için kredinin daha büyük bölümünü ilk altı harekâta taşır. Yeni seviyede bakiye sıfırlanmaz. Gerçek giderler henüz ölçülmedi. İlk denemede her kesim için giriş bakiyesi, net kredi değişimi, uçuş sayısı ve onarım için geçen üs günü kaydedilmeli. Tekrar oynama ve yarım bırakma ek başarı ödülü vermemeli.
+Ödül dağılımı, artan giderleri karşılamak için kredinin daha büyük bölümünü ilk altı harekâta taşır. Yeni seviyede bakiye sıfırlanmaz. [Ekonomi senaryoları](seviye2-kontrol/README.md) hesaplandı. Gerçek oyuncu giderleri henüz ölçülmedi. İlk denemede her kesim için giriş bakiyesi, net kredi değişimi, uçuş sayısı ve onarım için geçen üs günü kaydedilmeli. Tekrar oynama ve yarım bırakma ek başarı ödülü vermemeli.
 
-## İlk uygulama paketi ve kabul ölçütleri
+## Uygulama paketleri ve kabul ölçütleri
 
 **KIYI-1** yalnızca harita iskeletini ve A kesimindeki iki harekâtı kapsar. İlk hedef mezun bir oyuncunun Sınır Bölgesi’nden kıyıya geçmesi, keşfi tamamlaması ve kaydı yeniden açtığında ilerlemesini görmesidir.
 
@@ -78,7 +78,7 @@ Normal zorlukta 50 enerjiyle dönüş, tam başarı ve sıfır gider varsayımı
 | Normal geçiş ve eski geçici final | İki kayıt da ilk kıyı harekâtını açar. Yeniden yükleme ikinci hediye vermez. |
 | İlk keşif | Dört nokta ve üsse dönüş sonrası ikinci harekât açılır. Normal zorluk ve 50 enerjiyle ilk ödül 750 kredidir. |
 | Ara ver ve devam et | Kaydı yükledikten sonra tamamlanan amaçlar korunur. Diğer seviyenin sis ve ilerleme bilgisi değişmez. |
-| Kısmi sürüm | A kesiminin bitmesi Seviye 3’ü açmaz. Henüz eklenmeyen bir görev kimliğine başvuru bulunmaz. |
+| Final | İlk yedi harekât Seviye 3’ü açmaz. Sekizinci harekâtın başarısı kayıttan geri yüklenir. Tekrarda kredi ve hediye yinelenmez. |
 | Arayüz ve performans | Türkçe ve İngilizce 1280 × 720’de başlık, sayaç ve seçili kart görünür. Aynı cihazda iki haritanın açılış süresi ve kare süreleri karşılaştırılır. |
 
 **KIYI-2** adaları ve deniz trafiğini, **KIYI-3** havaalanını, **KIYI-4** iç limanı ve seviye kapanışını ekler. Her pakette önceki kayıtlarla devam etme ve ilk başarı ödülü yeniden sınanır.

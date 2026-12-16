@@ -63,7 +63,7 @@ func _catalog_rules() -> void:
 	_check("eğitimde hedef sayısı bütün hedeflerdir", CatalogLoader.objective_count(_catalog.get_mission("training_recon")) == 3, null)
 	_check("harekâtta süre sınırı yok (0)", float(watch["time_limit_seconds"]) == 0.0 and float(raid["time_limit_seconds"]) == 0.0, null)
 	var available: Array = _catalog.get_available_missions().map(func(m): return str(m["id"]))
-	_check("sunulan görevler: altı eğitim, ardından on iki harekât", available == TRAINING + ["border_watch", "border_raid", "border_river_watch", "border_bridges", "border_pass_watch", "border_pass_open", "border_plateau_watch", "border_final", "harbor_beacon", "harbor_shore", "harbor_islets", "harbor_channel"], available)
+	_check("sunulan görevler: altı eğitim, ardından yirmi dört harekât", available == TRAINING + ["border_watch", "border_raid", "border_river_watch", "border_bridges", "border_pass_watch", "border_pass_open", "border_plateau_watch", "border_final", "harbor_beacon", "harbor_shore", "harbor_islets", "harbor_channel", "harbor_ridge", "harbor_airfield", "harbor_docks", "harbor_final", "basin_lake", "basin_post", "basin_pass", "basin_valleys", "basin_supply", "basin_observatory", "basin_city", "basin_final"], available)
 	_check("ilk harekât mezuniyetle açılır, ikincisi ilkiyle", not _catalog.is_mission_open("border_watch", {})
 		and _catalog.is_mission_open("border_watch", {"training_graduation": 100})
 		and not _catalog.is_mission_open("border_raid", {"training_graduation": 100})
@@ -181,6 +181,9 @@ func _harbor() -> void:
 	var tower: Node3D = scene.world.get_node_or_null("Lighthouse")
 	_check("fener karada", tower != null and tower.position.y > 0.0, tower)
 	_check("dört keşif noktası başta kapalı", scene._controller.get_objective_progress() == Vector2i(0, 4), scene._controller.get_objective_progress())
+	_check("kuzey tesisleri servis yollarıyla bağlanır", scene.roads != null and scene.roads.total_length() > 0
+		and scene.roads.nodes.all(func(p): return p.x > 6500 and p.y < 3200), null)
+	_check("İç Liman üç iskele içerir", scene.world.has_node("Piers") and scene.world.get_node("Piers").get_child_count() == 3, null)
 	var boats: Node3D = scene.naval_traffic
 	_check("bir fırkateyn ve bir korvet var", boats != null and boats.get_child_count() == 2, null)
 	var first: Node3D = boats.get_child(0)
@@ -215,7 +218,7 @@ func _harbor() -> void:
 	_check("ilk başarı 750 kredi", after.credits == state.credits + 750, after.credits - state.credits)
 	_check("iki dünya ayrı ve sınır sisi korunur", after.worlds.has("harbor_level_2") and after.worlds[WORLD]["fog"] == old_fog, after.worlds.keys())
 	scene = await _open_mission("harbor_shore")
-	_check("ikinci harekât keşfi devralır", scene != null and scene._ground_objects.size() == 9
+	_check("ikinci harekât keşfi devralır", scene != null and scene._ground_objects.size() == 22
 		and scene._ground_objects.all(func(o): return o.visible == o.instance_id.begins_with("cape_")), null)
 	if scene != null:
 		scene._controller.abandon()
@@ -242,7 +245,53 @@ func _harbor() -> void:
 	_check("Üç Ada ilk başarı 900 kredi", surveyed.credits == level_two.credits + 900, surveyed.credits)
 	scene = await _open_mission("harbor_channel")
 	_check("Açık Deniz keşfi devralır, gemiler sayaca dahil olmaz", scene != null and scene._controller.get_objective_progress() == Vector2i(0, 5)
-		and scene._ground_objects.all(func(o): return o.visible), null)
+		and scene._ground_objects.all(func(o): return o.visible == (o.instance_id.begins_with("cape_") or o.instance_id.begins_with("islet_"))), null)
+	if scene != null:
+		scene._controller.abandon()
+		for i in 5:
+			await process_frame
+	surveyed.best_scores["harbor_channel"] = 500
+	SaveService.save(surveyed)
+	scene = await _open_mission("harbor_ridge")
+	_check("Sırtın Ardında beş yeni noktayla başlar", scene != null and scene._controller.get_objective_progress() == Vector2i(0, 5), null)
+	if scene == null:
+		return
+	for obj in scene._ground_objects:
+		if obj.instance_id.begins_with("north_") and obj.instance_id != "north_6":
+			obj.visible = true
+	scene._aircraft._park()
+	scene._aircraft.landing_energy = 50
+	scene._controller.check()
+	for i in 5:
+		await process_frame
+	var northern: RefCounted = SaveService.load_or_create(_catalog)["state"]
+	_check("Sırtın Ardında ilk başarı 1200 kredi", northern.credits == surveyed.credits + 1200, northern.credits)
+	scene = await _open_mission("harbor_airfield")
+	_check("Kuzey Pisti beş keşfi devralır ve altıncı noktayı ekler", scene != null and scene._controller.get_objective_progress() == Vector2i(0, 6)
+		and scene._ground_objects.all(func(o): return o.visible != (o.instance_id == "north_6" or o.instance_id.begins_with("dock_"))), null)
+	if scene != null:
+		scene._controller.abandon()
+		for i in 5:
+			await process_frame
+	northern.best_scores["harbor_airfield"] = 500
+	SaveService.save(northern)
+	scene = await _open_mission("harbor_docks")
+	_check("Liman Işıkları altı yeni noktayla başlar", scene != null and scene._controller.get_objective_progress() == Vector2i(0, 6), null)
+	if scene == null:
+		return
+	for obj in scene._ground_objects:
+		if obj.instance_id.begins_with("dock_") and obj.instance_id != "dock_7":
+			obj.visible = true
+	scene._aircraft._park()
+	scene._aircraft.landing_energy = 50
+	scene._controller.check()
+	for i in 5:
+		await process_frame
+	var port: RefCounted = SaveService.load_or_create(_catalog)["state"]
+	_check("Liman Işıkları ilk başarı 1400 kredi", port.credits == northern.credits + 1400, port.credits)
+	scene = await _open_mission("harbor_final")
+	_check("Final altı keşfi devralır ve yedinci noktayı ekler", scene != null and scene._controller.get_objective_progress() == Vector2i(0, 7)
+		and scene._ground_objects.all(func(o): return o.visible != (o.instance_id == "dock_7" or o.instance_id == "north_6")), null)
 	if scene != null:
 		scene._controller.abandon()
 		for i in 5:

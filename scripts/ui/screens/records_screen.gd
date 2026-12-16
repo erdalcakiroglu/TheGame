@@ -492,7 +492,11 @@ func _history_row(item: Dictionary) -> void:
 	var success := bool(item.get("success", false))
 	_cell(row, COLUMNS[0], Texts.t("records.day", [int(item.get("day", 0))]) if item.has("day") else "—", "KitMuted")
 	_cell(row, COLUMNS[1], str(item.get("aircraft_name", "?")), "KitBody")
-	_cell(row, COLUMNS[2], _mission_name(str(item.get("mission_id", ""))), "KitBody")
+	var mission := _cell(row, COLUMNS[2], _mission_name(str(item.get("mission_id", ""))), "KitBody")
+	if item.has("elapsed") and item.has("credit_delta"):
+		var seconds := int(item["elapsed"])
+		mission.mouse_filter = Control.MOUSE_FILTER_PASS
+		mission.tooltip_text = Texts.t("records.flight_details", [seconds / 60, seconds % 60, int(item["credit_delta"])])
 	var chip_box := HBoxContainer.new()
 	_size_cell(chip_box, COLUMNS[3])
 	row.add_child(chip_box)

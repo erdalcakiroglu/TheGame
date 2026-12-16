@@ -70,9 +70,31 @@ static func _work(job: Dictionary) -> void:
 	var model := TerrainModel.new()
 	model.build(job["map"], job["settings"])
 	var relief := relief_image(model)
-	for item in job["missions"]:
-		job["images"][item[0]] = mission_image(relief, model.cell, job["map"], item[1])
+	job["images"] = render_batch(relief, model.cell, job["map"], job["missions"])
 	model.free_layout()
+
+
+## Aynı haritada aynı alanı kullanan kartlar tek bir görüntü paylaşır.
+## Rotalarda nokta dizilimi de çizildiğinden her görevin kendi görseli vardır.
+static func render_batch(relief: Image, cell: float, map_data: Dictionary, missions: Array) -> Dictionary:
+	var images := {}
+	var areas := {}
+	for item in missions:
+		var mission: Dictionary = item[1]
+		var key: Variant = item[0] if mission.has("route") else mission_area(mission)
+		if not areas.has(key):
+			areas[key] = mission_image(relief, cell, map_data, mission)
+		images[item[0]] = areas[key]
+	return images
+
+
+static func _cache_images(images: Dictionary) -> void:
+	var textures := {}
+	for id in images:
+		var image: Image = images[id]
+		if not textures.has(image):
+			textures[image] = ImageTexture.create_from_image(image)
+		cache[id] = textures[image]
 
 
 func _process(_delta: float) -> void:
@@ -82,10 +104,9 @@ func _process(_delta: float) -> void:
 		WorkerThreadPool.wait_for_task_completion(task)
 		var job: Dictionary = _tasks[task]
 		_tasks.erase(task)
+		_cache_images(job["images"])
 		for id in job["images"]:
-			var texture := ImageTexture.create_from_image(job["images"][id])
-			cache[id] = texture
-			rendered.emit(id, texture)
+			rendered.emit(id, cache[id])
 	set_process(not _tasks.is_empty())
 
 
@@ -100,8 +121,7 @@ static func finish_all() -> void:
 	for task in _tasks.keys():
 		WorkerThreadPool.wait_for_task_completion(task)
 		var job: Dictionary = _tasks[task]
-		for id in job["images"]:
-			cache[id] = ImageTexture.create_from_image(job["images"][id])
+		_cache_images(job["images"])
 	_tasks.clear()
 
 
@@ -161,6 +181,11 @@ static func view_rect(map_data: Dictionary, mission: Dictionary) -> Rect2:
 static func mission_area(mission: Dictionary) -> Dictionary:
 	var spawns: Array = mission.get("object_spawns", [])
 	# Aynı dünyadaki diğer harekâtlar bu kartın önizlemesini genişletmemeli.
+	if mission.has("route"):
+		spawns = []
+		for group in mission.route:
+			for point in group.points:
+				spawns.append({"position": point})
 	if mission.has("objective_ids"):
 		var ids: Array = mission["objective_ids"]
 		spawns = spawns.filter(func(spawn): return ids.has(spawn["id"]))
@@ -200,7 +225,7 @@ static func mission_image(relief: Image, cell: float, map_data: Dictionary, miss
 		at += GRID
 	# Görev bölgesi: yarı saydam dolgu ve kesikli halka
 	var area := mission_area(mission)
-	if not area.is_empty():
+	if not area.is_empty() and not mission.has("route"):
 		var center: Vector2 = to_pixels.call(area["center"])
 		var radius: float = float(area["radius"]) * scale
 		_disc(image, center, radius, Color(UiTokens.WARNING, 0.06))
@@ -210,6 +235,18 @@ static func mission_image(relief: Image, cell: float, map_data: Dictionary, miss
 				var a := TAU * i / steps
 				var b := TAU * (i + 1) / steps
 				_line(image, center + Vector2.from_angle(a) * radius, center + Vector2.from_angle(b) * radius, 2.2, UiTokens.WARNING)
+	# Yalnız ilk aşamadaki açık rota işaretlerini göster.
+	for group in mission.get("route", []):
+		if int(group.get("stage", 1)) != 1:
+			continue
+		var points: Array = group["points"]
+		if group.get("ordered", false):
+			for i in range(1, points.size()):
+				_line(image, to_pixels.call(_point(points[i - 1])), to_pixels.call(_point(points[i])), 2.5, UiTokens.WARNING)
+		for point in points:
+			var pin: Vector2 = to_pixels.call(_point(point))
+			_disc(image, pin, 7.0, UiTokens.BG_BASE)
+			_disc(image, pin, 4.5, UiTokens.WARNING)
 	# Üs: pist çizgisi ve halka (pist üs noktasının 0,35 boyu gerisinden 0,65 boyu ilerisine uzanır)
 	var base := _point(map_data["spawn_points"][0]["position"])
 	var direction := Vector2.UP.rotated(deg_to_rad(float(map_data["runway_heading_deg"])))

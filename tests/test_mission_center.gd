@@ -59,7 +59,7 @@ func _regions() -> void:
 	SaveService.save(state)
 	var center := await _open()
 	var groups: Dictionary = center.section_grids
-	_check("eğitim ve bölge sıralı", groups.keys() == ["training", "border_level_1", "harbor_level_2"], groups.keys())
+	_check("eğitim ve bölge sıralı", groups.keys() == ["training", "border_level_1", "harbor_level_2", "basin_level_3"], groups.keys())
 	if groups.has("border_level_1") and groups.has("training"):
 		var region: GridContainer = groups["border_level_1"]
 		_check("altı eğitim ve sekiz harekât", groups["training"].get_child_count() == 6 and region.get_child_count() == 8, null)
@@ -81,12 +81,34 @@ func _regions() -> void:
 	_check("eski seviye hakkı ilk kıyı görevini açar", not center.prepare_button.disabled, null)
 	center.select("harbor_shore")
 	_check("eski seviye hakkı keşif koşulunu atlamaz", center.prepare_button.disabled, null)
-	_check("kıyı grubunda dört harekât", groups["harbor_level_2"].get_child_count() == 4, groups.keys())
+	_check("kıyı grubunda sekiz harekât", groups["harbor_level_2"].get_child_count() == 8, groups.keys())
 	center.state.best_scores["harbor_shore"] = 500
 	center.select("harbor_islets")
 	_check("Üç Ada açık", not center.prepare_button.disabled, null)
 	center.select("harbor_channel")
 	_check("Açık Deniz için keşif gerekir", center.prepare_button.disabled, null)
+	center.state.best_scores["harbor_channel"] = 600
+	center.select("harbor_ridge")
+	_check("Açık Deniz sonrası Sırtın Ardında açılır", not center.prepare_button.disabled, null)
+	center.select("harbor_airfield")
+	_check("Kuzey Pisti keşfi bekler", center.prepare_button.disabled, null)
+	center.state.best_scores["harbor_ridge"] = 600
+	center.select("harbor_airfield")
+	_check("Kuzey Pisti keşiften sonra açılır", not center.prepare_button.disabled, null)
+	center.state.best_scores["harbor_airfield"] = 700
+	center.select("harbor_docks")
+	_check("Liman Işıkları açılır", not center.prepare_button.disabled, null)
+	center.select("harbor_final")
+	_check("final için liman keşfi gerekir", center.prepare_button.disabled, null)
+	center.state.best_scores["harbor_docks"] = 700
+	center.select("harbor_final")
+	_check("keşif tamamlanınca final açılır", not center.prepare_button.disabled, null)
+	center.select("basin_lake")
+	_check("havza için kıyı finali gerekir", center.prepare_button.disabled, null)
+	center.state.best_scores["harbor_final"] = 800
+	center.select("basin_lake")
+	_check("Turna Havzası sekiz görevle açılır", not center.prepare_button.disabled
+		and groups["basin_level_3"].get_child_count() == 8, groups.keys())
 
 
 func _clean() -> void:

@@ -35,6 +35,7 @@ func _init() -> void:
 	Texts.load_locale(_catalog.language)
 	_missions = _catalog.get_available_missions().map(func(m): return str(m["id"]))
 	await _debrief_success()
+	await _harbor_completion()
 	await _debrief_failure()
 	await _debrief_without_fleet()
 	await _no_duplicate_reward()
@@ -61,6 +62,8 @@ func _sample_state(count := 23) -> RefCounted:
 		var success := i % 2 == 0
 		state.history.append({"day": i + 1, "mission_id": mission_id, "success": success, "score": 100 + i * 10 if success else 0,
 			"aircraft_uid": "ac_%d" % (1 + i % 3), "aircraft_name": "İHA-0%d" % (1 + i % 3)})
+		if i == 22:
+			state.history[-1].merge({"elapsed": 125, "credit_delta": -80})
 		if success:
 			state.best_scores[mission_id] = maxi(int(state.best_scores.get(mission_id, 0)), 100 + i * 10)
 	return state
@@ -101,6 +104,30 @@ func _wait_new(old: Node) -> Node:
 			break
 	await process_frame
 	return current_scene
+
+
+func _harbor_completion() -> void:
+	var outcome := _fleet("ok")
+	var gift := str(_catalog.get_aircraft("uav_kizilelma")["display_name"])
+	outcome["bonus"] = 250
+	outcome["level_up"] = {"level": 3, "gifts": [gift]}
+	var result := _result(true, outcome)
+	result["mission_id"] = "harbor_final"
+	var screen := await _open_results(result)
+	_check("kıyı finali ilerlemeyi, seviyeyi ve hediyeyi ayrı gösterir",
+		_find_text(screen.details, Texts.t("debrief.harbor_done"))
+		and _find_text(screen.details, Texts.t("debrief.harbor_level"))
+		and _find_text(screen.details, gift), null)
+	_check("ek kredi ödüle dahil gösterilir", _find_text(screen.details, Texts.t("debrief.bonus_earned", [250])), null)
+	outcome.erase("bonus")
+	outcome.erase("level_up")
+	screen = await _open_results(result)
+	_check("tekrarda hediye duyurusu yok", _find_text(screen.details, Texts.t("debrief.harbor_done"))
+		and not _find_text(screen.details, Texts.t("debrief.gift")) and not _find_text(screen.details, Texts.t("debrief.bonus")), null)
+	result["mission_id"] = "basin_final"
+	screen = await _open_results(result)
+	_check("kariyer kapanışında 8/8 görünür ve hediye yok", _find_text(screen.details, Texts.t("route.complete"))
+		and _find_text(screen.details, Texts.t("route.career")) and not _find_text(screen.details, Texts.t("debrief.gift")), null)
 
 
 func _debrief_success() -> void:
@@ -200,6 +227,8 @@ func _no_duplicate_reward() -> void:
 	_check("görev bitince Görev Sonucu açılır", screen.scene_file_path == SceneFlow.DEBRIEFING_PATH, screen.scene_file_path)
 	var saved: RefCounted = SaveService.load_or_create(_catalog)["state"]
 	_check("geçmişe bir kayıt eklendi", saved.history.size() == 1 and saved.history[0]["aircraft_uid"] == "ac_2", saved.history)
+	_check("süre ve bakiye farkı kayıttan geri okunur", saved.history[0].get("elapsed", -1) == int(screen.result["elapsed"])
+		and saved.history[0].get("credit_delta") == saved.credits - credits_before, saved.history[0])
 	var fleet: Dictionary = screen.result.get("fleet", {})
 	_check("bakiye kayıtla eşleşir", int(fleet.get("credits", -1)) == saved.credits
 		and screen.shell.get_status("credits").replace(".", "") == str(saved.credits), [fleet.get("credits"), saved.credits])
@@ -248,6 +277,8 @@ func _history_screen() -> void:
 	var first: Dictionary = screen.table_rows.get_child(0).get_meta("item")
 	_check("en yeni üstte", _same(first, state.history[-1]), first)
 	var cells: Array = screen.table_rows.get_child(0).get_children()
+	_check("geçmişte görev süresi ve net kredi", cells[2].tooltip_text == Texts.t("records.flight_details", [2, 5, -80])
+		and cells[2].tooltip_text.contains("02:05") and cells[2].tooltip_text.contains("-80"), cells[2].tooltip_text)
 	_check("sütunlar: gün, uçak, görev, sonuç, puan", cells.size() == 5 and cells[0].text == Texts.t("records.day", [23])
 		and cells[1].text == "İHA-02" and cells[2].text == str(_catalog.get_mission(_missions[0])["display_name"])
 		and cells[4].text == "320", cells.map(func(c): return c.get("text")))

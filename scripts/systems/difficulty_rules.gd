@@ -1,6 +1,6 @@
 extends RefCounted
 ## Zorluk kuralları (KURALLAR §30). Zorluk hava savunmasını ve ödülü değiştirir; veri
-## `data/game_settings.json` (`difficulty_levels`) içindedir. Savunmasız görevde zorluk etkisizdir.
+## `data/game_settings.json` (`difficulty_levels`) içindedir. Ek hedefler görev bazında zorluğa göre seçilir.
 
 
 static func mission_has_defense(mission: Dictionary) -> bool:
@@ -24,3 +24,19 @@ static func reward_multiplier(catalog: RefCounted, mission_id: String, difficult
 	if difficulty.is_empty() or not mission_has_defense(mission):
 		return own
 	return own * float(difficulty["reward_multiplier"])
+
+
+static func bonus_goal(mission: Dictionary, difficulty_id: String) -> Dictionary:
+	return mission.get("bonus_goals", {}).get(difficulty_id, {})
+
+
+static func earned_bonus(goal: Dictionary, result: Dictionary) -> int:
+	if goal.is_empty() or not result.get("success", false):
+		return 0
+	if goal.has("energy") and int(result.get("energy_left", -1)) < int(goal["energy"]):
+		return 0
+	if goal.has("minutes"):
+		var elapsed := float(result.get("elapsed", -1))
+		if elapsed < 0 or elapsed > int(goal["minutes"]) * 60:
+			return 0
+	return int(goal["credits"])

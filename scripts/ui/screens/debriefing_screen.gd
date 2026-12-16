@@ -156,8 +156,9 @@ func _build_cards(parent: Control) -> void:
 		_card(row, "time", "debrief.card_time", "calendar", UiTokens.TEXT_PRIMARY, Texts.t("debrief.time", [total / 60, total % 60]),
 			Texts.t("debrief.energy_left", [int(result["energy_left"])]) if result.has("energy_left") else "")
 	if result.has("targets_total"):
+		var route: bool = catalog.get_mission(str(result.get("mission_id", ""))).has("route")
 		var recon: bool = result.get("objective", "strike") == "recon"
-		_card(row, "targets", "debrief.card_detections" if recon else "debrief.card_targets", "mission", UiTokens.INFO,
+		_card(row, "targets", "route.stops" if route else "debrief.card_detections" if recon else "debrief.card_targets", "mission", UiTokens.INFO,
 			"%d/%d" % [int(result.get("targets_down", 0)), int(result["targets_total"])], "")
 	var outcome := fleet()
 	if not outcome.is_empty():
@@ -218,7 +219,18 @@ func _build_details(parent: Control) -> void:
 			_detail(Texts.t("debrief.supply"), Texts.t("result.fleet_order_hint"))
 		if not (outcome.get("emergency", {}) as Dictionary).is_empty():
 			_detail(Texts.t("debrief.supply"), DayReport.emergency_text(outcome["emergency"], catalog))
-		if outcome.has("level_up"):
+		if outcome.has("bonus"):
+			var extra := int(outcome["bonus"])
+			_detail(Texts.t("debrief.bonus"), Texts.t("debrief.bonus_earned", [extra]) if extra > 0 else Texts.t("debrief.bonus_missed"))
+		if is_success() and result.get("mission_id") == "basin_final":
+			_detail(Texts.t("data.map.basin_03.name"), Texts.t("route.complete"))
+			_detail(Texts.t("debrief.level_up"), Texts.t("route.career"))
+		elif is_success() and result.get("mission_id") == "harbor_final":
+			_detail(Texts.t("debrief.harbor"), Texts.t("debrief.harbor_done"))
+			if outcome.has("level_up"):
+				_detail(Texts.t("debrief.level_up"), Texts.t("debrief.harbor_level"))
+				_detail(Texts.t("debrief.gift"), ", ".join(PackedStringArray(outcome["level_up"]["gifts"])))
+		elif outcome.has("level_up"):
 			_detail(Texts.t("debrief.level_up"), Texts.t("result.level_up", [int(outcome["level_up"]["level"]),
 				", ".join(PackedStringArray(outcome["level_up"]["gifts"]))]))
 		var pack: Dictionary = outcome.get("munition_delivery", {})

@@ -491,7 +491,7 @@ func set_mission(id: String) -> void:
 	grade_chip.visible = GRADE_KINDS.has(grade)
 	if grade_chip.visible:
 		grade_chip.setup(GRADE_KINDS[grade], Texts.t("mission_center.grade_" + grade), "stats")
-	objective_chip.setup(StatusChip.Kind.INFO, Texts.t("mission_center.objective_" + str(mission["objective"])), "mission")
+	objective_chip.setup(StatusChip.Kind.INFO, Texts.t("route.route" if mission.has("route") else "mission_center.objective_" + str(mission["objective"])), "mission")
 	description_label.text = str(mission["description"])
 	mission_preview.texture = MissionMaps.cache.get(id)
 	_refresh()
@@ -631,8 +631,20 @@ func _refresh() -> void:
 
 func _show_difficulty_info() -> void:
 	var mission: Dictionary = catalog.get_mission(mission_id)
+	var goal := DifficultyRules.bonus_goal(mission, difficulty_id)
+	if not goal.is_empty():
+		if state.best_scores.has(mission_id):
+			difficulty_info.text = Texts.t("prep.bonus_replay")
+			return
+		var conditions := PackedStringArray()
+		if goal.has("energy"):
+			conditions.append(Texts.t("prep.bonus_energy", [int(goal["energy"])]))
+		if goal.has("minutes"):
+			conditions.append(Texts.t("prep.bonus_time", [int(goal["minutes"])]))
+		difficulty_info.text = Texts.t("prep.bonus", [int(goal["credits"]), " · ".join(conditions)])
+		return
 	if not DifficultyRules.mission_has_defense(mission):
-		difficulty_info.text = Texts.t("prep.difficulty_none")
+		difficulty_info.text = Texts.t("route.optional" if mission.has("route") else "prep.difficulty_none")
 		return
 	var difficulty: Dictionary = catalog.get_difficulty(difficulty_id)
 	difficulty_info.text = Texts.t("prep.difficulty_info", [int(difficulty["hit_chance_modifier"]),

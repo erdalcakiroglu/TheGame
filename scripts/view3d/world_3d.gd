@@ -38,9 +38,48 @@ func build(terrain_model: RefCounted, map_data: Dictionary, settings: Dictionary
 		clear_spots = clear_spots.duplicate()
 		clear_spots.append(point)
 		_build_lighthouse(point)
+	if map_data["visual"].has("piers"):
+		_build_piers(map_data["visual"]["piers"])
 	vegetation.build(model, settings["vegetation"], seed_value, clear_spots)
 	_setup_base(map_data, settings["airbase"])
 	model.free_layout()
+
+
+## Kıyı gürültüsüne göre her iskelenin kara ucunu deniz seviyesine yakın tut.
+func _build_piers(anchors: Array) -> void:
+	var docks := Node3D.new()
+	docks.name = "Piers"
+	add_child(docks)
+	var concrete := Models.material(Color("898987"))
+	var steel := Models.material(Color("344350"))
+	var yellow := Models.material(Color("efa438"))
+	var cargo := [Models.material(Color("a74335")), Models.material(Color("246483")), Models.material(Color("36766a"))]
+	for anchor in anchors:
+		var at := Vector2(anchor[0], anchor[1])
+		for x in range(int(at.x) - 180, int(at.x) + 181, 2):
+			if model.get_height(Vector2(x, at.y)) >= 2.0:
+				at.x = x
+				break
+		var pier := Node3D.new()
+		docks.add_child(pier)
+		pier.position = Vector3(at.x, 3.5, at.y)
+		Models.part(pier, Models.box(Vector3(182, 5, 48)), Vector3(-76, -2.5, 0), concrete)
+		for x in [-155, -110, -65, -20]:
+			for z in [-21, 21]:
+				Models.part(pier, Models.box(Vector3(4, 25, 4)), Vector3(x, -13, z), steel)
+		for x in [-134, -70]:
+			for side in [-1, 1]:
+				for dx in [-8, 8]:
+					Models.part(pier, Models.box(Vector3(2, 30, 2)), Vector3(x + dx, 15, side * 16), yellow)
+				Models.part(pier, Models.box(Vector3(20, 3, 4)), Vector3(x, 29, side * 16), yellow)
+			for dx in [-6, 6]:
+				Models.part(pier, Models.box(Vector3(2, 3, 72)), Vector3(x + dx, 32, -12), yellow)
+			Models.part(pier, Models.box(Vector3(14, 4, 6)), Vector3(x, 35, -30), steel)
+			Models.part(pier, Models.box(Vector3(5, 5, 6)), Vector3(x + 9, 28, -22), concrete)
+		for row in 3:
+			for col in 7:
+				var h := 4.0 if (row + col) % 3 == 0 else 8.0
+				Models.part(pier, Models.box(Vector3(14, h, 5)), Vector3(-144 + col * 19, h / 2, row * 8 - 8), cargo[(row + col) % 3])
 
 
 func _build_lighthouse(point: Vector2) -> void:

@@ -117,6 +117,17 @@ func build(map_data: Dictionary, settings: Dictionary) -> void:
 			coast[row * size + column] = d
 
 
+## Yol yatağı (KURALLAR §91): noktanın çevresindeki (`reach`) örnekler `height`'in üstünde kalamaz; arazi yolun üstüne
+## taşmaz. Yalnız indirir, yükseltmez.
+func cut_bed(at: Vector2, reach: float, height: float) -> void:
+	var first := Vector2i(((at - Vector2.ONE * reach) / cell).ceil())
+	var last := Vector2i(((at + Vector2.ONE * reach) / cell).floor())
+	for x in range(maxi(first.x, 0), mini(last.x, size - 1) + 1):
+		for y in range(maxi(first.y, 0), mini(last.y, size - 1) + 1):
+			if Vector2(x, y).distance_to(at / cell) * cell <= reach and heights[y * size + x] > height:
+				heights[y * size + x] = height
+
+
 ## Nehir yataklarını çıkarır. `sample` noktadaki (nehirsiz yükseklik, kıyı uzaklığı) çiftini verir.
 ## Yatak kaynaktan denize doğru yükselmez; arazi en çok `max_cut` kadar yarılır.
 func _trace_rivers(settings: Dictionary, sample: Callable) -> void:
@@ -215,7 +226,7 @@ func _bucketed(parts: Array) -> Dictionary:
 func _coast_grid(world: float, step: float) -> PackedFloat32Array:
 	# Kıyı parçaları kovalara dağıtılır: her nokta yalnız COAST_REACH içindeki parçalara bakar.
 	var parts: Array = []
-	for island in layout._islands:
+	for island in layout._islands + layout.lakes:
 		for i in island.size():
 			var a: Vector2 = island[i]
 			var b: Vector2 = island[(i + 1) % island.size()]

@@ -133,6 +133,11 @@ func get_world(world_id: String) -> Dictionary:
 
 ## Görevin hedef sayısı: bölge harekâtında yalnız `objective_ids`, eski görevde bütün hedefler.
 static func objective_count(mission: Dictionary) -> int:
+	if mission.has("route"):
+		var count := 0
+		for group in mission["route"]:
+			count += int(group["need"])
+		return count
 	return (mission.get("objective_ids", mission.get("object_spawns", [])) as Array).size()
 
 
@@ -495,6 +500,41 @@ func _validate_spawn_points(m: Dictionary, ctx: String, world_size_ok: bool) -> 
 
 
 ## Görev: harita, süre sınırı, hedef ve savunma yerleşimi, sis bölgeleri.
+func _validate_route(m: Dictionary, ctx: String) -> void:
+	var groups: Variant = m.get("route")
+	if typeof(groups) != TYPE_ARRAY or groups.is_empty() or m.has("objective_ids") or m.get("objective") != "recon":
+		_err(ctx, "invalid route")
+		return
+	if m.has("capacity"):
+		_check_number(m, "capacity", ctx, 1, 99, true)
+	var stage := 1
+	var seen := {}
+	for group in groups:
+		if typeof(group) != TYPE_DICTIONARY or typeof(group.get("points")) != TYPE_ARRAY or group.points.is_empty():
+			_err(ctx, "invalid route points")
+			continue
+		if group.has("stage") and _check_number(group, "stage", ctx, stage, 1 if seen.is_empty() else stage + 1, true):
+			stage = int(group.stage)
+		elif stage > 1:
+			_err(ctx, "route stage missing")
+		if group.has("label") and group.label not in ["west", "east", "a", "b", "c", "d"]:
+			_err(ctx, "invalid route label")
+		if group.has("ordered") and typeof(group.ordered) != TYPE_BOOL:
+			_err(ctx, "invalid route order")
+		if group.has("units") and (not _check_number(group, "units", ctx, 1, 99, true) or not m.has("capacity") or group.get("ordered", false)):
+			_err(ctx, "invalid route units")
+			continue
+		var limit := int(group.get("units", 1)) * int(group.points.size())
+		_check_number(group, "need", ctx, limit if group.has("units") else 1, limit, true)
+		for point in group.points:
+			if not _check_number_array({"point": point}, "point", ctx, 2, 0):
+				continue
+			var size: Array = m.get("world_size", [])
+			if size.size() != 2 or point[0] > size[0] or point[1] > size[1] or seen.has(str(point)):
+				_err(ctx, "invalid or duplicate route point")
+			seen[str(point)] = true
+
+
 func _validate_mission(m: Dictionary, ctx: String) -> void:
 	_check_number(m, "time_limit_seconds", ctx, 0.0)   # 0: süre sınırı yok (KURALLAR §84)
 	if _check_string(m, "objective", ctx) and not ["strike", "recon"].has(m["objective"]):
@@ -512,6 +552,22 @@ func _validate_mission(m: Dictionary, ctx: String) -> void:
 	if m.has("category") and not ["training", "career", "preview", "operation"].has(m["category"]):
 		_err(ctx, "'category' must be 'training', 'career', 'preview' or 'operation'")
 	# İsteğe bağlı görev ödül çarpanı (KURALLAR §30): zor görev, beklenen uçak kaybını karşılayacak kadar öder.
+	if m.has("bonus_goals"):
+		var goals: Variant = m["bonus_goals"]
+		if typeof(goals) != TYPE_DICTIONARY:
+			_err(ctx, "bonus_goals must be a dictionary")
+		else:
+			for mode in ["easy", "normal", "hard"]:
+				var goal: Variant = goals.get(mode)
+				var path := ctx + " › bonus_goals › " + str(mode)
+				if typeof(goal) != TYPE_DICTIONARY or not (goal.has("energy") or goal.has("minutes")):
+					_err(path, "expected energy or minutes")
+					continue
+				_check_number(goal, "credits", path, 1, 10000, true)
+				if goal.has("energy"):
+					_check_number(goal, "energy", path, 1, 100, true)
+				if goal.has("minutes"):
+					_check_number(goal, "minutes", path, 1, 120, true)
 	if m.has("reward_multiplier"):
 		_check_number(m, "reward_multiplier", ctx, 0.0, 10.0, false, true)
 	var placed := m.duplicate()   # yerleşim denetimi harita boyutunu da ister
@@ -529,7 +585,9 @@ func _validate_mission(m: Dictionary, ctx: String) -> void:
 	_validate_spawn_list(placed, ctx, size_ok, "air_defense_spawns", "defense_id", _air_defense, "air_defense.json", seen)
 	_validate_activation_ranges(placed, ctx)
 	_validate_patrols(placed, ctx, size_ok)
-	if typeof(m.get("object_spawns")) == TYPE_ARRAY and (m["object_spawns"] as Array).is_empty():
+	if m.has("route"):
+		_validate_route(placed, ctx + " › route")
+	elif typeof(m.get("object_spawns")) == TYPE_ARRAY and (m["object_spawns"] as Array).is_empty():
 		_err(ctx, "'object_spawns' must contain at least one target")
 	if typeof(m.get("fog_zones")) != TYPE_ARRAY:
 		_err(ctx, "'fog_zones' must be a list")
@@ -578,6 +636,8 @@ func _expand_worlds(root: Dictionary, path: String) -> void:
 		for spawn in (world.get("object_spawns", []) as Array if typeof(world.get("object_spawns")) == TYPE_ARRAY else []):
 			if typeof(spawn) == TYPE_DICTIONARY:
 				known[spawn.get("id")] = true
+		if mission.has("route"):
+			continue
 		var ids: Variant = mission.get("objective_ids")
 		if typeof(ids) != TYPE_ARRAY or (ids as Array).is_empty():
 			_err(ctx, "'objective_ids' must be a non-empty list")
@@ -811,6 +871,12 @@ func _validate_map_visual(v: Dictionary, ctx: String) -> void:
 			_check_number_array(route, "center", route_ctx, 2, 0)
 			for key in ["radius", "period_seconds"]:
 				_check_number(route, key, route_ctx, 0, INF, false, true)
+	if v.has("piers"):
+		if typeof(v["piers"]) != TYPE_ARRAY:
+			errors.append(ctx + " › piers: dizi bekleniyor")
+		else:
+			for anchor in v["piers"]:
+				_check_number_array({"pier": anchor}, "pier", ctx, 2)
 	if v.has("lighthouse"):
 		_check_number_array(v, "lighthouse", ctx, 2)
 	for color_key in ["sea_color", "shallow_color", "foam_color", "sand_color", "land_color", "land_light_color", "land_dark_color",
@@ -826,6 +892,8 @@ func _validate_map_visual(v: Dictionary, ctx: String) -> void:
 	_validate_terrain(v, ctx)
 	if v.has("islands"):
 		_validate_islands(v["islands"], ctx)
+	if v.has("lakes"):
+		_validate_coastlines(v["lakes"], ctx)
 	if v.has("coastlines"):
 		_validate_coastlines(v["coastlines"], ctx)
 

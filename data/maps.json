@@ -253,8 +253,54 @@
             "points": [[1450, 5720], [1650, 5480], [1970, 5520], [2210, 5780], [2130, 6160], [1730, 6220], [1510, 6060]]
           }
         ],
+        "piers": [[9600, 5580], [9480, 5880], [9360, 6180]],
         "lighthouse": [3070, 7720],
         "naval_route": {"center": [2770, 5650], "radius": 365, "period_seconds": 240}
+      }
+    },
+    {
+      "id": "basin_03",
+      "asset_path": "",
+      "world_size": [12000, 12000],
+      "seed": 7311,
+      "base_radius": 60,
+      "runway_heading_deg": 0,
+      "runway_length": 360,
+      "runway_click_width": 126,
+      "recovery_zone": {"side": 150, "radius": 35},
+      "pattern_side": "left",
+      "spawn_points": [{"id": "base", "position": [6100, 10300]}],
+      "visual": {
+        "sea_color": "105872",
+        "land_color": "9fbd83",
+        "forest_color": "315c47",
+        "mountain_color": "9a8d76",
+        "shallow_color": "32999b",
+        "foam_color": "e4f6f2",
+        "sand_color": "e1c38b",
+        "land_light_color": "c2bd7c",
+        "land_dark_color": "7a7f45",
+        "forest_light_color": "5d8a4a",
+        "mountain_light_color": "d0c6b0",
+        "mountain_shadow_color": "5b5045",
+        "snow_color": "f2f4f6",
+        "river_color": "3f97c4",
+        "road_color": "8a5a2b",
+        "grid_color": "ffffff22",
+        "border_color": "ff3b30",
+        "base_color": "3b5b7a",
+        "runway_color": "4a4f57",
+        "grid_step": 512,
+        "island_radius_ratio": 0.08,
+        "island_noise": 0.18,
+        "island_point_count": 72,
+        "tree_spacing": 36,
+        "snow_min_size": 70,
+        "ridges": [{"points": [[950, 6100], [1100, 4400], [860, 2150]], "size_range": [85, 140]}, {"points": [[5100, 4150], [5300, 3050], [6100, 1900]], "size_range": [85, 140]}, {"points": [[7200, 1600], [8900, 900], [10500, 1280]], "size_range": [85, 140]}, {"points": [[10400, 5850], [9700, 5700], [8400, 6100]], "size_range": [85, 140]}],
+        "forests": [{"position": [2450, 7650], "radius": 380}, {"position": [3800, 8900], "radius": 380}, {"position": [5500, 8200], "radius": 380}, {"position": [3350, 5500], "radius": 380}, {"position": [7200, 3800], "radius": 380}, {"position": [9400, 2100], "radius": 380}, {"position": [10000, 8850], "radius": 380}, {"position": [8200, 9650], "radius": 380}],
+        "rivers": [],
+        "coastlines": [{"noise": 25, "points": [[620, 1850], [2050, 970], [3450, 1100], [4870, 490], [6700, 920], [8450, 320], [10400, 870], [11450, 2150], [10990, 3800], [11700, 5340], [11200, 6830], [11500, 8600], [10650, 10310], [8900, 11000], [7950, 10540], [6450, 11520], [4580, 11050], [2910, 11500], [1310, 10550], [600, 8840], [1120, 7210], [340, 5550], [760, 4400], [460, 3020]]}],
+        "lakes": [{"noise": 18, "points": [[4930, 5250], [5600, 4350], [6400, 4770], [6900, 5560], [6600, 6470], [5600, 6800], [4770, 6180]]}]
       }
     }
   ]
