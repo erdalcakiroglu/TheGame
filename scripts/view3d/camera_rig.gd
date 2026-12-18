@@ -41,6 +41,7 @@ var _last_target := Vector3.ZERO
 var target_blend := 0.0              # 0 normal takip … 1 hedef kadrajda
 var _sight_raise := 0.0              # hedef dağın arkasındayken kameraya eklenen, yumuşak değişen yükseklik
 var _ground_height := -1.0           # takip kamerasında uçağın yerden yumuşatılmış yüksekliği; -1: henüz ölçülmedi
+var _ahead_ground := -INF            # yüksekte bakılan ilerideki yerin yumuşatılmış yüksekliği; -INF: henüz ölçülmedi
 const TARGET_BLEND_RATE := 1.5
 const SIGHT_MARGIN := 8.0            # hedefe bakışta görüş çizgisinin araziden boşluğu
 const TARGET_BASE := 8.0             # nişan noktasının zeminden yüksekliği
@@ -207,7 +208,11 @@ func _apply(delta := -1.0) -> void:
 		var view: Dictionary = _settings["height_view"]
 		var forward := Vector3(_aircraft.get_forward().x, 0, _aircraft.get_forward().y)
 		var ahead := _view.position + forward * _ground_height * float(view["aim_ahead"])
-		ahead.y = _terrain.get_surface(Vector2(ahead.x, ahead.z))
+		# İlerideki yer yavaş izlenir: sarp arazide bakış her karede inip çıkmaz, uçak ekranda sarsılmaz.
+		var ground: float = _terrain.get_surface(Vector2(ahead.x, ahead.z))
+		_ahead_ground = ground if delta < 0.0 or _ahead_ground == -INF \
+			else lerpf(_ahead_ground, ground, minf(1.0, delta * float(view["smooth"])))
+		ahead.y = _ahead_ground
 		focus = focus.lerp(ahead, float(view["aim_share"]) * height_share)
 	if chase and target_blend > 0.0:
 		# Kamera hedeften uçağa uzanan doğrultuda uçağın arkasında ve biraz yukarıda: uçak hedefi kapatmaz,
