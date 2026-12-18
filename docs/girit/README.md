@@ -50,11 +50,11 @@ Her eksende bir oyun birimi 10 metredir. 512 × 512 örnekli kara içeren 76 bö
 
 ### Yeniden üretim
 
-Depo kökünde aşağıdaki komutları kullanın. İlk satır mevcut 16 bit PNG'den `content/girit_v1/terrain.bin` dosyasını üretir ve NumPy ile Rasterio gerektirir. Hazır dosyayla sahneyi açmak için Python gerekmez.
+Depo kökünde aşağıdaki komutları kullanın. İlk satır mevcut 16 bit PNG'den `content/girit_v2/terrain.bin` dosyasını üretir ve NumPy ile Rasterio gerektirir. Hazır dosyayla sahneyi açmak için Python gerekmez.
 
 ~~~sh
 python tools/girit_terrain.py
-python tools/content_pack.py seal content/girit_v1
+python tools/content_pack.py seal content/girit_v2
 godot --path . res://scenes/mission/girit.tscn
 godot --headless --path . --script tests/test_girit.gd
 godot --path . --windowed --resolution 1440x810 --script tests/test_girit.gd -- preview

@@ -13,7 +13,7 @@ with rasterio.open(root / "docs/girit/girit-height.png") as src:
 size = 512
 rows, cols = heights.shape
 assert rows % size == cols % size == 0
-dest = root / "content/girit_v1/terrain.bin"
+dest = root / "content/girit_v2/terrain.bin"
 blocks = 0
 with dest.open("wb") as f:
     f.write(b"GRT2")
@@ -34,8 +34,9 @@ with dest.open("wb") as f:
             control = (np.uint32(shore)*2 << 27) | (1 << 22) | (blend << 14)
             tone = np.empty((*h.shape,4),np.uint8)
             ramp = [0,8,100,300,800,1300,1800,2200,2500]
-            palette = [[220,215,187],[255,234,194],[247,220,185],[206,219,178],
-                       [178,205,179],[232,221,185],[250,232,204],[247,241,228],[255,255,253]]
+            # Summer tone (KURALLAR §107): dry, warm grey-beige at every height; no green band.
+            palette = [[222,214,190],[246,230,198],[244,224,190],[232,222,192],
+                       [216,215,194],[230,222,196],[246,236,214],[247,241,228],[255,255,253]]
             for channel, curve in enumerate(zip(*palette)):
                 tone[:,:,channel] = np.interp(h,ramp,curve)
             tone[:,:,3] = 128

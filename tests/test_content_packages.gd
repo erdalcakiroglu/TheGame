@@ -22,7 +22,7 @@ func _json(path: String, data: Dictionary) -> void:
 	file.close()
 
 
-func _fixture(id: String, version: int, dependency := 1) -> String:
+func _fixture(id: String, version: int, dependency := 2) -> String:   # Girit haritası sürüm 2
 	var dir := root_dir.path_join(id + "_v" + str(version))
 	DirAccess.make_dir_recursive_absolute(dir.path_join("locales"))
 	_json(dir.path_join("mission.json"), {"map_id":"girit", "map_version":dependency,
@@ -88,7 +88,9 @@ func _init() -> void:
 	for lang in ["tr", "en"]:
 		verify(extra.localize(lang) and route.display_name == lang + " test", "Paket dili " + lang)
 	var payload := {"setup":{"mission_id":"girit_recon", "content":mission.fingerprint}, "state":{}, "summary":{}}
-	verify(mission.fingerprint == Saves.FIRST_GIRIT, "İlk Girit sürümü kayıt anahtarı")
+	# Girit arazisi sürüm 2'de yeniden pişirildi (KURALLAR §107): ilk sürümün kayıt anahtarı artık geçmez.
+	verify(mission.fingerprint != Saves.FIRST_GIRIT and mission.package_version == 2
+		and catalog.get_map("girit").package_version == 2, "Girit sürüm 2: ilk sürümün kayıt anahtarı geçmez")
 	var legacy := {"save_version": Saves.SAVE_VERSION, "catalog_hash": Saves.PRE_PACKAGES,
 		"setup": {"mission_id": "girit_recon"}, "state": {}, "summary": {}}
 	if Saves.catalog_hash() == Saves.FIRST_CORE:

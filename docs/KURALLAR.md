@@ -1477,7 +1477,7 @@ Dört Ufuk’ta üsse dörder İHA’dan oluşan iki dalga gelir. İlk dalga 29.
 Dört Ufuk tamamlanınca sonuç ekranı 8/8 ilerlemeyi ve kariyerin tamamlandığını gösterir. Filo erişimi Seviye 3’te kalır.
 
 ## 104. Girit serbest uçuşu ve içerik paketleri (kullanıcı kararı, 18 Aralık 2026: "Girit haritası default olarak oyunun içinde olacak")
-- Girit haritası (`content/girit_v1`) ve serbest uçuş görevi (`content/girit_recon_v1`) oyunun varsayılan içeriğidir; her Windows dağıtımına kurulur ([içerik paketleri](icerik-paketleri.md)). Arazi gerçek yükseklik verisidir; bir oyun birimi 10 metredir. Gerçek coğrafya yalnız gerçekçi görünüm içindir.
+- Girit haritası (`content/girit_v2`) ve serbest uçuş görevi (`content/girit_recon_v2`) oyunun varsayılan içeriğidir; her Windows dağıtımına kurulur ([içerik paketleri](icerik-paketleri.md)). Arazi gerçek yükseklik verisidir; bir oyun birimi 10 metredir. Gerçek coğrafya yalnız gerçekçi görünüm içindir.
 - **Ana menü › Girit · Serbest Uçuş:** eğitim gerektirmez, Bayraktar TB2 ile uçulur. Harita paketi yoksa kısayol görünmez.
 - **Görev Merkezi › Girit · Serbest uçuş:** iki paket kurulu ve altı eğitim tamamlanmış olmalıdır. Uçak hangardan seçilir, hava koşulu ayarlanır, uçuş havada başlar.
 - Serbest uçuşta hedef, keşif noktası ve puan yoktur. Uçuş kariyer gününü, puanı ve krediyi değiştirmez. Esc menüsünden kaydedilip sürdürülebilir.
@@ -1513,16 +1513,17 @@ Zemin rengi yalnız görünümdür. Kurallar `data/terrain_defaults.json › gro
 
 | Katman | Doygunluk | Parlaklık | Ton | Görünüm |
 |---|---|---|---|---|
-| Çimen (`grass`) | 0,1 | 1,0 | 1,86 / 1,62 / 1,26 | kurumuş saman ve haki çayır |
+| Çimen (`grass`) | 0,1 | 1,0 | 1,78 / 1,62 / 1,32 | kurumuş saman ve haki çayır |
 | Kaya (`rock`) | 0,4 | 1,0 | 1,6 / 1,57 / 1,5 | açık gri kireçtaşı |
 
 - Kum ve kar katmanları değişmez.
-- Arazi verisindeki (`terrain.bin`) yüksekliğe bağlı renk rampası yeniden pişirilmedi; 300–800 m arasında hafif yeşil kalır ve yamaçlarda frigana/maki örtüsü gibi okunur.
+- **Yükseklik renk rampası** (`tools/girit_terrain.py`, `terrain.bin` içine pişirilir; Girit haritası sürüm 2, 18 Aralık 2026): önce 300–800 m arası belirgin yeşildi (300 m: 206/219/178, 800 m: 178/205/179). Şimdi her yükseklikte kuru, sıcak gri-bej: 0 m 222/214/190, 8 m 246/230/198, 100 m 244/224/190, 300 m 232/222/192, 800 m 216/215/194 (frigana için hafif gri-yeşil), 1.300 m 230/222/196, 1.800 m 246/236/214; zirveler değişmedi. Çimen tonu yeni rampaya göre 1,86/1,62/1,26'dan 1,78/1,62/1,32'ye soldu.
+- Harita paketi `girit_v2`, görev paketi `girit_recon_v2` oldu (arazi verisi değişti, sürüm artırıldı). Eski Girit serbest uçuşu ara kayıtları açılmaz; içerik değişti uyarısı verir.
 
 ## 108. Girit bitki çizimi ve kare hızı (GİRİT-3 adım 4)
 Yalnız görünümdür. Değerler `data/terrain_defaults.json › vegetation.draw` içindedir; açılışta denetlenir.
 
-- **Üç model:** ağaçlar kameraya yakın bölgelerde ayrıntılı (zeytin, çam, meşe 1.120 üçgen), orta uzaklıkta ara modelle (gövde ve dört taç parçası, yaklaşık 180 üçgen), uzakta tek taçla (20 üçgen) çizilir. Ayrıntılı model yalnız en yakın kenarı kameraya 120 birimden (`detail_reach`) yakın bölgelerde kullanılır; içinde bulunulan bölge hep ayrıntılıdır.
+- **Üç model:** ağaçlar kameraya yakın bölgelerde ayrıntılı (zeytin, çam, meşe 1.120 üçgen), orta uzaklıkta ara modelle (gövde ve altı düzensiz taç parçası, altı koyu üstü açık; çamda basık şemsiye; en çok 158 üçgen; ilk sürümdeki dört parçalı ara model top gibi görünüyordu), uzakta tek taçla (20 üçgen) çizilir. Ayrıntılı model yalnız en yakın kenarı kameraya 120 birimden (`detail_reach`) yakın bölgelerde kullanılır; içinde bulunulan bölge hep ayrıntılıdır.
 - **Geçiş uzaklığı:** uzak modele geçiş, görüntü kalitesinin ağaç uzaklığının (`tree_lod`, §43) 0,4 katıdır (`lod_scale`): Ultra'da 500, Orta'da 360 birim. Girit'te ağaç sayısı eski haritalardan çok fazla olduğu için eski uzaklıklar kullanılamaz.
 - **Gölge:** uzak modele geçen bölgeler gölge haritasına çizilmez (bütün haritalarda); bu uzaklıktaki taçların gölgesi ekranda bir pikselden küçüktür.
 - **Çizim uzaklıkları:** ağaçlar 2.350, çalılar 600 (önce 820), kum zambağı 350 birim (önce 600).

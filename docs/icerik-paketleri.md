@@ -19,11 +19,11 @@ godot --headless --export-release "Windows Desktop" build/windows/AirForceComman
 python -B tools/content_pack.py bundle content build/windows/content
 ~~~
 
-`bundle`, `content/` altındaki her paketin özetlerini denetler, ZIP’ini hazırlar ve hedefe kurar. Şu an Girit haritası (`girit_v1`) ve Girit serbest uçuşu (`girit_recon_v1`) kurulur. Tek bir paketi elle hazırlamak için `build` ve `install` komutları da kullanılabilir:
+`bundle`, `content/` altındaki her paketin özetlerini denetler, ZIP’ini hazırlar ve hedefe kurar. Şu an Girit haritası (`girit_v2`) ve Girit serbest uçuşu (`girit_recon_v2`) kurulur. Tek bir paketi elle hazırlamak için `build` ve `install` komutları da kullanılabilir:
 
 ~~~powershell
-python -B tools/content_pack.py build content/girit_v1 build/packages
-python -B tools/content_pack.py install build/packages/girit_v1.zip build/windows/content
+python -B tools/content_pack.py build content/girit_v2 build/packages
+python -B tools/content_pack.py install build/packages/girit_v2.zip build/windows/content
 ~~~
 
 Oyunu yeniden açın. Ana menüde Girit kısayolu harita paketine bağlıdır. Görev Merkezi’nde uçak seçilebilen serbest uçuş için iki paket ve altı eğitimin tamamlanması gerekir. Bu uçuş puansızdır. Paketler yoksa eğitim ve ana kariyer oynanabilir.
@@ -38,7 +38,7 @@ Her paketin kendi dizini ve `manifest.json` dosyası vardır. Başlangıç manif
 
 Kimlik küçük İngilizce harfle başlar. Küçük harf, rakam ve alt çizgi kullanılabilir. En fazla 56 karakterdir. Mevcut bir kimliği farklı bir içerik için kullanmayın. Çekirdek kimlikleri değiştirilemez. Her iki tür için de `locales/tr.json` ve `locales/en.json` gereklidir. Harita metninde `name`, görev metninde `name` ve `description` vardır.
 
-**Harita paketi** için `kind` değeri `map` olur. Örnek dosyalar [Girit haritasında](../content/girit_v1/manifest.json) bulunur.
+**Harita paketi** için `kind` değeri `map` olur. Örnek dosyalar [Girit haritasında](../content/girit_v2/manifest.json) bulunur.
 
 | Dosya | İçerik |
 | --- | --- |
@@ -50,7 +50,7 @@ Kimlik küçük İngilizce harfle başlar. Küçük harf, rakam ve alt çizgi ku
 
 GRT2 biçiminde örnek aralığı 3 oyun birimidir. Boyutlar 1024’ün katı, en çok 16384 örnek ve toplam 50.331.648 örnektir. 512 × 512 boyutunda en fazla 160 veri bölgesi desteklenir. Koordinat başlangıcı kuzeybatıdır. X doğuya, ikinci bileşen güneye artar. Kaynak Girit verisi ve üretici [arazi rehberinde](girit/README.md) anlatılır. Ana menüdeki özel Girit görünümü kendi sabit coğrafi boyutlarını kullanır. Diğer haritalara Görev Merkezi üzerinden erişilir.
 
-**Görev paketi** aynı arazi dosyasını tekrar içermez. [Girit serbest uçuşu](../content/girit_recon_v1/mission.json) bu biçimi kullanır. Aşağıdaki örnek yalnızca biçimi gösterir, oyuna kurulmaz.
+**Görev paketi** aynı arazi dosyasını tekrar içermez. [Girit serbest uçuşu](../content/girit_recon_v2/mission.json) bu biçimi kullanır. Aşağıdaki örnek yalnızca biçimi gösterir, oyuna kurulmaz.
 
 ~~~json
 {"map_id": "example_map", "map_version": 1, "mode": "route", "points": [[300, 600], [900, 800]]}
