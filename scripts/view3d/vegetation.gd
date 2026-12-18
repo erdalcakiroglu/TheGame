@@ -11,8 +11,11 @@ const LOD_MARGIN := 85.0
 
 class TreeChunk:
 	var multi: MultiMesh
+	var instance: MultiMeshInstance3D
+	var shadows := true
 	var center: Vector3
 	var detailed: Mesh
+	var middle: Mesh   # isteğe bağlı ara model; yoksa geçiş uzağa kadar ayrıntılı kalır
 	var distant: Mesh
 
 var _tree_chunks: Array[TreeChunk] = []
@@ -20,6 +23,17 @@ var _last_eye := Vector3.INF
 var lod_distance := TREE_LOD_DISTANCE:
 	set(value):
 		lod_distance = value
+		_last_eye = Vector3.INF
+## Haritaya göre geçiş uzaklığı çarpanı: büyük haritada (Girit) ağaç sayısı çok, ayrıntılı model daha yakında biter.
+var lod_scale := 1.0:
+	set(value):
+		lod_scale = value
+		_last_eye = Vector3.INF
+## Ara modeli olan bölgelerde ayrıntılı model yalnız kameraya bu uzaklıktan yakın bölgelerde çizilir
+## (bölgenin en yakın kenarından ölçülür: içinde bulunulan bölge hep ayrıntılıdır).
+var detail_reach := 0.0:
+	set(value):
+		detail_reach = value
 		_last_eye = Vector3.INF
 
 var forest_positions := PackedVector3Array()    # testler için
@@ -238,14 +252,26 @@ func update_lod(eye: Vector3) -> void:
 	if eye.distance_squared_to(_last_eye) < 24.0 * 24.0:
 		return
 	_last_eye = eye
+	var reach := lod_distance * lod_scale
 	for chunk in _tree_chunks:
-		var near := chunk.multi.mesh == chunk.detailed
-		var threshold := lod_distance + (LOD_MARGIN if near else -LOD_MARGIN)
-		if near != (eye.distance_squared_to(chunk.center) < threshold * threshold):
-			chunk.multi.mesh = chunk.distant if near else chunk.detailed
+		var level := 0 if chunk.multi.mesh == chunk.detailed else (1 if chunk.multi.mesh == chunk.middle else 2)
+		var threshold := reach + (LOD_MARGIN if level < 2 else -LOD_MARGIN)
+		var want := 2 if eye.distance_squared_to(chunk.center) >= threshold * threshold else 0
+		if want == 0 and chunk.middle != null:
+			var corner := Vector2(chunk.center.x, chunk.center.z)
+			var gap := Vector2(eye.x, eye.z).clamp(corner - Vector2.ONE * CHUNK * 0.5, corner + Vector2.ONE * CHUNK * 0.5) \
+				.distance_to(Vector2(eye.x, eye.z))
+			if gap >= detail_reach + (LOD_MARGIN * 0.5 if level == 0 else -LOD_MARGIN * 0.5):
+				want = 1
+		if want != level:
+			chunk.multi.mesh = [chunk.detailed, chunk.middle, chunk.distant][want]
+			# Uzaktaki basit taçların gölgesi ekranda bir pikselden küçüktür; gölge haritasına çizilmez.
+			chunk.instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if want < 2 and chunk.shadows \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-func _commit(mesh: Mesh, places: Array, shades: Array, optional: bool, draw_distance: float, shadows: bool, distant: Mesh) -> void:
+func _commit(mesh: Mesh, places: Array, shades: Array, optional: bool, draw_distance: float, shadows: bool, distant: Mesh,
+		middle_mesh: Mesh = null) -> void:
 	var chunks := {}
 	for i in places.size():
 		var key := Vector2i(floori(places[i].origin.x / CHUNK), floori(places[i].origin.z / CHUNK))
@@ -271,8 +297,11 @@ func _commit(mesh: Mesh, places: Array, shades: Array, optional: bool, draw_dist
 		if distant != null and (draw_distance <= 0.0 or draw_distance > TREE_LOD_DISTANCE):
 			var chunk := TreeChunk.new()
 			chunk.multi = multi
+			chunk.instance = instance
+			chunk.shadows = shadows
 			chunk.center = middle
 			chunk.detailed = mesh
+			chunk.middle = middle_mesh
 			chunk.distant = distant
 			_tree_chunks.append(chunk)
 		if draw_distance > 0.0:

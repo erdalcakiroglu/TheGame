@@ -106,6 +106,11 @@ static func vegetation_valid(v: Dictionary) -> bool:
 				and grove.at.all(func(c): return _number(c, -1e5, 1e5)) and _number(grove.get("radius"), 1, 500)
 				and _integer(grove.get("count")) and grove.count <= 5000 and _number(grove.get("max_m"), 0, 9000)):
 			return false
+	var draw: Variant = v.get("draw")
+	if not (draw is Dictionary and _number(draw.get("tree"), 100, 20000) and _number(draw.get("shrub"), 50, 5000)
+			and _number(draw.get("dune"), 50, 5000) and _number(draw.get("lod_scale"), 0.05, 2)
+			and _number(draw.get("detail_reach"), 0, 5000)):
+		return false
 	var dunes: Variant = v.get("dunes")
 	return dunes is Dictionary and _number(dunes.get("sample_area"), 500, 1e6) and _number(dunes.get("max_m"), 0, 50) \
 		and _number(dunes.get("max_slope"), 0, 10) and _integer(dunes.get("patch")) and dunes.patch <= 30 \

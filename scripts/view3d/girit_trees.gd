@@ -33,7 +33,8 @@ static func foliage_material() -> ShaderMaterial:
 	return material
 
 
-func build(kind: String, material: Material, far := false) -> ArrayMesh:
+## far: uzak görünüm (tek taç, ışıksız malzeme); middle: ara uzaklık (gövde ve dört taç parçası, ~180 üçgen).
+func build(kind: String, material: Material, far := false, middle := false) -> ArrayMesh:
 	_rng.seed = kind.hash()
 	_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_surface.set_uv(Vector2.ZERO)
@@ -43,6 +44,17 @@ func build(kind: String, material: Material, far := false) -> ArrayMesh:
 	if far:
 		var radii: Vector3 = FAR[kind][0]
 		_tuft(Vector3.UP * (radii.y + FAR[kind][1]), radii, leaf, 5, 3)
+	elif middle:
+		var radii: Vector3 = FAR[kind][0]
+		var top: float = radii.y + FAR[kind][1]
+		var trunk := Color("8a7458").srgb_to_linear() if kind == "palm" else bark
+		_limb(Vector3.DOWN, Vector3.UP * (top - radii.y * 0.55), 0.24 if kind in ["palm", "cypress"] else 0.5, 0.2, trunk)
+		if kind in ["cypress", "palm"]:
+			_tuft(Vector3.UP * top, radii, leaf * 0.9, 8, 4)
+		else:
+			for i in 4:
+				var p := Vector3.RIGHT.rotated(Vector3.UP, i * 1.7) * radii.x * 0.36 + Vector3.UP * (top + radii.y * (0.2 if i % 2 == 0 else -0.12))
+				_tuft(p, radii * 0.68, leaf * _rng.randf_range(0.82, 1.1), 7, 4)
 	elif kind == "phrygana":
 		# Frigana: diz boyu, yuvarlak, gri-yeşil yastıklar.
 		for i in 4:

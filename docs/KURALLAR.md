@@ -1518,3 +1518,22 @@ Zemin rengi yalnız görünümdür. Kurallar `data/terrain_defaults.json › gro
 
 - Kum ve kar katmanları değişmez.
 - Arazi verisindeki (`terrain.bin`) yüksekliğe bağlı renk rampası yeniden pişirilmedi; 300–800 m arasında hafif yeşil kalır ve yamaçlarda frigana/maki örtüsü gibi okunur.
+
+## 108. Girit bitki çizimi ve kare hızı (GİRİT-3 adım 4)
+Yalnız görünümdür. Değerler `data/terrain_defaults.json › vegetation.draw` içindedir; açılışta denetlenir.
+
+- **Üç model:** ağaçlar kameraya yakın bölgelerde ayrıntılı (zeytin, çam, meşe 1.120 üçgen), orta uzaklıkta ara modelle (gövde ve dört taç parçası, yaklaşık 180 üçgen), uzakta tek taçla (20 üçgen) çizilir. Ayrıntılı model yalnız en yakın kenarı kameraya 120 birimden (`detail_reach`) yakın bölgelerde kullanılır; içinde bulunulan bölge hep ayrıntılıdır.
+- **Geçiş uzaklığı:** uzak modele geçiş, görüntü kalitesinin ağaç uzaklığının (`tree_lod`, §43) 0,4 katıdır (`lod_scale`): Ultra'da 500, Orta'da 360 birim. Girit'te ağaç sayısı eski haritalardan çok fazla olduğu için eski uzaklıklar kullanılamaz.
+- **Gölge:** uzak modele geçen bölgeler gölge haritasına çizilmez (bütün haritalarda); bu uzaklıktaki taçların gölgesi ekranda bir pikselden küçüktür.
+- **Çizim uzaklıkları:** ağaçlar 2.350, çalılar 600 (önce 820), kum zambağı 350 birim (önce 600).
+- **Kalite ayarı:** Girit inceleme ve serbest uçuş sahnesi de kayıtlı görüntü kalitesinin bitki sıklığını ve ağaç uzaklığını uygular (önce hep tam sıklıktaydı).
+- **Ölçüm** (1280 × 720, dikey eşitleme kapalı, aynı bilgisayar; aynı anda açık başka bir Godot penceresi ölçümü ±%20 oynatıyor):
+
+| Bakış | Önce (tam sıklık) | Ultra | Orta |
+|---|---|---|---|
+| Genel görünüm | 102 | 90 | 91 |
+| Lefka Ori, İda, Samarya | 47–50 | 64–72 | 66–72 |
+| Zeytinlik (alçak, yakın) | 19 | 42 | 52 |
+| Vai hurmalığı | 35 | 71 | 88 |
+
+Genel görünümde bitki çizilmez; 102 ile 90 arasındaki fark ölçüm oynamasıdır (aynı ayarla iki ölçüm 71 ve 90 verdi).

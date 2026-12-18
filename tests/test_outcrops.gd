@@ -5,10 +5,10 @@ class Probe:
 	extends Vegetation
 	var points := []
 
-	func _commit(mesh: Mesh, places: Array, shades: Array, optional: bool, distance: float, shadows: bool, distant: Mesh) -> void:
+	func _commit(mesh: Mesh, places: Array, shades: Array, optional: bool, distance: float, shadows: bool, distant: Mesh, middle_mesh: Mesh = null) -> void:
 		for pose: Transform3D in places:
 			points.append(Vector2(pose.origin.x, pose.origin.z))
-		super._commit(mesh, places, shades, optional, distance, shadows, distant)
+		super._commit(mesh, places, shades, optional, distance, shadows, distant, middle_mesh)
 
 
 class Hills:

@@ -13,6 +13,8 @@ var _rules := {}
 func populate(bounds: Rect2, sample: Callable, rules: Dictionary) -> void:
 	_height = sample
 	_rules = rules
+	lod_scale = float(rules.draw.lod_scale)
+	detail_reach = float(rules.draw.detail_reach)
 	_rng.seed = int(rules.seed)
 	var forest := FastNoiseLite.new()
 	forest.seed = int(rules.noise.seed)
@@ -67,10 +69,12 @@ func populate(bounds: Rect2, sample: Callable, rules: Dictionary) -> void:
 	var bark_leaves := Trees.foliage_material()
 	var silhouette := StandardMaterial3D.new()
 	silhouette.vertex_color_use_as_albedo = true
+	# Çizim uzaklıkları ve ayrıntılı/basit model geçişi `rules.draw` (KURALLAR §108).
 	for kind in Trees.TREES:
-		_flush(kind, Trees.new().build(kind, bark_leaves), 2350, Trees.new().build(kind, silhouette, true))
+		_flush(kind, Trees.new().build(kind, bark_leaves), float(rules.draw.tree), Trees.new().build(kind, silhouette, true),
+			Trees.new().build(kind, bark_leaves, false, true))
 	for kind in Trees.SHRUBS:
-		_flush(kind, Trees.new().build(kind, bark_leaves), 600 if kind == "dune" else 820)
+		_flush(kind, Trees.new().build(kind, bark_leaves), float(rules.draw.dune if kind == "dune" else rules.draw.shrub))
 	_cliffs(bounds)
 	_height = Callable()
 
@@ -161,7 +165,7 @@ func _store(kind: String, pose: Transform3D, tint: Color) -> void:
 	_groups[kind][0].append(pose)
 	_groups[kind][1].append(tint.lerp(Color.WHITE,_rng.randf_range(0,0.24)))
 
-func _flush(kind: String, mesh: Mesh, reach: float, distant: Mesh = null) -> void:
+func _flush(kind: String, mesh: Mesh, reach: float, distant: Mesh = null, middle: Mesh = null) -> void:
 	if not _groups.has(kind):
 		return
 	var group: Array = _groups[kind]
@@ -174,7 +178,7 @@ func _flush(kind: String, mesh: Mesh, reach: float, distant: Mesh = null) -> voi
 			if point.distance_squared_to(aim) < best:
 				best = point.distance_squared_to(aim)
 				landmarks[kind] = point
-	_commit(mesh,group[0],group[1],true,reach,true,distant)
+	_commit(mesh,group[0],group[1],true,reach,true,distant,middle)
 	_groups.erase(kind)
 
 func _cliffs(bounds: Rect2) -> void:

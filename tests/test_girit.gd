@@ -47,6 +47,16 @@ func _init() -> void:
 		scene.nature.update_lod(chunk.center + Vector3.UP * 3000)
 		if chunk.multi.mesh != chunk.distant or chunk.distant.get_faces().size() >= chunk.detailed.get_faces().size():
 			failed = true
+		# Ara uzaklıkta ara model (KURALLAR §108): ayrıntılıdan hafif, uzaktakinden ağır; uzak bölge gölge vermez.
+		scene.nature.lod_distance = 1250
+		scene.nature.update_lod(chunk.center + Vector3(scene.nature.CHUNK * 0.5 + scene.nature.detail_reach + 60, 0, 0))
+		var middle: Mesh = chunk.middle
+		if middle == null or chunk.multi.mesh != middle or middle.get_faces().size() * 4 > chunk.detailed.get_faces().size() \
+				or middle.get_faces().size() <= chunk.distant.get_faces().size():
+			failed = true
+		scene.nature.update_lod(chunk.center + Vector3.UP * 3000)
+		if chunk.instance.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			failed = true
 	for mode in [1,2,0]:
 		scene.cycle_climate()
 		if scene.climate != mode:

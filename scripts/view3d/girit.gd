@@ -73,6 +73,7 @@ func _ready() -> void:
 	source.build_sea(self)
 	add_child(nature)
 	nature.populate(Rect2(-HALF,HALF*2),elevation, map.vegetation)
+	_apply_quality()
 	add_child(weather)
 	weather.setup_clouds(world,Color("f7f4ef"),0.38,Vector2(7,3),3519)
 	world.environment.fog_height = 90.0
@@ -80,6 +81,18 @@ func _ready() -> void:
 	select_view(0)
 	if catalog != null:
 		_toggle_flight()
+
+## Görev sahnesiyle aynı kayıtlı görüntü kalitesi (KURALLAR §43): bitki sıklığı ve ayrıntılı ağaç uzaklığı.
+func _apply_quality() -> void:
+	var settings: Dictionary = preload("res://scripts/view3d/view_settings.gd").read()
+	if settings.is_empty():
+		return
+	var id := preload("res://scripts/view3d/quality.gd").current_id(settings["quality"])
+	for level: Dictionary in settings["quality"]["levels"]:
+		if level["id"] == id:
+			nature.set_density(float(level["vegetation"]))
+			nature.lod_distance = float(level["tree_lod"])
+
 
 func cycle_climate() -> void:
 	climate = (climate+1)%3
