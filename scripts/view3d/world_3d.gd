@@ -4,6 +4,8 @@ extends Node3D
 const TerrainBuilder := preload("res://scripts/view3d/terrain_builder.gd")
 const Models := preload("res://scripts/view3d/models.gd")
 const BaseModel := preload("res://scripts/view3d/base_model.gd")
+const NavalBaseView := preload("res://scripts/view3d/naval_base_view.gd")
+const AirBaseView := preload("res://scripts/view3d/air_base_view.gd")
 const SeaView := preload("res://scripts/view3d/sea_view.gd")
 const RiverView := preload("res://scripts/view3d/river_view.gd")
 const Vegetation := preload("res://scripts/view3d/vegetation.gd")
@@ -18,6 +20,8 @@ var sea: MeshInstance3D
 var river_view: Node3D
 var vegetation: Node3D
 var terrain_node: Node3D
+var naval_bases: Node3D   # paket haritasındaki deniz üsleri (KURALLAR §110)
+var air_bases: AirBaseView   # paket haritasındaki hava üsleri (KURALLAR §112)
 var _waves: NoiseTexture2D
 
 
@@ -41,9 +45,19 @@ func build(terrain_model: RefCounted, map_data: Dictionary, settings: Dictionary
 		vegetation = preload("res://scripts/view3d/girit_nature.gd").new()
 		add_child(vegetation)
 		var base_clear := base_clearing(model.base_position, map_data, settings) if map_data.get("has_base", false) else []
-		vegetation.populate(Rect2(Vector2.ZERO, source.half_extent * 2), model.get_surface, map_data.vegetation, base_clear)
+		base_clear.append_array(NavalBaseView.clearing(map_data.get("naval_bases", [])))
+		var blocked := Callable()
+		if map_data.has("air_bases"):   # kaplama maskesi bitkilerden önce hazır olmalı
+			air_bases = build_air_bases(self, map_data.air_bases, model.get_surface)
+			blocked = air_bases.blocks
+		vegetation.populate(Rect2(Vector2.ZERO, source.half_extent * 2), model.get_surface, map_data.vegetation, base_clear,
+			blocked, air_bases.bounds if air_bases != null else Rect2())
 		if map_data.get("has_base", false):
 			_setup_base(map_data, settings["airbase"])
+		if map_data.has("naval_bases"):
+			naval_bases = NavalBaseView.new()
+			add_child(naval_bases)
+			naval_bases.build(map_data.naval_bases, model.get_surface)
 		return
 	terrain_node = TerrainBuilder.build(self, model, seed_value)
 	_setup_water()
@@ -186,6 +200,15 @@ func _setup_water() -> void:
 
 
 ## Paket haritasındaki üs için bitki dikilmeyecek daireler: üs alanı ve pist şeridi (arazideki düzlükle aynı ölçüler).
+## Hava üsleri: kaplama decal'ı yalnız arazinin ek katmanına düşer (bina ve bitkiye boya taşmaz; `create_terrain`).
+static func build_air_bases(parent: Node3D, list: Array, height: Callable, offset := Vector2.ZERO) -> AirBaseView:
+	var view := AirBaseView.new()
+	view.name = "AirBases"
+	parent.add_child(view)
+	view.build(list, height, offset)
+	return view
+
+
 static func base_clearing(center: Vector2, map_data: Dictionary, settings: Dictionary) -> Array:
 	var direction := Vector2.UP.rotated(deg_to_rad(float(map_data["runway_heading_deg"])))
 	var length := float(map_data["runway_length"])

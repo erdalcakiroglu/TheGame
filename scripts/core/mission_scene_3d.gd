@@ -403,6 +403,10 @@ func _setup_weather_3d(map_seed: int) -> void:
 	Daytime.apply(daytime, _resolve_daytime(), world, float(look["cloud_cover"]))
 	if world.base != null:
 		world.base.set_night(daytime_id == "night")
+	if world.naval_bases != null:
+		world.naval_bases.set_night(daytime_id == "night")
+	if world.air_bases != null:
+		world.air_bases.set_night(daytime_id == "night")
 	effects_3d.night = daytime_id == "night"
 	aircraft_view.night = daytime_id == "night"
 

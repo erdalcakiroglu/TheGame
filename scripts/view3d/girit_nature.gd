@@ -9,12 +9,16 @@ var _groups := {}
 var _rules := {}
 var _clear: Array = []   # [merkez, yarıçap]: üs ve pist çevresi boş kalır
 var _clear_box := Rect2()
+var _blocked := Callable()   # hava üssü kaplama/şerit maskesi (KURALLAR §112): nokta → bitki dikilmez mi
+var _blocked_box := Rect2()
 
 ## Bitkileri `rules` (KURALLAR §106; `terrain_defaults.json › vegetation` + paketin `vegetation.json`) ile dağıtır.
 ## Tür, yükseklik kuşağından, ağaç sınırından ve nemden (gürültü + batı/kuzey eğimi) seçilir. 1 birim = 10 m.
-func populate(bounds: Rect2, sample: Callable, rules: Dictionary, clear: Array = []) -> void:
+func populate(bounds: Rect2, sample: Callable, rules: Dictionary, clear: Array = [], blocked := Callable(), blocked_box := Rect2()) -> void:
 	_height = sample
 	_clear = clear
+	_blocked = blocked
+	_blocked_box = blocked_box
 	_clear_box = Rect2()
 	for disc: Array in clear:
 		var box := Rect2(disc[0] - Vector2.ONE * disc[1], Vector2.ONE * disc[1] * 2.0)
@@ -175,6 +179,8 @@ func _store(kind: String, pose: Transform3D, tint: Color) -> void:
 	for disc: Array in (_clear if _clear_box.has_point(point) else []):
 		if point.distance_squared_to(disc[0]) < disc[1] * disc[1]:
 			return
+	if _blocked_box.has_point(point) and _blocked.call(point):
+		return
 	_groups[kind][0].append(pose)
 	_groups[kind][1].append(shade)
 

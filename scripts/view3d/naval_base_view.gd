@@ -1,0 +1,146 @@
+extends Node3D
+## Girit deniz üsleri (KURALLAR §110): iskele, dalgakıran, rıhtımdaki gemiler ve binalar. Yalnız görüntüdür:
+## vurulamaz, ateş etmez, görev hedefi değildir. Yerleşim harita paketindedir (`map.json › naval_bases`).
+## Gerçek ölçek: boyutlar veride metre, bir oyun birimi 10 m. Konumlar oyun birimi; `offset` çıkarılarak yerleştirilir
+## (inceleme sahnesi merkezli koordinat kullanır).
+const Models := preload("res://scripts/view3d/models.gd")
+const ShipModels := preload("res://scripts/view3d/ship_models.gd")
+const Buildings := preload("res://scripts/view3d/base_buildings.gd")
+const METRE := 0.1                         # oyun birimi / metre
+const DECK := 0.35                         # iskele üstü deniz seviyesinin 3,5 m üstünde
+# Tür listeleri ve veri denetimi: `content_packages.gd › naval_valid`.
+
+const LAMP_WARM := Buildings.LAMP_WARM     # sodyum rıhtım lambası
+const LAMP_WHITE := Color("eef4ff")
+const LAMP_SPACING := 5.0                  # iskele kenarında lamba aralığı (50 m)
+
+var sites := {}   # id → Node3D
+var _mats := {}
+var _lamp_points := PackedVector3Array()
+var _lamp_colors := PackedColorArray()
+var _halos := MultiMeshInstance3D.new()   # gece ışıkları; gündüz gizli (`set_night`)
+
+
+## height: harita noktası → zemin yüksekliği (oyun birimi; deniz 0).
+func build(list: Array, height: Callable, offset := Vector2.ZERO) -> void:
+	_mats = Buildings.materials()
+	for site: Dictionary in list:
+		var node := Node3D.new()
+		node.name = str(site.id).capitalize().replace(" ", "")
+		add_child(node)
+		sites[str(site.id)] = node
+		for pier: Dictionary in site.get("piers", []):
+			_pier(node, pier, offset)
+		for ship: Dictionary in site.get("ships", []):
+			_ship(node, ship, offset)
+		for item: Dictionary in site.get("buildings", []):
+			_building(node, item, height, offset)
+	_build_halos()
+
+
+## Gece aydınlatması (üs modelindeki gibi): iskele, bina ve gemi ışıkları yalnız gece görünür.
+func set_night(enabled: bool) -> void:
+	_halos.visible = enabled
+
+
+func lamp_count() -> int:
+	return _lamp_points.size()
+
+
+func _lamp(at: Vector3, color: Color, size: float) -> void:
+	_lamp_points.append(at)
+	var tint := color.srgb_to_linear()
+	tint.a = size
+	_lamp_colors.append(tint)
+
+
+func _build_halos() -> void:
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_custom_data = true
+	batch.mesh = QuadMesh.new()
+	batch.instance_count = _lamp_points.size()
+	for i in batch.instance_count:
+		batch.set_instance_transform(i, Transform3D(Basis.IDENTITY, _lamp_points[i]))
+		batch.set_instance_custom_data(i, _lamp_colors[i])
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://scripts/view3d/airfield_halo.gdshader")
+	_halos.name = "NightLights"
+	_halos.multimesh = batch
+	_halos.material_override = material
+	_halos.extra_cull_margin = 8.0
+	_halos.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_halos.visible = false
+	add_child(_halos)
+
+
+## Bitki ve kaya dikilmeyecek daireler: [merkez, yarıçap] (binaların ve iskele köklerinin çevresi).
+static func clearing(list: Array, offset := Vector2.ZERO) -> Array:
+	var discs := []
+	for site: Dictionary in list:
+		for item: Dictionary in site.get("buildings", []):
+			var size: Array = item.size_m
+			discs.append([_point(item.at) - offset, Vector2(size[0], size[1]).length() * METRE * 0.5 + 2.0])
+		for pier: Dictionary in site.get("piers", []):
+			discs.append([_point(pier.at) - offset, float(pier.width_m) * METRE + 3.0])
+	return discs
+
+
+static func _point(at: Array) -> Vector2:
+	return Vector2(at[0], at[1])
+
+
+static func _forward(heading_deg: float) -> Vector2:
+	return Vector2.UP.rotated(deg_to_rad(heading_deg))
+
+
+## İskele / dalgakıran: kökü `at` (kıyıda), `heading_deg` yönünde `length_m` uzanır.
+func _pier(parent: Node3D, pier: Dictionary, offset: Vector2) -> void:
+	var length := float(pier.length_m) * METRE
+	var width := float(pier.width_m) * METRE
+	var forward := _forward(float(pier.heading_deg))
+	var center := _point(pier.at) - offset + forward * length * 0.5
+	var breakwater: bool = pier.get("kind", "pier") == "breakwater"
+	var top := 0.25 if breakwater else DECK
+	var body := Models.part(parent, Models.box(Vector3(width, top + 2.0, length)), Vector3(center.x, top * 0.5 - 1.0, center.y),
+		_mats.rock if breakwater else _mats.concrete, Vector3(0, -deg_to_rad(float(pier.heading_deg)), 0))
+	body.name = "Breakwater" if breakwater else "Pier"
+	# Kenarlarda 10 m direkli lambalar; dalgakıranın yalnız ucunda fener.
+	var side := Vector2(-forward.y, forward.x) * (width * 0.5 - 0.1)
+	var root := _point(pier.at) - offset
+	if breakwater:
+		var tip := root + forward * length
+		_lamp(Vector3(tip.x, top + 0.8, tip.y), Color("8cff9a"), 1.8)
+		return
+	var along := LAMP_SPACING * 0.5
+	while along < length:
+		for edge in [-1.0, 1.0]:
+			var p: Vector2 = root + forward * along + side * edge
+			_lamp(Vector3(p.x, DECK + 1.0, p.y), LAMP_WARM, 2.2)
+		along += LAMP_SPACING
+
+
+func _ship(parent: Node3D, spec: Dictionary, offset: Vector2) -> void:
+	var kind := str(spec["class"])
+	var big := kind in ["frigate", "destroyer", "supply"]
+	var ship := Node3D.new()
+	ship.name = kind.capitalize()
+	parent.add_child(ship, true)
+	if kind == "supply":
+		ShipModels.build_supply(ship)
+	else:
+		ShipModels.build(ship, big)
+	var s := float(spec.length_m) * METRE / ShipModels.LENGTH
+	# Korvet ve devriye botu devriye gemisindeki gibi daha dolgun ve alçak oranlıdır.
+	ship.scale = Vector3(s, s, s) if big else Vector3(s * 1.11, s * 1.11, s)
+	var at := _point(spec.at) - offset
+	ship.position = Vector3(at.x, 0.0, at.y)
+	ship.rotation.y = -deg_to_rad(float(spec.heading_deg))
+	# Gece: direk tepesinde beyaz, kıçta sarı ışık.
+	_lamp(ship.transform * Vector3(0, 36 if kind == "supply" else 33, 37 if kind == "supply" else -10), LAMP_WHITE, 1.6)
+	_lamp(ship.transform * Vector3(0, 8, 52), LAMP_WARM, 1.2)
+
+
+func _building(parent: Node3D, item: Dictionary, height: Callable, offset: Vector2) -> void:
+	# Vinç iskele üstünde durur.
+	Buildings.building(parent, item, height, offset, _mats, _lamp, DECK if str(item.kind) == "crane" else -INF)

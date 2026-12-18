@@ -494,6 +494,8 @@ func _validate_map(m: Dictionary, ctx: String) -> void:
 	_check_number(m, "seed", ctx, -INF, INF, true)
 	if m.has("scale"):   # isteğe bağlı harita ölçeği (KURALLAR §62)
 		_check_number(m, "scale", ctx, 0.1, 20.0)
+	if m.has("endurance_scale"):   # isteğe bağlı dayanım çarpanı (KURALLAR §111)
+		_check_number(m, "endurance_scale", ctx, 0.5, 10.0)
 	_check_number(m, "base_radius", ctx, 0.0, INF, false, true)
 	_check_number(m, "runway_heading_deg", ctx, 0.0, 360.0)
 	_check_number(m, "runway_length", ctx, 0.0, INF, false, true)

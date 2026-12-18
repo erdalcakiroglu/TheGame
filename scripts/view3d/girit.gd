@@ -5,6 +5,7 @@ const World := preload("res://scripts/view3d/world_3d.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const Flow := preload("res://scripts/core/scene_flow.gd")
 const Source := preload("res://scripts/view3d/girit_terrain.gd")
+const AirBaseView := preload("res://scripts/view3d/air_base_view.gd")
 const HALF := Source.HALF
 const VIEWS := [
 	[Vector2.ZERO, 17700.0, 82.0, 0.0],
@@ -16,6 +17,9 @@ const VIEWS := [
 	["shore", 134.0, 18.0, -40.0],
 	["vai", 60.0, 14.0, 200.0],
 	["base", 1150.0, 27.0, 75.0],
+	["souda", 95.0, 20.0, -25.0],
+	["kyriamadi", 60.0, 22.0, -100.0],
+	["souda_ab", 330.0, 24.0, 200.0],
 ]
 var catalog: RefCounted
 var return_selection := ""
@@ -39,6 +43,8 @@ var nature := preload("res://scripts/view3d/girit_nature.gd").new()
 var weather := preload("res://scripts/view3d/weather_3d.gd").new()
 var climate := 0
 var base: Node3D
+var naval: Node3D   # deniz üsleri (KURALLAR §110)
+var air_bases: AirBaseView   # hava üsleri (KURALLAR §112)
 
 func _ready() -> void:
 	Texts.load_locale(catalog.language if catalog != null else "tr")
@@ -78,8 +84,21 @@ func _ready() -> void:
 	var base_at := Vector2.INF
 	if map.get("has_base", false) and not view.is_empty():
 		base_at = Vector2(map.spawn_points[0].position[0], map.spawn_points[0].position[1]) - HALF
-	nature.populate(Rect2(-HALF,HALF*2),elevation, map.vegetation,
-		[] if base_at == Vector2.INF else World.base_clearing(base_at, map, view))
+	var clear := [] if base_at == Vector2.INF else World.base_clearing(base_at, map, view)
+	clear.append_array(World.NavalBaseView.clearing(map.get("naval_bases", []), HALF))
+	var blocked := Callable()
+	if map.has("air_bases"):
+		air_bases = World.build_air_bases(self, map.air_bases, func(p: Vector2) -> float: return elevation(p - HALF), HALF)
+		blocked = air_bases.blocks
+		nature.landmarks["souda_ab"] = Vector2(8562, 3117) - HALF   # pistin ortası
+	nature.populate(Rect2(-HALF,HALF*2),elevation, map.vegetation, clear, blocked, air_bases.bounds if air_bases != null else Rect2())
+	if map.has("naval_bases"):
+		naval = World.NavalBaseView.new()
+		add_child(naval)
+		naval.build(map.naval_bases, func(p: Vector2) -> float: return elevation(p - HALF), HALF)
+		# Bakış noktaları: Suda'da Yunan üssü ile Marathi arası, Kyriamadi'de liman.
+		nature.landmarks["souda"] = Vector2(8560, 3500) - HALF
+		nature.landmarks["kyriamadi"] = Vector2(28000, 5750) - HALF
 	if base_at != Vector2.INF:
 		_build_base(base_at, map, view)
 		nature.landmarks["base"] = base_at
@@ -134,7 +153,8 @@ func _build_controls() -> void:
 	hud.add_child(row)
 	for i in VIEWS.size():
 		var button := Button.new()
-		button.text = "%d  %s" % [i + 1,Texts.t("girit.views").get_slice("|",i)]
+		var label: String = Texts.t("girit.views").get_slice("|",i)
+		button.text = ("%d  %s" % [(i + 1) % 10,label]) if i < 10 else label   # 1–9 ve 0 tuşları
 		button.custom_minimum_size.y = 36
 		button.focus_mode = Control.FOCUS_NONE
 		button.pressed.connect(select_view.bind(i))
@@ -247,6 +267,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode >= KEY_1 and event.keycode <= KEY_9:
 			select_view(event.keycode - KEY_1)
+		elif event.keycode == KEY_0 and VIEWS.size() > 9:
+			select_view(9)
 		elif event.keycode == KEY_H:
 			hud.visible = not hud.visible
 		elif event.keycode == KEY_C:

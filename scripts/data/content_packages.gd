@@ -156,6 +156,103 @@ static func _json(path: String) -> Dictionary:
 	return json.data
 
 
+const NAVAL_SHIPS := ["frigate", "destroyer", "corvette", "patrol", "supply"]
+const NAVAL_PIERS := ["pier", "breakwater"]
+const NAVAL_BUILDINGS := ["warehouse", "office", "hangar", "tank", "helipad", "tower", "crane"]
+
+
+## Deniz üsleri (KURALLAR §110): yalnız görüntü. Konumlar harita içinde tam sayı, boyutlar metre.
+static func naval_valid(list: Variant, size: Array) -> bool:
+	if not list is Array or list.size() > 8:
+		return false
+	var seen := {}
+	for site: Variant in list:
+		if not site is Dictionary or not _id(site.get("id")) or seen.has(site.id):
+			return false
+		seen[site.id] = true
+		for key in site.keys():
+			if key != "id" and not (key in ["piers", "ships", "buildings"] and site[key] is Array):
+				return false
+		for item: Variant in site.get("piers", []):
+			if not (item is Dictionary and _point(item.get("at"), size) and _number(item.get("heading_deg"), 0, 360)
+					and _number(item.get("length_m"), 10, 1000) and _number(item.get("width_m"), 2, 200)
+					and NAVAL_PIERS.has(item.get("kind", "pier"))):
+				return false
+		for item: Variant in site.get("ships", []):
+			if not (item is Dictionary and _point(item.get("at"), size) and _number(item.get("heading_deg"), 0, 360)
+					and _number(item.get("length_m"), 20, 340) and NAVAL_SHIPS.has(item.get("class"))):
+				return false
+		for item: Variant in site.get("buildings", []):
+			if not (item is Dictionary and _point(item.get("at"), size) and _number(item.get("heading_deg", 0), 0, 360)
+					and NAVAL_BUILDINGS.has(item.get("kind")) and item.get("size_m") is Array and item.size_m.size() == 3
+					and _number(item.size_m[0], 1, 400) and _number(item.size_m[1], 1, 400) and _number(item.size_m[2], 0, 120)):
+				return false
+		if site.get("piers", []).size() + site.get("ships", []).size() + site.get("buildings", []).size() > 96:
+			return false
+	return true
+
+
+const AIR_BUILDINGS := ["warehouse", "office", "hangar", "tank", "tower"]
+const AIR_KEYS := ["runways", "taxiways", "aprons", "shelters", "buildings", "clear"]
+
+
+## Hava üsleri (KURALLAR §112): yalnız görüntü. Konumlar harita içinde (0,1 birim = 1 m hassasiyet), boyutlar metre.
+static func air_valid(list: Variant, size: Array) -> bool:
+	if not list is Array or list.size() > 4:
+		return false
+	var seen := {}
+	for site: Variant in list:
+		if not site is Dictionary or not _id(site.get("id")) or seen.has(site.id):
+			return false
+		seen[site.id] = true
+		for key in site.keys():
+			if not (key == "id" or (key in AIR_KEYS and site[key] is Array) or key == "shelter_size_m"):
+				return false
+		var runways: Variant = site.get("runways")
+		if not runways is Array or runways.is_empty() or runways.size() > 4:
+			return false
+		for item: Variant in runways:
+			if not (item is Dictionary and _place(item.get("from"), size) and _place(item.get("to"), size)
+					and item.from != item.to and _number(item.get("width_m"), 15, 80) and _numbers(item.get("overrun_m", [0, 0]), 2, 0, 1000)):
+				return false
+		for item: Variant in site.get("taxiways", []):
+			if not (item is Dictionary and _number(item.get("width_m"), 5, 80) and _places(item.get("points"), size, 2)):
+				return false
+		for key in ["aprons", "clear"]:
+			for item: Variant in site.get(key, []):
+				if not (item is Dictionary and item.keys() == ["points"] and _places(item.points, size, 3)):
+					return false
+		if not site.get("shelters", []).is_empty() and not _numbers(site.get("shelter_size_m"), 3, 5, 80):
+			return false
+		for item: Variant in site.get("shelters", []):
+			if not (item is Dictionary and _place(item.get("at"), size) and _number(item.get("heading_deg"), 0, 360)):
+				return false
+		for item: Variant in site.get("buildings", []):
+			if not (item is Dictionary and _place(item.get("at"), size) and _number(item.get("heading_deg", 0), 0, 360)
+					and AIR_BUILDINGS.has(item.get("kind")) and _numbers(item.get("size_m"), 3, 1, 400)):
+				return false
+		var total := 0
+		for key in AIR_KEYS:
+			total += site.get(key, []).size()
+		if total > 256:
+			return false
+	return true
+
+
+## Hava üssü noktası: harita içinde, 0,1 birim hassasiyette.
+static func _place(p: Variant, size: Array) -> bool:
+	return p is Array and p.size() == 2 and _number(p[0], 0, size[0] - 1) and _number(p[1], 0, size[1] - 1) \
+		and absf(p[0] * 10.0 - roundf(p[0] * 10.0)) < 0.001 and absf(p[1] * 10.0 - roundf(p[1] * 10.0)) < 0.001
+
+
+static func _places(points: Variant, size: Array, minimum: int) -> bool:
+	return points is Array and points.size() >= minimum and points.size() <= 64 and points.all(func(p): return _place(p, size))
+
+
+static func _numbers(value: Variant, count: int, low: float, high: float) -> bool:
+	return value is Array and value.size() == count and value.all(func(v): return _number(v, low, high))
+
+
 static func _id(value: Variant) -> bool:
 	return value is String and not value.is_empty() and value[0] >= "a" and value[0] <= "z" and value.length() <= 56 and value.is_valid_ascii_identifier() and value == value.to_lower()
 
@@ -308,6 +405,18 @@ func _map(pack: Dictionary) -> Dictionary:
 		map.spawn_points = [{"id":"base", "position":base.position}]
 		map.runway_heading_deg = float(base.runway_heading_deg)
 		map.has_base = true
+	if info.has("endurance_scale"):   # büyük haritada yakıt menzili (KURALLAR §111)
+		if not _number(info.endurance_scale, 0.5, 10.0):
+			return {}
+		map.endurance_scale = float(info.endurance_scale)
+	if info.has("naval_bases"):
+		if not naval_valid(info.naval_bases, size):
+			return {}
+		map.naval_bases = info.naval_bases
+	if info.has("air_bases"):
+		if not air_valid(info.air_bases, size):
+			return {}
+		map.air_bases = info.air_bases
 	map.seed = int(info.seed)
 	map.vegetation = plants
 	map.terrain_path = path

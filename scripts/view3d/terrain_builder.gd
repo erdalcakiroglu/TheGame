@@ -20,11 +20,16 @@ static func build(parent: Node, model: RefCounted, seed_value: int) -> Node3D:
 
 ## `ground`: katman adı → {saturation, brightness, tint}. Verilen katmanın dokusu yüklenirken rengi
 ## soldurulur ve tonlanır (paket haritalarında yaz zemini, KURALLAR §107). Boşsa dokular olduğu gibi kalır.
+const GROUND_LAYER := 5   # arazinin ek görünürlük katmanı (KURALLAR §112: hava üssü kaplaması)
+
+
 static func create_terrain(parent: Node, spacing: float, region: int, collisions := true, ground := {}) -> Node3D:
 	var terrain: Node3D = ClassDB.instantiate("Terrain3D")
 	terrain.free_editor_textures = false
 	if not collisions:
 		terrain.collision_mode = 0
+	# Ek görünürlük katmanı: hava üssü kaplaması (Decal) yalnız araziye düşer; ağlar kurulmadan önce verilmeli.
+	terrain.render_layers = int(terrain.render_layers) | (1 << (GROUND_LAYER - 1))
 	parent.add_child(terrain)
 	terrain.vertex_spacing = spacing
 	terrain.region_size = region

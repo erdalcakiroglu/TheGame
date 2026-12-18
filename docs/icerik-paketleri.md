@@ -42,7 +42,7 @@ Kimlik küçük İngilizce harfle başlar. Küçük harf, rakam ve alt çizgi ku
 
 | Dosya | İçerik |
 | --- | --- |
-| `map.json` | Başlangıç noktası `entry`, pozitif tamsayı `seed` ve isteğe bağlı `base` (üs noktası `position`, pist yönü `runway_heading_deg` 0–360; `island` yalnız arazi üreticisi içindir) |
+| `map.json` | Başlangıç noktası `entry`, pozitif tamsayı `seed` isteğe bağlı `base` (üs noktası `position`, pist yönü `runway_heading_deg` 0–360; `island` yalnız arazi üreticisi içindir) isteğe bağlı `naval_bases` (en çok 8 yer; `piers`, `ships`, `buildings`; ayrıntı KURALLAR §110) isteğe bağlı `air_bases` (en çok 4 yer; `runways`, `taxiways`, `aprons`, `shelters`, `buildings`, `clear`; konumlar 0,1 birim hassasiyette; ayrıntı KURALLAR §112) ve isteğe bağlı `endurance_scale` (0,5–10, büyük haritada yakıt menzili; KURALLAR §111) |
 | `terrain.bin` | GRT2 yükseklik, kontrol, renk ve kıyı verileri |
 | `vegetation.json` | Pozitif tamsayı `seed` ve 0,1–1,5 aralığında `density` |
 | `preview.png` | En fazla 4096 × 4096 ve 8 MiB önizleme |

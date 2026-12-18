@@ -73,6 +73,8 @@ var _wind_to := Vector2.ZERO   # rüzgarın estiği yön × rüzgar hızı
 var _wind_effect := 0.0
 var _wind_min_factor := 1.0
 var _energy_per_second := 0.0
+## Haritanın dayanım çarpanı (KURALLAR §111): yakıt bu kat yavaş tükenir. Uçak verisi değişmez; uçak değişse de korunur.
+var endurance_scale := 1.0
 var _loadout: Dictionary = {}   # hazırlıkta seçilen yükleme; üste ikmal buna tamamlar
 var _used: Dictionary = {}   # mühimmat_id -> görev boyunca harcanan adet
 var _depot: Dictionary = {}   # üs deposundaki (uçakta olmayan) mühimmat: mühimmat_id -> adet (KURALLAR §72)
@@ -145,7 +147,7 @@ func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vecto
 	max_energy = float(aircraft_data["game_stats"]["energy"])
 	energy = max_energy
 	landing_energy = max_energy
-	_energy_per_second = float(aircraft_data["game_stats"]["energy_per_second"])
+	_energy_per_second = float(aircraft_data["game_stats"]["energy_per_second"]) / endurance_scale
 	_low_energy_threshold = float(aircraft_data["game_stats"]["low_energy_threshold"])
 	_service_seconds = float(aircraft_data["game_stats"]["service_seconds"])
 	var flight: Dictionary = aircraft_data["flight"]
@@ -346,6 +348,12 @@ func get_current_speed() -> float:
 
 
 ## Mevcut enerjiyle havada kalınabilecek oyun süresi (sn).
+## Haritanın dayanım çarpanı (KURALLAR §111). Kalan enerji değişmez; tüketim hızı çarpanla bölünür.
+func set_endurance_scale(scale_factor: float) -> void:
+	_energy_per_second *= endurance_scale / scale_factor
+	endurance_scale = scale_factor
+
+
 func get_endurance_seconds() -> float:
 	return energy / _energy_per_second
 

@@ -67,6 +67,45 @@ func _init() -> void:
 	var wrong := ground.duplicate(true)
 	wrong.grass.tint = [1, 1]
 	verify(not Packages.ground_valid(wrong) and not Packages.ground_valid({"lava": {}}) and not Packages.ground_valid([]), "Bozuk zemin kuralı reddedilir")
+	# Deniz üsleri (KURALLAR §110): Suda, Marathi, Kyriamadi; bozuk kayıt haritayı reddettirir.
+	var naval: Array = catalog.get_map("girit").get("naval_bases", [])
+	var size: Array = catalog.get_map("girit").world_size
+	verify(naval.map(func(s): return s.id) == ["souda", "marathi", "kyriamadi"] and Packages.naval_valid(naval, size), "Girit deniz üsleri")
+	var bad_ship := naval.duplicate(true)
+	bad_ship[0].ships[0]["class"] = "carrier"
+	var bad_point := naval.duplicate(true)
+	bad_point[2].piers[0].at = [99999, 10]
+	var bad_key := naval.duplicate(true)
+	bad_key[1]["targets"] = []
+	verify(not Packages.naval_valid(bad_ship, size) and not Packages.naval_valid(bad_point, size)
+		and not Packages.naval_valid(bad_key, size) and not Packages.naval_valid({}, size), "Bozuk deniz üssü reddedilir")
+	# Hava üssü (KURALLAR §112): Suda; bozuk kayıt haritayı reddettirir.
+	var air: Array = catalog.get_map("girit").get("air_bases", [])
+	verify(air.size() == 1 and air[0].id == "souda_ab" and air[0].shelters.size() == 28 and Packages.air_valid(air, size), "Girit hava üssü")
+	var bad_kind := air.duplicate(true)
+	bad_kind[0].buildings[0].kind = "terminal"
+	var bad_place := air.duplicate(true)
+	bad_place[0].taxiways[0].points[0] = [8400.25, 3000]
+	var no_runway := air.duplicate(true)
+	no_runway[0].runways = []
+	var bad_apron := air.duplicate(true)
+	bad_apron[0].aprons[0].points = [[8400, 3000], [8410, 3000]]
+	verify(not Packages.air_valid(bad_kind, size) and not Packages.air_valid(bad_place, size) and not Packages.air_valid(no_runway, size)
+		and not Packages.air_valid(bad_apron, size) and not Packages.air_valid({}, size), "Bozuk hava üssü reddedilir")
+	# Menzil (KURALLAR §62, §111): her uçak üsten haritanın en uzak köşesine gidip yakıt uyarısına düşmeden döner.
+	var girit: Dictionary = catalog.get_map("girit")
+	var home := Vector2(girit.spawn_points[0].position[0], girit.spawn_points[0].position[1])
+	var far := 0.0
+	for corner in [Vector2.ZERO, Vector2(size[0], 0), Vector2(0, size[1]), Vector2(size[0], size[1])]:
+		far = maxf(far, home.distance_to(corner))
+	var short := []
+	for craft: Dictionary in catalog.get_all_aircraft():
+		var stats: Dictionary = craft.game_stats
+		var usable := float(stats.energy) - float(stats.low_energy_threshold)
+		var reach := float(stats.move_speed) * usable / float(stats.energy_per_second) * float(girit.get("endurance_scale", 1.0))
+		if reach < 2.0 * far:
+			short.append(craft.id)
+	verify(girit.get("endurance_scale", 1.0) == 2.0 and short.is_empty(), "Girit'te her uçak en uzak köşeye gidip döner " + str(short))
 	var mission := catalog.get_mission("girit_recon")
 	if mission.is_empty():
 		print("FAIL Girit missing ", catalog.packages.issues)

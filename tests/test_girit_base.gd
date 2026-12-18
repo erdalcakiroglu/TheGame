@@ -44,6 +44,8 @@ func _init() -> void:
 	var base: Vector2 = aircraft.get_base_position()
 	var ground: float = world.model.get_surface(base)
 	_check(world.base != null and world.base.is_inside_tree(), "üs modeli kuruldu")
+	_check(world.naval_bases != null and world.naval_bases.sites.size() == 3, "deniz üsleri kuruldu (KURALLAR §110)")
+	_check(world.air_bases != null and world.air_bases.sites.has("souda_ab"), "Suda hava üssü kuruldu (KURALLAR §112)")
 	_check(not aircraft.is_airborne() and aircraft.position.distance_to(base) < 1.0, "uçak üste, yerde")
 	_check(ground > 3.0 and ground < 5.0, "üs adası 40 m'de düz (%.2f)" % ground)
 	var heading := Vector2.UP.rotated(deg_to_rad(float(map.runway_heading_deg)))
@@ -51,6 +53,9 @@ func _init() -> void:
 		_check(absf(world.model.get_surface(base + heading * along) - ground) < 0.05, "pist düz (%d)" % along)
 	_check(world.model.get_surface(base + Vector2(-560, 0)) == 0.0, "üs ile Girit arasında deniz")
 	_check(scene._clock.multiplier == 2.0, "başlangıç hızı 2x")
+	var stats: Dictionary = catalog.get_aircraft("uav_01").game_stats
+	_check(is_equal_approx(aircraft.get_endurance_seconds(), float(stats.energy) / float(stats.energy_per_second) * 2.0),
+		"Girit'te dayanım iki kat (KURALLAR §111): %.0f s" % aircraft.get_endurance_seconds())
 	# Kıyıya doğru batıya uçuş: gerçek süre = oyun süresi / hız çarpanı.
 	aircraft.command_move(half + Vector2(COAST_X - 1500.0, base.y - half.y))
 	var real := 0.0

@@ -82,6 +82,42 @@ func _init() -> void:
 		await RenderingServer.frame_post_draw
 		if root.get_texture().get_image().save_png("res://content/girit_v2/preview.png") != OK:
 			failed = true
+	# Deniz üsleri (KURALLAR §110): üç yer, rıhtımda gemiler, binalar yerde.
+	if scene.naval == null or scene.naval.sites.size() != 3 or scene.naval.sites.souda.find_children("Frigate*", "", false, false).size() != 4 \
+			or scene.naval.sites.marathi.find_children("Destroyer*", "", false, false).size() != 1 \
+			or scene.naval.sites.souda.find_children("Supply*", "", false, false).size() != 1 \
+			or not scene.nature.landmarks.has("souda") or not scene.nature.landmarks.has("kyriamadi"):
+		failed = true
+	else:
+		# Gece ışıkları yalnız gece görünür.
+		var lights: Node3D = scene.naval.get_node("NightLights")
+		var day_off: bool = not lights.visible
+		scene.naval.set_night(true)
+		if not day_off or not lights.visible or scene.naval.lamp_count() < 60:
+			failed = true
+		scene.naval.set_night(false)
+		for building in scene.naval.sites.souda.find_children("Warehouse*", "", false, false):
+			if building.position.y < 0.0 or building.position.y > 3.0:
+				failed = true
+	# Hava üssü (KURALLAR §112): Suda; kaplama yalnız araziye düşer, pistte bitki yok, gece ışıkları.
+	var air = scene.air_bases
+	if air == null or air.sites.size() != 1 or air.sites.souda_ab.find_children("Shelter*", "", false, false).size() != 28 \
+			or not scene.nature.landmarks.has("souda_ab"):
+		failed = true
+	else:
+		var decal: Decal = air.sites.souda_ab.get_node("Pavement")
+		var layer: int = 1 << (air.GROUND_LAYER - 1)
+		var middle: Vector2 = air._frames[0].origin + air._frames[0].axis * 167.0   # pistin ortası (3.346 m pistte)
+		if decal.cull_mask != layer or int(scene.terrain.get("render_layers")) & layer == 0 or decal.texture_albedo == null \
+				or not air.paved(middle) or air.paved(middle + Vector2(0, 600)) or not air.blocks(middle) \
+				or not scene.nature._blocked.is_valid():
+			failed = true
+		var lights: Node3D = air.get_node("NightLights")
+		var day_off: bool = not lights.visible
+		air.set_night(true)
+		if not day_off or not lights.visible or air.lamp_count() < 400:
+			failed = true
+		air.set_night(false)
 	# İHA ana üssü (KURALLAR §109): inceleme sahnesinde görünür, serbest uçuş pistten kalkışla başlar.
 	if scene.base == null or not scene.nature.landmarks.has("base"):
 		failed = true
