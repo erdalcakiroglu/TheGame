@@ -21,6 +21,7 @@ const VIEWS := [
 	["kyriamadi", 60.0, 22.0, -100.0],
 	["souda_ab", 330.0, 24.0, 200.0],
 	["kastelli", 260.0, 24.0, 110.0],
+	["tympaki", 280.0, 24.0, 20.0],
 ]
 var catalog: RefCounted
 var return_selection := ""

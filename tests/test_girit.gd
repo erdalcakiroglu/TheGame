@@ -101,9 +101,9 @@ func _init() -> void:
 				failed = true
 	# Hava üssü (KURALLAR §112): Suda; kaplama yalnız araziye düşer, pistte bitki yok, gece ışıkları.
 	var air = scene.air_bases
-	if air == null or air.sites.size() != 2 or air.sites.souda_ab.find_children("Shelter*", "", false, false).size() != 28 \
+	if air == null or air.sites.size() != 3 or air.sites.souda_ab.find_children("Shelter*", "", false, false).size() != 28 \
 			or air.sites.kastelli.find_children("Hangar*", "", false, false).size() != 2 \
-			or not scene.nature.landmarks.has("souda_ab") or not scene.nature.landmarks.has("kastelli"):
+			or not scene.nature.landmarks.has("souda_ab") or not scene.nature.landmarks.has("kastelli") or not scene.nature.landmarks.has("tympaki"):
 		failed = true
 	else:
 		var decal: Decal = air.sites.souda_ab.get_node("Pavement")

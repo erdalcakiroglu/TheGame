@@ -1587,3 +1587,9 @@ Genel görünümde bitki çizilmez; 102 ile 90 arasındaki fark ölçüm oynamas
 - **Kurallar:** §112 ile aynı (gerçek ölçek, yalnız görüntü, decal kaplama, bitkisiz şerit, gece ışıkları). Veri: `map.json › air_bases › kastelli`.
 - **İnceleme sahnesi:** 13. bakış "Kastelli Hava Üssü" (yalnız düğme). Hava üslerinin bakış noktası ilk pistin ortasıdır.
 
+## 114. Girit hava üssü: Tympaki (kullanıcı kararı, 19 Aralık 2026: "devam et")
+- **Yer:** Messara Ovası'nın batı ucunda, Libya Denizi kıyısındaki Tympaki Hava Üssü (Yunan Hava Kuvvetleri; kaynaklar 138. Muharebe Grubu ve Patriot bataryaları der, doğrulanamadı). Eşik koordinatı yayımlanmadığı için pist uydu görüntüsünden ölçüldü: referans noktası 35,0635 K 24,7659 D; kaplama 2,78 km, eşikler arası 2.700 m (kaynak 8.900 ft = 2.713 m), genişlik 49 m, yön 88,6° (kaynak 88°).
+- **Yerleşim:** pistin 230 m kuzeyinde paralel taksi yolu, iki bağlantı ve iki uçta kıvrımlı dönüş yolları; batı ucunda geniş dönüş alanı, kuzeyde apron, doğu ucunda alan; kıyı boyunca kapalı 16/34 pisti (kaplama olarak, işaretsiz).
+- **Bina yok:** askeri tesisler görüntüden kesin seçilemedi; pistin hemen kuzeyindeki Tympaki kasabası ve güneydeki seralar sivildir (§105, AGENTS.md), çizilmedi.
+- **Kurallar:** §112 ile aynı. Veri: `map.json › air_bases › tympaki`. İnceleme sahnesi: 14. bakış "Tympaki Hava Üssü" (yalnız düğme).
+

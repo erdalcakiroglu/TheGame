@@ -45,7 +45,7 @@ func _init() -> void:
 	var ground: float = world.model.get_surface(base)
 	_check(world.base != null and world.base.is_inside_tree(), "üs modeli kuruldu")
 	_check(world.naval_bases != null and world.naval_bases.sites.size() == 3, "deniz üsleri kuruldu (KURALLAR §110)")
-	_check(world.air_bases != null and world.air_bases.sites.has("souda_ab") and world.air_bases.sites.has("kastelli"), "Suda ve Kastelli hava üsleri kuruldu (KURALLAR §112, §113)")
+	_check(world.air_bases != null and world.air_bases.sites.has("souda_ab") and world.air_bases.sites.has("kastelli") and world.air_bases.sites.has("tympaki"), "Suda, Kastelli ve Tympaki hava üsleri kuruldu (KURALLAR §112–§114)")
 	_check(not aircraft.is_airborne() and aircraft.position.distance_to(base) < 1.0, "uçak üste, yerde")
 	_check(ground > 3.0 and ground < 5.0, "üs adası 40 m'de düz (%.2f)" % ground)
 	var heading := Vector2.UP.rotated(deg_to_rad(float(map.runway_heading_deg)))
