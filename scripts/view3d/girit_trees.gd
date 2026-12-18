@@ -33,7 +33,7 @@ static func foliage_material() -> ShaderMaterial:
 	return material
 
 
-## far: uzak görünüm (tek taç, ışıksız malzeme); middle: ara uzaklık (gövde ve dört taç parçası, ~180 üçgen).
+## far: uzak görünüm (tek taç, ışıksız malzeme); middle: ara uzaklık (gövde ve altı taç parçası, en çok 158 üçgen).
 func build(kind: String, material: Material, far := false, middle := false) -> ArrayMesh:
 	_rng.seed = kind.hash()
 	_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -51,10 +51,21 @@ func build(kind: String, material: Material, far := false, middle := false) -> A
 		_limb(Vector3.DOWN, Vector3.UP * (top - radii.y * 0.55), 0.24 if kind in ["palm", "cypress"] else 0.5, 0.2, trunk)
 		if kind in ["cypress", "palm"]:
 			_tuft(Vector3.UP * top, radii, leaf * 0.9, 8, 4)
+		elif kind == "pine":
+			# Kızılçam: tepede yayvan, basık şemsiye; altı boş.
+			for i in 6:
+				var p := Vector3.RIGHT.rotated(Vector3.UP, i * 1.05 + _rng.randf_range(-0.2, 0.2)) * radii.x * (0.3 if i == 0 else 0.55)
+				p.y = top + radii.y * _rng.randf_range(0.0, 0.3)
+				_tuft(p, Vector3(radii.x * 0.48, radii.y * 0.3, radii.z * 0.48) * _rng.randf_range(0.85, 1.1),
+					leaf * _rng.randf_range(0.8, 1.12), 6, 3)
 		else:
-			for i in 4:
-				var p := Vector3.RIGHT.rotated(Vector3.UP, i * 1.7) * radii.x * 0.36 + Vector3.UP * (top + radii.y * (0.2 if i % 2 == 0 else -0.12))
-				_tuft(p, radii * 0.68, leaf * _rng.randf_range(0.82, 1.1), 7, 4)
+			# Düzensiz bulut taç: alttaki parçalar koyu, üsttekiler açık; dış çizgisi top gibi düz değil.
+			for i in 6:
+				var height := float(i) / 5.0
+				var p := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4 + _rng.randf_range(-0.3, 0.3)) \
+					* radii.x * _rng.randf_range(0.3, 0.6) * (1.0 - height * 0.5)
+				p.y = top + radii.y * (height - 0.4) * 0.9
+				_tuft(p, radii * _rng.randf_range(0.42, 0.56), leaf * (0.78 + height * 0.32), 6, 3)
 	elif kind == "phrygana":
 		# Frigana: diz boyu, yuvarlak, gri-yeşil yastıklar.
 		for i in 4:
