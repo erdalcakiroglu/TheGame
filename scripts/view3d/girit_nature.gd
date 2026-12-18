@@ -181,28 +181,31 @@ func _flush(kind: String, mesh: Mesh, reach: float, distant: Mesh = null, middle
 	_commit(mesh,group[0],group[1],true,reach,true,distant,middle)
 	_groups.erase(kind)
 
+## Kireçtaşı çıkıntıları ve kıyı kayalıkları (KURALLAR §106, `rules.rocks`): dik yamaçta yamaca enine sıralanır.
 func _cliffs(bounds: Rect2) -> void:
-	_rng.seed = 37112
-	for i in int(bounds.get_area()/9600.0):
+	var rule: Dictionary = _rules.rocks
+	_rng.seed = int(rule.seed)
+	for i in int(bounds.get_area() / float(rule.sample_area)):
 		var p := bounds.position + Vector2(_rng.randf(), _rng.randf()) * bounds.size
 		var h: float = _height.call(p)
-		if h < 0.3:
+		if h * 10.0 < float(rule.min_m):
 			continue
 		var slope := _gradient(p)
-		var shore := h < 7.5
-		if slope.length() < (0.08 if shore else 0.56):
+		var shore := h * 10.0 < float(rule.shore_m)
+		if slope.length() < float(rule.shore_slope if shore else rule.cliff_slope):
 			continue
 		var across := slope.normalized().orthogonal()
-		for j in 9:
-			var q := p + across * _rng.randf_range(-19,19)
+		var spread := float(rule.spread)
+		for j in int(rule.count):
+			var q := p + across * _rng.randf_range(-spread, spread)
 			var y: float = _height.call(q)
 			if y < 0.1:
 				continue
-			var r := _rng.randf_range(1.0,4.5) * (1.0 if shore else 1.8)
+			var r := _rng.randf_range(float(rule.radius[0]), float(rule.radius[1])) * (1.0 if shore else float(rule.inland_scale))
 			var tall := r * clampf(slope.length()*1.6,0.55,1.75)
 			var axis := Basis(Vector3.UP,-across.angle()+_rng.randf_range(-0.35,0.35))
 			var pose := Transform3D(axis.scaled_local(Vector3(r,tall,r*0.68)),Vector3(q.x,y-tall*0.43,q.y))
 			_store("shore" if shore else "limestone",pose,Color("777972") if shore else Color("998977"))
 	var rock := Rock.mesh()
-	_flush("shore",rock,1500)
-	_flush("limestone",rock,2300)
+	_flush("shore", rock, float(rule.draw.shore))
+	_flush("limestone", rock, float(rule.draw.limestone))

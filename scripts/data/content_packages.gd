@@ -111,6 +111,16 @@ static func vegetation_valid(v: Dictionary) -> bool:
 			and _number(draw.get("dune"), 50, 5000) and _number(draw.get("lod_scale"), 0.05, 2)
 			and _number(draw.get("detail_reach"), 0, 5000)):
 		return false
+	var rocks: Variant = v.get("rocks")
+	if not (rocks is Dictionary and _integer(rocks.get("seed")) and _number(rocks.get("sample_area"), 500, 1e6)
+			and _number(rocks.get("min_m"), 0, 9000) and _number(rocks.get("shore_m"), 0, 9000)
+			and _number(rocks.get("shore_slope"), 0, 10) and _number(rocks.get("cliff_slope"), 0, 10)
+			and _integer(rocks.get("count")) and rocks.count <= 40 and _number(rocks.get("spread"), 0, 500)
+			and rocks.get("radius") is Array and rocks.radius.size() == 2 and _number(rocks.radius[0], 0.1, 50)
+			and _number(rocks.radius[1], rocks.radius[0], 50) and _number(rocks.get("inland_scale"), 0.1, 10)
+			and rocks.get("draw") is Dictionary and _number(rocks.draw.get("shore"), 50, 20000)
+			and _number(rocks.draw.get("limestone"), 50, 20000)):
+		return false
 	var dunes: Variant = v.get("dunes")
 	return dunes is Dictionary and _number(dunes.get("sample_area"), 500, 1e6) and _number(dunes.get("max_m"), 0, 50) \
 		and _number(dunes.get("max_slope"), 0, 10) and _integer(dunes.get("patch")) and dunes.patch <= 30 \
