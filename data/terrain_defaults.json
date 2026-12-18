@@ -39,6 +39,10 @@
     "forests": [],
     "rivers": []
   },
+  "ground": {
+    "grass": {"saturation": 0.1, "brightness": 1.0, "tint": [1.86, 1.62, 1.26]},
+    "rock": {"saturation": 0.4, "brightness": 1.0, "tint": [1.6, 1.57, 1.5]}
+  },
   "vegetation": {
     "seed": 34817,
     "density": 1.0,

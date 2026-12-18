@@ -18,7 +18,9 @@ static func build(parent: Node, model: RefCounted, seed_value: int) -> Node3D:
 	return terrain
 
 
-static func create_terrain(parent: Node, spacing: float, region: int, collisions := true) -> Node3D:
+## `ground`: katman adı → {saturation, brightness, tint}. Verilen katmanın dokusu yüklenirken rengi
+## soldurulur ve tonlanır (paket haritalarında yaz zemini, KURALLAR §107). Boşsa dokular olduğu gibi kalır.
+static func create_terrain(parent: Node, spacing: float, region: int, collisions := true, ground := {}) -> Node3D:
 	var terrain: Node3D = ClassDB.instantiate("Terrain3D")
 	terrain.free_editor_textures = false
 	if not collisions:
@@ -33,20 +35,25 @@ static func create_terrain(parent: Node, spacing: float, region: int, collisions
 	for id in LAYERS.size():
 		var asset: Resource = ClassDB.instantiate("Terrain3DTextureAsset")
 		asset.name = LAYERS[id][0]
-		asset.albedo_texture = _packed(LAYERS[id][0] + "_color", LAYERS[id][0] + "_height")
+		var look: Dictionary = ground.get(LAYERS[id][0], {})
+		asset.albedo_texture = _packed(LAYERS[id][0] + "_color", LAYERS[id][0] + "_height", look)
 		asset.normal_texture = _packed(LAYERS[id][0] + "_normal", LAYERS[id][0] + "_rough")
 		asset.uv_scale = LAYERS[id][1]
 		asset.detiling_rotation = 0.18 if id == ROCK else 0.35
 		asset.detiling_shift = 0.32 if id == ROCK else 0.55
-		if id == ROCK:
+		if look.has("tint"):
+			asset.albedo_color = Color(look.tint[0], look.tint[1], look.tint[2])
+		elif id == ROCK:
 			asset.albedo_color = Color(1.45, 1.38, 1.25)   # indirilen kaya dokusu koyu
 		assets.set_texture_asset(id, asset)
 	return terrain
 
 
 ## Renk resmine yüksekliği, normal resmine pürüzlülüğü dördüncü kanal olarak ekler (Terrain3D biçimi).
-static func _packed(color_name: String, alpha_name: String) -> ImageTexture:
+static func _packed(color_name: String, alpha_name: String, look := {}) -> ImageTexture:
 	var color := _load(color_name)
+	if look.has("saturation") or look.has("brightness"):
+		color.adjust_bcs(look.get("brightness", 1.0), 1.0, look.get("saturation", 1.0))
 	var alpha := _load(alpha_name)
 	alpha.convert(Image.FORMAT_L8)
 	color.convert(Image.FORMAT_RGBA8)

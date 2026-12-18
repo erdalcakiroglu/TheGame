@@ -49,10 +49,6 @@ func _ready() -> void:
 	world.sun.directional_shadow_max_distance = 2300
 	world.environment.fog_density = 0.000046
 	world.environment.fog_light_color = Color("b8d4de")
-	terrain = Builder.create_terrain(self, Source.STEP, 512, false)
-	terrain.mesh_lods = 9
-	terrain.mesh_size = 64
-	terrain.set_camera(camera)
 	var source := Source.new()
 	var library := catalog
 	if library == null:
@@ -63,6 +59,10 @@ func _ready() -> void:
 	if map.is_empty():
 		push_error(Texts.t("error.girit_data"))
 		return
+	terrain = Builder.create_terrain(self, Source.STEP, 512, false, map.ground)
+	terrain.mesh_lods = 9
+	terrain.mesh_size = 64
+	terrain.set_camera(camera)
 	source.data_path = map.terrain_path
 	if not source.load_regions(terrain):
 		push_error("Girit arazi verisi yüklenemedi: " + source.data_path)

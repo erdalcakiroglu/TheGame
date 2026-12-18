@@ -1504,3 +1504,14 @@ Bitki dağılımı yalnız görünümdür; oyun kuralını etkilemez. Kurallar `
 - **Nem:** gürültü + batı–doğu eğimi (`moisture.west` 0,18: batı nemli, doğu kurak) + kuzey–güney eğimi (`moisture.north` 0,06). Ağacın ağırlığı nemle çarpılır: `1 + yanıt × nem` (en az `response_floor` 0,1). Yanıtlar: çam −1,4 (kurakta artar), selvi 0,9, meşe 0,6.
 - **Ölçüm** (aynı tohum, tüm ada, km² başına): 800–1.800 m'de selvi 16,2, meşe 6,8, çam 2,6; 300–800 m'de meşe 11,7, çam 8,0. 1.800 m üstünde ağaç yok. Ağaçlar içinde çam payı batıda %29, ortada %33, doğuda %35; selvi payı batıda %33, doğuda %28.
 - Notlardaki frigana, kumul bitkileri, keçiboynuzu, Girit akçaağacı, yastık formlu dikenli çalı ve hurma korulukları için model yoktur (adım 3). Kaya ve kıyı kayalığı sayıları henüz kodda (`girit_nature.gd › _cliffs`).
+
+## 107. Girit yaz zemini (GİRİT-3 adım 2, kullanıcı kararı, 18 Aralık 2026: "Yaz mevsimi olsun")
+Zemin rengi yalnız görünümdür. Kurallar `data/terrain_defaults.json › ground` içindedir ve yalnız paket haritalarının (Girit) arazisine uygulanır; eğitim, kıyı ve havza haritaları değişmez. Açılışta denetlenir (`content_packages.gd › ground_valid`); geçersiz kural haritayı reddeder. Doku dosyaları değişmez: yükleme sırasında rengi soldurulur (`saturation`, 1 = olduğu gibi), parlaklığı çarpılır (`brightness`) ve katman rengi `tint` [r, g, b] ile çarpılır.
+
+| Katman | Doygunluk | Parlaklık | Ton | Görünüm |
+|---|---|---|---|---|
+| Çimen (`grass`) | 0,1 | 1,0 | 1,86 / 1,62 / 1,26 | kurumuş saman ve haki çayır |
+| Kaya (`rock`) | 0,4 | 1,0 | 1,6 / 1,57 / 1,5 | açık gri kireçtaşı |
+
+- Kum ve kar katmanları değişmez.
+- Arazi verisindeki (`terrain.bin`) yüksekliğe bağlı renk rampası yeniden pişirilmedi; 300–800 m arasında hafif yeşil kalır ve yamaçlarda frigana/maki örtüsü gibi okunur.

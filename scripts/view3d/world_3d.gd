@@ -31,7 +31,7 @@ func build(terrain_model: RefCounted, map_data: Dictionary, settings: Dictionary
 		var source := preload("res://scripts/view3d/girit_terrain.gd").new()
 		source.data_path = map_data.terrain_path
 		source.half_extent = Vector2(map_data.world_size[0], map_data.world_size[1]) / 2.0
-		terrain_node = TerrainBuilder.create_terrain(self, source.STEP, 1024, false)
+		terrain_node = TerrainBuilder.create_terrain(self, source.STEP, 1024, false, map_data.get("ground", {}))
 		terrain_node.mesh_lods = 9
 		if not source.load_regions(terrain_node, true):
 			push_error("Cannot load terrain")

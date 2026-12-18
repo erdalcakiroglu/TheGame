@@ -98,6 +98,25 @@ static func vegetation_valid(v: Dictionary) -> bool:
 		and v.tree_line.keys().all(func(k): return TREE_KINDS.has(k)) and v.tree_line.values().all(func(m): return _number(m, 0, 9000))
 
 
+## Yaz zemini (KURALLAR §107): katman adı → isteğe bağlı doygunluk, parlaklık ve [r, g, b] ton çarpanı.
+const GROUND_LAYERS := ["grass", "rock", "sand", "snow"]
+
+
+static func ground_valid(g: Variant) -> bool:
+	if not (g is Dictionary and g.keys().all(func(k): return GROUND_LAYERS.has(k))):
+		return false
+	for look: Variant in g.values():
+		if not (look is Dictionary and look.keys().all(func(k): return k in ["saturation", "brightness", "tint"])):
+			return false
+		if look.has("saturation") and not _number(look.saturation, 0, 2):
+			return false
+		if look.has("brightness") and not _number(look.brightness, 0.2, 2):
+			return false
+		if look.has("tint") and not (look.tint is Array and look.tint.size() == 3 and look.tint.all(func(c): return _number(c, 0, 3))):
+			return false
+	return true
+
+
 static func _json(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null or f.get_length() > MAX_JSON:
@@ -207,7 +226,7 @@ func _map(pack: Dictionary) -> Dictionary:
 	# Paketin bitki ayarları `terrain_defaults.json › vegetation` kurallarının üzerine yazılır (KURALLAR §106).
 	var plants: Dictionary = _defaults.get("vegetation", {}).duplicate(true)
 	plants.merge(_json(pack.path.path_join("vegetation.json")), true)
-	if _defaults.is_empty() or not _integer(info.get("seed")) or not vegetation_valid(plants):
+	if _defaults.is_empty() or not _integer(info.get("seed")) or not vegetation_valid(plants) or not ground_valid(_defaults.get("ground")):
 		return {}
 	var path: String = pack.path.path_join("terrain.bin")
 	var f := FileAccess.open(path, FileAccess.READ)
