@@ -44,7 +44,7 @@ Godot editöründe [Girit sahnesini](../../scenes/mission/girit.tscn) **F6** ile
 
 ![Girit yamaçlarında bitki örtüsü](grove.jpg)
 
-Zeytinlikler, maki, funda, servi, çam, meşe, kireçtaşı çıkıntıları ve kıyı kayalıkları yükseklik ve eğime göre aynı başlangıç değerleriyle üretilir. Gerçek bitki ve parsel konumları ölçülmemiştir.
+Zeytinlikler, maki, funda, servi, çam, meşe, kireçtaşı çıkıntıları ve kıyı kayalıkları yükseklik kuşağına, eğime ve neme göre aynı başlangıç değerleriyle üretilir: alçakta zeytin ve çam, 300–800 m'de meşe, 800–1.800 m'de selvi; 1.800 m üstünde ağaç yoktur, batı doğudan nemlidir ([KURALLAR §106](../KURALLAR.md)). Gerçek bitki ve parsel konumları ölçülmemiştir.
 
 Her eksende bir oyun birimi 10 metredir. 512 × 512 örnekli kara içeren 76 bölge yüklenir. Sadece deniz olan bölgeler atlanır. Doku dağılımı eğim ve yükseltiye göre hesaplanır. Kıyı rengi karaya yaklaşık uzaklıktan türetilir. Su altı yüzeyi görsel amaçlıdır. Arazi çarpışmaları bu inceleme sahnesinde kapalıdır.
 

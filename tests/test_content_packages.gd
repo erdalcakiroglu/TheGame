@@ -45,6 +45,16 @@ func _init() -> void:
 	print("Content root ", base)
 	var catalog := Catalog.new()
 	verify(catalog.load_all(Catalog.DEFAULT_PATHS, [base]) and catalog.packages.issues.is_empty(), "Paket yüklenir")
+	# Bitki kuşağı kuralları (KURALLAR §106): varsayılanlar geçerli, bozuk kural reddedilir.
+	var rules: Dictionary = catalog.get_map("girit").vegetation
+	verify(Packages.vegetation_valid(rules) and rules.belts.size() == 5 and rules.belts[2].trees.cypress > rules.belts[2].trees.pine, "Bitki kuşakları geçerli")
+	var unsorted := rules.duplicate(true)
+	unsorted.belts.reverse()
+	var unknown := rules.duplicate(true)
+	unknown.belts[0].trees["palm"] = 1
+	var dense := rules.duplicate(true)
+	dense.density = 9
+	verify(not Packages.vegetation_valid(unsorted) and not Packages.vegetation_valid(unknown) and not Packages.vegetation_valid(dense), "Bozuk bitki kuralı reddedilir")
 	var mission := catalog.get_mission("girit_recon")
 	if mission.is_empty():
 		print("FAIL Girit missing ", catalog.packages.issues)

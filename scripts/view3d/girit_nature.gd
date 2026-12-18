@@ -6,45 +6,59 @@ var counts := {}
 var landmarks := {}
 var _height: Callable
 var _groups := {}
+var _rules := {}
 
-func populate(bounds: Rect2, sample: Callable, options: Dictionary = {}) -> void:
+## Bitkileri `rules` (KURALLAR §106; `terrain_defaults.json › vegetation` + paketin `vegetation.json`) ile dağıtır.
+## Tür, yükseklik kuşağından, ağaç sınırından ve nemden (gürültü + batı/kuzey eğimi) seçilir. 1 birim = 10 m.
+func populate(bounds: Rect2, sample: Callable, rules: Dictionary) -> void:
 	_height = sample
-	_rng.seed = int(options.get("seed", 34817))
+	_rules = rules
+	_rng.seed = int(rules.seed)
 	var forest := FastNoiseLite.new()
-	forest.seed = 12047
-	forest.frequency = 0.0027
+	forest.seed = int(rules.noise.seed)
+	forest.frequency = float(rules.noise.frequency)
+	var groves: Dictionary = rules.groves
+	var wood: Dictionary = rules.woodland
 	# Her iki oyun görünümünde de aynı yamaçlara aynı türler düşer.
 	var origin := bounds.get_center()
-	for i in int(bounds.get_area() * float(options.get("density", 1.0)) / 12200.0):
+	var half := bounds.size / 2.0
+	var radius := float(rules.cluster_radius)
+	for i in int(bounds.get_area() * float(rules.density) / float(rules.cluster_area)):
 		var center := bounds.position + Vector2(_rng.randf(), _rng.randf()) * bounds.size
-		var h: float = _height.call(center)
-		if h < 0.6 or h >= 202:
+		var meters: float = _height.call(center) * 10.0
+		var belt := _belt(meters)
+		if meters < float(rules.min_m) or belt.is_empty() or (belt.trees.is_empty() and belt.shrubs.is_empty()):
 			continue
 		var slope := _gradient(center).length()
-		if slope > 0.74:
+		if slope > float(rules.max_slope):
 			continue
-		var moisture := forest.get_noise_2dv(center - origin)
-		if h < 55 and slope < 0.18 and _rng.randf() < 0.48:
+		var moisture := forest.get_noise_2dv(center - origin) + float(rules.moisture.west) * (origin.x - center.x) / half.x \
+			+ float(rules.moisture.north) * (origin.y - center.y) / half.y
+		if meters < float(groves.max_m) and slope < float(groves.max_slope) and _rng.randf() < float(groves.chance):
 			var angle := _rng.randf_range(0, PI)
-			for row in 6:
-				for col in 8:
-					var p := center + Vector2((col-3.5)*6.3, (row-2.5)*7.2).rotated(angle)
+			var rows := int(groves.rows)
+			var cols := int(groves.cols)
+			for row in rows:
+				for col in cols:
+					var p := center + Vector2((col - (cols - 1) / 2.0) * float(groves.spacing[0]),
+						(row - (rows - 1) / 2.0) * float(groves.spacing[1])).rotated(angle)
 					var variation := sin((p - origin).dot(Vector2(13.72,7.28)))
 					p += Vector2(variation, cos((p.y-origin.y)*3.73))*0.65
 					_plant_at("olive", p, Vector3(1, 1+variation*0.2, 1)*_rng.randf_range(0.72,1.12), Color("ebefd1"))
 			continue
-		var wooded := h > 6 and h < 178 and slope < 0.56 and moisture > -0.19
-		var dominant := "pine" if h > 90 or moisture < 0.08 else "oak"
-		if _rng.randf() < 0.24:
-			dominant = "cypress"
-		var count := int(66 + moisture * 50) if wooded else 24
+		var wooded: bool = meters > float(wood.min_m) and slope < float(wood.max_slope) \
+			and moisture > float(wood.min_moisture) and not belt.trees.is_empty()
+		var dominant := _pick(belt.trees, moisture) if wooded else ""
+		var count := int(float(wood.trees[0]) + moisture * float(wood.trees[1])) if wooded else int(wood.open)
 		for j in count:
-			var p := center + Vector2.from_angle(_rng.randf()*TAU) * sqrt(_rng.randf()) * 64
+			var p := center + Vector2.from_angle(_rng.randf()*TAU) * sqrt(_rng.randf()) * radius
 			var kind := dominant
-			if not wooded or _rng.randf() < 0.24:
-				kind = "heather" if _rng.randf() < 0.24 else "maquis"
-			elif _rng.randf() < 0.22:
-				kind = "cypress" if _rng.randf() < 0.5 else "pine"
+			if not wooded or _rng.randf() < float(wood.understory):
+				kind = _pick(belt.shrubs, moisture)
+			elif _rng.randf() < float(wood.mix):
+				kind = _pick(belt.trees, moisture)
+			if kind == "":
+				continue
 			var scale_factor := _rng.randf_range(0.62, 1.25)
 			var tint := Color("cee6c9").lerp(Color("ffecae"), _rng.randf())
 			_plant_at(kind, p, Vector3(1, _rng.randf_range(0.84,1.22), 1) * scale_factor, tint)
@@ -64,9 +78,45 @@ func _gradient(at: Vector2) -> Vector2:
 	var z: float = _height.call(at+Vector2(0,6)) - _height.call(at-Vector2(0,6))
 	return Vector2(x,z)/12.0
 
+## Yüksekliğin kuşağı (`to_m` ile sıralı); kuşak yoksa boş.
+func _belt(meters: float) -> Dictionary:
+	for belt: Dictionary in _rules.belts:
+		if meters < float(belt.to_m):
+			return belt
+	return {}
+
+
+## Ağırlıklı tür seçimi; ağaçların ağırlığı nemle değişir (kurakta çam, nemde selvi ve meşe).
+func _pick(weights: Dictionary, moisture: float) -> String:
+	var total := 0.0
+	var scaled := {}
+	for kind: String in weights:
+		var w := float(weights[kind])
+		if _rules.moisture_response.has(kind):
+			w *= maxf(float(_rules.response_floor), 1.0 + float(_rules.moisture_response[kind]) * moisture)
+		scaled[kind] = w
+		total += w
+	if total <= 0.0:
+		return ""
+	var roll := _rng.randf() * total
+	for kind: String in scaled:
+		roll -= scaled[kind]
+		if roll <= 0.0:
+			return kind
+	return scaled.keys().back()
+
+
+## Bitki kendi noktasındaki kuşakta bulunabiliyorsa dikilir: zeytin zeytinlik sınırının, ağaç kendi ağaç sınırının altında.
 func _plant_at(kind: String, point: Vector2, stretch: Vector3, tint: Color) -> void:
 	var h: float = _height.call(point)
-	if h < 0.45 or h > 220 or (kind == "cypress" and h >= 180):
+	var meters := h * 10.0
+	var belt := _belt(meters)
+	if meters < float(_rules.min_m) or belt.is_empty():
+		return
+	if kind == "olive":
+		if meters >= float(_rules.groves.max_m):
+			return
+	elif not (belt.trees.has(kind) or belt.shrubs.has(kind)) or meters >= float(_rules.tree_line.get(kind, INF)):
 		return
 	var axes := Basis(Vector3.UP,_rng.randf()*TAU).scaled_local(stretch)
 	_store(kind,Transform3D(axes,Vector3(point.x,h-0.24,point.y)),tint)

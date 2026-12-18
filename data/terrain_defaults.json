@@ -38,5 +38,105 @@
     "ridges": [],
     "forests": [],
     "rivers": []
+  },
+  "vegetation": {
+    "seed": 34817,
+    "density": 1.0,
+    "noise": {
+      "seed": 12047,
+      "frequency": 0.0027
+    },
+    "cluster_area": 12200,
+    "cluster_radius": 64,
+    "min_m": 6,
+    "max_slope": 0.74,
+    "moisture": {
+      "west": 0.18,
+      "north": 0.06
+    },
+    "groves": {
+      "max_m": 650,
+      "max_slope": 0.18,
+      "chance": 0.48,
+      "rows": 6,
+      "cols": 8,
+      "spacing": [
+        6.3,
+        7.2
+      ]
+    },
+    "woodland": {
+      "min_m": 60,
+      "max_slope": 0.56,
+      "min_moisture": -0.19,
+      "trees": [
+        66,
+        50
+      ],
+      "open": 24,
+      "understory": 0.24,
+      "mix": 0.22
+    },
+    "belts": [
+      {
+        "to_m": 300,
+        "trees": {
+          "pine": 3,
+          "oak": 1.5,
+          "cypress": 1
+        },
+        "shrubs": {
+          "maquis": 3,
+          "heather": 1
+        }
+      },
+      {
+        "to_m": 800,
+        "trees": {
+          "oak": 4,
+          "pine": 3.5,
+          "cypress": 2
+        },
+        "shrubs": {
+          "maquis": 3,
+          "heather": 1
+        }
+      },
+      {
+        "to_m": 1800,
+        "trees": {
+          "cypress": 5,
+          "oak": 2,
+          "pine": 1
+        },
+        "shrubs": {
+          "maquis": 2,
+          "heather": 2
+        }
+      },
+      {
+        "to_m": 2200,
+        "trees": {},
+        "shrubs": {
+          "heather": 1
+        }
+      },
+      {
+        "to_m": 9000,
+        "trees": {},
+        "shrubs": {}
+      }
+    ],
+    "tree_line": {
+      "pine": 1400,
+      "oak": 1700,
+      "cypress": 1800
+    },
+    "moisture_response": {
+      "pine": -1.4,
+      "oak": 0.6,
+      "cypress": 0.9
+    },
+    "response_floor": 0.1
   }
 }

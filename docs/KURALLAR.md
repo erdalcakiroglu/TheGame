@@ -1487,3 +1487,20 @@ Dört Ufuk tamamlanınca sonuç ekranı 8/8 ilerlemeyi ve kariyerin tamamlandı�
 - Bu bir savaş oyunudur: haritalarda sivil bina, köy, kasaba ya da meydan kurulmaz (`AGENTS.md`). Yeni yapılar askerî tema ve görev ihtiyacına göre planlanır.
 - Kaldırılanlar: Turna Havzası'ndaki çiftlik, yel değirmenleri, gözlemevi, saat kulesi ve Çanlıtepe meydanı; Sınır Bölgesi yollarının kenarındaki köyler. Rota durakları ve görev kuralları değişmedi.
 - `tests/test_roads.gd` ve `tests/test_basin_scene.gd` sivil yerleşim üretilmediğini denetler.
+
+## 106. Girit bitki kuşakları (GİRİT-3 adım 1, kullanıcı kararı, 18 Aralık 2026: "Yaz mevsimi olsun", çam "zenginleştirebilirsin")
+Bitki dağılımı yalnız görünümdür; oyun kuralını etkilemez. Kurallar `data/terrain_defaults.json › vegetation` içindedir; bir harita paketi kendi `vegetation.json` dosyasıyla bunların üzerine yazabilir. Açılışta denetlenir (`content_packages.gd › vegetation_valid`); geçersiz kural haritayı reddeder. Yükseklikler metredir (1 oyun birimi = 10 m).
+
+| Kuşak | Ağaç ağırlıkları | Çalı ağırlıkları |
+|---|---|---|
+| 0–300 m | çam 3, meşe 1,5, selvi 1 | maki 3, funda 1 |
+| 300–800 m | meşe 4, çam 3,5, selvi 2 | maki 3, funda 1 |
+| 800–1.800 m | selvi 5, meşe 2, çam 1 | maki 2, funda 2 |
+| 1.800–2.200 m | yok (ağaç sınırı) | funda 1 (yastık çalı modeli gelene kadar) |
+| 2.200 m üstü | yok | yok (çıplak kalker) |
+
+- **Ağaç sınırları:** çam 1.400 m, meşe 1.700 m, selvi 1.800 m. Kümenin içindeki her bitki kendi noktasının kuşağına ve sınırına uymalıdır.
+- **Zeytinlik:** 650 m altında, eğimi 0,18'den az yerde, %48 olasılıkla 6 × 8 dizi.
+- **Nem:** gürültü + batı–doğu eğimi (`moisture.west` 0,18: batı nemli, doğu kurak) + kuzey–güney eğimi (`moisture.north` 0,06). Ağacın ağırlığı nemle çarpılır: `1 + yanıt × nem` (en az `response_floor` 0,1). Yanıtlar: çam −1,4 (kurakta artar), selvi 0,9, meşe 0,6.
+- **Ölçüm** (aynı tohum, tüm ada, km² başına): 800–1.800 m'de selvi 16,2, meşe 6,8, çam 2,6; 300–800 m'de meşe 11,7, çam 8,0. 1.800 m üstünde ağaç yok. Ağaçlar içinde çam payı batıda %29, ortada %33, doğuda %35; selvi payı batıda %33, doğuda %28.
+- Notlardaki frigana, kumul bitkileri, keçiboynuzu, Girit akçaağacı, yastık formlu dikenli çalı ve hurma korulukları için model yoktur (adım 3). Kaya ve kıyı kayalığı sayıları henüz kodda (`girit_nature.gd › _cliffs`).

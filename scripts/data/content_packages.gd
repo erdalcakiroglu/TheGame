@@ -42,6 +42,62 @@ static func roots() -> Array:
 	return [base, "user://content"]
 
 
+## Bitki kuşağı kuralları (KURALLAR §106). Tür adları `girit_trees.gd` modelleridir.
+const TREE_KINDS := ["pine", "oak", "cypress"]
+const SHRUB_KINDS := ["maquis", "heather"]
+
+
+static func _number(value: Variant, low: float, high: float) -> bool:
+	return (value is float or value is int) and value >= low and value <= high
+
+
+static func _weights(value: Variant, kinds: Array) -> bool:
+	return value is Dictionary and value.keys().all(func(k): return kinds.has(k)) \
+		and value.values().all(func(w): return _number(w, 0, 100))
+
+
+static func vegetation_valid(v: Dictionary) -> bool:
+	if not _integer(v.get("seed")) or not _number(v.get("density"), 0.1, 1.5):
+		return false
+	if not _number(v.get("cluster_area"), 1000, 1e6) or not _number(v.get("cluster_radius"), 1, 500):
+		return false
+	if not _number(v.get("min_m"), 0, 9000) or not _number(v.get("max_slope"), 0, 10) or not _number(v.get("response_floor"), 0, 1):
+		return false
+	var noise: Variant = v.get("noise")
+	var wet: Variant = v.get("moisture")
+	var groves: Variant = v.get("groves")
+	var wood: Variant = v.get("woodland")
+	if not (noise is Dictionary and _integer(noise.get("seed")) and _number(noise.get("frequency"), 0.00001, 1)):
+		return false
+	if not (wet is Dictionary and _number(wet.get("west"), -1, 1) and _number(wet.get("north"), -1, 1)):
+		return false
+	if not (groves is Dictionary and _number(groves.get("max_m"), 0, 9000) and _number(groves.get("max_slope"), 0, 10)
+			and _number(groves.get("chance"), 0, 1) and _integer(groves.get("rows")) and _integer(groves.get("cols"))
+			and groves.rows <= 20 and groves.cols <= 20 and groves.get("spacing") is Array and groves.spacing.size() == 2
+			and groves.spacing.all(func(d): return _number(d, 1, 100))):
+		return false
+	if not (wood is Dictionary and _number(wood.get("min_m"), 0, 9000) and _number(wood.get("max_slope"), 0, 10)
+			and _number(wood.get("min_moisture"), -2, 2) and wood.get("trees") is Array and wood.trees.size() == 2
+			and _number(wood.trees[0], 0, 500) and _number(wood.trees[1], -500, 500) and _number(wood.get("open"), 0, 500)
+			and _number(wood.get("understory"), 0, 1) and _number(wood.get("mix"), 0, 1)):
+		return false
+	var belts: Variant = v.get("belts")
+	if not belts is Array or belts.is_empty() or belts.size() > 12:
+		return false
+	var top := 0.0
+	for belt: Variant in belts:
+		if not (belt is Dictionary and _number(belt.get("to_m"), top + 1, 9000)
+				and _weights(belt.get("trees"), TREE_KINDS) and _weights(belt.get("shrubs"), SHRUB_KINDS)):
+			return false
+		top = belt.to_m
+	var response: Variant = v.get("moisture_response")
+	if not (response is Dictionary and response.keys().all(func(k): return TREE_KINDS.has(k))
+			and response.values().all(func(r): return _number(r, -5, 5))):
+		return false
+	return v.get("tree_line") is Dictionary \
+		and v.tree_line.keys().all(func(k): return TREE_KINDS.has(k)) and v.tree_line.values().all(func(m): return _number(m, 0, 9000))
+
+
 static func _json(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null or f.get_length() > MAX_JSON:
@@ -148,11 +204,10 @@ func _read(path: String, dir: DirAccess) -> Dictionary:
 
 func _map(pack: Dictionary) -> Dictionary:
 	var info := _json(pack.path.path_join("map.json"))
-	var plants := _json(pack.path.path_join("vegetation.json"))
-	if _defaults.is_empty() or not _integer(info.get("seed")) or not _integer(plants.get("seed")):
-		return {}
-	var density: Variant = plants.get("density")
-	if not (density is float or density is int) or density < 0.1 or density > 1.5:
+	# Paketin bitki ayarları `terrain_defaults.json › vegetation` kurallarının üzerine yazılır (KURALLAR §106).
+	var plants: Dictionary = _defaults.get("vegetation", {}).duplicate(true)
+	plants.merge(_json(pack.path.path_join("vegetation.json")), true)
+	if _defaults.is_empty() or not _integer(info.get("seed")) or not vegetation_valid(plants):
 		return {}
 	var path: String = pack.path.path_join("terrain.bin")
 	var f := FileAccess.open(path, FileAccess.READ)
