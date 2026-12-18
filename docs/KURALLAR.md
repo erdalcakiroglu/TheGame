@@ -1479,7 +1479,7 @@ Dört Ufuk tamamlanınca sonuç ekranı 8/8 ilerlemeyi ve kariyerin tamamlandı�
 ## 104. Girit serbest uçuşu ve içerik paketleri (kullanıcı kararı, 18 Aralık 2026: "Girit haritası default olarak oyunun içinde olacak")
 - Girit haritası (`content/girit_v2`) ve serbest uçuş görevi (`content/girit_recon_v2`) oyunun varsayılan içeriğidir; her Windows dağıtımına kurulur ([içerik paketleri](icerik-paketleri.md)). Arazi gerçek yükseklik verisidir; bir oyun birimi 10 metredir. Gerçek coğrafya yalnız gerçekçi görünüm içindir.
 - **Ana menü › Girit · Serbest Uçuş:** eğitim gerektirmez, Bayraktar TB2 ile uçulur. Harita paketi yoksa kısayol görünmez.
-- **Görev Merkezi › Girit · Serbest uçuş:** iki paket kurulu ve altı eğitim tamamlanmış olmalıdır. Uçak hangardan seçilir, hava koşulu ayarlanır, uçuş havada başlar.
+- **Görev Merkezi › Girit · Serbest uçuş:** iki paket kurulu ve altı eğitim tamamlanmış olmalıdır. Uçak hangardan seçilir, hava koşulu ayarlanır, uçuş İHA ana üssünde pistte başlar (§109).
 - Serbest uçuşta hedef, keşif noktası ve puan yoktur. Uçuş kariyer gününü, puanı ve krediyi değiştirmez. Esc menüsünden kaydedilip sürdürülebilir.
 - Paketler betik ya da eklenti yüklemez. Kimlik, sürüm ve dosya özetleri açılışta denetlenir; aynı kimliğin geçerli en yüksek sürümü kullanılır. Paket yoksa eğitim ve kariyer etkilenmez.
 
@@ -1538,3 +1538,13 @@ Yalnız görünümdür. Değerler `data/terrain_defaults.json › vegetation.dra
 | Vai hurmalığı | 35 | 71 | 88 |
 
 Genel görünümde bitki çizilmez; 102 ile 90 arasındaki fark ölçüm oynamasıdır (aynı ayarla iki ölçüm 71 ve 90 verdi).
+
+## 109. Girit İHA ana üssü (kullanıcı kararı, 18 Aralık 2026: "UAV'lar için ana üs, Girit doğusunda bir ada olsun ve önceki haritalarımızda kullandığımız gibi olsun. 10 sn'lik bir uçuştan sonra Girit adasının doğu ucuna ulaşabileyim")
+- **Kurgusal ada:** Girit'in doğusunda gerçekte bu büyüklükte ada yoktur (en yakını Elasa, 1,9 km²; Kasos harita dışında). Üs için kurgusal bir ada eklenir; diğer bütün arazi ölçülmüş veridir. Ada yükseklik verisine pişirme sırasında eklenir (`tools/girit_terrain.py`); ölçülmüş karaya dokunmaz.
+- **Değerler** `content/girit_v2/map.json › base` içindedir: üs noktası (28630, 6494) (harita merkezine göre 13.270 birim doğu, 350 birim güney; Girit kıyısından ~760 birim, yani ~7,6 km doğuda), pist yönü 270° (batı, Girit'e doğru). Ada: yarıçaplar 660 × 520 birim, merkez üsün 270 birim gerisinde (doğuda), üs ve pist 40 m'de, tepeler pistten uzaklaştıkça yükselir ve doğuda en yüksektir (`hill_m` 380), ayrıntı katmanları 20/8/3 örneklik ızgarada 90/45/18 m, kıyı dalgası 0,14.
+- **Üs:** eski haritalardaki üs modelinin (pist, hangar, kule, rüzgâr tulumu) aynısıdır. Pist uzunluğu ve düzlük ölçüleri eski haritalarla aynıdır (`terrain_defaults.json › runway_length`, `view3d.json › runway_flat`, `base_flat_core`, `base_flat_radius`). Üs alanında ve pist şeridinde bitki ve kaya yoktur.
+- **Kalkış:** görev paketinde `"start": "base"` ile uçak üste, yerde başlar; kalkış eski haritalardaki gibidir. Haritada üs yoksa bu görev yüklenmez. `"start"` verilmezse görev havada başlar.
+- **Uzaklık:** pistin batı ucundan Girit'in doğu kıyısına ~10 gerçek saniye: başlangıç hızında (2x) kalkış komutundan Girit kıyısına 9,9 s (`tests/test_girit_base.gd`, kabul aralığı 8–12 s).
+- **İnceleme sahnesi** (Ana menü › Girit): üs gösterilir, 9. bakış "İHA üssü". Bu sahnedeki serbest uçuş da pistte başlar: uçak kalkış uzaklığı (`aircraft.json › flight.takeoff_distance`, 120 birim) boyunca düz koşar, dümen kapalıdır, yerden yüksekliği bu sürede 0'dan seyir payına (120 m) çıkar. Bakış düğmeleriyle uçak yine istenen yere havada taşınır.
+- **Kayıt:** havadayken kaydedilen uçuş, havada ve aynı yerde sürer; üs yerindedir. Arazi değiştiği için bu değişiklikten önce kaydedilmiş yarım Girit uçuşları açılmaz, `.content` uzantısıyla saklanır (§104 paket denetimi; yanlış araziyle açılmaması için bilerek böyledir).
+- **Önizleme:** Görev Merkezi'ndeki harita resmi (`preview.png`) adayla birlikte yeniden üretildi (arayüzsüz genel görünüm).

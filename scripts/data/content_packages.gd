@@ -299,6 +299,15 @@ func _map(pack: Dictionary) -> Dictionary:
 	var map := _defaults.duplicate(true)
 	map.world_size = size
 	map.spawn_points = [{"id":"entry", "position":info.entry}]
+	# İsteğe bağlı ana üs: görev pistten kalkışla başlar (KURALLAR §109).
+	if info.has("base"):
+		var base: Variant = info.base
+		if not base is Dictionary or not _point(base.get("position"), size) or not base.get("runway_heading_deg") is float \
+				or base.runway_heading_deg < 0.0 or base.runway_heading_deg >= 360.0:
+			return {}
+		map.spawn_points = [{"id":"base", "position":base.position}]
+		map.runway_heading_deg = float(base.runway_heading_deg)
+		map.has_base = true
 	map.seed = int(info.seed)
 	map.vegetation = plants
 	map.terrain_path = path
@@ -319,6 +328,16 @@ func _mission(pack: Dictionary) -> Dictionary:
 	var m := {"category":"operation", "requires":"training_graduation", "map_id":spec.map_id,
 		"objective":"recon", "time_limit_seconds":0, "object_spawns":[], "air_defense_spawns":[],
 		"fog_zones":[], "scenery":[], "air_start":true}
+	# "start": "base" — haritanın ana üssünden yerden kalkış; yoksa havada başlanır.
+	match spec.get("start", "air"):
+		"base":
+			if not map.get("has_base", false):
+				return {}
+			m.air_start = false
+		"air":
+			pass
+		_:
+			return {}
 	match spec.get("mode"):
 		"free_flight":
 			m.free_flight = true

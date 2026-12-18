@@ -1,0 +1,108 @@
+extends SceneTree
+## Girit görevi ana üsten başlar (KURALLAR §109): uçak pistte bekler, kalkıştan sonra
+## başlangıç hızında (2x) yaklaşık 10 gerçek saniyede Girit'in doğu kıyısına ulaşır.
+const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const SaveService := preload("res://scripts/core/save_service.gd")
+const OptionsService := preload("res://scripts/core/options_service.gd")
+const MissionSave := preload("res://scripts/core/mission_save_service.gd")
+const COAST_X := 12600.0   # merkezli koordinat: bunun batısındaki kara Girit'tir (üs adası doğuda)
+var failures := 0
+
+
+func _init() -> void:
+	SaveService.path = "user://test_girit_base_save.json"
+	OptionsService.path = "user://test_girit_base_options.json"
+	MissionSave.path = "user://test_girit_base_sortie.json"
+	MissionSave.delete()
+	DirAccess.remove_absolute(SaveService.path)
+	await process_frame
+	var catalog: RefCounted = preload("res://scripts/data/catalog_loader.gd").new()
+	catalog.load_all()
+	SaveService.load_or_create(catalog)
+	var map: Dictionary = catalog.get_map("girit")
+	var mission: Dictionary = catalog.get_mission("girit_recon")
+	_check(map.get("has_base", false) and map.spawn_points[0].id == "base", "Girit haritasında ana üs var")
+	_check(not mission.get("air_start", true) and mission.get("free_flight", false), "Girit görevi yerden kalkışla, serbest uçuş")
+	SceneFlow.start_mission(self, catalog, {}, "clear", "girit_recon", "ac_1")
+	var scene: Node = null
+	var limit := Time.get_ticks_msec() + 90000
+	while Time.get_ticks_msec() < limit:
+		await process_frame
+		if current_scene != null and current_scene.is_node_ready() and str(current_scene.name).begins_with("MissionScene"):
+			scene = current_scene
+			break
+	_check(scene != null and scene.get("world") != null, "3B görev sahnesi açıldı")
+	if scene == null or scene.get("world") == null:
+		_finish()
+		return
+	for i in 3:
+		await process_frame
+	scene.set_process(false)
+	var aircraft: Node2D = scene._aircraft
+	var world: Node3D = scene.world
+	var half := Vector2(map.world_size[0], map.world_size[1]) / 2.0
+	var base: Vector2 = aircraft.get_base_position()
+	var ground: float = world.model.get_surface(base)
+	_check(world.base != null and world.base.is_inside_tree(), "üs modeli kuruldu")
+	_check(not aircraft.is_airborne() and aircraft.position.distance_to(base) < 1.0, "uçak üste, yerde")
+	_check(ground > 3.0 and ground < 5.0, "üs adası 40 m'de düz (%.2f)" % ground)
+	var heading := Vector2.UP.rotated(deg_to_rad(float(map.runway_heading_deg)))
+	for along in [-120.0, 0.0, 120.0, 230.0]:
+		_check(absf(world.model.get_surface(base + heading * along) - ground) < 0.05, "pist düz (%d)" % along)
+	_check(world.model.get_surface(base + Vector2(-560, 0)) == 0.0, "üs ile Girit arasında deniz")
+	_check(scene._clock.multiplier == 2.0, "başlangıç hızı 2x")
+	# Kıyıya doğru batıya uçuş: gerçek süre = oyun süresi / hız çarpanı.
+	aircraft.command_move(half + Vector2(COAST_X - 1500.0, base.y - half.y))
+	var real := 0.0
+	var airborne_at := -1.0
+	var arrived := -1.0
+	for i in 2000:
+		for step in scene._clock.steps(0.05):
+			scene._advance(step)
+		real += 0.05
+		if airborne_at < 0.0 and aircraft.is_airborne():
+			airborne_at = real
+		var centred: Vector2 = aircraft.position - half
+		if centred.x < COAST_X and world.model.get_surface(aircraft.position) > 0.0:
+			arrived = real
+			break
+	print("Girit base: airborne %.1f s, coast %.1f s real (x %.0f)" % [airborne_at, arrived, aircraft.position.x - half.x])
+	_check(arrived > 0.0 and arrived <= 12.0 and arrived >= 8.0, "kalkıştan Girit kıyısına ~10 s (%.1f)" % arrived)
+	# Havadayken kaydedilen uçuş, uçak havada ve aynı yerde sürer; üs yerinde kalır.
+	var at: Vector2 = aircraft.position
+	_check(scene.save_mission(), "uçuş kaydedildi")
+	var saved := MissionSave.read()
+	_check(saved.status == "ok", "kayıt okundu (%s)" % saved.status)
+	if saved.status == "ok":
+		SceneFlow.resume_mission(self, catalog, saved.data)
+		var resumed: Node = null
+		limit = Time.get_ticks_msec() + 90000
+		while Time.get_ticks_msec() < limit:
+			await process_frame
+			# Eski sahne silinmeden eklendiği için yeni sahnenin adı değişebilir: türüne bakılır.
+			if current_scene != scene and current_scene != null and current_scene.is_node_ready() \
+					and current_scene.get("_aircraft") != null:
+				resumed = current_scene
+				break
+		for i in 3:
+			await process_frame
+		_check(resumed != null and resumed._aircraft.is_airborne(), "sürdürülen uçuşta uçak havada")
+		if resumed != null:
+			_check(resumed._aircraft.position.distance_to(at) < 5.0, "sürdürülen uçuş aynı yerde (%.1f)" % resumed._aircraft.position.distance_to(at))
+			_check(resumed.world.base != null and resumed._aircraft.get_base_position().distance_to(base) < 0.5, "sürdürülen uçuşta üs yerinde")
+			_check(resumed._controller.free_flight, "sürdürülen uçuş serbest uçuş")
+	_finish()
+
+
+func _check(ok: bool, label: String) -> void:
+	if not ok:
+		failures += 1
+		print("FAIL: ", label)
+
+
+func _finish() -> void:
+	DirAccess.remove_absolute(SaveService.path)
+	DirAccess.remove_absolute(OptionsService.path)
+	MissionSave.delete()
+	print("Girit base ", "FAIL" if failures else "PASS")
+	quit(1 if failures else 0)

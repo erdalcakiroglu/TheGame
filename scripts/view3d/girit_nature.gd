@@ -7,11 +7,18 @@ var landmarks := {}
 var _height: Callable
 var _groups := {}
 var _rules := {}
+var _clear: Array = []   # [merkez, yarıçap]: üs ve pist çevresi boş kalır
+var _clear_box := Rect2()
 
 ## Bitkileri `rules` (KURALLAR §106; `terrain_defaults.json › vegetation` + paketin `vegetation.json`) ile dağıtır.
 ## Tür, yükseklik kuşağından, ağaç sınırından ve nemden (gürültü + batı/kuzey eğimi) seçilir. 1 birim = 10 m.
-func populate(bounds: Rect2, sample: Callable, rules: Dictionary) -> void:
+func populate(bounds: Rect2, sample: Callable, rules: Dictionary, clear: Array = []) -> void:
 	_height = sample
+	_clear = clear
+	_clear_box = Rect2()
+	for disc: Array in clear:
+		var box := Rect2(disc[0] - Vector2.ONE * disc[1], Vector2.ONE * disc[1] * 2.0)
+		_clear_box = box if _clear_box.size == Vector2.ZERO else _clear_box.merge(box)
 	_rules = rules
 	lod_scale = float(rules.draw.lod_scale)
 	detail_reach = float(rules.draw.detail_reach)
@@ -162,8 +169,14 @@ func _plant_at(kind: String, point: Vector2, stretch: Vector3, tint: Color) -> v
 func _store(kind: String, pose: Transform3D, tint: Color) -> void:
 	if not _groups.has(kind):
 		_groups[kind] = [[],[]]
+	# Rastgele sayı her durumda çekilir: boşaltılan alan başka yerdeki bitkilerin dizilişini değiştirmez.
+	var shade := tint.lerp(Color.WHITE,_rng.randf_range(0,0.24))
+	var point := Vector2(pose.origin.x, pose.origin.z)
+	for disc: Array in (_clear if _clear_box.has_point(point) else []):
+		if point.distance_squared_to(disc[0]) < disc[1] * disc[1]:
+			return
 	_groups[kind][0].append(pose)
-	_groups[kind][1].append(tint.lerp(Color.WHITE,_rng.randf_range(0,0.24)))
+	_groups[kind][1].append(shade)
 
 func _flush(kind: String, mesh: Mesh, reach: float, distant: Mesh = null, middle: Mesh = null) -> void:
 	if not _groups.has(kind):

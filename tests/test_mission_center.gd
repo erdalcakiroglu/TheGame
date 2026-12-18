@@ -84,8 +84,9 @@ func _graduation_trip() -> void:
 	if scene == null or scene.get("_controller") == null:
 		_check("Girit açıldı", false, scene)
 		return
-	_check("Uçuş görev sahnesinde başladı", scene._aircraft.is_airborne() and scene.terrain.dem != null, scene)
-	_check("Üs ve savunma yok", scene.world.base == null and scene._air_defenses.is_empty(), null)
+	# Girit uçuşu İHA ana üssünde, yerde başlar (KURALLAR §109).
+	_check("Uçuş üste, yerde başladı", not scene._aircraft.is_airborne() and scene.terrain.dem != null, scene)
+	_check("Üs var, savunma yok", scene.world.base != null and scene._air_defenses.is_empty(), null)
 	_check("Lefka Ori gerçek yüksekliği", absf(scene.terrain.get_height(Vector2(7464,5754)) - 244.89) < 0.02, null)
 	_check("Sınır eğitimin ardından açık", _catalog.is_mission_open("border_watch", state.best_scores), null)
 	_check("Rota ve görev sayacı yok", scene._controller.route == null and not scene._hud._objectives_label.visible, null)
@@ -100,7 +101,7 @@ func _graduation_trip() -> void:
 	for frame in 15:
 		await process_frame
 	scene = current_scene
-	_check("Serbest uçuş sürer", scene._controller.free_flight and scene._aircraft.is_airborne(), null)
+	_check("Serbest uçuş sürer", scene._controller.free_flight and scene.world.base != null, null)
 	scene._hud.pause_menu.abandon_chosen.emit()
 	for frame in 8:
 		await process_frame

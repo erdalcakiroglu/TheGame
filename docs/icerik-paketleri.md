@@ -42,7 +42,7 @@ Kimlik küçük İngilizce harfle başlar. Küçük harf, rakam ve alt çizgi ku
 
 | Dosya | İçerik |
 | --- | --- |
-| `map.json` | Başlangıç noktası `entry` ve pozitif tamsayı `seed` |
+| `map.json` | Başlangıç noktası `entry`, pozitif tamsayı `seed` ve isteğe bağlı `base` (üs noktası `position`, pist yönü `runway_heading_deg` 0–360; `island` yalnız arazi üreticisi içindir) |
 | `terrain.bin` | GRT2 yükseklik, kontrol, renk ve kıyı verileri |
 | `vegetation.json` | Pozitif tamsayı `seed` ve 0,1–1,5 aralığında `density` |
 | `preview.png` | En fazla 4096 × 4096 ve 8 MiB önizleme |
@@ -56,7 +56,7 @@ GRT2 biçiminde örnek aralığı 3 oyun birimidir. Boyutlar 1024’ün katı, e
 {"map_id": "example_map", "map_version": 1, "mode": "route", "points": [[300, 600], [900, 800]]}
 ~~~
 
-`free_flight` hedef gerektirmez. `route` için harita içinde 1–8 ayrı tam sayı koordinatı verilir. Rota görevleri havada başlar ve son noktada biter. Diğer mekanikler için motor desteği gerekir. İlk sürüm mevcut arazi, bitki ve uçuş sistemlerini kullanır. Bir paketten betik veya eklenti yüklenmez.
+`free_flight` hedef gerektirmez. İsteğe bağlı `"start": "base"` uçuşu haritanın üssünde, yerde başlatır (haritada `base` olmalıdır); verilmezse uçuş havada başlar. `route` için harita içinde 1–8 ayrı tam sayı koordinatı verilir. Rota görevleri havada başlar ve son noktada biter. Diğer mekanikler için motor desteği gerekir. İlk sürüm mevcut arazi, bitki ve uçuş sistemlerini kullanır. Bir paketten betik veya eklenti yüklenmez.
 
 ## Güncelleme ve kayıtlar
 

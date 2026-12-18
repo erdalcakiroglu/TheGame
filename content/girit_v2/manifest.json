@@ -7,9 +7,9 @@
     "credits.txt": "6e3491a6608b524ec550b6bd98400d3ce36860412698f26f4dedec5aaebb52d7",
     "locales/en.json": "056214d52bba0380400776ea8b0ab6c8e2148cbb6892dea0bdc2250d068920cc",
     "locales/tr.json": "321bff21da12ee4aadee35ee39866c6b2eb0d59df33c8cf8274968c2d916456e",
-    "map.json": "5d124a1a139405e749a192d663238dfe7c7d556f8ad7210fdbaf68a583f485a5",
-    "preview.png": "8fd5093f64b30e55f8ba4d852b2767262043517b059b067a1a4a470861dbecbe",
-    "terrain.bin": "881405e01ef5ef8b5f7d87c81cdeba3c67f055ad6aaf44eb05a70a8b6b45d5ff",
+    "map.json": "7ac4bb11ac11a6f570c54fc0a4d0a72fe24a27b98e8caa9600f1d6004dc6d797",
+    "preview.png": "14bd22d5052094db35e5e0a6ef146f3beaeb3005e7271814330c8b4a835de613",
+    "terrain.bin": "add6a05a9ba5dad1d50afe6063d2f915b8c964f93fcc95d624af03d3ad965da4",
     "vegetation.json": "d154cf5a456a3cd566be0446e8eedfffce0899a752697f63a935249526127b3b"
   }
 }

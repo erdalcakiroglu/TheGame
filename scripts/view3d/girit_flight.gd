@@ -23,8 +23,11 @@ var _status: Label
 var _dragging := false
 var _anchor := Vector2.ZERO
 var _stick := Vector2.ZERO
+var _runway_start := Vector2.INF   # pistten kalkışta kalkış koşusunun başladığı nokta
+var _takeoff_distance := 0.0
 
-func setup(catalog: RefCounted, bounds: Rect2, ground: Callable, camera: Camera3D, status: Label) -> void:
+## runway: [üs noktası, pist yönü (radyan)] verilirse uçuş pistten kalkışla başlar (KURALLAR §109).
+func setup(catalog: RefCounted, bounds: Rect2, ground: Callable, camera: Camera3D, status: Label, runway: Array = []) -> void:
 	_ground = ground
 	_camera = camera
 	_status = status
@@ -32,6 +35,7 @@ func setup(catalog: RefCounted, bounds: Rect2, ground: Callable, camera: Camera3
 	var data: Dictionary = catalog.get_aircraft("uav_01")
 	var settings := ViewSettings.read()
 	_ceiling = float(data.altitude.ceiling_m)/10.0
+	_takeoff_distance = float(data.flight.takeoff_distance)
 	clock = GameClock.new(catalog.settings.time_modes,catalog.settings.time_settings)
 	plane = Aircraft.instantiate()
 	add_child(plane)
@@ -43,10 +47,23 @@ func setup(catalog: RefCounted, bounds: Rect2, ground: Callable, camera: Camera3
 	var engine := EngineSound.new()
 	add_child(engine)
 	engine.setup(plane,clock,catalog.get_engine(data.engine_sound),catalog.settings.audio_settings,data.game_stats.move_speed)
-	deploy(Vector2(-8600,1030),0.1,115.0)
+	if runway.is_empty():
+		deploy(Vector2(-8600,1030),0.1,115.0)
+	else:
+		take_off(runway[0],runway[1])
+
+## Pistte, yerde başlar: kalkış koşusu boyunca düz gider ve görevdeki gibi kalkış uzaklığında havalanır.
+func take_off(at: Vector2, heading: float) -> void:
+	plane.start_free_flight(_bounds,at,heading)
+	_runway_start = at
+	altitude = _ground.call(at)
+	desired = minf(_ceiling,altitude+115.0)
+	paused = false
+	set_active(true)
 
 func deploy(at: Vector2, heading: float, height: float) -> void:
 	plane.start_free_flight(_bounds,at,heading)
+	_runway_start = Vector2.INF
 	altitude = minf(_ceiling,_ground.call(at)+height)
 	desired = altitude
 	paused = false
@@ -69,7 +86,20 @@ func advance(delta: float) -> void:
 	var dt := minf(delta,0.1)*(3.0 if Input.is_key_pressed(KEY_SHIFT) else 1.0)
 	step(dt,turn+_stick.x,climb+_stick.y)
 
+func is_rolling() -> bool:
+	return _runway_start != Vector2.INF
+
 func step(dt: float, turn: float, climb: float) -> void:
+	if is_rolling():
+		# Kalkış koşusu: dümen kapalı; yerden yükseklik kalkış uzaklığı boyunca 0'dan seyir payına çıkar.
+		plane.fly_free(0.0,dt)
+		var run: float = plane.position.distance_to(_runway_start)
+		if run < _takeoff_distance:
+			var lift := run/_takeoff_distance
+			altitude = float(_ground.call(plane.position))+CLEARANCE*lift*lift
+			_present(dt)
+			return
+		_runway_start = Vector2.INF
 	plane.fly_free(turn,dt)
 	desired = clampf(desired+clampf(climb,-1,1)*dt*29.0,CLEARANCE,_ceiling)
 	# Önümüzdeki yükseltileri örnekleyerek sırtlardan önce tırman.

@@ -15,6 +15,7 @@ const VIEWS := [
 	["olive", 95.0, 22.0, 142.0],
 	["shore", 134.0, 18.0, -40.0],
 	["vai", 60.0, 14.0, 200.0],
+	["base", 1150.0, 27.0, 75.0],
 ]
 var catalog: RefCounted
 var return_selection := ""
@@ -37,6 +38,7 @@ var shore: ImageTexture
 var nature := preload("res://scripts/view3d/girit_nature.gd").new()
 var weather := preload("res://scripts/view3d/weather_3d.gd").new()
 var climate := 0
+var base: Node3D
 
 func _ready() -> void:
 	Texts.load_locale(catalog.language if catalog != null else "tr")
@@ -72,7 +74,15 @@ func _ready() -> void:
 	shore = source.shore
 	source.build_sea(self)
 	add_child(nature)
-	nature.populate(Rect2(-HALF,HALF*2),elevation, map.vegetation)
+	var view := preload("res://scripts/view3d/view_settings.gd").read()
+	var base_at := Vector2.INF
+	if map.get("has_base", false) and not view.is_empty():
+		base_at = Vector2(map.spawn_points[0].position[0], map.spawn_points[0].position[1]) - HALF
+	nature.populate(Rect2(-HALF,HALF*2),elevation, map.vegetation,
+		[] if base_at == Vector2.INF else World.base_clearing(base_at, map, view))
+	if base_at != Vector2.INF:
+		_build_base(base_at, map, view)
+		nature.landmarks["base"] = base_at
 	_apply_quality()
 	add_child(weather)
 	weather.setup_clouds(world,Color("f7f4ef"),0.38,Vector2(7,3),3519)
@@ -81,6 +91,15 @@ func _ready() -> void:
 	select_view(0)
 	if catalog != null:
 		_toggle_flight()
+
+## İHA ana üssü (KURALLAR §109): görevdeki üs modelinin aynısı; inceleme görünümünde merkezli koordinatta.
+func _build_base(at: Vector2, map: Dictionary, view: Dictionary) -> void:
+	base = World.BaseModel.new()
+	base.position = Vector3(at.x, elevation(at), at.y)
+	base.rotation.y = -deg_to_rad(float(map.runway_heading_deg))
+	add_child(base)
+	base.build(float(map.runway_length), float(map.runway_heading_deg), view["airbase"])
+
 
 ## Görev sahnesiyle aynı kayıtlı görüntü kalitesi (KURALLAR §43): bitki sıklığı ve ayrıntılı ağaç uzaklığı.
 func _apply_quality() -> void:
@@ -169,7 +188,8 @@ func _toggle_flight() -> void:
 				return
 		flight = Flight.new()
 		add_child(flight)
-		flight.setup(source,Rect2(-HALF,HALF*2),elevation,camera,readout)
+		var runway := [] if base == null else [Vector2(base.position.x,base.position.z),-base.rotation.y]
+		flight.setup(source,Rect2(-HALF,HALF*2),elevation,camera,readout,runway)
 	elif flight.active:
 		select_view(0)
 		return
@@ -225,7 +245,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if distance == 0:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode >= KEY_1 and event.keycode <= KEY_8:
+		if event.keycode >= KEY_1 and event.keycode <= KEY_9:
 			select_view(event.keycode - KEY_1)
 		elif event.keycode == KEY_H:
 			hud.visible = not hud.visible

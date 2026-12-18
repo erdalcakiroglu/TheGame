@@ -40,7 +40,10 @@ func build(terrain_model: RefCounted, map_data: Dictionary, settings: Dictionary
 		sea = source.build_sea(self, source.half_extent)
 		vegetation = preload("res://scripts/view3d/girit_nature.gd").new()
 		add_child(vegetation)
-		vegetation.populate(Rect2(Vector2.ZERO, source.half_extent * 2), model.get_surface, map_data.vegetation)
+		var base_clear := base_clearing(model.base_position, map_data, settings) if map_data.get("has_base", false) else []
+		vegetation.populate(Rect2(Vector2.ZERO, source.half_extent * 2), model.get_surface, map_data.vegetation, base_clear)
+		if map_data.get("has_base", false):
+			_setup_base(map_data, settings["airbase"])
 		return
 	terrain_node = TerrainBuilder.build(self, model, seed_value)
 	_setup_water()
@@ -180,6 +183,19 @@ func _setup_water() -> void:
 	var bed := PlaneMesh.new()   # harita dışında deniz tabanı
 	bed.size = Vector2(24000, 24000)
 	Models.part(self, bed, Vector3(1024, -36, 1024), Models.material(Color(0.02, 0.08, 0.12), 1.0))
+
+
+## Paket haritasındaki üs için bitki dikilmeyecek daireler: üs alanı ve pist şeridi (arazideki düzlükle aynı ölçüler).
+static func base_clearing(center: Vector2, map_data: Dictionary, settings: Dictionary) -> Array:
+	var direction := Vector2.UP.rotated(deg_to_rad(float(map_data["runway_heading_deg"])))
+	var length := float(map_data["runway_length"])
+	var strip: Dictionary = settings["runway_flat"]
+	var discs := [[center, float(settings["base_flat_core"])]]
+	var along := -length * 0.35 - float(strip["margin"])
+	while along <= length * 0.65 + float(strip["margin"]):
+		discs.append([center + direction * along, float(strip["core"])])
+		along += float(strip["core"]) * 0.5
+	return discs
 
 
 func _setup_base(map_data: Dictionary, airbase: Dictionary) -> void:

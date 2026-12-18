@@ -1,5 +1,6 @@
 """Pack measured elevations as Terrain3D RF, RF, RGBA8 region maps."""
 from pathlib import Path
+import json
 import struct
 import zlib
 
@@ -13,6 +14,81 @@ with rasterio.open(root / "docs/girit/girit-height.png") as src:
 size = 512
 rows, cols = heights.shape
 assert rows % size == cols % size == 0
+
+
+def value_noise(rng, shape, cell):
+    """Smooth noise in [-1, 1]: a random grid every `cell` samples, bilinearly interpolated."""
+    grid = rng.uniform(-1, 1, (shape[0] // cell + 2, shape[1] // cell + 2))
+    y = np.arange(shape[0]) / cell
+    x = np.arange(shape[1]) / cell
+    y0, x0 = y.astype(int), x.astype(int)
+    fy, fx = (y - y0)[:, None], (x - x0)[None, :]
+    fy, fx = fy * fy * (3 - 2 * fy), fx * fx * (3 - 2 * fx)
+    g = lambda dy, dx: grid[np.ix_(y0 + dy, x0 + dx)]
+    return (g(0, 0) * (1 - fx) + g(0, 1) * fx) * (1 - fy) + (g(1, 0) * (1 - fx) + g(1, 1) * fx) * fy
+
+
+def add_base_island(heights):
+    """Fictional base island east of Crete (KURALLAR §109). Runway and base area are flattened
+    with the same sizes the game uses for its other maps (view3d.json, terrain_defaults.json)."""
+    spec = json.loads((root / "content/girit_v2/map.json").read_text(encoding="utf-8")).get("base")
+    if spec is None:
+        return
+    view = json.loads((root / "data/view3d.json").read_text(encoding="utf-8"))
+    runway_length = json.loads((root / "data/terrain_defaults.json").read_text(encoding="utf-8"))["runway_length"]
+    isl = spec["island"]
+    step = 3.0                                   # game units per DEM sample (30 m)
+    half = np.array([cols, rows]) * step / 2
+    base = np.array(spec["position"], float) - half   # centred game coordinates
+    angle = np.radians(spec["runway_heading_deg"])
+    ahead = np.array([np.sin(angle), -np.cos(angle)])  # Vector2.UP rotated: 0 = north, 90 = east
+    side = np.array([-ahead[1], ahead[0]])
+    centre = base - ahead * isl["center_back"]
+    a, b = isl["radii"]
+    reach = max(a, b) * 1.3
+    c0, c1 = [int((centre[0] - reach + half[0]) / step), int((centre[0] + reach + half[0]) / step)]
+    r0, r1 = [int((centre[1] - reach + half[1]) / step), int((centre[1] + reach + half[1]) / step)]
+    ys, xs = np.mgrid[r0:r1, c0:c1]
+    px = xs * step - half[0] + step / 2
+    py = ys * step - half[1] + step / 2
+    rel = np.stack([px - centre[0], py - centre[1]], -1)
+    along = rel @ ahead
+    across = rel @ side
+    theta = np.arctan2(across, along)
+    rng = np.random.default_rng(isl["seed"])
+    wobble = sum(rng.uniform(0.3, 1.0) / k * np.sin(k * theta + rng.uniform(0, 2 * np.pi)) for k in range(2, 25))
+    edge = np.hypot(along / a, across / b) / (1 + isl["coast_noise"] * wobble)
+    land = np.clip((1.0 - edge) / 0.18, 0, 1)
+    land = land * land * (3 - 2 * land)
+    rb = rel - ahead * isl["center_back"]        # relative to the base point (centre = base - ahead * back)
+    ra = rb @ ahead
+    rs = rb @ side
+    # Hills rise away from the runway, highest behind it (east); the take-off side stays low.
+    to_runway = np.hypot(np.clip(ra, -runway_length * 0.35, runway_length * 0.65) - ra, rs)
+    rise = np.clip((to_runway - 150) / 280, 0, 1)
+    rise = rise * rise * (3 - 2 * rise)
+    behind = np.clip((200 - ra) / 500, 0.2, 1)
+    ridge = 0.55 + 0.45 * np.sin(across / 60 + 1.3) * np.cos(along / 75) + 0.15 * np.sin((along + across) / 23)
+    # Ridged multi-scale relief so the slopes read like the measured island next door.
+    shape = xs.shape
+    swell = 0.5 + 0.5 * value_noise(rng, shape, 48)
+    detail = sum(m * (1 - np.abs(value_noise(rng, shape, cell))) for cell, m in isl["detail"])
+    metres = land * (isl["base_m"] + isl["hill_m"] * rise * behind * ridge * (0.6 + 0.8 * swell)
+                     + detail * (0.3 + 0.7 * rise))
+    # Flat base and runway (same shape as terrain_model.gd).
+    flat_core, flat_radius = view["base_flat_core"], view["base_flat_radius"]
+    disc = 1 - np.clip((np.hypot(ra, rs) - flat_core) / (flat_radius - flat_core), 0, 1)
+    rf = view["runway_flat"]
+    inside = (ra >= -runway_length * 0.35 - rf["margin"]) & (ra <= runway_length * 0.65 + rf["margin"])
+    strip = np.where(inside, 1 - np.clip((np.abs(rs) - rf["core"]) / (rf["radius"] - rf["core"]), 0, 1), 0)
+    flat = np.maximum(disc, strip)
+    metres = metres * (1 - flat) + isl["base_m"] * flat
+    window = heights[r0:r1, c0:c1]
+    assert not (window[flat > 0] > 0).any(), "base island overlaps measured land"
+    heights[r0:r1, c0:c1] = np.where(window > 0, window, np.round(metres * 20).astype(np.uint16))
+
+
+add_base_island(heights)
 dest = root / "content/girit_v2/terrain.bin"
 blocks = 0
 with dest.open("wb") as f:

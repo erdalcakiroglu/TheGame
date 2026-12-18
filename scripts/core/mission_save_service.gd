@@ -51,10 +51,6 @@ static func write(payload: Dictionary) -> bool:
 
 ## Dönen sözlük: {status, data, error}. status: "none" (kayıt yok) | "ok" | "corrupt" (okunamıyor) |
 ## "version" (daha yeni/eski kayıt biçimi) | "catalog" (oyun verisi değişmiş). Yalnız "ok" yüklenebilir.
-# Girit'in çekirdekten ayrıldığı tek geçiş. Diğer veri değişikliklerine izin vermez.
-const PRE_PACKAGES := "19ef7716893657d37255db93ebedb9da0d3634d7e9e5428ac1ac9f368a641a01"
-const FIRST_CORE := "5a23d562684c097f13ccafbb5ede47101a4acb80c78573559e22e013fbac4f69"
-const FIRST_GIRIT := "a00fcebf6a1a5f5076034d92521a4e9461e689812ec5116b7d7e07b38114440c"
 
 
 static func read(catalog: RefCounted = null, source := "") -> Dictionary:
@@ -76,10 +72,7 @@ static func read(catalog: RefCounted = null, source := "") -> Dictionary:
 	var current := catalog_hash()
 	var id := str(data.setup.get("mission_id", ""))
 	var expected := str(data.setup.get("content", ""))
-	if data.get("catalog_hash") == PRE_PACKAGES and current == FIRST_CORE:
-		if id == "girit_recon":
-			expected = FIRST_GIRIT
-	elif str(data.get("catalog_hash", "")) != current:
+	if str(data.get("catalog_hash", "")) != current:
 		return {"status": "catalog", "data": data, "error": "game data changed since the mission was saved"}
 	if not expected.is_empty():
 		if catalog == null:

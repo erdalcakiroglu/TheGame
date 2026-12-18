@@ -5,7 +5,7 @@ func _init() -> void:
 	var scene := preload("res://scenes/mission/girit.tscn").instantiate()
 	root.add_child(scene)
 	await process_frame
-	var failed: bool = scene.regions != 76 or scene.elevation(Vector2(-12000,4800)) != 0
+	var failed: bool = scene.regions != 77 or scene.elevation(Vector2(-12000,4800)) != 0
 	var peaks := [2448.9,2449.7,2141.0]
 	for i in peaks.size():
 		scene.select_view(i+1)
@@ -72,6 +72,39 @@ func _init() -> void:
 			await RenderingServer.frame_post_draw
 			if root.get_texture().get_image().save_jpg("res://docs/girit/terrain-%d.jpg" % i, 0.88) != OK:   # belge görüntüleri JPEG
 				failed = true
+		# Paket önizlemesi (Görev Merkezi): arayüzsüz genel görünüm, İHA üssü adası dahil.
+		scene.hud.visible = false
+		while scene.climate != 0:
+			scene.cycle_climate()
+		scene.select_view(0)
+		for frame in 16:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		if root.get_texture().get_image().save_png("res://content/girit_v2/preview.png") != OK:
+			failed = true
+	# İHA ana üssü (KURALLAR §109): inceleme sahnesinde görünür, serbest uçuş pistten kalkışla başlar.
+	if scene.base == null or not scene.nature.landmarks.has("base"):
+		failed = true
+	else:
+		scene._toggle_flight()
+		var flight = scene.flight
+		var start: Vector2 = flight.plane.position
+		var ground: float = scene.elevation(start)
+		if not flight.is_rolling() or absf(flight.altitude - ground) > 0.01 or start.distance_to(scene.nature.landmarks.base) > 0.5:
+			failed = true
+		for i in 200:
+			flight.step(0.05, 1.0, 1.0)
+			if not flight.is_rolling():
+				break
+		var run: float = flight.plane.position.distance_to(start)
+		var west: float = start.x - flight.plane.position.x
+		print("Girit runway: airborne after ", snappedf(run, 0.1), " units, ", snappedf(flight.altitude - scene.elevation(flight.plane.position), 0.01), " above ground")
+		if flight.is_rolling() or absf(west - run) > 0.5 or absf(run - 120.0) > 3.0:
+			failed = true
+		for i in 40:
+			flight.step(0.05, 0.0, 1.0)
+		if flight.altitude <= scene.elevation(flight.plane.position) + 11.0:
+			failed = true
 	print("Girit ",scene.regions," regions ", "FAIL" if failed else "PASS")
 	scene.queue_free()
 	await process_frame

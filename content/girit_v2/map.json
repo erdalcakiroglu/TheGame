@@ -3,5 +3,11 @@
     6770,
     7490
   ],
-  "seed": 3519
+  "seed": 3519,
+  "base": {
+    "position": [28630, 6494],
+    "runway_heading_deg": 270,
+    "island": {"radii": [660, 520], "center_back": 270, "base_m": 40, "hill_m": 380, "coast_noise": 0.14, "seed": 7,
+      "detail": [[20, 90], [8, 45], [3, 18]]}
+  }
 }

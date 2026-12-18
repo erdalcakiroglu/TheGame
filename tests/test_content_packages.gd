@@ -88,14 +88,12 @@ func _init() -> void:
 	for lang in ["tr", "en"]:
 		verify(extra.localize(lang) and route.display_name == lang + " test", "Paket dili " + lang)
 	var payload := {"setup":{"mission_id":"girit_recon", "content":mission.fingerprint}, "state":{}, "summary":{}}
-	# Girit arazisi sürüm 2'de yeniden pişirildi (KURALLAR §107): ilk sürümün kayıt anahtarı artık geçmez.
-	verify(mission.fingerprint != Saves.FIRST_GIRIT and mission.package_version == 2
-		and catalog.get_map("girit").package_version == 2, "Girit sürüm 2: ilk sürümün kayıt anahtarı geçmez")
-	var legacy := {"save_version": Saves.SAVE_VERSION, "catalog_hash": Saves.PRE_PACKAGES,
+	verify(mission.package_version == 2 and catalog.get_map("girit").package_version == 2, "Girit sürüm 2")
+	# Eski Girit kayıtları için geçiş yok (kullanıcı kararı): paket öncesi veriyle yazılmış uçuş açılmaz.
+	var legacy := {"save_version": Saves.SAVE_VERSION, "catalog_hash": "19ef7716893657d37255db93ebedb9da0d3634d7e9e5428ac1ac9f368a641a01",
 		"setup": {"mission_id": "girit_recon"}, "state": {}, "summary": {}}
-	if Saves.catalog_hash() == Saves.FIRST_CORE:
-		_json(Saves.path, legacy)
-		verify(Saves.read(extra).status == "ok", "Paket öncesi Girit kaydı açılır")
+	_json(Saves.path, legacy)
+	verify(Saves.read(extra).status == "catalog", "Paket öncesi Girit kaydı açılmaz")
 	verify(Saves.write(payload) and Saves.read(extra).status == "ok", "Yeni görev önceki uçuşu bozmaz")
 	verify(Suspended.check(core).status == "content" and not Saves.exists(), "Eksik içerikte kayıt korunur")
 	verify(Suspended.check(extra).status == "ok" and Saves.exists(), "Paket geri gelince uçuş açılır")

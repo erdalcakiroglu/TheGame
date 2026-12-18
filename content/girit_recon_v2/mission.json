@@ -1,5 +1,6 @@
 {
   "map_id": "girit",
   "map_version": 2,
-  "mode": "free_flight"
+  "mode": "free_flight",
+  "start": "base"
 }
