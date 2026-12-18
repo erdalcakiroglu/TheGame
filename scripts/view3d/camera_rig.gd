@@ -9,6 +9,8 @@ const GROUND_MARGIN := 14.0   # kamera ile arazi arasında hedeflenen boşluk
 
 var camera: Camera3D
 var chase := true
+var cinematic := false
+var _cinematic_weight := 0.0
 var inside := false      # burun kamerası (chase de true kalır)
 
 var _inside_settings: Dictionary
@@ -147,7 +149,9 @@ func set_target_focus(point: Variant) -> void:
 
 ## Takip kamerası uçağın dönüşünü biraz geriden izler: dönüş hissedilir, görüntü sarsılmaz.
 func follow_heading(delta: float) -> void:
-	_chase_yaw = lerp_angle(_chase_yaw, -_aircraft.rotation, minf(1.0, delta * float(_settings["turn_follow"])))
+	var step := delta * float(_settings["turn_follow"])
+	var weight := lerpf(minf(1.0, step), 1.0 - exp(-step * 0.65), _cinematic_weight)
+	_chase_yaw = lerp_angle(_chase_yaw, -_aircraft.rotation, weight)
 
 
 func _process(delta: float) -> void:
@@ -164,6 +168,7 @@ func _process(delta: float) -> void:
 		_focus = _focus.lerp(_view.position, minf(1.0, delta * 5.0))
 	else:   # kaydırma yalnızca yataydır: uçak yükselip alçalınca görüntüden çıkmaz
 		_focus.y = lerpf(_focus.y, _view.position.y, minf(1.0, delta * 5.0))
+	_cinematic_weight = move_toward(_cinematic_weight, 1.0 if cinematic and chase and not inside else 0.0, delta * 0.8)
 	follow_heading(delta)
 	target_blend = move_toward(target_blend, 1.0 if _target_focus != null else 0.0, delta * TARGET_BLEND_RATE)
 	_apply(delta)
@@ -185,7 +190,9 @@ func _apply(delta := -1.0) -> void:
 		focus = _view.position + forward * float(_settings["look_ahead"]) * smoothstep(-0.15, 0.05, _chase_pitch)
 		yaw = _chase_yaw + _chase_offset
 		pitch = _chase_pitch
-		distance = _chase_distance
+		var glide := smoothstep(0.0, 1.0, _cinematic_weight) * (1.0 - target_blend)
+		distance = _chase_distance * (1.0 + 0.22 * glide)
+		pitch -= 0.06 * glide
 	var height_share := _height_share(delta) if chase else 0.0
 	# Alttan bakışta (oyuncu kamerayı uçağın altına indirdiyse) yükseklik uyumu kapanır: bakış uçakta kalır.
 	height_share *= smoothstep(-0.15, 0.05, _chase_pitch)

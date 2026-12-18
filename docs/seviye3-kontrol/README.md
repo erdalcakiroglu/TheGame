@@ -2,7 +2,7 @@
 
 17 Aralık 2026 · Godot 4.7.2 · [Seviye 3 görevleri](../SEVIYE_3_STRATEJIK_DERINLIK.md)
 
-**Sekiz görev iki uçakla da tamamlandı.** Yayla Hattı iki kalkış gerektirdi. Diğer yedi görevde tek kalkış yeterli oldu. İki uçakla da en uzun görev Yayla Hattı, en kısa görev Şehir Turu oldu.
+**Sekiz görev iki uçakla da tamamlandı.** Yayla Hattı iki kalkış gerektirdi. Diğer yedi görevde tek kalkış yeterli oldu. İki uçakla da en uzun görev Yayla Hattı, en kısa görev Sırt Kapıları oldu.
 
 ## Süreler
 
@@ -15,8 +15,8 @@
 | Yel Geçidi | 8:49 | 4:37 | 1 |
 | İki Vadi | 10:12 | 5:19 | 1 |
 | Yayla Hattı | 16:24 | 8:40 | 2 |
-| Gözlemevi | 10:52 | 5:42 | 1 |
-| Şehir Turu | 6:37 | 3:31 | 1 |
+| Yayla Gözetimi | 10:52 | 5:42 | 1 |
+| Sırt Kapıları | 6:37 | 3:31 | 1 |
 | Dört Ufuk | 11:43 | 6:07 | 1 |
 | **Toplam** | 79:55 | 42:00 | 9 |
 
@@ -39,7 +39,7 @@ Sol üstteki haritada bir işarete veya alttaki numarasına tıklayarak uçuş k
 ## Doğrulanan kapsam
 
 - [Rota ve kariyer testleri](../../tests/test_basin.gd) görev kilitlerini, ziyaret sırasını, aşamaların kayıttan geri gelmesini, teslimatları ve ilk başarı ödüllerini kontrol eder. 50 enerjiyle dönüş varsayımında sekiz görevin toplamı 14.400 kredidir. Tekrarda ödül verilmez ve final Seviye 4 açmaz.
-- [3D sahne testi](../../tests/test_basin_scene.gd) Yayla Hattı’nda panelden uçuş başlatır. İki paketten sonra görevi askıya alır, tek paketle devam eder, üsse dönüp yeniden yük alır ve Gözlemevi’nin açıldığını doğrular.
+- [3D sahne testi](../../tests/test_basin_scene.gd) Yayla Hattı’nda panelden uçuş başlatır. İki paketten sonra görevi askıya alır, tek paketle devam eder, üsse dönüp yeniden yük alır ve Yayla Gözetimi’nin açıldığını doğrular.
 - Seviye 3’e özgü üç grupta 50 rota ve kariyer, 16 otomatik uçuş ve 13 sahne kontrolü geçti. Katalog, görev sırası, kariyer, dil, hazırlık, görev merkezi, sonuçlar, eğitim ve kalıcı dünya testleriyle birlikte 12 grupta 718 kontrol geçti. Bu sayı seçilen test gruplarını kapsar.
 - Gerçek oyuncuyla baştan sona oynanış henüz ölçülmedi. Özellikle serbest rota seçimlerinin süreleri nasıl değiştirdiği açık bir soru.
 

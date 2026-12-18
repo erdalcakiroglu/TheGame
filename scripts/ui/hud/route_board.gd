@@ -49,7 +49,7 @@ func _process(_delta: float) -> void:
 	var empty: bool = route.capacity > 0 and route.cargo == 0
 	var lines := PackedStringArray()
 	if complete:
-		lines.append(Texts.t("route.done"))
+		lines.append(Texts.t("result.reason.survey_done" if aircraft.free_flight else "route.done"))
 	elif route.capacity > 0:
 		lines.append(Texts.t("route.refill") if empty else "%s %d/%d" % [Texts.t("route.load"), route.cargo, route.capacity])
 	elif route.groups.size() == 1 and route.groups[0].get("ordered", false):

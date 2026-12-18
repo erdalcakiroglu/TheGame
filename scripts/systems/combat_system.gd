@@ -52,7 +52,7 @@ func request_attack(aircraft: Node2D, target: Node2D) -> Dictionary:
 		return _reject(result, reason)
 	var stats: Dictionary = _catalog.get_munition(munition_id)["game_stats"]
 	var distance: float = aircraft.position.distance_to(target.position)
-	var chance := clampf(float(stats["base_hit_chance"]) + hit_modifier, 0.0, 100.0)
+	var chance := clampf(float(stats["base_hit_chance"]) + hit_modifier - _hit_penalty(target), 0.0, 100.0)
 	var roll: float = _random.roll_percent()
 	aircraft.consume_ammo(munition_id)
 	result["ok"] = true
@@ -98,7 +98,14 @@ func _weapon_reach(munition_id: String) -> float:
 	return float(stats["range"]) * (float(sight.weapon_factor()) if sight != null else 1.0)
 
 
-## Yalnız uzaklık ve görüşle ilgili engel: "", "out_of_range", "too_close", "beyond_camera", "no_line_of_sight".
+## Korunaklı hedefin isabet düşüşü (KURALLAR §92): yüzde puanı.
+func _hit_penalty(target: Node2D) -> float:
+	var protection: Variant = target.get("protection")
+	return float(protection["hit_penalty"]) if protection is Dictionary and not protection.is_empty() else 0.0
+
+
+## Yalnız uzaklık, yön ve görüşle ilgili engel: "", "out_of_range", "too_close", "wrong_side", "beyond_camera",
+## "no_line_of_sight".
 ## Seçili mühimmat yoksa "". Hedef bilgisi paneli de bunu okur.
 func range_reason(aircraft: Node2D, target: Node2D) -> String:
 	var munition_id: String = aircraft.selected_munition_id
@@ -111,6 +118,9 @@ func range_reason(aircraft: Node2D, target: Node2D) -> String:
 		return "out_of_range"
 	if distance < float(stats.get("min_range", 0.0)):
 		return "too_close"
+	# Dağ deposu yalnız kapısının önünden vurulur; GPS güdümlü mühimmat da kayayı delemez (KURALLAR §92).
+	if target.has_method("is_exposed_to") and not target.is_exposed_to(aircraft.position):
+		return "wrong_side"
 	# Lazer güdüm ve hareketli hedef: kamera menzili ve görüş hattı. GPS güdümlü mühimmat haritalanmış sabit
 	# hedefe kamera menzilinin dışından ve arazi arkasından da atılır (§53, §76).
 	if needs_contact(munition_id, target):
@@ -168,6 +178,8 @@ func _arrive(shot: Dictionary) -> void:
 			target.damage_part(part, damage)
 			result["part"] = part
 		else:
+			if target.has_method("absorb"):
+				damage = target.absorb(damage)
 			target.apply_damage(damage)
 		result["damage"] = damage
 	result["target_hp"] = target.hp

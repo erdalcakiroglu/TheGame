@@ -10,6 +10,7 @@ const BUCKET := 128.0     # yakındaki sırt ve nehir parçaları bu karelerde t
 const ESTUARY := 32.0    # kıyıdan içeriye doğru geçiş uzunluğu
 const COAST_REACH := 360.0   # kıyı uzaklığı bundan ötesi için hesaplanmaz (arazi ve deniz bu uzaklıkta doyar)
 
+var dem: Node3D
 var size := 0                 # kenardaki örnek sayısı
 var cell := 4.0
 var heights := PackedFloat32Array()
@@ -21,6 +22,12 @@ var river_influence := PackedByteArray() # yatakta 255, vadinin kenarında 0
 
 
 func build(map_data: Dictionary, settings: Dictionary) -> void:
+	if map_data.has("terrain_path"):
+		cell = float(preload("res://scripts/data/content_packages.gd").STEP)
+		size = int(map_data.world_size[0] / cell)
+		var entry: Array = map_data.spawn_points[0].position
+		base_position = Vector2(entry[0], entry[1])
+		return
 	layout = MapLayout.new()
 	layout.setup(map_data)
 	var world: float = float(map_data["world_size"][0])
@@ -205,6 +212,9 @@ func _trace_rivers(settings: Dictionary, sample: Callable) -> void:
 
 ## Yükseklik (metre), komşu örnekler arasında ara değerli. Harita dışı deniz tabanıdır.
 func get_height(point: Vector2) -> float:
+	if dem != null:
+		var h: float = dem.data.get_height(Vector3(point.x, 0, point.y))
+		return h if is_finite(h) else -35.0
 	if point.x < 0.0 or point.y < 0.0 or point.x > (size - 1) * cell or point.y > (size - 1) * cell:
 		return -35.0
 	return _sample(heights, size, point / cell)

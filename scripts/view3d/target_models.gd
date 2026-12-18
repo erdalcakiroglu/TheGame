@@ -78,6 +78,8 @@ static func build(shape: String, size: float, model := "") -> Node3D:
 			_convoy(root, s)
 		"thaad":
 			_thaad(root, s)
+		"tunnel":
+			_tunnel(root)
 		_:
 			_depot(root, s)
 	if PADDED.has(shape) or shape == "naval":
@@ -142,7 +144,7 @@ static func _finish(root: Node3D, shape: String, s: float) -> void:
 	for i in fallers.size():
 		_plan_collapse(root, fallers[i], shape, s, i)
 	_find_supports(root, fallers, s)
-	if not VEHICLES.has(shape) and shape != "bridge":
+	if not VEHICLES.has(shape) and shape != "bridge" and shape != "tunnel":
 		var piles := Node3D.new()
 		piles.name = "Piles"
 		root.add_child(piles)
@@ -640,6 +642,8 @@ const STRUCTURE_PAINT := {
 	"tube": [Color(0.18, 0.19, 0.2), 0.8, 0.0, PAINT],          # botun şişme yakası
 	"foam": [Color(0.86, 0.9, 0.92), 0.9, 0.0, PAINT],          # dümen suyu köpüğü
 	"stucco": [Color(0.66, 0.62, 0.53), 0.9, 0.0, CONCRETE],   # yatakhane sıvası
+	"rock": [Color(0.23, 0.205, 0.17), 1.0, 0.0, EARTH],        # kaya yüzü
+	"net": [Color(0.27, 0.31, 0.17), 1.0, 0.0, CANVAS],        # kamuflaj ağı
 	"frame": [Color(0.2, 0.21, 0.22), 0.6, 0.3, PAINT],         # pencere ve kapı çerçevesi
 }
 ## Depo grupları: ad (= parça öneki), hasar sırası, yıkılış biçimi, [kırılma payı ya da devrilme açısı], [devrilme ekseni].
@@ -1591,6 +1595,21 @@ static func _patrol(root: Node3D, s: float) -> void:
 	root.set_meta("unit", UNIT)
 	var nodes := _model_structure(root, PATROL_PATH, "Patrol", PATROL_PARTS, [["Wake", ""]], PATROL_PARENTS)
 	nodes["Ship"].set_meta("sink", PATROL_SINK * UNIT)
+
+
+const TUNNEL_PATH := "res://assets/models/ground/tunnel.glb"
+## Dağ deposunun grupları (DEPOT_PARTS gibi): sandıklar, kamuflaj ağı ve nöbetçi kulübesi, sonra çelik kapılar, en son
+## ağız üstündeki beton saçak çöker.
+const TUNNEL_PARTS := [["Crate", 1, "cut", 0.3], ["Net", 2, "drop", 0.3], ["Hut", 2, "cut", 0.4], ["DoorL", 3, "drop", 1.35, Vector3.LEFT],
+	["DoorR", 4, "drop", 1.2, Vector3.LEFT], ["Brow", 4, "drop", 0.5, Vector3.LEFT]]
+
+
+## Dağ içine oyulmuş mühimmat deposu (KURALLAR §92; Blender modeli): kaya yamaçta beton ön duvar, iki kanatlı çelik
+## kapı, önünde set duvarlı avlu, kamuflaj ağı, sandıklar ve nöbetçi kulübesi. Ağız +Z yönüne bakar; görüntü gerçek
+## yönüne (`facing`) döndürür.
+static func _tunnel(root: Node3D) -> void:
+	root.set_meta("unit", UNIT)
+	_model_structure(root, TUNNEL_PATH, "Tunnel", TUNNEL_PARTS)
 
 
 const BRIDGE_PATH := "res://assets/models/ground/bridge.glb"

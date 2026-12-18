@@ -5,6 +5,79 @@ extends RefCounted
 ## Bu dosya yalnız kuraldır; sahne `capture`/`apply` çağırır, gün geçişi `repair_day` çağırır.
 
 
+const MapLayout := preload("res://scripts/view3d/map_layout.gd")
+const MapVariant := preload("res://scripts/view3d/map_variant.gd")
+const MapScale := preload("res://scripts/data/map_scale.gd")
+const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
+
+
+## Yalnız bağımsız savunmalar geri döner. Arazi sadece dönüş günü hazırlanır.
+static func redeploy_day(snapshot: Dictionary, catalog: RefCounted, world_id: String, rules: Dictionary) -> void:
+	var world: Dictionary = catalog.get_world(world_id)
+	var targets: Dictionary = snapshot.get("targets", {})
+	var due := []
+	for spawn in world.get("air_defense_spawns", []):
+		var item: Dictionary = targets.get(spawn.id, {})
+		if int(item.get("hp", -1)) != 0:
+			continue
+		var info: Dictionary = item.get("deployment", {})
+		info["days"] = int(info.get("days", 0)) + 1
+		item["deployment"] = info
+		if info.days >= int(rules.get("defense_return_days", 3)):
+			due.append(spawn.id)
+	if due.is_empty():
+		return
+	var settings := ViewSettings.read()
+	var map: Dictionary = catalog.get_map(world.map_id)
+	var layout := MapLayout.new()
+	layout.setup(MapVariant.map_data(map, settings))
+	var sites := world.duplicate(true)
+	MapScale.apply_mission(sites, MapScale.of(map))
+	sites = MapVariant.mission_data(sites, settings)
+	var occupied := {}
+	for spawn in sites.object_spawns + sites.air_defense_spawns:
+		var info: Dictionary = targets.get(spawn.id, {}).get("deployment", {})
+		var shift: Array = info.get("wreck", info.get("offset", [0, 0]))
+		occupied[spawn.id] = _point(spawn.position) + _point(shift)
+	for spawn in sites.air_defense_spawns:
+		if not due.has(spawn.id):
+			continue
+		var item: Dictionary = targets[spawn.id]
+		var origin := _point(spawn.position)
+		var route := _point(spawn.patrol.to) - origin if spawn.has("patrol") else Vector2.ZERO
+		var previous: Vector2 = occupied[spawn.id]
+		# Aynı kayıt aynı mevziyi üretir. Uygun alan yoksa ertesi gün tekrar denenir.
+		var phase := float(hash([spawn.id, previous, item.deployment.days]) % 360) * PI / 180.0
+		for i in 48:
+			var candidate := previous + Vector2.from_angle(phase + i * 2.4) * (120 + i % 4 * 40)
+			if not _clear_route(layout, candidate, route, occupied, spawn.id):
+				continue
+			var offset := candidate - origin
+			item["deployment"] = {"offset": [offset.x, offset.y]}
+			item["hp"] = int(catalog.get_air_defense(spawn.defense_id)["max_hp"])
+			item["visible"] = false
+			item["sensor_damage"] = 0
+			item["launcher_damage"] = 0
+			occupied[spawn.id] = candidate
+			break
+
+
+static func _point(pair: Array) -> Vector2:
+	return Vector2(pair[0], pair[1])
+
+
+static func _clear_route(layout: MapLayout, at: Vector2, route: Vector2, occupied: Dictionary, id: String) -> bool:
+	var steps := ceili(route.length() / 25.0)
+	for i in steps + 1:
+		var point := at + route * (float(i) / maxi(1, steps))
+		if not layout.can_deploy(point, 18):
+			return false
+		for other in occupied:
+			if other != id and point.distance_to(occupied[other]) < 90:
+				return false
+	return true
+
+
 ## Sahnedeki nesnelerden ve sisten bölge durumu üretir.
 static func capture(objects: Array, fog: RefCounted) -> Dictionary:
 	var targets := {}
@@ -14,8 +87,8 @@ static func capture(objects: Array, fog: RefCounted) -> Dictionary:
 
 
 ## Bölge durumunu yeni kurulmuş sahneye yazar. Kayıtta olmayan (sonradan eklenen) nesne dokunulmadan kalır;
-## ızgarası uymayan sis (harita değişmiş) atlanır.
-static func apply(snapshot: Dictionary, objects: Array, fog: RefCounted) -> void:
+## ızgarası uymayan sis (harita değişmiş) atlanır. `confirmed`: tespiti kesin olan hedef kimlikleri (`confirmed_ids`).
+static func apply(snapshot: Dictionary, objects: Array, fog: RefCounted, confirmed: Array = []) -> void:
 	var targets: Dictionary = snapshot.get("targets", {})
 	var fog_data: Dictionary = unpack_fog(snapshot.get("fog", {}))
 	if not fog_data.is_empty():
@@ -23,6 +96,28 @@ static func apply(snapshot: Dictionary, objects: Array, fog: RefCounted) -> void
 	for obj in objects:
 		if typeof(targets.get(obj.instance_id)) == TYPE_DICTIONARY:
 			obj.from_world(targets[obj.instance_id])
+	if not fog.zones_known:
+		_close_unknown_zones(objects, fog, confirmed)
+
+
+## Sis alanlarını yazmayan eski kayıt (KURALLAR §94): bölgeye sonradan eklenen kesimler o kayıtta açık görünür.
+## İçinde vurulmuş ya da tespiti kesin hedef olan alan açık kalır; diğerleri kapanır ve içindekiler yeniden aranır.
+static func _close_unknown_zones(objects: Array, fog: RefCounted, confirmed: Array) -> void:
+	var known: Array = objects.filter(func(o): return o.hp < o.max_hp or confirmed.has(o.instance_id))
+	fog.close_zones(fog.get_zones().filter(func(zone):
+		return not known.any(func(o): return fog.zone_contains(zone, o.position))))
+	for obj in objects:
+		if not known.has(obj) and not fog.is_revealed(obj.position):
+			obj.visible = false
+
+
+## Bu bölgede tamamlanmış harekâtların hedefleri: tespit edildikleri kesindir.
+static func confirmed_ids(catalog: RefCounted, best_scores: Dictionary, world_id: String) -> Array:
+	var ids := []
+	for mission in catalog.get_all_missions():
+		if str(mission.get("world_id", "")) == world_id and best_scores.has(str(mission["id"])):
+			ids.append_array(mission.get("objective_ids", []))
+	return ids
 
 
 ## Askıdaki görev kaydından (sahne açılmadan bırakılan görev) bölge durumu üretir.
@@ -32,6 +127,10 @@ static func from_mission_save(save_state: Dictionary) -> Dictionary:
 	for id in saved:
 		var item: Dictionary = saved[id]
 		var entry := {"hp": int(item.get("hp", 0)), "visible": bool(item.get("visible", false))}
+		if item.has("deployment"):
+			entry["deployment"] = item["deployment"].duplicate(true)
+		if item.has("wreck_pose"):
+			entry["wreck_pose"] = item.wreck_pose.duplicate()
 		for key in ["sensor_damage", "launcher_damage"]:
 			if item.has(key):
 				entry[key] = int(item[key])

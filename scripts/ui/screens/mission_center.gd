@@ -235,13 +235,13 @@ func _update_columns() -> void:
 
 func _add_section(key: String, missions: Array) -> GridContainer:
 	if not missions.is_empty():
-		var title := Texts.t("mission_center.group_" + key) if key in ["training", "career"] else str(catalog.get_map(missions[0]["map_id"])["display_name"])
+		var title := Texts.t("mission_center.group_" + key) if key in ["training", "career", "free_flight"] else str(catalog.get_map(missions[0]["map_id"])["display_name"])
 		var completed := 0
 		for mission in missions:
 			if state.best_scores.has(mission["id"]):
 				completed += 1
 		var heading := Label.new()
-		heading.text = Texts.t("mission_center.progress", [title, completed, missions.size()])
+		heading.text = title if key == "free_flight" else Texts.t("mission_center.progress", [title, completed, missions.size()])
 		heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		heading.add_theme_color_override("font_color", UiTokens.ACCENT)
 		_sections.add_child(heading)
@@ -267,6 +267,8 @@ func _fill_cards() -> void:
 	var groups := {}
 	for mission in missions:
 		var key := str(mission.get("world_id", mission.get("category", "career")))
+		if mission.has("package_version"):
+			key = "free_flight" if mission.get("free_flight", false) else "package_" + str(mission.map_id)
 		if not groups.has(key):
 			groups[key] = []
 		groups[key].append(mission)
@@ -279,6 +281,8 @@ func _fill_cards() -> void:
 		mission_id = str(missions[0]["id"])
 		for mission in (missions if str(missions[0].get("category", "career")) == "training" else []):
 			var id := str(mission["id"])
+			if mission.has("package_version"):
+				continue
 			if not state.best_scores.has(id) and catalog.mission_requirement(id, state.best_scores, state) == "":
 				mission_id = id
 				break
@@ -300,14 +304,14 @@ func _fill_section(grid: GridContainer, missions: Array) -> void:
 		var card: PanelContainer = SelectableCard.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(card)
-		card.setup(str(mission["display_name"]), _subtitle(mission), MissionMaps.cache.get(id), "mission", 190.0)
+		card.setup(str(mission["display_name"]), _subtitle(mission), MissionMaps.preview(id, catalog), "mission", 190.0)
 		var grade := str(mission.get("grade", ""))
 		if GRADE_KINDS.has(grade):
 			card.add_footer(StatusChip.make(GRADE_KINDS[grade], Texts.t("mission_center.grade_" + grade), "stats"))
 		var best: Variant = state.best_scores.get(id)
 		if catalog.mission_requirement(id, state.best_scores, state) != "":   # sıradaki eğitim tamamlanmadan açılmaz (§78)
 			card.add_footer(StatusChip.make(StatusChip.Kind.NEUTRAL, Texts.t("mission_center.card_locked")))
-		else:
+		elif not mission.get("free_flight", false):
 			card.add_footer(StatusChip.make(StatusChip.Kind.INFO, Texts.t("mission_center.card_best", [int(best)]), "stats")
 				if best != null else StatusChip.make(StatusChip.Kind.NEUTRAL, Texts.t("mission_center.card_new")))
 		card.set_meta("mission_id", id)
@@ -319,7 +323,7 @@ func _fill_section(grid: GridContainer, missions: Array) -> void:
 func _subtitle(mission: Dictionary) -> String:
 	var map: Dictionary = catalog.get_map(str(mission["map_id"]))
 	return Texts.t("mission_center.card_subtitle", [str(map.get("display_name", mission["map_id"])),
-		Texts.t("route.route" if mission.has("route") else "mission_center.objective_" + str(mission["objective"]))])
+		Texts.t("mission_center.group_free_flight" if mission.get("free_flight", false) else "route.route" if mission.has("route") else "mission_center.objective_" + str(mission["objective"]))])
 
 
 ## Seçili görevi gösterir: kart vurgusu, harita görseli, derece, bilgiler ve açıklama. Kayıt değişmez.
@@ -327,6 +331,7 @@ func select(id: String) -> void:
 	mission_id = id
 	for key in cards:
 		cards[key].set_selected(key == id)
+	_legend_back.visible = not catalog.packages.missions.has(id)
 	var mission: Dictionary = catalog.get_mission(id) if id != "" else {}
 	var has := not mission.is_empty()
 	for node in [name_label, grade_chip, objective_chip, grade_note, facts_grid, prepare_button]:
@@ -352,14 +357,16 @@ func select(id: String) -> void:
 	grade_note.visible = grade_chip.visible
 	if grade_chip.visible:
 		grade_chip.setup(GRADE_KINDS[grade], Texts.t("mission_center.grade_" + grade), "stats")
-	objective_chip.setup(StatusChip.Kind.INFO, Texts.t("route.route" if mission.has("route") else "mission_center.objective_" + str(mission["objective"])), "mission")
-	_fill_facts(mission)
+	objective_chip.setup(StatusChip.Kind.INFO, Texts.t("mission_center.group_free_flight" if mission.get("free_flight", false) else "route.route" if mission.has("route") else "mission_center.objective_" + str(mission["objective"])), "mission")
+	facts_grid.visible = not mission.get("free_flight", false)
+	if facts_grid.visible:
+		_fill_facts(mission)
 	# Harita açıklamasını üs simgesinin karşı tarafına al.
 	var map: Dictionary = catalog.get_map(str(mission["map_id"]))
 	var base_x := float(map["spawn_points"][0]["position"][0])
 	var middle := MissionMaps.view_rect(map, mission).get_center().x
 	_legend_back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if base_x > middle else Control.SIZE_SHRINK_END
-	preview.texture = MissionMaps.cache.get(id)
+	preview.texture = MissionMaps.preview(id, catalog)
 	preview_note.text = "" if preview.texture != null else Texts.t("mission_center.preparing")
 
 

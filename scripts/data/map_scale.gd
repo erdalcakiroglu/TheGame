@@ -42,7 +42,7 @@ static func apply_map(map: Dictionary) -> void:
 static func apply_mission(mission: Dictionary, scale: float) -> void:
 	if is_equal_approx(scale, 1.0):
 		return
-	for key in ["object_spawns", "air_defense_spawns", "fog_zones"]:
+	for key in ["object_spawns", "air_defense_spawns", "fog_zones", "scenery"]:
 		for item in _list(mission.get(key)):
 			_scale_point(item, "position", scale)
 			if typeof(item) == TYPE_DICTIONARY and typeof(item.get("patrol")) == TYPE_DICTIONARY:

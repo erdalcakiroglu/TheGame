@@ -14,11 +14,22 @@ const Texts := preload("res://scripts/core/texts.gd")
 
 ## {status, data, notice}. status: "none" | "ok" | "corrupt" | "version" | "catalog". Yüklenemeyen kayıt burada
 ## kaldırılır (`.bak` kalır) ve notice oyuncuya gösterilecek açıklamayı taşır; sonraki çağrı "none" verir.
-static func check() -> Dictionary:
-	var loaded: Dictionary = MissionSaveService.read()
+static func check(catalog: RefCounted = null) -> Dictionary:
+	var path := MissionSaveService.file_path()
+	var pending := path + ".content"
+	if not MissionSaveService.exists() and FileAccess.file_exists(pending):
+		if MissionSaveService.read(catalog, pending).status == "ok":
+			DirAccess.rename_absolute(pending, path)
+	var loaded: Dictionary = MissionSaveService.read(catalog)
 	var status := str(loaded["status"])
 	if status == "none" or status == "ok":
 		return {"status": status, "data": loaded["data"], "notice": ""}
+	if status == "content":
+		if FileAccess.file_exists(pending):
+			pending += "." + str(Time.get_ticks_usec())
+		if DirAccess.rename_absolute(path, pending) != OK:
+			push_error("Could not retain suspended flight: " + path)
+		return {"status": status, "data": {}, "notice": Texts.t("save.missing_content")}
 	push_warning("Mission save discarded (%s): %s" % [status, loaded["error"]])
 	MissionSaveService.delete(true)
 	return {"status": status, "data": {}, "notice": Texts.t("save.discarded_" + status)}
@@ -52,12 +63,15 @@ static func clock_text(seconds: float) -> String:
 ## (görev içindeki bırakmayla aynı FleetRules komutu). Kariyer kaydı yazılır, askı kaydı silinir.
 ## Dönen sözlük: {result, loadout, weather_id} (sonuç ekranı için); kayıt yüklenemiyorsa boş.
 static func abandon(catalog: RefCounted) -> Dictionary:
-	var loaded: Dictionary = MissionSaveService.read()
+	var loaded: Dictionary = MissionSaveService.read(catalog)
 	if loaded["status"] != "ok":
 		return {}
 	var save: Dictionary = loaded["data"]
 	var summary: Dictionary = save["summary"]
 	var setup: Dictionary = save["setup"]
+	if catalog.get_mission(str(setup.get("mission_id", ""))).get("free_flight", false):
+		MissionSaveService.delete()
+		return {}
 	var plane: Dictionary = save["state"]["aircraft"]
 	var roster := SortieRoster.new([], "")
 	roster.from_save(save["state"]["roster"])

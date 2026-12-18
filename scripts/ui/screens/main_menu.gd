@@ -29,7 +29,7 @@ const OptionsService := preload("res://scripts/core/options_service.gd")
 const SuspendedMission := preload("res://scripts/core/suspended_mission.gd")
 const MissionSaveService := preload("res://scripts/core/mission_save_service.gd")
 
-const MENU_ITEMS := ["resume_mission", "continue", "new_career", "settings", "controls", "quit"]
+const MENU_ITEMS := ["resume_mission", "continue", "girit", "new_career", "settings", "controls", "quit"]
 
 var catalog: RefCounted
 var state: RefCounted
@@ -68,7 +68,7 @@ func _ready() -> void:
 	daily_credit = FleetRules.grant_daily_credit(state, catalog, Time.get_date_string_from_system())
 	if daily_credit > 0:
 		SaveService.save(state)
-	suspended = SuspendedMission.check()
+	suspended = SuspendedMission.check(catalog)
 	background_holder = Control.new()
 	background_holder.set_anchors_preset(Control.PRESET_FULL_RECT)
 	background_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -121,7 +121,7 @@ func build_background() -> void:
 	var viewport := SubViewport.new()
 	viewport.own_world_3d = true
 	viewport.scaling_3d_scale = float(level["render_scale"])
-	viewport.msaa_3d = Viewport.MSAA_2X if id == "high" else Viewport.MSAA_DISABLED
+	viewport.msaa_3d = Viewport.MSAA_2X if id in ["high", "ultra"] else Viewport.MSAA_DISABLED
 	container.add_child(viewport)
 	backdrop = MenuHangar.new()
 	viewport.add_child(backdrop)
@@ -213,6 +213,8 @@ func _build_menu() -> void:
 	items.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_XS))
 	column.add_child(items)
 	for id in MENU_ITEMS:
+		if id == "girit" and not catalog.packages.maps.has("girit"):
+			continue
 		var button := Button.new()
 		button.theme_type_variation = "KitMenuItem"
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -345,6 +347,8 @@ func _show_save(errors: PackedStringArray = PackedStringArray()) -> void:
 func _on_item(id: String) -> void:
 	_last_focus = menu_buttons[id]
 	match id:
+		"girit":
+			SceneFlow.explore_girit(get_tree(), catalog, "", true)
 		"resume_mission":
 			SceneFlow.resume_mission(get_tree(), catalog, suspended["data"])
 		"continue":
@@ -364,7 +368,7 @@ func _on_item(id: String) -> void:
 func _on_new_career_confirmed() -> void:
 	SaveService.reset(catalog)
 	MissionSaveService.delete()   # yeni kariyer askıdaki görevi de siler
-	suspended = SuspendedMission.check()
+	suspended = SuspendedMission.check(catalog)
 	var loaded := SaveService.load_or_create(catalog)
 	state = loaded["state"]
 	save_status = loaded["status"]

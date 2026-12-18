@@ -60,6 +60,8 @@ func _init() -> void:
 		return
 	var board: Node = scene._hud._mission_column.get_node("RouteBoard")
 	_check(scene.terrain.get_height(Vector2(5800, 5600)) < 0, "göl")
+	# Savaş haritasında sivil yapı yok (AGENTS.md): havza görünümü yalnız rota duraklarını çizer.
+	_check(scene.basin_view.get_children().all(func(n): return n.name.begins_with("Stop")), "havzada sivil yapı yok")
 	_check(board.buttons.get_child_count() == 3, "üç saha")
 	board.buttons.get_child(0).pressed.emit()
 	_check(_advance(scene, 2), "panel komutuyla ilk uçuş ve teslimat")

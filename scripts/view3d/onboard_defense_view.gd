@@ -6,6 +6,7 @@ extends Node3D
 const SEEN := Color(1.0, 0.2, 0.15)
 const HIDDEN := Color(0.25, 1.0, 0.45)
 
+var ship_view: Node3D
 var target: Node2D            # AirDefense (host'u olan)
 var sight_state := "out"      # out | hidden | seen
 
@@ -49,6 +50,11 @@ func update(_game_delta: float) -> void:
 	strip.surface_end()
 
 
-## Görüş ve ateşin çıktığı nokta: kara savunmasıyla aynı direk yüksekliği.
 func get_mast_point() -> Vector3:
+	if ship_view != null:
+		return ship_view.to_global(Vector3(0, 33.5 if target.host.ship_class == "frigate" else 29.5, -10))
 	return _sight.mast_point(target.position)
+
+
+func get_launch_point() -> Vector3:
+	return ship_view.to_global(Vector3(0, 7.1, -36)) if ship_view != null else get_mast_point()

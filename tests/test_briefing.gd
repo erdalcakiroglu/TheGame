@@ -172,7 +172,7 @@ func _aircraft_change() -> void:
 	SaveService.save(_state())
 	var screen: Node = await _open("sample_standard", "ac_4")
 	screen.fill_with("heavy")
-	_check("Akıncı ağır mühimmatla dolar", int(screen.loadout.get("heavy", 0)) == 6, screen.loadout)
+	_check("Akıncı ağır mühimmatla dolar", int(screen.loadout.get("heavy", 0)) == 12, screen.loadout)
 	for i in screen.aircraft_picker.item_count:
 		if screen.aircraft_picker.get_item_metadata(i) == "ac_1":
 			screen.aircraft_picker.select(i)
@@ -182,7 +182,7 @@ func _aircraft_change() -> void:
 		and screen.munition_rows.keys() == _catalog.get_aircraft("uav_01")["equipment_ids"], screen.loadout)
 	screen.fill_with("light")
 	screen.set_aircraft("ac_3")
-	_check("aynı tipte yükleme korunur", int(screen.loadout.get("light", 0)) == 12 and screen.aircraft_uid == "ac_3", screen.loadout)
+	_check("aynı tipte yükleme korunur", int(screen.loadout.get("light", 0)) == 24 and screen.aircraft_uid == "ac_3", screen.loadout)
 	_check("önizleme ve gövde seçili uçağı gösterir", screen.hull_bar.get_value_text() == "100/100"
 		and screen.preview.title_label.text.begins_with(_catalog.get_aircraft("uav_01")["display_name"]), null)
 	# Önizlemede kanat altı seçilen yüklemeyi gösterir (KURALLAR §42): büyükler içte, biçim mühimmata göre.

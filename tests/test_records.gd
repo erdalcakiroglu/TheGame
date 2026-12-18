@@ -33,7 +33,7 @@ func _init() -> void:
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
 	load("res://tests/fixed_balance.gd").pin_start(_catalog)
 	Texts.load_locale(_catalog.language)
-	_missions = _catalog.get_available_missions().map(func(m): return str(m["id"]))
+	_missions = _catalog.get_scored_missions().map(func(m): return str(m["id"]))
 	await _debrief_success()
 	await _harbor_completion()
 	await _debrief_failure()

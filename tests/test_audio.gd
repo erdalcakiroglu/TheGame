@@ -26,7 +26,7 @@ func _init() -> void:
 	load("res://tests/fixed_balance.gd").pin_scenarios(catalog)
 	var rate := int(catalog.settings["audio_settings"]["mix_rate"])
 	var sounds: Array = catalog.get_all_sounds()
-	_check("16 ses tanımlı", sounds.size() == 16, sounds.size())
+	_check("17 ses tanımlı", sounds.size() == 17, sounds.size())
 	for s in sounds:
 		var id: String = s["id"]
 		var stream := SoundBank.synthesize(s, rate)

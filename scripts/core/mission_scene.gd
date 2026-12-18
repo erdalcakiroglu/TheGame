@@ -22,6 +22,7 @@ const MissionConditions := preload("res://scripts/systems/mission_conditions.gd"
 const EventLog := preload("res://scripts/systems/event_log.gd")
 const AirDefenseSystem := preload("res://scripts/systems/air_defense_system.gd")
 const GameClock := preload("res://scripts/core/game_clock.gd")
+const NavalPatrol := preload("res://scripts/systems/naval_patrol.gd")
 const ReturnSpeed := preload("res://scripts/systems/return_speed.gd")
 const MissionController := preload("res://scripts/systems/mission_controller.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
@@ -54,6 +55,7 @@ var aircraft_uid := ""   # hangardan seçilen uçak; boşsa varsayılan tip
 var _ground_objects: Array = []   # oyuncunun ateş edebildiği tüm yer nesneleri (savunma dahil)
 var _air_defenses: Array = []
 var _moving_objects: Array = []   # devriye gezen yer hedefleri (gemi, konvoy); savunmaları AirDefenseSystem yürütür
+var naval_patrol: RefCounted = null   # NavalPatrol: rıhtımdan çıkıp adayı dolaşan gemiler (KURALLAR §99); yoksa null
 var _defense_system: RefCounted
 var _controller: RefCounted      # MissionController
 var _combat: RefCounted
@@ -132,8 +134,10 @@ func _ready() -> void:
 	var stock := {}          # hangardan uçulan görevde depodaki mühimmat; hangar dışı görevde sınırsız
 	var stock_limited := false
 	var hangar: Array = []
+	var region: Dictionary = {}
 	if aircraft_uid != "":
 		var state: RefCounted = SaveService.load_or_create(catalog)["state"]
+		region = state.worlds.get(str(mission_data.get("world_id", "")), {})
 		var entry: Dictionary = state.get_aircraft(aircraft_uid)
 		stock = state.munitions.duplicate()
 		stock_limited = true
@@ -166,7 +170,8 @@ func _ready() -> void:
 	var world_size := Vector2(map_data["world_size"][0], map_data["world_size"][1])
 	var spawn: Array = map_data["spawn_points"][0]["position"]
 	_spawn_ground_objects(mission_data)
-	_spawn_air_defenses(mission_data)
+	_spawn_air_defenses(mission_data, resume_data.get("state", region).get("targets", {}))
+	_setup_naval_patrol(map_data)
 	_aircraft.setup(aircraft_data, Vector2(spawn[0], spawn[1]), world_size, float(map_data["base_radius"]))
 	if aircraft_name != "":
 		_aircraft.display_name = aircraft_name
@@ -212,7 +217,11 @@ func _ready() -> void:
 	if hangar.is_empty():
 		hangar = [{"uid": "", "type_id": type_id, "name": _aircraft.display_name, "hp": _aircraft.hp, "repair_days": 0}]
 	_roster = SortieRoster.new(hangar, aircraft_uid)
-	_controller.has_spare = func(): return not _roster.spares().is_empty()
+	if mission_data.get("air_start", false):
+		_aircraft.free_flight = true
+		_aircraft.start_free_flight(Rect2(Vector2.ZERO, world_size), _aircraft.position, 0.0)
+	else:
+		_controller.has_spare = func(): return not _roster.spares().is_empty()
 	_aircraft.hangar_change.connect(_on_hangar_change)
 	_aircraft.disabled.connect(_on_aircraft_disabled)
 	# Görev HUD'u (UI-07). ModernHud eski MissionHud'dan türer: veri ve komutlar onda kalır.
@@ -232,7 +241,6 @@ func _ready() -> void:
 		guide.task_completed.connect(func(_index: int): hud.set_task_states(guide.done))
 	hud.abandon_requested.connect(_controller.abandon)
 	hud.save_exit_requested.connect(save_and_exit)
-	hud.show_message(Texts.t("hud.seed", [mission_seed]))
 	_cues = DelayQueue.new()
 	add_child(_cues)
 	_cues.setup(_clock)
@@ -367,6 +375,8 @@ func _process(delta: float) -> void:
 
 
 func _advance(game_step: float) -> void:
+	if naval_patrol != null:   # gemiler ve üzerlerindeki savunma, savunma ve çatışma adımından önce yerleşir
+		naval_patrol.update(_clock.elapsed)
 	_aircraft.tick(game_step)
 	_return_speed.update(_aircraft.is_returning_to_base())
 	_defense_system.tick(game_step)
@@ -432,7 +442,7 @@ func _exit_tree() -> void:
 		_event_log.save(EVENT_LOG_PATH)
 
 
-func _spawn_air_defenses(mission_data: Dictionary) -> void:
+func _spawn_air_defenses(mission_data: Dictionary, saved: Dictionary = {}) -> void:
 	for spawn in mission_data["air_defense_spawns"]:
 		var defense: Node2D = AirDefenseScene.instantiate()
 		_ground_objects_root.add_child(defense)
@@ -446,6 +456,7 @@ func _spawn_air_defenses(mission_data: Dictionary) -> void:
 			defense.set_patrol(Vector2(to[0], to[1]), float(spawn["patrol"]["speed"]))
 		if spawn.has("activation_range"):
 			defense.set_dormant(float(spawn["activation_range"]))
+		defense.place_deployment(saved.get(defense.instance_id, {}))
 		_air_defenses.append(defense)
 		_ground_objects.append(defense)
 	for host in _ground_objects.duplicate():
@@ -457,6 +468,8 @@ func _spawn_air_defenses(mission_data: Dictionary) -> void:
 ## (`defense_id`, zorlukla) alır. Ayrıca vurulamaz: `_ground_objects`'e girmez, görev hedefi ya da ödül değildir.
 func _spawn_onboard_defense(host: Node2D) -> void:
 	var spec: Dictionary = catalog.get_ground_target(host.target_id).get("onboard_defense", {})
+	if host.ship_class != "":
+		spec = {"defense_id": "hisar_o" if host.ship_class == "frigate" else "hisar_a", "active_min_hp_percent": 50}
 	if spec.is_empty():
 		return
 	var data: Dictionary = catalog.get_air_defense(str(spec["defense_id"]))
@@ -473,12 +486,29 @@ func _spawn_onboard_defense(host: Node2D) -> void:
 	_air_defenses.append(defense)
 
 
+## Devriye gemileri (KURALLAR §99): rota harita verisindedir (`visual.naval_route`); gemi konumu görev saatinden
+## hesaplanır, görünüm yalnız okur.
+func _setup_naval_patrol(map_data: Dictionary) -> void:
+	var route: Dictionary = map_data.get("visual", {}).get("naval_route", {})
+	var ships: Array = _ground_objects.filter(func(o): return o.ship_class != "")
+	if route.is_empty() or ships.is_empty():
+		return
+	naval_patrol = NavalPatrol.new(route)
+	for ship in ships:
+		naval_patrol.add_ship(ship)
+	naval_patrol.update(0.0)
+
+
 func _spawn_ground_objects(mission_data: Dictionary) -> void:
 	for spawn in mission_data["object_spawns"]:
 		var obj: Node2D = GroundObjectScene.instantiate()
 		_ground_objects_root.add_child(obj)
 		var pos: Array = spawn["position"]
 		obj.setup(str(spawn["id"]), catalog.get_ground_target(str(spawn["target_id"])), Vector2(pos[0], pos[1]))
+		obj.ship_class = str(spawn.get("ship_class", ""))
+		if obj.ship_class != "":
+			obj.display_name = Texts.t("navy." + obj.ship_class)
+		obj.set_facing(float(spawn.get("facing_deg", 180.0)))
 		if spawn.has("patrol"):   # gemi, konvoy (KURALLAR §65)
 			var to: Array = spawn["patrol"]["to"]
 			obj.set_patrol(Vector2(to[0], to[1]), float(spawn["patrol"]["speed"]))
@@ -490,7 +520,7 @@ func _spawn_ground_objects(mission_data: Dictionary) -> void:
 func _setup_fog(mission_data: Dictionary, world_size: Vector2, fog_settings: Dictionary) -> void:
 	_fog = FogSystem.new(world_size, mission_data["fog_zones"], float(fog_settings["cell_size"]))
 	for obj in _ground_objects:
-		obj.visible = _fog.is_revealed(obj.position)
+		obj.visible = _is_spotted(obj)
 	_update_fog(false)
 	for defense in _air_defenses:
 		defense.follow_host()
@@ -513,12 +543,24 @@ func _update_fog(announce: bool) -> void:
 		_fog.reveal(_aircraft.position, camera_direction(), _aircraft.sensors)
 	# Her adımda bakılır: devriyedeki savunma daha önce açılmış bölgeye de girebilir.
 	for obj in _ground_objects:
-		if not obj.visible and _fog.is_revealed(obj.position):
+		if not obj.visible and _is_spotted(obj):
 			obj.visible = true
 			if announce:
 				_hud.show_message(Texts.t("fog.spotted", [obj.display_name]))
 				_event_log.record(_clock.elapsed, obj.instance_id, "target_spotted", {})
 
+
+
+## Nesne görüldü mü: sisi açılmış yerdeki nesne görülür. Dağ deposu kamuflajlıdır: ayrıca kapısının önden
+## görülmesi gerekir (KURALLAR §92); arkadan ya da yandan geçen uçak yalnız yamacı görür.
+func _is_spotted(obj: Node2D) -> bool:
+	if not _fog.is_revealed(obj.position):
+		return false
+	if obj.protection.is_empty():
+		return true
+	if not _sensors_active():
+		return false
+	return _fog.sight.spots(obj) if _fog.sight != null else obj.is_exposed_to(_aircraft.position)
 
 
 ## Oyun olaylarını sinyallerden dinleyip olay kaydına yazar (kayıt oyun durumunu değiştirmez).
@@ -573,6 +615,10 @@ func _on_mission_finished(result: Dictionary) -> void:
 	result["previous_aircraft"] = _roster.get_previous_results()
 	result["munitions_lost"] = _munitions_lost.duplicate()
 	_event_log.record(_clock.elapsed, "mission", "mission_finished", result.duplicate(true))
+	if _controller.free_flight:
+		MissionSaveService.delete()
+		SceneFlow.go_to_mission_center(get_tree(), catalog, mission_id)
+		return
 	_apply_to_fleet(result)
 	MissionSaveService.delete()   # biten görevin askı kaydı kalmaz
 	# Uçak düştüyse enkaz patlaması görülsün diye sonuç ekranı kısa süre bekler (kayıt hemen yazılır).
@@ -687,16 +733,20 @@ func apply_world() -> void:
 	var world_id := _world_id()
 	if world_id == "":
 		return
-	var snapshot: Dictionary = SaveService.load_or_create(catalog)["state"].worlds.get(world_id, {})
+	var career: RefCounted = SaveService.load_or_create(catalog)["state"]
+	var snapshot: Dictionary = career.worlds.get(world_id, {})
 	if snapshot.is_empty():
 		return
 	_restoring = true
 	if _controller.route != null:
 		_controller.route.restore(snapshot.get("routes", {}).get(mission_id, {}), false)
-	WorldState.apply(snapshot, _ground_objects, _fog)
+	WorldState.apply(snapshot, _ground_objects, _fog, WorldState.confirmed_ids(catalog, career.best_scores, world_id))
 	for defense in _onboard_defenses():
 		defense.follow_host()
 	_restoring = false
+	# Hedefler önceki harekâtlardan tamamsa görev açılır açılmaz bitmesin: uçak uçup inince biter (KURALLAR §94).
+	if _controller.all_objectives_done():
+		_aircraft.needs_sortie = true
 
 
 # --- Görev kaydı (SAVE-01) ----------------------------------------------------------------------------------------
@@ -753,6 +803,7 @@ func capture() -> Dictionary:
 			"saved_at": Time.get_datetime_string_from_system(true),
 		},
 		"setup": {
+			"content": catalog.get_mission(mission_id).get("fingerprint", ""),
 			"mission_id": mission_id, "weather_id": weather_id, "weather_choice": weather_choice, "difficulty_id": difficulty_id,
 			"aircraft_uid": aircraft_uid, "loadout": loadout.duplicate(), "seed": str(_mission_seed),
 		},

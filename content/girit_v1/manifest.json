@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "kind": "map",
+  "id": "girit",
+  "version": 1,
+  "files": {
+    "credits.txt": "6e3491a6608b524ec550b6bd98400d3ce36860412698f26f4dedec5aaebb52d7",
+    "locales/en.json": "056214d52bba0380400776ea8b0ab6c8e2148cbb6892dea0bdc2250d068920cc",
+    "locales/tr.json": "321bff21da12ee4aadee35ee39866c6b2eb0d59df33c8cf8274968c2d916456e",
+    "map.json": "5d124a1a139405e749a192d663238dfe7c7d556f8ad7210fdbaf68a583f485a5",
+    "preview.png": "8fd5093f64b30e55f8ba4d852b2767262043517b059b067a1a4a470861dbecbe",
+    "terrain.bin": "3dcfc896d8fc6e30e9660b0fdac787a904e91c7916daf1148b9e57c7423d71e8",
+    "vegetation.json": "d154cf5a456a3cd566be0446e8eedfffce0899a752697f63a935249526127b3b"
+  }
+}

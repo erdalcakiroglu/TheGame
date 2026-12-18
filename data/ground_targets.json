@@ -108,6 +108,20 @@
       ]
     },
     {
+      "id": "mountain_depot",
+      "sprite_id": "",
+      "max_hp": 180,
+      "protection": { "front_arc_deg": 110, "armor": 25, "hit_penalty": 10 },
+      "visual": { "shape": "tunnel", "size": 40, "color": "7d7666", "outline_color": "1b1b1b", "soldiers": 8, "buildings": [] },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
+    },
+    {
       "id": "thaad",
       "sprite_id": "",
       "max_hp": 120,

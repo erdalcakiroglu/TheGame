@@ -58,5 +58,45 @@ static func apply(settings: Dictionary, id: String, world: Node3D, cloud_cover: 
 		sky.ground_horizon_color *= tint.call("horizon_tint")
 		sky.sky_cover_modulate *= tint.call("horizon_tint")
 		var environment: Environment = world.environment
+		sky.sun_angle_max = 8.0 + cloud_cover * 6.0
+		sky.sun_curve = 0.11
+		environment.fog_sun_scatter = 0.16 * strength if id != "night" else 0.0
 		environment.fog_light_color *= tint.call("horizon_tint")
 		environment.ambient_light_energy *= float(level["ambient_scale"])
+		if id == "night":
+			var night := ShaderMaterial.new()
+			night.shader = preload("res://scripts/view3d/night_sky.gdshader")
+			night.set_shader_parameter("moon_dir", sun.global_basis.z.normalized())
+			night.set_shader_parameter("cover", cloud_cover)
+			environment.sky.sky_material = night
+			sky.sky_cover_modulate = Color("586984").lerp(Color("39455b"), cloud_cover)
+			environment.fog_light_color = Color("394966")
+		else:
+			environment.sky.sky_material = sky
+		if id == "morning" or id == "evening":
+			var dawn := id == "morning"
+			# Alçak güneşin nehir ve deniz üzerindeki parlak izini sınırla.
+			sun.light_specular *= lerpf(0.28, 0.65, cloud_cover)
+			var warmth := (1.0 - cloud_cover) * 0.48
+			var horizon := Color("ffcfaa") if dawn else Color("ff885c")
+			sky.sky_horizon_color = sky.sky_horizon_color.lerp(horizon, warmth)
+			sky.sky_top_color = sky.sky_top_color.lerp(Color("547abc") if dawn else Color("514684"), warmth)
+			sky.sky_curve = 0.22 if dawn else 0.18
+			environment.fog_light_color = environment.fog_light_color.lerp(horizon, warmth * 0.64)
+			environment.fog_sun_scatter += warmth * 0.32
+			if not dawn:
+				# Ufukta sıcak ışık, üstte ve gölgelerde daha serin bir ton.
+				sky.ground_horizon_color = sky.ground_horizon_color.lerp(sky.sky_horizon_color, 0.88)
+				sky.sun_angle_max += warmth * 12.0
+				sky.sun_curve = 0.11 + warmth * 0.14
+				environment.fog_sun_scatter += warmth * 0.22
+				environment.ambient_light_color = Color("b9c8ff")
+				environment.ambient_light_sky_contribution = 1.0 - warmth * 0.22
+			var twilight := ShaderMaterial.new()
+			twilight.shader = preload("res://scripts/view3d/twilight.gdshader")
+			twilight.set_shader_parameter("sun_dir", sun.global_basis.z.normalized())
+			twilight.set_shader_parameter("zenith", sky.sky_top_color)
+			twilight.set_shader_parameter("horizon", sky.sky_horizon_color)
+			twilight.set_shader_parameter("cover", cloud_cover)
+			twilight.set_shader_parameter("dawn", dawn)
+			environment.sky.sky_material = twilight

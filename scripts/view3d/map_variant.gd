@@ -43,7 +43,7 @@ static func mission_data(source: Dictionary, settings: Dictionary) -> Dictionary
 	var shift := margin(settings, str(source["map_id"]))
 	if shift == 0.0:
 		return result
-	for key in ["object_spawns", "air_defense_spawns", "fog_zones"]:
+	for key in ["object_spawns", "air_defense_spawns", "fog_zones", "scenery"]:
 		for item in result.get(key, []):
 			item["position"] = _moved(item["position"], shift)
 			if item.has("patrol"):

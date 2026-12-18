@@ -16,6 +16,10 @@ var cell_size := 1.0
 var columns := 0
 var rows := 0
 
+## Kayıt hangi sis alanlarıyla alındığını yazıyor mu? 15 Aralık 2026'dan önceki kayıtlar yazmaz (KURALLAR §94).
+var zones_known := true
+
+var _zones: Array = []
 var _fogged := PackedByteArray()   # 1 = sisli
 var _scanned_from := Vector2.INF
 var _scanned_angle := 0.0
@@ -28,13 +32,35 @@ func _init(world_size: Vector2, zones: Array, size_of_cell: float) -> void:
 	rows = ceili(world_size.y / cell_size)
 	_fogged.resize(columns * rows)
 	_fogged.fill(0)
+	_zones = zones
+	close_zones(zones)
+
+
+func get_zones() -> Array:
+	return _zones
+
+
+static func zone_contains(zone: Dictionary, point: Vector2) -> bool:
+	return point.distance_to(Vector2(zone["position"][0], zone["position"][1])) <= float(zone["radius"])
+
+
+## Verilen sis alanlarını kapatır; başka bir alanla (`_zones` içinde olup listede olmayan) ortak kareler olduğu gibi kalır.
+func close_zones(zones: Array) -> void:
+	var others: Array = _zones.filter(func(zone): return not zones.has(zone))
 	for zone in zones:
 		var center := Vector2(zone["position"][0], zone["position"][1])
 		var radius := float(zone["radius"])
-		for y in rows:
-			for x in columns:
-				if _cell_center(x, y).distance_to(center) <= radius:
+		for y in range(maxi(0, floori((center.y - radius) / cell_size)), mini(rows, ceili((center.y + radius) / cell_size))):
+			for x in range(maxi(0, floori((center.x - radius) / cell_size)), mini(columns, ceili((center.x + radius) / cell_size))):
+				var point := _cell_center(x, y)
+				if zone_contains(zone, point) and not others.any(func(other): return zone_contains(other, point)):
 					_fogged[y * columns + x] = 1
+	zones_known = true
+
+
+## Alanın kayıttaki adı: konumu ya da yarıçapı değişen alan yeni alan sayılır.
+static func _zone_key(zone: Dictionary) -> String:
+	return "%d,%d,%d" % [roundi(float(zone["position"][0])), roundi(float(zone["position"][1])), roundi(float(zone["radius"]))]
 
 
 func is_fogged_cell(x: int, y: int) -> bool:
@@ -93,14 +119,18 @@ func _cell_center(x: int, y: int) -> Vector2:
 	return Vector2(x + 0.5, y + 0.5) * cell_size
 
 
-## Görev kaydı (SAVE-01): açılmış kareler (base64) ve son tarama noktası.
+## Görev kaydı (SAVE-01): açılmış kareler (base64), son tarama noktası ve kaydın bildiği sis alanları.
 func to_save() -> Dictionary:
 	var scanned: Variant = null if _scanned_from == Vector2.INF else [_scanned_from.x, _scanned_from.y]
-	return {"columns": columns, "rows": rows, "cells": Marshalls.raw_to_base64(_fogged),
+	var data := {"columns": columns, "rows": rows, "cells": Marshalls.raw_to_base64(_fogged),
 		"scanned_from": scanned, "scanned_angle": _scanned_angle, "scanned_height": _scanned_height}
+	if zones_known:
+		data["zones"] = _zones.map(_zone_key)
+	return data
 
 
-## Izgara boyutu uymuyorsa (harita değişmiş) false döner ve sis olduğu gibi kalır.
+## Izgara boyutu uymuyorsa (harita değişmiş) false döner ve sis olduğu gibi kalır. Kayıttan sonra eklenen sis
+## alanları kapalı başlar. Kayıt alanlarını yazmıyorsa `zones_known` false olur; kararı WorldState verir.
 func from_save(data: Dictionary) -> bool:
 	var cells := Marshalls.base64_to_raw(str(data["cells"]))
 	if int(data["columns"]) != columns or int(data["rows"]) != rows or cells.size() != _fogged.size():
@@ -110,5 +140,9 @@ func from_save(data: Dictionary) -> bool:
 	_scanned_from = Vector2(float(scanned[0]), float(scanned[1])) if typeof(scanned) == TYPE_ARRAY else Vector2.INF
 	_scanned_angle = float(data["scanned_angle"])
 	_scanned_height = float(data["scanned_height"])
+	zones_known = typeof(data.get("zones")) == TYPE_ARRAY
+	if zones_known:
+		var saved: Array = data["zones"]
+		close_zones(_zones.filter(func(zone): return not saved.has(_zone_key(zone))))
 	changed.emit()
 	return true

@@ -30,12 +30,16 @@ func _init() -> void:
 	var first := true
 	for mission in catalog.get_all_missions():
 		var mission_id := str(mission["id"])
+		# Rota görevleri (Turna Havzası, test_basin_scene.gd) ve serbest uçuş (Girit, test_girit.gd) yerleştirilmiş
+		# hedef içermez; yerleşim denetimi yalnız hedefli görevlere uygulanır.
+		if mission.has("route") or mission.get("free_flight", false):
+			continue
 		var scene: Node = await _open(catalog, mission_id)
 		if scene == null:
 			_check("%s: sahne kurulur" % mission_id, false, [])
 			continue
 		var map: Dictionary = scene._get_map_data(str(mission["map_id"]))
-		if first:
+		if first and scene._ground_objects.size() >= 2:
 			first = false
 			_self_test(scene, map)
 		var issues: Array = Audit.audit(scene, map)

@@ -1,0 +1,42 @@
+{
+  "asset_path": "",
+  "base_radius": 60,
+  "runway_heading_deg": 0,
+  "runway_length": 360,
+  "runway_click_width": 126,
+  "recovery_zone": {
+    "side": 150,
+    "radius": 35
+  },
+  "pattern_side": "left",
+  "visual": {
+    "sea_color": "1d5c85",
+    "land_color": "86ab57",
+    "forest_color": "2e6a35",
+    "mountain_color": "8a7d66",
+    "shallow_color": "49b3c2",
+    "foam_color": "e4f6f2",
+    "sand_color": "dcc891",
+    "land_light_color": "a8c46a",
+    "land_dark_color": "6a8f45",
+    "forest_light_color": "54964a",
+    "mountain_light_color": "c3b79f",
+    "mountain_shadow_color": "5b5045",
+    "snow_color": "f2f4f6",
+    "river_color": "3f97c4",
+    "road_color": "8a5a2b",
+    "grid_color": "ffffff22",
+    "border_color": "ff3b30",
+    "base_color": "3b5b7a",
+    "runway_color": "4a4f57",
+    "grid_step": 1024,
+    "island_radius_ratio": 0.35,
+    "island_noise": 0.15,
+    "island_point_count": 96,
+    "tree_spacing": 150,
+    "snow_min_size": 70,
+    "ridges": [],
+    "forests": [],
+    "rivers": []
+  }
+}

@@ -15,3 +15,6 @@ addons/terrain_3d/**/~*.TMP
 demo/
 build/
 /Godot_v*.exe/
+
+# Python
+__pycache__/

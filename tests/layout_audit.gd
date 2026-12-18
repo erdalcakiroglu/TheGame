@@ -16,6 +16,7 @@ static var pad_drop := 14.0         # beton zemin ayak izindeki en yüksek nokta
 static var river_bank := 1.5        # nehir yatağı ve kıyı şevi: orta çizgiden yarım genişliğin bu katına kadar (terrain_model)
 ## Suya ya da eğime göre ölçülmeyenler: deniz üssü kıyıdadır, köprü nehri aşar, gemi ve konvoy hareketlidir.
 const NOT_ON_GROUND := ["naval", "bridge", "ship"]
+const IN_MOUNTAIN := ["tunnel"]   # dağ deposu yamaca gömülüdür: eğim ve kaide ölçülmez (avlusu test_roads.gd'de)
 
 
 static func audit(scene: Node, map: Dictionary) -> Array:
@@ -63,7 +64,9 @@ static func audit(scene: Node, map: Dictionary) -> Array:
 				low = minf(low, terrain.get_surface(p))
 				high = maxf(high, terrain.get_surface(p))
 			var slope := (high - low) / maxf(1.8 * (box["half"] as Vector2).length(), 1.0)
-			if slope > slope_limit:
+			if IN_MOUNTAIN.has(box["shape"]):
+				pass
+			elif slope > slope_limit:
 				issues.append({"kind": "slope", "id": id, "text": "yükseklik farkı %.1f, eğim %.2f" % [high - low, slope]})
 			elif box["shape"] != "camp" and not box["defense"]:
 				var bottom := INF

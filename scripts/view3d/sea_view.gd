@@ -8,6 +8,7 @@ const FAR := 14000.0
 const AHEAD := 450.0      # sık bölge kameranın bu kadar ilerisine ortalanır
 
 var material := ShaderMaterial.new()
+var shore_rocks := 0
 
 
 func build(model: RefCounted, waves: Texture2D) -> void:
@@ -20,6 +21,65 @@ func build(model: RefCounted, waves: Texture2D) -> void:
 	material_override = material
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh = _grid()
+	_build_shore(model)
+
+
+## Kıyı çizgisindeki küçük kayalıklar yalnızca görseldir.
+func _build_shore(model: RefCounted) -> void:
+	var clusters := FastNoiseLite.new()
+	clusters.frequency = 0.003
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7193 + model.size
+	var stride := maxi(1, roundi(20.0 / model.cell))
+	var chunks := {}
+	for y in range(1, model.size - 1, stride):
+		for x in range(1, model.size - 1, stride):
+			var index: int = y * model.size + x
+			if absf(model.coast[index]) > 12.0:
+				continue
+			var center := Vector2(x, y) * float(model.cell)
+			if clusters.get_noise_2dv(center) < 0.23 or center.distance_to(model.base_position) < 300.0:
+				continue
+			for i in 4:
+				var p := center + Vector2(rng.randf_range(-11, 11), rng.randf_range(-11, 11))
+				var h: float = model.get_height(p)
+				if h < -2.8 or h > 2.0:
+					continue
+				var radius := rng.randf_range(2.4, 7.0)
+				var scale3 := Vector3(radius, radius * rng.randf_range(0.36, 0.75), radius * 0.72)
+				var basis3 := Basis(Vector3.UP, rng.randf() * TAU).scaled_local(scale3)
+				var key := Vector2i((p / 512.0).floor())
+				if not chunks.has(key):
+					chunks[key] = []
+				chunks[key].append(Transform3D(basis3, Vector3(p.x, h - 0.3, p.y)))
+	var rock := SphereMesh.new()
+	rock.radial_segments = 6
+	rock.rings = 2
+	rock.radius = 1.0
+	rock.height = 2.0
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color("82796a")
+	stone.vertex_color_use_as_albedo = true
+	stone.roughness = 0.62
+	rock.material = stone
+	for key in chunks:
+		var group := MultiMeshInstance3D.new()
+		# Deniz ağı kamerayı izler, kayalar dünya koordinatlarında kalır.
+		group.top_level = true
+		group.visibility_range_end = 1900.0
+		group.visibility_range_end_margin = 100.0
+		group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var multi := MultiMesh.new()
+		multi.transform_format = MultiMesh.TRANSFORM_3D
+		multi.use_colors = true
+		multi.mesh = rock
+		multi.instance_count = chunks[key].size()
+		for i in multi.instance_count:
+			multi.set_instance_transform(i, chunks[key][i])
+			multi.set_instance_color(i, Color.WHITE * rng.randf_range(0.55, 1.0))
+		shore_rocks += multi.instance_count
+		group.multimesh = multi
+		add_child(group)
 
 
 ## state: data/view3d.json › weather › <hava> › sea. wind_to sıfırsa yön değişmez.

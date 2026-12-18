@@ -193,7 +193,7 @@ static func from_dict(data: Variant, catalog: RefCounted, errors: PackedStringAr
 		for world_id in saved_worlds:
 			var world: Variant = saved_worlds[world_id]
 			if typeof(world) != TYPE_DICTIONARY or not _valid_routes(world.get("routes", {})) or typeof(world.get("targets")) != TYPE_DICTIONARY \
-					or (world["targets"] as Dictionary).values().any(func(t): return typeof(t) != TYPE_DICTIONARY or not _is_count(t.get("hp"))):
+					or (world["targets"] as Dictionary).values().any(func(t): return not _valid_target(t)):
 				errors.append("corrupt world record: %s" % world_id)
 			else:
 				state.worlds[str(world_id)] = (world as Dictionary).duplicate(true)
@@ -220,7 +220,32 @@ static func localized_name(aircraft_name: String, languages: Array) -> String:
 	return aircraft_name
 
 
-## Geçmiş satırında bulunan alanların türü doğru mu? (Eski kayıtlarda bazı alanlar yoktur.)
+## Eski kayıtlarda mevzi ve bekleme bilgisi bulunmaz.
+static func _valid_target(target: Variant) -> bool:
+	if typeof(target) != TYPE_DICTIONARY or not _is_count(target.get("hp")):
+		return false
+	if target.has("wreck_pose"):
+		var pose: Variant = target.wreck_pose
+		if typeof(pose) != TYPE_ARRAY or pose.size() != 3:
+			return false
+		for component in pose:
+			if typeof(component) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(component)):
+				return false
+	var info: Variant = target.get("deployment", {})
+	if typeof(info) != TYPE_DICTIONARY or not _is_count(info.get("days", 0)):
+		return false
+	for key in ["offset", "wreck"]:
+		if not info.has(key):
+			continue
+		var pair: Variant = info[key]
+		if typeof(pair) != TYPE_ARRAY or pair.size() != 2:
+			return false
+		for value in pair:
+			if typeof(value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(value)):
+				return false
+	return true
+
+
 static func _valid_routes(routes: Variant) -> bool:
 	if typeof(routes) != TYPE_DICTIONARY:
 		return false
@@ -233,6 +258,7 @@ static func _valid_routes(routes: Variant) -> bool:
 	return true
 
 
+## Geçmiş satırında bulunan alanların türü doğru mu? (Eski kayıtlarda bazı alanlar yoktur.)
 static func _is_history_item(item: Variant) -> bool:
 	if typeof(item) != TYPE_DICTIONARY:
 		return false

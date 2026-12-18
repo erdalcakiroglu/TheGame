@@ -70,6 +70,9 @@ func refresh() -> void:
 			var reason: String = combat.range_reason(_aircraft, _target)
 			key = "info.in_range" if reason == "" else "info." + reason
 		lines.append(Texts.t(key, [munition["display_name"]]))
+	var protection: Variant = _target.get("protection")   # dağ deposu (KURALLAR §92)
+	if protection is Dictionary and not protection.is_empty():
+		lines.append(Texts.t("info.protection", [int(protection["armor"]), int(protection["hit_penalty"])]))
 	if "fire_interval" in _target:   # hava savunması
 		lines.append(Texts.t("info.defense", [int(_target.weapon_range), int(_target.ceiling_m), int(_target.hit_chance),
 			_target.damage_to_aircraft]))

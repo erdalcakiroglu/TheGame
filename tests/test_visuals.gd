@@ -27,12 +27,63 @@ func _init() -> void:
 
 	await _test_theme(catalog)
 	_test_terrain(catalog)
+	_test_auto_quality()
+	_test_propellers()
+	_test_wheel_finish()
+	_test_heat()
 
 	SceneFlow.start_mission(self, catalog, {"light": 3}, "clear", "sample_standard")
 	for i in 5:
 		await process_frame
 	var scene := current_scene
 	scene.set_process(false)
+	var base: Node3D = scene.world.base
+	var night: bool = scene.daytime_id == "night"
+	base.set_night(true)
+	_check("gece kuleler ve araç farları", base._searchlights.size() == 4
+		and base._headlights.size() == 2 + base.engines.size()
+		and (base._searchlights + base._headlights).all(func(l): return l.visible), [])
+	var start_basis: Basis = base._searchlights[0].basis
+	base.update_service(3.0)
+	_check("projektör görev saatiyle tarar", not start_basis.is_equal_approx(base._searchlights[0].basis), [])
+	base.update_service(0.0)
+	_check("gece hangar tabelaları ve tavan ışıkları", base._hangar_signs.size() == 3
+		and base._hangar_signs.all(func(s): return not s.shaded)
+		and base._hangar_lights.size() == 4 and base._hangar_lights.all(func(l): return l.light_energy == 6.0), [])
+	_check("pist ışık izleri tek grupta", base._spill.visible and base._spill.multimesh.instance_count > 50, [])
+	base.set_wet(true)
+	_check("ıslak zeminde ışık izi", base._spill_material.get_shader_parameter("wet") == 1.0, [])
+	base.set_wet(false)
+	_check("kuru zeminde ışık izi", base._spill_material.get_shader_parameter("wet") == 0.0, [])
+	_check("gece pist parıltısı ve bina ışıkları", base._halos.visible and base._halos.multimesh.instance_count > 0
+		and not base._windows.is_empty() and base._windows.all(func(p): return p.material_overlay != null), base._halos.multimesh.instance_count)
+	_check("gece apron ve pist ışıkları", base._apron_lights.size() == 3 and base._apron_lights.all(func(l): return l.visible)
+		and base._lenses.get_shader_parameter("intensity") > 1.0, base._lenses)
+	base.set_night(false)
+	_check("gündüz projektör ve farlar kapalı", (base._searchlights + base._headlights).all(func(l): return not l.visible), [])
+	_check("gündüz hangar ve pist aydınlatması sıfırlanır", not base._spill.visible
+		and base._hangar_signs.all(func(s): return s.shaded)
+		and base._hangar_lights.all(func(l): return l.light_energy == 4.0), [])
+	_check("gündüz pist parıltısı ve bina ışıkları kapanır", not base._halos.visible and base._windows.all(func(p): return p.material_overlay == null), null)
+	_check("gündüz apron projektörleri ve ek parlaklık kapanır", base._apron_lights.all(func(l): return not l.visible)
+		and base._lenses.get_shader_parameter("intensity") == 1.0, null)
+	base.set_night(night)
+	var vegetation: Node3D = scene.world.vegetation
+	_check("kıyıda kayalıklar oluşur", scene.world.sea.shore_rocks > 0, scene.world.sea.shore_rocks)
+	_check("ağaçların uzak modeli var", not vegetation._tree_chunks.is_empty(), vegetation._tree_chunks.size())
+	if not vegetation._tree_chunks.is_empty():
+		var chunk = vegetation._tree_chunks[0]
+		var count: int = chunk.multi.instance_count
+		vegetation.update_lod(chunk.center + Vector3.RIGHT * 1700.0)
+		_check("uzak ağaçlar sadeleşir", chunk.multi.mesh == chunk.distant and chunk.multi.instance_count == count, count)
+		vegetation.update_lod(chunk.center + Vector3.RIGHT * 1250.0)
+		_check("geçiş sınırında model değişmez", chunk.multi.mesh == chunk.distant, null)
+		vegetation.update_lod(chunk.center)
+		_check("yakın ağaçlar ayrıntılıdır", chunk.multi.mesh == chunk.detailed, null)
+	base.set_wet(true)
+	var wet: float = base._pavement.roughness
+	base.set_wet(false)
+	_check("ıslak pist daha parlak", wet < base._pavement.roughness, wet)
 	var effects: Node3D = scene.effects_3d
 	effects.set_process(false)
 	scene._cues.set_process(false)
@@ -51,6 +102,9 @@ func _init() -> void:
 
 	await _test_window_and_dialog(scene)
 	_test_sound_timing(scene)
+	_test_base_raid(scene, catalog)
+	_test_structure_fire()
+	_test_camp_response(scene)
 
 	# Uçak düşünce sonuç ekranı kısa süre bekler, enkaz patlaması görülür.
 	aircraft.apply_damage(9999)
@@ -67,9 +121,201 @@ func _init() -> void:
 	for i in 3:
 		await process_frame
 	_check("bekleme sonrası sonuç ekranı", current_scene.name == "DebriefingScreen", current_scene.name)
+	await _test_basin_final(catalog)
+	current_scene.queue_free()
+	await create_timer(0.15).timeout
 
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
+
+
+func _test_camp_response(scene: Node) -> void:
+	var view: Node3D = scene.target_views["depot_01"]
+	var team: Node3D = view.response
+	var guards: Node3D = view.soldiers
+	_check("depo çevresinde müdahale aracı ve siperler var", team.engine != null
+		and team.vehicles.size() >= 2 and not guards.cover_slots.is_empty(), team.vehicles.size())
+	if team.engine == null:
+		return
+	var home: Vector3 = team.engine.position
+	var hp: int = view.target.hp
+	var was_visible := view.visible
+	view.visible = true
+	var sounds := []
+	var record := func(id): sounds.append(id)
+	scene._sfx.played.connect(record)
+	view.raise_alarm()
+	scene._sound_alarm(view)
+	scene._sfx.played.disconnect(record)
+	view.visible = was_visible
+	_check("aynı anda tek tesis sireni çalar", sounds == ["siren"], sounds)
+	team.update(2.0)
+	var positions: Array = team.vehicles.map(func(v): return v.node.position)
+	team.update(0.0)
+	_check("yakındaki patlamada araçlar dağılır, itfaiye bekler", home == team.engine.position
+		and team.vehicles.any(func(v): return v.node.position.distance_to(team._ground(v.home)) > 2.0), positions)
+	_check("duraklamada kamp donuyor", positions == team.vehicles.map(func(v): return v.node.position), [])
+	guards.update(10.0)
+	var used := {}
+	for soldier in guards._soldiers:
+		if soldier.goal in guards.cover_slots:
+			used[soldier.goal] = true
+	_check("ulaşılabilir siperler tek kişilik ve askerler yere yatar", guards.sheltered > 0
+		and guards.sheltered == used.size() and guards.prone_count() == guards.count(), used.size())
+	view.show_damage(3, 15)
+	team.update(7.0)
+	_check("hasar alan tesise su püskürtülür", team.engine.water.visible and team.engine.position.distance_to(home) > 25, [])
+	view.raise_alarm()
+	team.update(14.0)
+	_check("araç geri döner, görsel müdahale hedef canını değiştirmez", not team.engine.water.visible
+		and team.engine.position.is_equal_approx(home) and view.target.hp == hp, team.engine.position)
+
+
+func _test_structure_fire() -> void:
+	var fx := preload("res://scripts/view3d/effects_3d.gd").new()
+	root.add_child(fx)
+	fx.setup(null, 83)
+	fx.night = true
+	fx._flash(Vector3.ZERO, 40, 5)
+	fx.advance(0.5)
+	_check("gece patlama ışığı sürer", fx._lights.size() == 1 and fx._lights[0].node.light_energy > 0, [])
+	fx.advance(0.4)
+	_check("gece patlama ışığı söner", fx._lights.is_empty(), [])
+	fx.night = false
+	fx.set_smoke("depot", Vector3.ZERO, 2)
+	fx.advance(0.1)
+	var source: Dictionary = fx._smokes.depot
+	_check("yangında alevler, ışık ve közler belirir", source.flames.size() == 4
+		and source.light.light_energy > 0.0 and fx.count("spark") > 0, source)
+	for i in 125:
+		fx.set_smoke("depot", Vector3.RIGHT, 2)
+		fx.advance(0.1)
+	_check("konum güncellemesi yangını uzatmaz, yalnız duman kalır", source.flames.is_empty()
+		and source.light == null and fx.count("smoke") > 0, source)
+	for i in 320:
+		fx.advance(0.1)
+	_check("soğuyan yapıda duman dağılır", fx.count("smoke") == 0, fx.count("smoke"))
+	fx.set_smoke("other", Vector3.ZERO, 2)
+	fx.restore_burn_ages({"other": fx.burn_ages().depot})
+	fx.advance(0.1)
+	_check("kayıttaki sönmüş yangın tekrar başlamaz", fx._smokes.other.flames.is_empty() and fx.count("smoke") == 0, [])
+	fx.set_smoke("depot", Vector3.ZERO, 3)
+	fx.advance(0.1)
+	_check("hasar arttığında yangın yeniden başlar", source.flames.size() == 5, source)
+	var bursts := []
+	fx.blasted.connect(func(_at, power): bursts.append(power))
+	fx.depot_blast("depot")
+	for step in 25:
+		fx.advance(0.1)
+	_check("depoda üç ikincil patlama olur", bursts.size() == 3, bursts)
+	fx.free()
+
+
+func _test_basin_final(catalog: RefCounted) -> void:
+	SceneFlow.start_mission(self, catalog, {"light": 24}, "fog", "basin_final")
+	for i in 600:
+		await process_frame
+		if current_scene != null and current_scene.get("_base_raid") != null:
+			break
+	var scene := current_scene
+	_check("Four Horizons açılır", scene != null and scene.get("_base_raid") != null, scene)
+	if scene == null or scene.get("_base_raid") == null:
+		return
+	scene.set_process(false)
+	var raid: RefCounted = scene._base_raid
+	var events := []
+	raid.auto_reloaded.connect(func(): events.append("reload"))
+	raid.intercepted.connect(func(i): events.append(i))
+	raid.hit.connect(func(hp): events.append(hp))
+	for second in range(1, 121):
+		scene._clock.elapsed = second + 0.03
+		scene._advance(1.0)
+		if second == 29:
+			_check("ilk dalgada dört füze biter, erken ikmal açık", raid.ammo == 0 and scene._resupply_button.visible, raid.ammo)
+		if second == 90:
+			_check("ikinci alarmdan önce otomatik ikmal", raid.ammo == 4 and not scene._resupply_button.visible, raid.ammo)
+	_check("sekiz İHA önlenir, üs ve görev korunur", scene._controller.base_hp == 100
+		and scene._controller.status == scene._controller.Status.RUNNING and events == [0, 1, 2, 3, "reload", 4, 5, 6, 7], events)
+
+
+func _test_base_raid(scene: Node, catalog: RefCounted) -> void:
+	var raid := preload("res://scripts/view3d/base_raid.gd").new()
+	var base: Node3D = scene.world.base
+	var events := []
+	_check("örnek görevde üs saldırısı yok", scene._base_raid == null, [])
+	var count := int(catalog.get_mission("basin_final").get("base_raid", 0))
+	_check("final saldırıları kademeli", catalog.get_mission("border_final").get("base_raid") == 2
+		and catalog.get_mission("harbor_final").get("base_raid") == 3 and count == 4, count)
+	if count != 4:
+		return
+	raid.setup(base, scene.effects_3d, count, 0.0)
+	raid.alert.connect(func(n): events.append("alert%d" % n))
+	raid.intercepted.connect(func(i): events.append(i))
+	raid.cleared.connect(func(n): events.append("clear%d" % n))
+	var parked: Transform3D = base.battery_missiles[0].transform
+	raid.update(15.5)
+	var flying: Transform3D = base.battery_missiles[0].transform
+	_check("alarm ve ilk füze", events == ["alert4"] and parked != flying and raid.drones[0].visible, events)
+	raid.update(15.5)
+	_check("duraklamada füze sabit", base.battery_missiles[0].transform == flying, [])
+	raid.update(30.0)
+	raid.update(31.0)
+	_check("her önleme yalnız bir kez işlenir", events == ["alert4", 0, 1, 2, 3, "clear4"]
+		and raid.drones.all(func(d): return not d.visible) and base.battery_missiles.all(func(m): return not m.visible), events)
+	raid.update(15.5)
+	_check("görev saatinden uçuş konumu geri kurulur", base.battery_missiles[0].transform == flying
+		and base.battery_missiles[0].visible and events.size() == 6, events)
+	raid.update(31.0)
+	_check("ilk dalgada dört füze harcanır", raid.ammo == 0 and raid.can_resupply(31.0), raid.ammo)
+	raid.update(108.0)
+	_check("ikmalsiz ikinci dalga üs hasarı verir", raid.hp == 75 and not raid.resupply(108.0)
+		and scene.effects_3d.smoke_level("base_raid_0") == 2, raid.hp)
+	raid.update(120.0)
+	_check("dört isabet üssü devre dışı bırakır", raid.hp == 0 and raid.ammo == 0, raid.hp)
+	var controller := preload("res://scripts/systems/mission_controller.gd").new(scene._aircraft, [], scene._clock,
+		{"time_limit_seconds": 0, "objective": "strike"}, catalog.settings.scoring, {}, {})
+	var results := []
+	controller.finished.connect(func(r): results.append(r))
+	controller.base_hp = raid.hp
+	controller.check()
+	_check("üs kaybı görevi bitirir", results.size() == 1 and results[0].reason == "base_lost" and results[0].score == 0, results)
+	raid.update(40.0)
+	_check("tek ikmal hakkı tüm rayları doldurur", raid.resupply(40.0) and not raid.resupply(40.0)
+		and raid.ammo == 4 and base.battery_missiles.all(func(m): return m.visible), raid.ammo)
+	raid.update(120.0)
+	_check("ikmalle ikinci dalga önlenir", raid.hp == 100 and raid.ammo == 0, raid.hp)
+	for health in [100, 50]:
+		var scoring := preload("res://scripts/systems/mission_controller.gd").new(scene._aircraft, [], scene._clock,
+			{"time_limit_seconds": 0, "objective": "strike"}, catalog.settings.scoring, {}, {})
+		scoring.base_hp = health
+		scoring.finished.connect(func(r): results.append(r))
+		scoring._finish(true, "objectives_done")
+	_check("iki isabet başarı puanını yüzde on düşürür", results[1].score > 0
+		and results[2].score == results[1].score - roundi(results[1].score * 0.1), results)
+	for restored in [false, true]:
+		var fresh := preload("res://scripts/view3d/base_model.gd").new()
+		root.add_child(fresh)
+		fresh.build(360.0, 0.0, {})
+		var resumed := preload("res://scripts/view3d/base_raid.gd").new()
+		resumed.setup(fresh, scene.effects_3d, 3, 120.0, restored)
+		_check("liman finalinde ikmal kararı kayıttan geri gelir", resumed.hp == (100 if restored else 50)
+			and resumed.ammo == (1 if restored else 0), [restored, resumed.hp, resumed.ammo])
+		if restored:
+			_check("ikmal yapılmışsa yapılar sağlam ve itfaiye beklemede", not resumed.hangar_damaged
+				and fresh._rubble.all(func(n): return not n.visible) and not fresh.engines[0].water.visible, [])
+		else:
+			_check("kayıt yüklenince hasar ve su akışı geri gelir", resumed.hangar_damaged
+				and fresh.engines[0].water.visible and fresh._rubble[1].visible and fresh._rubble[2].visible, [])
+			resumed.update(122.0)
+			_check("iki araç ayrı yollardan müdahale eder", fresh.engines[1].water.visible
+				and fresh.engines[0].position.x < -55 and fresh.engines[1].position.x > 136, [])
+			resumed.update(155.0)
+			_check("yangından sonra enkaz ve onarım ekibi kalır", fresh.repair_crew[2].visible
+				and fresh._rubble[2].visible and not fresh.engines[1].water.visible, [])
+			resumed.update(180.0)
+			_check("onarım bitince hangar çalışır, isabetler puanda kalır", not resumed.hangar_damaged
+				and resumed.hp == 50 and not fresh.repair_crew[2].visible and not fresh._rubble[2].visible, [])
+		fresh.free()
 
 
 ## F11 eylemi ve düğümü hazırdır; görevi bırakma onayı açıkken oyun durur, vazgeçince eski hıza döner.
@@ -152,6 +398,95 @@ func _test_terrain(catalog: RefCounted) -> void:
 		var again: RefCounted = MapLayout.new()
 		again.setup(data)
 		_check("%s: aynı seed aynı arazi" % map_id, again._trees == view._trees and again._rivers == view._rivers, [])
+
+
+func _test_wheel_finish() -> void:
+	const Aircraft := preload("res://scripts/view3d/aircraft/catalog.gd")
+	const Finish := preload("res://scripts/view3d/aircraft/wheel.gdshader")
+	var counts := {"uav_anka3": 4, "uav_hasandag": 5, "uav_honaz": 0}
+	for id in Aircraft.BUILDERS:
+		var body := Aircraft.build(id, "")
+		var wheels: Array = body.get_meta("wheels", [])
+		_check(id + " tekerlek sayısı", wheels.size() == counts.get(id, 3), wheels.size())
+		for wheel in wheels:
+			var pivot: Node3D = wheel.pivot
+			var valid := true
+			pivot.rotate_x(0.7)
+			for suffix in ["Tire", "Hub"]:
+				var part := pivot.find_child("*" + suffix, true, false) as MeshInstance3D
+				if part == null:
+					valid = false
+					continue
+				var mat := part.material_override as ShaderMaterial
+				valid = valid and mat != null and mat.shader == Finish and mat.get_shader_parameter("rubber") == (suffix == "Tire")
+				var center := pivot.transform * (part.transform * part.get_aabb().get_center())
+				valid = valid and center.distance_to(pivot.position) < wheel.radius * 0.02
+			_check(id + " dönen lastik ve jant", valid, pivot.name)
+		body.free()
+
+
+func _test_heat() -> void:
+	const Aircraft := preload("res://scripts/view3d/aircraft/catalog.gd")
+	const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
+	const BASIC := preload("res://scripts/view3d/aircraft/heat.gdshader")
+	const HIGH := preload("res://scripts/view3d/aircraft/heat_refraction.gdshader")
+	for id in ["uav_anka3", "uav_kizilelma", "uav_hasandag", "uav_honaz"]:
+		var body := Aircraft.build(id, "")
+		var exhaust := body.get_node("Exhaust") as Node3D
+		var gas := exhaust.get_node("Heat") as MeshInstance3D
+		var mat := gas.material_override as ShaderMaterial
+		_check(id + " park halinde egzoz kapalı", not exhaust.visible, exhaust.visible)
+		for high in [false, true, false]:
+			Kit.set_heat_quality(exhaust, high)
+			_check(id + " gaz izi kalitesi", mat.shader == (HIGH if high else BASIC)
+				and mat.get_shader_parameter("extent") == gas.get_aabb().size, high)
+		body.free()
+
+
+func _test_propellers() -> void:
+	const Aircraft := preload("res://scripts/view3d/aircraft/catalog.gd")
+	const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
+	for id in ["uav_01", "uav_scout", "uav_heavy", "uav_aksungur", "uav_agri", "uav_aladag"]:
+		var body := Aircraft.build(id, "")
+		var props := body.find_children("Propeller*", "Node3D", false, false)
+		var expected := 2 if id in ["uav_heavy", "uav_aksungur"] else 1
+		_check(id + " pervane sayısı", props.size() == expected, props.size())
+		for prop in props:
+			var arms := prop.get_node("Blades")
+			var blur := prop.get_node("Blur") as MeshInstance3D
+			var count = blur.material_override.get_shader_parameter("blades")
+			_check(id + " hangarda net paller", arms.visible and not blur.visible, prop.name)
+			Kit.set_spinning(prop, true)
+			_check(id + " uçuşta pal izleri", not arms.visible and blur.visible and count == arms.get_child_count(), count)
+			Kit.set_spinning(prop, false)
+			_check(id + " inişte net paller", arms.visible and not blur.visible, prop.name)
+		body.free()
+
+
+func _test_auto_quality() -> void:
+	var profile := preload("res://scripts/view3d/quality.gd").new()
+	profile.select("auto")
+	for frame in 300:
+		profile.sample(1.0 / 60.0)
+	profile.sample(2.0)
+	_check("60 FPS ve tek duraklama kaliteyi değiştirmez", profile.active == "medium", profile.active)
+	for frame in 160:
+		profile.sample(1.0 / 30.0)
+	_check("sürekli düşük kare hızında bir kademe iner", profile.active == "low", profile.active)
+	for frame in 1200:
+		profile.sample(1.0 / 120.0)
+	_check("düşüşten hemen sonra geri yükselmez", profile.active == "low", profile.active)
+	profile.select("auto")
+	for frame in 920:
+		profile.sample(0.01)
+	_check("uzun süre hızlı çizimde yükselir", profile.active == "high", profile.active)
+	for frame in 1250:
+		profile.sample(1.0 / 120.0)
+	_check("yeterli hızda Ultra seçilebilir", profile.active == "ultra", profile.active)
+	profile.select("high")
+	for frame in 320:
+		profile.sample(0.05)
+	_check("elle seçim sabit kalır", profile.active == "high" and not profile.automatic, profile.active)
 
 
 func _check(test_name: String, condition: bool, details: Variant) -> void:

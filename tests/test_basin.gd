@@ -93,7 +93,7 @@ func _init() -> void:
 	_visit(city, [1, 4, 2, 5, 0, 3])
 	_check(city.progress() == Vector2i(5, 6), "şehir çıkışları kendi girişini bekler")
 	_visit(city, [1])
-	_check(city.progress().x == 6, "semtler serbest sırada")
+	_check(city.progress().x == 6, "sırt hatları serbest sırada")
 	var finale := _route("final")
 	_visit(finale, [8, 0, 1, 5, 3])
 	_check(finale.stage == 1 and finale.progress().x == 3, "kesim başına tek posta")

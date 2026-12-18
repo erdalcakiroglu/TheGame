@@ -50,36 +50,48 @@ func setup(world: Node3D, look: Dictionary, wind_to: Vector2, visual_seed: int, 
 	sky.ground_horizon_color = Color.html(look["sky_horizon"]).darkened(0.08)
 	var cover := float(look["cloud_cover"])
 	if cover > 0.0:
-		sky.sky_cover_modulate = Color(Color.html(look["cloud_color"]), cover)
-		_wind = wind_to
-		var layer := MeshInstance3D.new()
-		var quad := QuadMesh.new()
-		quad.size = Vector2(2, 2)
-		layer.mesh = quad
-		layer.extra_cull_margin = 30000
-		layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		cloud_material = ShaderMaterial.new()
-		cloud_material.shader = preload("res://scripts/view3d/cloud_layer.gdshader")
-		cloud_material.render_priority = -100
-		cloud_material.set_shader_parameter("pattern", _cloud_texture(visual_seed))
-		cloud_material.set_shader_parameter("cover", cover)
-		layer.material_override = cloud_material
-		add_child(layer)
+		setup_clouds(world, Color.html(look["cloud_color"]), cover, wind_to, visual_seed)
 	var environment: Environment = world.environment
 	environment.ambient_light_energy = float(look["ambient_energy"])
 	environment.fog_light_color = Color.html(look["fog_color"])
 	environment.fog_density = float(look["fog_density"])
+	# Açık havada uzaktaki sırtlar gökyüzünün rengini alır. Yoğun siste gri tonu koru.
+	environment.fog_aerial_perspective = lerpf(0.88, 0.48, cover)
+	environment.fog_height = 45.0
+	environment.fog_height_density = lerpf(0.000035, 0.00011, cover)
 	environment.fog_sky_affect = float(look["fog_sky_affect"])
 	world.sun.light_energy = float(look["sun_energy"])
 	world.sun.light_color = Color.html(look["sun_color"])
-	world.sea.set_state(look["sea"], wind_to)
+	if world.sea.has_method("set_state"):
+		world.sea.set_state(look["sea"], wind_to)
+	if world.base != null:
+		world.base.set_wet(int(look["rain_drops"]) > 0)
 	if int(look["rain_drops"]) > 0:
 		_setup_rain(int(look["rain_drops"]), wind_to, visual_seed)
 
 
+func setup_clouds(world: Node3D, color: Color, cover: float, wind_to: Vector2, visual_seed: int) -> void:
+	_world = world
+	world.sky_material.sky_cover_modulate = Color(color, cover)
+	_wind = wind_to
+	var layer := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2, 2)
+	layer.mesh = quad
+	layer.extra_cull_margin = 30000
+	layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cloud_material = ShaderMaterial.new()
+	cloud_material.shader = preload("res://scripts/view3d/cloud_layer.gdshader")
+	cloud_material.render_priority = -100
+	cloud_material.set_shader_parameter("pattern", _cloud_texture(visual_seed))
+	cloud_material.set_shader_parameter("cover", cover)
+	layer.material_override = cloud_material
+	add_child(layer)
+
+
 func _process(delta: float) -> void:
 	if cloud_material != null:
-		if _clock.multiplier != 0.0:
+		if _clock == null or _clock.multiplier != 0.0:
 			_drift += _wind * delta
 		cloud_material.set_shader_parameter("drift", _drift)
 		cloud_material.set_shader_parameter("sun_dir", _world.sun.global_basis.z)
@@ -140,6 +152,9 @@ func _light(amount: float) -> void:
 	if _calm.is_empty():
 		return
 	_world.sun.light_energy = _calm["sun"] + amount * 0.8
+	var night := _world.environment.sky.sky_material as ShaderMaterial
+	if night:
+		night.set_shader_parameter("flash", amount)
 	_world.environment.ambient_light_energy = _calm["ambient"] * (1.0 + amount * 1.8)
 	_world.sky_material.sky_top_color = (_calm["top"] as Color).lerp(Color(0.72, 0.76, 0.9), amount * 0.6)
 	_world.sky_material.sky_horizon_color = (_calm["horizon"] as Color).lerp(Color(0.85, 0.88, 0.98), amount * 0.6)
@@ -174,24 +189,20 @@ func _cloud_texture(visual_seed: int) -> NoiseTexture2D:
 
 ## Yağmur kamerayı izleyen bir kutuda düşer; rüzgar damlaları yatırır.
 func _setup_rain(drops: int, wind_to: Vector2, visual_seed: int) -> void:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	material.billboard_keep_scale = true
-	material.albedo_color = Color(0.78, 0.83, 0.9, 0.3)
-	# Kameraya çok yakın damlalar silinir: ekranda kalın çubuk olmaz.
-	material.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	material.distance_fade_min_distance = 35.0
-	material.distance_fade_max_distance = 120.0
+	var direction := Vector3(wind_to.x * 0.012, -1.0, wind_to.y * 0.012).normalized()
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://scripts/view3d/rain_streak.gdshader")
+	material.set_shader_parameter("fall", direction)
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.18, 6.0)
+	quad.size = Vector2(0.21, 5.5)
 	quad.material = material
 	var process := ParticleProcessMaterial.new()
 	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	process.emission_box_extents = Vector3(RAIN_REACH, 50.0, RAIN_REACH)
-	process.direction = Vector3(wind_to.x * 0.012, -1.0, wind_to.y * 0.012).normalized()
+	process.direction = direction
 	process.spread = 1.5
+	process.scale_min = 0.7
+	process.scale_max = 1.25
 	process.initial_velocity_min = 190.0
 	process.initial_velocity_max = 240.0
 	process.gravity = Vector3.ZERO

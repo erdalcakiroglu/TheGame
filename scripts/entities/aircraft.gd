@@ -79,8 +79,10 @@ var _depot: Dictionary = {}   # üs deposundaki (uçakta olmayan) mühimmat: mü
 var _depot_limited := false   # hangardan uçulan görevde ikmal depoyla sınırlıdır; değilse sınırsız
 var _low_energy_threshold := 0.0
 var _service_seconds := 0.0
+var hangar_damaged := false
 var _service_left := 0.0
-var needs_sortie := false      # düşen uçağın yerine gelen yedek: uçup inmeden görev başarılı sayılmaz
+var free_flight := false
+var needs_sortie := false      # yedek uçak ya da hedefleri baştan tamam harekât: uçup inmeden görev başarılı sayılmaz
 var _hangar_total := 0.0       # hangar ziyaretinin süresi; 0: ziyaret yok
 var _hangar_from := 0.0        # ziyaretin başladığı ilerleme (yedek yalnızca hangardan çıkar: 0,5)
 var _change_pending := false
@@ -192,15 +194,15 @@ func get_hangar_progress() -> float:
 
 ## Yalnızca mühimmat değişimi: ikmal baştan başlar.
 func restart_service() -> void:
-	_service_left = _service_seconds
+	_service_left = get_service_seconds()
 	_set_state(State.SERVICING)
-	service_started.emit(_service_seconds)
-	if _service_seconds <= 0.0:
+	service_started.emit(_service_left)
+	if _service_left <= 0.0:
 		_finish_service()
 
 
 func get_service_seconds() -> float:
-	return _service_seconds
+	return _service_seconds * (1.5 if hangar_damaged else 1.0)
 
 
 ## Aynı düğüm başka bir uçağa dönüşür: üste, yerde. Harcanan mühimmat toplamı görev boyunca korunur.
@@ -453,6 +455,8 @@ func get_base_position() -> Vector2:
 ## Nokta üs dairesinde ya da pistin üzerindeyse (paraşütle inen uçakta toplama alanında da) true: oraya verilen
 ## komut üsse dönüştür (KURALLAR §25, §70).
 func is_base_point(point: Vector2) -> bool:
+	if free_flight:
+		return false
 	return point.distance_to(_base_position) <= _base_radius or is_over_runway(point) \
 		or (uses_recovery() and point.distance_to(get_recovery_point()) <= _zone_radius)
 
@@ -601,6 +605,23 @@ func _on_orbit() -> bool:
 func can_steer() -> bool:
 	return not is_disabled and is_airborne() and phase != Phase.TAKEOFF and phase != Phase.ROLLOUT \
 		and phase != Phase.DESCENT and state != State.RETURNING and state != State.SERVICING
+
+
+## Serbest keşifte pist, yakıt ve otomatik üsse dönüş yoktur.
+func start_free_flight(bounds: Rect2, at: Vector2, heading: float) -> void:
+	_world_rect = bounds
+	position = at
+	rotation = heading
+	phase = Phase.MANUAL
+	_set_state(State.MOVING)
+
+
+func fly_free(turn: float, dt: float) -> void:
+	if not command_steer(turn):
+		return
+	var speed := get_airspeed()
+	_fly_manual(speed,dt)
+	position += get_forward()*speed*dt
 
 
 ## Otomatik rotayı bırakıp elle yönlendirmeye geçer. turn: -1 … 1, dönüş hızının payı.
@@ -1029,18 +1050,14 @@ func get_service_remaining() -> float:
 	if state != State.SERVICING:
 		return 0.0
 	if _collect_left > 0.0:
-		return _collect_left + _service_seconds
+		return _collect_left + get_service_seconds()
 	return maxf(0.0, _service_left)
 
 
 ## İkmal süresince araç hareket edemez ve atış yapamaz.
 func _start_service() -> void:
 	landing_energy = energy
-	_service_left = _service_seconds
-	_set_state(State.SERVICING)
-	service_started.emit(_service_seconds)
-	if _service_seconds <= 0.0:
-		_finish_service()
+	restart_service()
 
 
 ## İkmal sonu: enerji dolar, mühimmat hazırlıkta seçilen yüklemeye tamamlanır. Can onarılmaz.
@@ -1109,6 +1126,8 @@ func get_return_threshold() -> float:
 
 
 func _check_low_energy() -> void:
+	if free_flight:
+		return
 	if is_disabled or state == State.RETURNING or energy >= get_return_threshold():
 		return
 	_target = _base_position

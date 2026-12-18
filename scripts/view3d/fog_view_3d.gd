@@ -20,12 +20,22 @@ func setup(fog: RefCounted, terrain: RefCounted, color: Color) -> void:
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
 	material.set_shader_parameter("cells", _texture)
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.021
+	noise.fractal_octaves = 4
+	var mist := NoiseTexture2D.new()
+	mist.width = 256
+	mist.height = 256
+	mist.seamless = true
+	mist.noise = noise
+	material.set_shader_parameter("mist", mist)
 	material.set_shader_parameter("extent", Vector2(fog.columns, fog.rows) * fog.cell_size)
 	material.set_shader_parameter("tint", Color(color.darkened(0.22), 0.8))
 	material.render_priority = -1   # halkalar ve görüş örtüsü sisin üstünde çizilir
 	material_override = material
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mesh = _build_mesh(terrain)
+	if shown_fogged > 0:
+		mesh = _build_mesh(terrain)
 	fog.changed.connect(func(): _dirty = true)
 
 

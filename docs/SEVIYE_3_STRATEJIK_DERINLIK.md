@@ -22,18 +22,18 @@ Harita `basin_03`, kalıcı bölge `basin_level_3`. Haritanın kenar uzunluğu 1
                              KUZEY
        ┌─────────────────────────────────────────┐
        │ B · Yel Geçidi       C · Ak Yayla      │
-       │     yel değirmenleri     gözlemevi     │
+       │     kayalık geçit        yüksek yayla  │
        │          ╲                   ╱          │
        │           ╲   Turna Gölü    ╱           │
        │            ╲      ◯        ╱            │
        │ A · Söğüt Ovası      D · Çanlıtepe     │
-       │     çiftlikler           saat kulesi   │
+       │     açık ova             tepe sırtı    │
        │                 ANA ÜS                  │
        └─────────────────────────────────────────┘
                              GÜNEY
 ```
 
-Şema ölçekli değildir. Çizgiler vadileri gösterir. Kesimler A → B → C → D sırasıyla açılır. Göl her kesimden görülebilen ortak işarettir. Ova yeşil, geçit kızıl kayalık, yayla açık renkli, kent ise sık yapı dokusuyla ayırt edilir. Harita önizlemesinde harf ve simge birlikte kullanılır.
+Şema ölçekli değildir. Çizgiler vadileri gösterir. Kesimler A → B → C → D sırasıyla açılır. Göl her kesimden görülebilen ortak işarettir. Ova yeşil, geçit kızıl kayalık, yayla açık renkli, Çanlıtepe ise sırtlarıyla ayırt edilir. Haritada sivil yapı yoktur; kesimler arazi biçimi ve rota işaretleriyle tanınır. Harita önizlemesinde harf ve simge birlikte kullanılır.
 
 ## Sekiz harekât
 
@@ -44,8 +44,8 @@ Harita `basin_03`, kalıcı bölge `basin_level_3`. Haritanın kenar uzunluğu 1
 | 3 | B · Yel Geçidi | Beş işaret kapısından gösterilen sırayla geç. | 2,5 | 1.500 |
 | 4 | B · İki Vadi | İki vadinin her birinde dört noktadan üçünü seç. | 2,5 | 1.750 |
 | 5 | C · Yayla Hattı | Üç sahaya ikişer paket teslim et. Her kalkışta üç paket taşı. | 2,5 | 1.750 |
-| 6 | C · Gözlemevi | Önce iki istasyonu ziyaret et. Ardından açılan yedi ölçüm noktasından beşini kaydet. | 2,5 | 2.000 |
-| 7 | D · Şehir Turu | Üç semti istediğin sırada tamamla. Her semtte önce giriş, sonra çıkış kapısından geç. | 3 | 2.100 |
+| 6 | C · Yayla Gözetimi | Önce iki istasyonu ziyaret et. Ardından açılan yedi ölçüm noktasından beşini kaydet. | 2,5 | 2.000 |
+| 7 | D · Sırt Kapıları | Üç sırt hattını istediğin sırada tamamla. Her hatta önce giriş, sonra çıkış kapısından geç. | 3 | 2.100 |
 | 8 | D · Dört Ufuk | Dört kesimin her birinde bir posta noktası seç. Ardından dört kapanış kapısını sırayla geç. | 3 | 2.700 |
 
 **Zorluk nasıl artıyor?** İlk iki görev serbest seçimle başlar. Geçitte oyuncu önce sıra takibini, sonra iki ayrı sayacı öğrenir. Yaylada teslimat kapasitesi en az iki kalkış gerektirir. Son iki görev, önceki kuralları birleştirir. Finalde yeni bir kural tanıtılmaz.

@@ -65,8 +65,63 @@ func _base_layout() -> void:
 	var base: Node3D = BaseModel.new()
 	root.add_child(base)
 	base.build(360.0, 0.0, {})
+	_check("iki büyük hangar başlangıçta kapalı", base._curtains.size() == 2
+		and base._curtains.all(func(c): return c.visible and c.scale.y == 1.0), [])
+	base.update_hangars(0.225)
+	var midway: float = base._door_beams[1].position.y
+	base.set_night(true)
+	_check("geceye geçiş yarı açık kapıyı korur", is_equal_approx(midway, base._door_beams[1].position.y)
+		and is_equal_approx(base._curtains[1].scale.y, 0.5)
+		and base._hangar_lights[0].light_energy > base._hangar_lights[2].light_energy
+		and base._hangar_lights[2].light_energy > 6.0, midway)
+	base.set_night(false)
+	var clear := true
+	for step in range(101):
+		var progress := step / 100.0
+		base.update_hangars(progress)
+		if step >= 25 and step <= 50:
+			clear = clear and not base._curtains[0].visible and not base._door_beams[0].visible
+		if step >= 34 and step <= 71:
+			clear = clear and not base._curtains[1].visible and not base._door_beams[1].visible
+	_check("uçak ve çekici geçişinde kapılar tamamen açık", clear, [])
+	base.update_hangars(-1.0)
+	var parked: Node3D = base.get_node("ParkedUAV")
+	var stores := parked.find_children("Store", "Node3D", true, false)
+	_check("park uçağı yüksüz", not stores.is_empty() and stores.all(func(s): return not s.visible), stores.size())
+	_check("park uçağı bakım cebinde", parked.position.x - 6.0 * parked.scale.x > BaseModel.EDGE
+		and parked.position.x + 6.0 * parked.scale.x < BaseModel.EDGE + 31.8
+		and is_equal_approx(parked.position.y - float(parked.get_meta("ground_height")) * parked.scale.y, 0.68), parked.position)
 	var path := BaseModel.hangar_path()
 	var exit := BaseModel.hangar_exit_path()
+	for i in [1, 2]:
+		var center: Vector3 = BaseModel.HANGARS[i].at
+		var technicians := 0
+		for torso in base._crew:
+			var offset: Vector3 = torso.get_parent().position - center
+			if absf(offset.x) < 21 and absf(offset.z) < 55:
+				technicians += 1
+				_check("hangar %d teknisyeni kanat ucunun dışında" % (i + 1), absf(offset.z) - 0.85 > half_span, offset)
+		_check("hangar %d tezgâhında bir teknisyen var" % (i + 1), technicians == 1, technicians)
+	var poses := func() -> Array:
+		return [base._walker.transform, base._legs[0].transform, base._crew[0].transform,
+			base._tractor.transform, base._patrol.transform, base._battery_radar.transform]
+	var start_poses: Array = poses.call()
+	base.update_service(2.6)
+	var moving: Array = poses.call()
+	_check("ekip, çekici ve devriye hareket eder", range(moving.size()).all(func(i): return moving[i] != start_poses[i]), [])
+	base.update_service(2.6)
+	_check("duraklamada servis hareketleri donar", poses.call() == moving, [])
+	base.update_service(240.0)
+	base.update_service(2.6)
+	_check("aynı görev saatinde servis konumları geri gelir", poses.call() == moving, [])
+	base.update_service(10.6)
+	_check("batarya radarı sekiz saniyede tam tur döner", base._battery_radar.transform.is_equal_approx(moving.back()), [])
+	var inside := true
+	for step in 221:
+		base.update_service(step * 0.1)
+		inside = inside and base._patrol.position.x < -BaseModel.EDGE - 5.0 and base._patrol.position.z < -100.0
+		inside = inside and absf(base._tractor.position.x - 87.0) <= 6.01 and absf(base._walker.position.x - 85.0) <= 6.01
+	_check("hareketli ekip ve araçlar servis alanlarında kalır", inside, [])
 	_check("hangar yolunda kanat açıklığı boyunca araç ya da yapı yok", base.obstacles.size() > 20
 		and _blocked(base, path, half_span, half_length).is_empty(), [half_span, half_length, _blocked(base, path, half_span, half_length)])
 	_check("çıkış yolunda kanat açıklığı boyunca araç ya da yapı yok", _blocked(base, exit, half_span, half_length).is_empty(),
@@ -226,6 +281,14 @@ func _run(scene: Node, seconds: float) -> void:
 
 func _swap() -> void:
 	var scene: Node = await _start()
+	var normal: float = scene._aircraft.get_service_seconds()
+	scene._aircraft.hangar_damaged = true
+	scene._aircraft.restart_service()
+	_check("hasarlı hangar ikmali yarı yarıya uzatır", is_equal_approx(scene._aircraft.get_service_remaining(), normal * 1.5), normal)
+	scene._aircraft.hangar_damaged = false
+	_check("onarım sonraki işlemi hızlandırır, süren ikmali değiştirmez", scene._aircraft.get_service_seconds() == normal
+		and is_equal_approx(scene._aircraft.get_service_remaining(), normal * 1.5), normal)
+	_run(scene, normal * 1.5 + 0.1)
 	var aircraft: Node2D = scene._aircraft
 	var panel: PanelContainer = scene._hud.hangar_panel
 	scene._hud._process(0.0)
@@ -244,22 +307,41 @@ func _swap() -> void:
 	_check("ziyarette hareket, atış ve yeni değişim yok", not aircraft.command_move(aircraft.position + Vector2(500, 0))
 		and not scene.request_hangar("ac_2", {}), [])
 	var base: Vector3 = scene.aircraft_view.position
+	var arms: Array = scene.world.base._signal_arms
 	_run(scene, 3.0)
+	_check("hangara girişte işaret çubukları aşağıda", arms[1].rotation.z < 0.2, arms[1].rotation.z)
+	_check("çekici çıkış hangarına gider", scene.world.base._exit_tug.position.x > BaseModel.TUG_BAY.x
+		and scene.world.base._exit_tug.position.x < BaseModel.EXIT_START.x, scene.world.base._exit_tug.position)
 	_check("eski uçak hangara doğru gider", aircraft.aircraft_id == "uav_01" and scene.aircraft_view.position.distance_to(base) > 40.0,
 		[aircraft.aircraft_id, scene.aircraft_view.position.distance_to(base)])
 	_run(scene, 3.0)
+	_check("çıkışta görevli iki kolunu simetrik kaldırır", arms[1].rotation.z > 1.0
+		and is_equal_approx(arms[0].rotation.z, -arms[1].rotation.z), arms[1].rotation.z)
+	var tug: Node3D = scene.world.base._exit_tug
+	var bar: Node3D = scene.world.base._tow_bar
+	var axle: Vector3 = scene.aircraft_view.to_global(scene.aircraft_view.tow_axle)
+	_check("çekme çubuğu ANKA ön aksına bağlı", tug.visible and bar.visible
+		and bar.to_global(Vector3.RIGHT).distance_to(axle) < 0.05, [bar.to_global(Vector3.RIGHT), axle])
 	_check("ortada uçak değişir: ANKA", aircraft.aircraft_id == "uav_scout" and scene.aircraft_uid == other
 		and scene._controller._context["aircraft_uid"] == other, [aircraft.aircraft_id, scene.aircraft_uid])
 	_check("yeni uçağın sensörü, hızı ve yüklemesi", float(aircraft.sensors["scan_radius"]) == 900.0
 		and aircraft.get_ammo("light") == 3, [aircraft.sensors, aircraft.get_ammo("light")])
 	var anka: Dictionary = _catalog.get_aircraft("uav_scout")
 	_check("tavan yeni uçağın", scene.altitude._settings["altitudes"][2]["meters"] == float(anka["altitude"]["ceiling_m"]), [])
-	_run(scene, 4.5)
+	_run(scene, 1.0)
+	_check("pist dönüşünden önce çekici ayrılır", not bar.visible and tug.position.x < 45, tug.position)
+	_run(scene, 3.5)
+	_check("çekici pist dışında park eder", tug.position.is_equal_approx(BaseModel.TUG_BAY), tug.position)
+	_check("ziyaret bitince kapılar kapanır ve çalışma ışıkları normale döner",
+		scene.world.base._curtains.all(func(c): return c.visible and is_equal_approx(c.scale.y, 1.0))
+		and scene.world.base._hangar_lights.all(func(l): return l.light_energy == scene.world.base._lamp_energy), [])
 	_check("10 sn sonunda hazır, pistte", aircraft.state == aircraft.State.READY and aircraft.get_hangar_progress() < 0.0
 		and scene.aircraft_view.visible and scene.aircraft_view.position.distance_to(base) < 5.0,
 		[aircraft.state, scene.aircraft_view.position.distance_to(base)])
 	_check("yeni uçak kalkar", aircraft.command_move(aircraft.position + Vector2(400, 0)), [])
+	_check("hazır uçağa son işaret verildi", arms[1].rotation.z > 2.3, arms[1].rotation.z)
 	_run(scene, 8.0)
+	_check("kalkıştan sonra görevli beklemeye döner", arms[1].rotation.z < 0.2, arms[1].rotation.z)
 	_check("havada Hangar düğmesi yok, değişim reddedilir", not scene.request_hangar("ac_1", {}), [])
 	# Aynı uçakta yalnız mühimmat
 	aircraft.position = aircraft.get_base_position()

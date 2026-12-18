@@ -25,11 +25,14 @@ var _rng := RandomNumberGenerator.new()
 var _puffs: Array = []       # {node, age, life, velocity, gravity, from, to, color, kind}
 var _munitions: Array = []   # {node, from, to, age, duration, on_arrive, trail}
 var _smokes := {}            # anahtar -> {position, level, wait}
+var night := false
 var _lights: Array = []      # {node, age, life, energy}
 var _scorches: Array[Decal] = []
 var _scorch_texture: GradientTexture2D
 var _soft: GradientTexture2D
 var _quad := QuadMesh.new()
+var _flame_material := ShaderMaterial.new()
+var _plume_material := ShaderMaterial.new()
 
 
 ## Termal sensör görüntüsünde sıcak cisim malzemesi (KURALLAR §66); sahne verir, yoksa mühimmat sıcak çizilmez.
@@ -48,6 +51,10 @@ func setup(clock: RefCounted, visual_seed: int) -> void:
 	_soft.fill_from = Vector2(0.5, 0.5)
 	_soft.fill_to = Vector2(1.0, 0.5)
 	_quad.size = Vector2.ONE
+	_plume_material.shader = preload("res://scripts/view3d/damage_plume.gdshader")
+	_flame_material.shader = _plume_material.shader
+	_flame_material.set_shader_parameter("flame", true)
+	_flame_material.render_priority = 1
 	var burn := Gradient.new()
 	burn.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
 	burn.colors = PackedColorArray([Color(0.015, 0.012, 0.01, 0.92), Color(0.05, 0.04, 0.03, 0.7), Color(0.08, 0.06, 0.04, 0.0)])
@@ -153,10 +160,117 @@ func scorch_count() -> int:
 	return _scorches.size()
 
 
-## Süren duman: level 1 ince, 2 kalın ve alevli, 3 yoğun kara. Aynı anahtar yeniden verilirse güncellenir.
+## Hareketli hedef konumunu her karede bildirir. Yalnız artan hasar yeniden tutuşturur.
 func set_smoke(key: String, at: Vector3, level: int) -> void:
-	var wait: float = _smokes[key]["wait"] if _smokes.has(key) else 0.0
-	_smokes[key] = {"position": at, "level": level, "wait": wait}
+	if not _smokes.has(key):
+		_smokes[key] = {"level": 0, "flames": [], "light": null, "age": 0.0, "wait": 0.0}
+	var source: Dictionary = _smokes[key]
+	source.position = at
+	if level > source.level:
+		source.age = 0.0
+		source.wait = 0.0
+	source.level = level
+
+
+func base_fire(key: String, at: Vector3, age: float, dispatched: bool) -> void:
+	set_smoke(key, at, 2)
+	var source: Dictionary = _smokes[key]
+	source.base_fire = true
+	source.age = age
+	source.suppressed = dispatched and age >= 6.0
+
+
+func depot_blast(key: String) -> void:
+	if _smokes.has(key):
+		_smokes[key].depot = true
+
+
+func fuel_blast(at: Vector3) -> void:
+	_flash(at + Vector3.UP * 7, 46, 8)
+	for i in 18:
+		_puff("fire", at + _jitter(5), _jitter(6) + Vector3.UP * _rng.randf_range(10, 26),
+			_rng.randf_range(0.75, 1.4), 9, 29, Color(1, 0.32, 0.04, 0.9))
+	_sparks(at, 20, 36)
+	blasted.emit(at, 0.6)
+
+
+func _burn(source: Dictionary, delta: float) -> void:
+	if source.age >= 6.0 * source.level + 24.0 and source.light == null:
+		return
+	var before: float = source.age
+	if not source.get("base_fire", false):
+		source.age += delta
+	var age: float = source.age
+	var level: int = source.level
+	var at: Vector3 = source.position
+	if source.get("depot", false):
+		for delay in [0.6, 1.1, 1.8]:
+			if before < delay and age >= delay:
+				impact(at + _jitter(10))
+	var duration := 10.0 if source.get("suppressed", false) else 6.0 * level
+	var heat := 1.0 - smoothstep(duration * 0.62, duration, age)
+	var strength := 0.48 + level * 0.24
+	if heat > 0.0:
+		if source.light == null:
+			var lamp := OmniLight3D.new()
+			lamp.light_color = Color("ff862f")
+			lamp.omni_range = 27.0 * strength
+			add_child(lamp)
+			source.light = lamp
+		source.light.position = at + Vector3.UP * 3.0
+		source.light.light_energy = strength * heat * (3.6 + sin(age * 19.0) + 0.6 * sin(age * 31.0))
+		while source.flames.size() < level + 2:
+			var tongue := MeshInstance3D.new()
+			tongue.mesh = _quad
+			tongue.material_override = _flame_material
+			tongue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			tongue.custom_aabb = AABB(Vector3.ONE * -0.8, Vector3.ONE * 1.6)
+			add_child(tongue)
+			tongue.set_instance_shader_parameter("seed", _rng.randf_range(0, 90))
+			source.flames.append(tongue)
+		for i in source.flames.size():
+			var flame: MeshInstance3D = source.flames[i]
+			var height := (24.0 if i == 0 else 16.0) * strength * (0.25 + 0.75 * heat)
+			height *= 1.0 + sin(age * 8.0 + i * 1.9) * 0.13
+			var spread := Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * (0.0 if i == 0 else 5.0 * strength)
+			flame.position = at + spread + Vector3.UP * (height * 0.32 - 1.0)
+			flame.scale = Vector3(height * 0.74, height, 1)
+			flame.set_instance_shader_parameter("age", age)
+			flame.set_instance_shader_parameter("tint", Vector4(1, 1, 1, minf(1.0, heat * 3)))
+	elif source.light != null:
+		source.light.queue_free()
+		source.light = null
+		for flame in source.flames:
+			flame.queue_free()
+		source.flames.clear()
+	var cooling := smoothstep(duration, duration + 24.0, age)
+	source.wait -= delta
+	if source.wait > 0 or cooling >= 1.0:
+		return
+	source.wait = SMOKE_INTERVAL * (0.68 + cooling * 2.5)
+	var shade := lerpf(0.15 - level * 0.035, 0.36, cooling)
+	var color := Color(shade, shade * 0.94, shade * 0.9, (0.68 + 0.06 * level) * (1.0 - cooling))
+	_puff("smoke", at + Vector3.UP * (3 + 7 * heat) + _jitter(2.5),
+		drift + Vector3(_jitter(2).x, _rng.randf_range(7, 11), _jitter(2).z),
+		_rng.randf_range(4, 6), 9 * strength, 35 * strength, color, 0.0, true)
+	if heat > 0.15:
+		for i in level:
+			_puff("spark", at + _jitter(4), drift * 0.6 + Vector3(_jitter(4).x, _rng.randf_range(10, 21), _jitter(4).z),
+				_rng.randf_range(0.7, 1.6), 1.3, 0.2, Color(1, 0.48, 0.09), 3.0)
+
+
+func burn_ages() -> Dictionary:
+	var ages := {}
+	for key in _smokes:
+		if not _smokes[key].get("base_fire", false):
+			ages[key] = _smokes[key].age
+	return ages
+
+
+func restore_burn_ages(ages: Dictionary) -> void:
+	for key in ages:
+		if _smokes.has(key) and not _smokes[key].get("base_fire", false) and typeof(ages[key]) in [TYPE_FLOAT, TYPE_INT]:
+			_smokes[key].age = maxf(0.0, float(ages[key]))
 
 
 func smoke_level(key: String) -> int:
@@ -199,18 +313,7 @@ func advance_game(game_delta: float) -> void:
 func advance(delta: float) -> void:
 	_advance_munitions(delta, false)
 	for smoke in _smokes.values():
-		smoke["wait"] -= delta
-		if smoke["wait"] > 0.0:
-			continue
-		smoke["wait"] += SMOKE_INTERVAL
-		var level: int = smoke["level"]
-		var shade := 0.36 - 0.1 * level
-		_puff("smoke", smoke["position"] + _jitter(5.0), drift + Vector3(_jitter(2.5).x, _rng.randf_range(9, 15), _jitter(3.0).z),
-			_rng.randf_range(3.5, 5.0), 4.0 + 2.0 * level, 12.0 + 8.0 * level, Color(shade, shade, shade, 0.35 + 0.12 * level))
-		if level >= 2:
-			for i in level - 1:
-				_puff("fire", smoke["position"] + _jitter(14.0) + Vector3(0, 6, 0), Vector3(0, 9, 0), 0.6, 8.0 + 2.0 * level, 3.0,
-					Color(1.0, _rng.randf_range(0.35, 0.65), 0.08, 1.0))
+		_burn(smoke, delta)
 	for puff in _puffs:
 		puff["age"] += delta
 		var node: MeshInstance3D = puff["node"]
@@ -229,7 +332,11 @@ func advance(delta: float) -> void:
 		if puff["kind"] != "debris":   # parçanın boyu değişmez (dönüşü ölçekle bozulmasın)
 			node.scale = Vector3(size, size, size)
 		var color: Color = puff["color"]
-		node.material_override.albedo_color = Color(color.r, color.g, color.b, color.a * (1.0 - t * t))
+		if node.material_override == _plume_material:
+			node.set_instance_shader_parameter("age", puff.age)
+			node.set_instance_shader_parameter("tint", Vector4(color.r, color.g, color.b, color.a * (1.0 - t * t)))
+		else:
+			node.material_override.albedo_color = Color(color.r, color.g, color.b, color.a * (1.0 - t * t))
 		if puff["age"] >= puff["life"]:
 			node.queue_free()
 	_puffs = _puffs.filter(func(p): return p["age"] < p["life"])
@@ -345,19 +452,23 @@ func _jitter(reach: float) -> Vector3:
 
 
 func _puff(kind: String, at: Vector3, velocity: Vector3, life: float, from_size: float, to_size: float, color: Color,
-		gravity := 0.0) -> void:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	material.billboard_keep_scale = true
-	material.albedo_texture = _soft
-	material.albedo_color = color
-	if kind == "fire" or kind == "spark" or kind == "exhaust":
-		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		gravity := 0.0, plume := false) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = _quad
-	node.material_override = material
+	if plume:
+		node.material_override = _plume_material
+		node.set_instance_shader_parameter("seed", _rng.randf_range(0, 90))
+	else:
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		material.billboard_keep_scale = true
+		material.albedo_texture = _soft
+		material.albedo_color = color
+		if kind == "fire" or kind == "spark" or kind == "exhaust":
+			material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		node.material_override = material
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.position = at
 	node.scale = Vector3(from_size, from_size, from_size)
@@ -367,10 +478,12 @@ func _puff(kind: String, at: Vector3, velocity: Vector3, life: float, from_size:
 
 
 func _flash(at: Vector3, radius: float, energy: float) -> void:
+	if night:
+		energy *= 1.45
 	var light := OmniLight3D.new()
 	light.position = at
 	light.omni_range = radius * 2.0
 	light.light_color = Color(1.0, 0.66, 0.3)
 	light.light_energy = energy
 	add_child(light)
-	_lights.append({"node": light, "age": 0.0, "life": 0.45, "energy": energy})
+	_lights.append({"node": light, "age": 0.0, "life": 0.85 if night else 0.45, "energy": energy})

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Girit • Arazi atlası</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081c29;color:#e7f1e7;font:15px "Segoe UI",sans-serif}
+svg{display:block;width:100%;touch-action:none;cursor:grab;user-select:none}svg:active{cursor:grabbing}
+text{fill:#f1f5e7;font-family:"Segoe UI",sans-serif} .minor{fill:#a4ccc8;font-size:24px;letter-spacing:5px;font-weight:600}
+.water{font:italic 38px Georgia;letter-spacing:13px;fill:#9ed2da;opacity:.76}
+.peak{font-size:37px;font-weight:600}.height{font-size:29px;fill:#ffda96;font-family:Consolas,monospace}
+.peak,.height,.valley{paint-order:stroke;stroke:#0b2633;stroke-width:7px;stroke-linejoin:round}
+.valley{font:italic 31px Georgia}.line{fill:none;stroke:#ffda96;stroke-width:2.4}
+nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 3vw;border-top:1px solid #244653}
+button{background:#103041;border:1px solid #345866;color:#e7f1e7;border-radius:5px;font:inherit;padding:7px 14px;cursor:pointer}
+button:hover,button[aria-pressed=true]{color:#ffc984;border-color:#d5b574}output{margin-left:auto;color:#a4ccc8}
+footer{padding:0 3vw 20px;color:#90afba;font-size:13px}a{color:inherit}
+</style>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3370 1600" id="map" aria-label="Girit ve çevre adaların yükselti ve deniz derinliği haritası">
+<defs>
+<pattern id="grid" width="280" height="280" patternUnits="userSpaceOnUse"><path d="M280 0H0V280" fill="none" stroke="#b2f4ff" stroke-width="1.6" opacity=".14"/></pattern>
+<g id="summit"><path d="M0 -15L14 11H-14Z" fill="#ffda96" stroke="#142d32" stroke-width="4"/></g>
+</defs>
+<g id="world">
+@LAYERS@
+<rect width="3370" height="1600" fill="url(#grid)" pointer-events="none"/>
+<g id="labels" pointer-events="none">
+<text class="water" x="1740" y="280" text-anchor="middle">GİRİT DENİZİ</text>
+<text class="water" x="2350" y="1390" text-anchor="middle">LİBYA DENİZİ</text>
+<g class="line"><path d="M798 803V415L730 347H555"/><path d="M1547 890V604L1479 536H1300"/><path d="M2286 1026V647L2354 579H2560"/></g>
+<use href="#summit" x="798" y="803"/><use href="#summit" x="1547" y="890"/><use href="#summit" x="2286" y="1026"/>
+<text class="peak" x="555" y="290">Lefka Ori</text><text class="height" x="555" y="330">2.453 m</text>
+<text class="peak" x="1300" y="479">İda Dağı</text><text class="height" x="1300" y="519">2.456 m</text>
+<text class="peak" x="2354" y="522">Dikti Dağları</text><text class="height" x="2354" y="562">2.148 m</text>
+<g class="valley" text-anchor="middle">
+<text x="610" y="1030">Samarya Geçidi</text>
+<path d="M650 991L733 875" stroke="#d3e5cd" stroke-width="2"/>
+<text x="1740" y="1112">Messara Ovası</text><text x="2230" y="940">Lasiti Platosu</text>
+<path d="M2600 1090L2670 1210H2780" stroke="#d3e5cd" stroke-width="2" fill="none"/>
+<text x="2780" y="1255">Yerapetre Kıstağı</text>
+<text x="838" y="1470">Gavdos</text>
+</g>
+</g></g>
+<g pointer-events="none">
+<text x="128" y="135" class="minor">DOĞU AKDENİZ    /    01</text>
+<text x="103" y="255" style="font-size:110px;letter-spacing:13px;font-weight:700">GİRİT</text>
+<text x="110" y="314" style="font-size:30px;fill:#c5ded7">260 km  ·  8.450 km²</text>
+<g transform="translate(3210 155)" text-anchor="middle"><text font-size="29" y="-40">K</text><path fill="#f6e8bb" d="M0 -20L-26 78L0 60Z"/><path fill="#86c7c7" d="M0 -20L26 78L0 60Z"/></g>
+<g transform="translate(1130 1455)" style="font:23px Consolas"><text class="minor" y="-23">YÜKSELTİ  /  METRE</text>@KEY@<text x="950" y="46">2500</text></g>
+<g transform="translate(2900 1455)" font-size="24"><path d="M0 0V15H288V0M144 0V15" fill="none" stroke="#fff" stroke-width="3"/><text y="48">0</text><text x="144" y="48" text-anchor="middle">12,5</text><text x="288" y="48" text-anchor="middle">25 km</text></g>
+<text x="110" y="1550" font-size="21" fill="#c4d9d5">Rölyef  ·  Eric Gaba (Sting) / Wikipedia  ·  CC BY-SA 3.0  ·  Uyarlama</text>
+</g></svg>
+<nav><button id="minus" aria-label="Uzaklaştır">−</button><button id="plus" aria-label="Yakınlaştır">+</button><button id="reset">Tüm ada</button><button id="names" aria-pressed="true">Yer adları</button><button id="relief" aria-pressed="true">Rölyef</button><output id="info">Yükselti için imleci kara üzerinde gezdirin</output></nav>
+<footer>Bitki kuşakları yükseltiye göre tahminidir. Renkler, açıklamalar ve etkileşim Girit_Türkçe_haritası.svg üzerinden uyarlandı. Eric Gaba (Sting) / Wikipedia · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></footer>
+<script>
+const $=id=>document.getElementById(id),map=$('map'),world=$('world')
+let k=1,x=0,y=0,drag=null
+function point(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform(map.getScreenCTM().inverse())}
+function update(){
+ x=Math.max(3370*(1-k),Math.min(0,x)); y=Math.max(1600*(1-k),Math.min(0,y))
+ world.setAttribute('transform',`translate(${x} ${y}) scale(${k})`)
+ world.nextElementSibling.style.display=k>1?'none':''
+}
+function zoom(f,p={x:1685,y:800}){
+ const z=Math.min(5,Math.max(1,k*f));x=p.x-(p.x-x)*z/k;y=p.y-(p.y-y)*z/k;k=z;update()
+}
+map.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.25:0.8,point(e))}
+map.onpointerdown=e=>{drag=point(e);map.setPointerCapture(e.pointerId)}
+map.onlostpointercapture=()=>drag=null
+const zones=[[0,300,'Kıyı ve ova · maki, frigana'],[300,800,'Dağ altı · meşe, keçiboynuzu'],[800,1800,'Dağ · servi, akçaağaç'],[1800,2200,'Subalpin · bodur çalılar'],[2200,2500,'Alpin · kalker, çarşak']]
+function describe(band){
+ const [lo,hi]=band.replace(' m','').split('–').map(Number)
+ return band+'  ·  '+zones.filter(([a,b])=>lo<b&&hi>a).map(z=>z[2]).join(' / ')
+}
+map.onpointermove=e=>{
+ if(drag){const p=point(e);x+=p.x-drag.x;y+=p.y-drag.y;drag=p;update()}
+ const band=e.target.closest('[data-band]')
+ $('info').textContent=k.toFixed(2)+'×   ·   '+(band?describe(band.dataset.band):'Yükselti için imleci kara üzerinde gezdirin')
+}
+$('plus').onclick=()=>zoom(1.4);$('minus').onclick=()=>zoom(1/1.4);$('reset').onclick=()=>{k=1;update()}
+for(const [id,selector] of [['names','#labels'],['relief','.shade']]){
+ $(id).onclick=()=>{const on=$(id).getAttribute('aria-pressed')!=='true';$(id).setAttribute('aria-pressed',on);document.querySelectorAll(selector).forEach(el=>el.style.display=on?'':'none')}
+}
+</script></html>

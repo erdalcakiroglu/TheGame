@@ -31,6 +31,9 @@ uniform vec3 camo_green : source_color = vec3(0.30, 0.32, 0.19);
 uniform vec3 camo_dark : source_color = vec3(0.14, 0.14, 0.13);
 uniform float camo_scale = 1.1;        // leke boyu (metre)
 uniform float wear = 0.0;              // 0–1 yanık, kurum
+uniform bool damaged_base = false;
+uniform vec4 damage_sites[4]; // üs koordinatları ve hasar yarıçapı
+varying vec3 site_pos;
 
 varying vec3 root_pos;     // metre
 varying vec3 root_normal;
@@ -60,6 +63,16 @@ float fbm(vec3 p) {
 
 void vertex() {
 	vec4 r = to_root * vec4(VERTEX, 1.0);
+	site_pos = r.xyz;
+	if (damaged_base) {
+		for (int i = 0; i < 4; i++) {
+			vec4 site = damage_sites[i];
+			if (site.w > 0.0) {
+				float dent = 1.0 - smoothstep(0.0, site.w, distance(site.xyz, r.xyz));
+				VERTEX.y -= dent * min(max(r.y, 0.0) * 0.42, 4.5) / unit;
+			}
+		}
+	}
 	local_pos = VERTEX;
 	root_pos = r.xyz / unit + vec3(seed);
 	root_pos.y -= seed;
@@ -270,6 +283,15 @@ void fragment() {
 	// Kurum her yeri karartır, lekelerde koyulaşır; yanık boya kahverengiye döner.
 	float patches = fbm(root_pos * 0.45 + 11.0);
 	float burnt = clamp(wear * (0.3 + patches * 1.7), 0.0, 1.0);
+	if (damaged_base) {
+		for (int i = 0; i < 4; i++) {
+			vec4 site = damage_sites[i];
+			if (site.w <= 0.0) { continue; }
+			float d = distance(site_pos, site.xyz) / site.w + (patches - 0.5) * 0.36;
+			if (surface == GLASS && d < 0.69 && grain > 0.28) { discard; }
+			burnt = max(burnt, 1.0 - smoothstep(0.28, 1.0, d));
+		}
+	}
 	color = mix(color, color * vec3(0.55, 0.42, 0.3), smoothstep(0.0, 0.25, wear) * 0.5);
 	float edge_soot = 1.0 - smoothstep(0.0, 2.5, -above / unit);
 	float soot = clamp(max(burnt, cut_active() ? edge_soot : 0.0), 0.0, 1.0);

@@ -13,6 +13,8 @@ const MapScale := preload("res://scripts/data/map_scale.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
 
+const Packages := preload("res://scripts/data/content_packages.gd")
+var packages := Packages.new()
 const SUPPORTED_SCHEMA_VERSION := 1
 const DEFAULT_PATHS := {
 	"settings": "res://data/game_settings.json",
@@ -30,7 +32,8 @@ const WEATHER_EFFECTS := ["none", "clouds", "rain", "fog"]
 const SOUND_WAVEFORMS := ["sine", "square", "triangle", "noise"]
 const SOUND_FADES := ["linear", "none"]
 const LOCALE_PATH_FORMAT := "res://data/locales/%s.json"
-const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "naval", "air_defense", "bridge", "airfield", "ship", "convoy", "thaad"]
+const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "naval", "air_defense", "bridge", "airfield", "ship", "convoy", "thaad", "tunnel"]
+const SCENERY_KINDS := ["tank_battery", "artillery_battery"]   # yalnız görüntü olan birlikler (KURALLAR §93)
 const CAMP_BUILDINGS := ["barracks", "dormitory"]
 const DEFENSE_MODELS := ["gun", "manpads", "tracked", "vls", "long_range", "samp_t"]
 const MUNITION_CLASSES := ["light", "standard", "heavy", "bomb", "standoff"]
@@ -52,7 +55,8 @@ var _worlds: Dictionary = {}   # kalıcı bölgeler (KURALLAR §82): kimlik -> {
 
 
 ## Tüm katalogları yükler. Başarılıysa true; aksi halde `errors` dolu olur.
-func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
+func load_all(paths: Dictionary = DEFAULT_PATHS, content_roots: Array = Packages.roots()) -> bool:
+	packages = Packages.new()
 	errors = PackedStringArray()
 	settings = {}
 	_maps = {}
@@ -106,6 +110,17 @@ func load_all(paths: Dictionary = DEFAULT_PATHS) -> bool:
 		_validate_settings(settings_root, str(paths["settings"]).get_file())
 	if errors.is_empty():
 		settings = settings_root
+		if _missions.has("training_graduation"):
+			packages.scan(content_roots, _maps, _missions)
+			for issue in packages.issues:
+				push_warning(issue)
+			_maps.merge(packages.maps)
+			var ordered := {}
+			for id in _missions:
+				ordered[id] = _missions[id]
+				if id == "training_graduation":
+					ordered.merge(packages.missions)
+			_missions = ordered
 		localize()
 	if not errors.is_empty():
 		settings = {}
@@ -141,6 +156,16 @@ static func objective_count(mission: Dictionary) -> int:
 	return (mission.get("objective_ids", mission.get("object_spawns", [])) as Array).size()
 
 
+func training_completed(best_scores: Dictionary) -> bool:
+	var training := get_all_missions().filter(func(m): return m.get("category") == "training")
+	return not training.is_empty() and training.all(func(m): return best_scores.has(m.id))
+
+
+## Puan ve kariyer toplamına giren görevler.
+func get_scored_missions() -> Array:
+	return get_available_missions().filter(func(m): return not m.get("free_flight", false))
+
+
 ## Görev kayıtları, dosyadaki sırayla (kapalı kategoriler dahil).
 func get_all_missions() -> Array:
 	return _missions.values()
@@ -158,6 +183,10 @@ func get_available_missions() -> Array:
 ## Görev kilitliyse önce başarıyla tamamlanması gereken görevin kimliği (`requires`); açıksa "".
 func mission_requirement(mission_id: String, best_scores: Dictionary, fleet: RefCounted = null) -> String:
 	var required := str(get_mission(mission_id).get("requires", ""))
+	if packages.missions.has(mission_id):
+		for entry in get_all_missions():
+			if entry.get("category") == "training" and not best_scores.has(entry.id):
+				return entry.id
 	if required == "" or best_scores.has(required):
 		return ""
 	# Geçici finalle kazanılmış seviye hakkı yalnızca seviye geçişinde geçerlidir.
@@ -203,6 +232,11 @@ func localize(language_id := "") -> bool:
 	var missing := PackedStringArray()
 	for group in groups:
 		for entry: Dictionary in group[1]:
+			if entry.has("translations"):
+				var localized: Dictionary = entry.translations.get(language_id, entry.translations.en)
+				entry.display_name = localized.name
+				entry.description = localized.get("description", "")
+				continue
 			var prefix := "data.%s.%s." % [group[0], entry["id"]]
 			if not Texts.has_key(prefix + "name"):
 				missing.append(prefix + "name")
@@ -536,6 +570,10 @@ func _validate_route(m: Dictionary, ctx: String) -> void:
 
 
 func _validate_mission(m: Dictionary, ctx: String) -> void:
+	if m.has("free_flight") and (typeof(m.free_flight) != TYPE_BOOL or m.has("route") or m.has("objective_ids")):
+		_err(ctx, "free_flight requires a boolean and no route or targets")
+	if m.has("base_raid"):
+		_check_number(m, "base_raid", ctx, 1, 4, true)
 	_check_number(m, "time_limit_seconds", ctx, 0.0)   # 0: süre sınırı yok (KURALLAR §84)
 	if _check_string(m, "objective", ctx) and not ["strike", "recon"].has(m["objective"]):
 		_err(ctx, "'objective' must be 'strike' or 'recon'")
@@ -583,11 +621,12 @@ func _validate_mission(m: Dictionary, ctx: String) -> void:
 	var seen := {}
 	_validate_spawn_list(placed, ctx, size_ok, "object_spawns", "target_id", _ground_targets, "ground_targets.json", seen)
 	_validate_spawn_list(placed, ctx, size_ok, "air_defense_spawns", "defense_id", _air_defense, "air_defense.json", seen)
+	_validate_scenery(placed, ctx, size_ok, seen)
 	_validate_activation_ranges(placed, ctx)
 	_validate_patrols(placed, ctx, size_ok)
 	if m.has("route"):
 		_validate_route(placed, ctx + " › route")
-	elif typeof(m.get("object_spawns")) == TYPE_ARRAY and (m["object_spawns"] as Array).is_empty():
+	elif not m.get("free_flight", false) and typeof(m.get("object_spawns")) == TYPE_ARRAY and (m["object_spawns"] as Array).is_empty():
 		_err(ctx, "'object_spawns' must contain at least one target")
 	if typeof(m.get("fog_zones")) != TYPE_ARRAY:
 		_err(ctx, "'fog_zones' must be a list")
@@ -627,7 +666,7 @@ func _expand_worlds(root: Dictionary, path: String) -> void:
 			_err(ctx, "world_id invalid reference: '%s'" % str(mission["world_id"]))
 			continue
 		var world: Dictionary = _worlds[mission["world_id"]]
-		for key in ["map_id", "object_spawns", "air_defense_spawns", "fog_zones"]:
+		for key in ["map_id", "object_spawns", "air_defense_spawns", "fog_zones", "scenery"]:
 			if mission.has(key):
 				_err(ctx, "'%s' comes from the world and cannot be set on the mission" % key)
 			elif world.has(key):
@@ -697,6 +736,8 @@ func _validate_spawn_list(m: Dictionary, ctx: String, world_size_ok: bool, list_
 			_err(octx, "item must be an object")
 			continue
 		var sp: Dictionary = spawns[i]
+		if sp.has("ship_class") and (sp.get("target_id") != "patrol_ship" or sp.ship_class not in ["frigate", "corvette"]):
+			_err(octx, "invalid ship_class for patrol_ship")
 		if _check_string(sp, "id", octx):
 			if seen.has(sp["id"]):
 				_err(octx, "duplicate object id: '%s'" % sp["id"])
@@ -708,6 +749,27 @@ func _validate_spawn_list(m: Dictionary, ctx: String, world_size_ok: bool, list_
 			var size: Array = m["world_size"]
 			if float(pos[0]) < 0.0 or float(pos[0]) > float(size[0]) or float(pos[1]) < 0.0 or float(pos[1]) > float(size[1]):
 				_err(octx, "position outside map bounds: %s" % [pos])
+
+
+## Yalnız görüntü olan tank ve topçu bataryaları (isteğe bağlı, KURALLAR §93) ve hedefin kapı yönü (`facing_deg`).
+func _validate_scenery(m: Dictionary, ctx: String, world_size_ok: bool, seen: Dictionary) -> void:
+	for spawn in (m["object_spawns"] as Array if typeof(m.get("object_spawns")) == TYPE_ARRAY else []):
+		if typeof(spawn) == TYPE_DICTIONARY and spawn.has("facing_deg"):
+			_check_number(spawn, "facing_deg", ctx + " › object_spawns › " + str(spawn.get("id", "?")), 0.0, 360.0)
+	if not m.has("scenery"):
+		return
+	_validate_spawn_list(m, ctx, world_size_ok, "scenery", "kind", _scenery_kinds(), "SCENERY_KINDS", seen)
+	if typeof(m["scenery"]) == TYPE_ARRAY:
+		for item in m["scenery"]:
+			if typeof(item) == TYPE_DICTIONARY:
+				_check_number(item, "facing_deg", ctx + " › scenery › " + str(item.get("id", "?")), 0.0, 360.0)
+
+
+static func _scenery_kinds() -> Dictionary:
+	var kinds := {}
+	for kind in SCENERY_KINDS:
+		kinds[kind] = true
+	return kinds
 
 
 ## Ses: art arda çalınan parçalar (dalga biçimi, frekans geçişi, süre, ses seviyesi).
@@ -826,6 +888,11 @@ func _validate_ground_target(t: Dictionary, ctx: String) -> void:
 				_err(vctx, "'buildings' must be an array of at most 4 items (allowed: %s)" % ", ".join(CAMP_BUILDINGS))
 		_check_color(visual, "color", vctx)
 		_check_color(visual, "outline_color", vctx)
+	if t.has("protection"):   # isteğe bağlı: dağ deposu (KURALLAR §92)
+		var protection := _get_dict(t, "protection", ctx)
+		_check_number(protection, "front_arc_deg", ctx + " › protection", 0.0, 360.0, false, true)
+		_check_number(protection, "armor", ctx + " › protection", 0.0, INF, true)
+		_check_number(protection, "hit_penalty", ctx + " › protection", 0.0, 100.0)
 	_validate_visual_states(t, ctx)
 
 
@@ -868,9 +935,13 @@ func _validate_map_visual(v: Dictionary, ctx: String) -> void:
 			_err(route_ctx, "expected an object")
 		else:
 			var route: Dictionary = v["naval_route"]
-			_check_number_array(route, "center", route_ctx, 2, 0)
-			for key in ["radius", "period_seconds"]:
-				_check_number(route, key, route_ctx, 0, INF, false, true)
+			if _check_number(route, "period_seconds", route_ctx, 1, INF, false, true):
+				_check_number(route, "dock_seconds", route_ctx, 0, float(route.period_seconds) - 1, false, true)
+			if typeof(route.get("points")) != TYPE_ARRAY or route.points.size() < 3:
+				_err(route_ctx, "expected at least three patrol points")
+			else:
+				for point in route.points:
+					_check_number_array({"point": point}, "point", route_ctx, 2, 0)
 	if v.has("piers"):
 		if typeof(v["piers"]) != TYPE_ARRAY:
 			errors.append(ctx + " › piers: dizi bekleniyor")
@@ -1035,6 +1106,8 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 		var repair := _get_dict(s, "enemy_repair", ctx)
 		_check_number(repair, "percent_per_day", ctx + " › enemy_repair", 0.0, 100.0, false, true)
 		_check_number(repair, "damage_slowdown", ctx + " › enemy_repair", 0.0, 1.0)
+		if repair.has("defense_return_days"):
+			_check_number(repair, "defense_return_days", ctx + " › enemy_repair", 1, INF, true)
 	var degrade := _get_dict(s, "defense_degrade", ctx)
 	if not degrade.is_empty():
 		var gctx := ctx + " › defense_degrade"

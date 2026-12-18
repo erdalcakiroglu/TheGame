@@ -124,7 +124,14 @@ func sees_ground(point: Vector2) -> bool:
 
 ## Aracın yer nesnesine atış için görüş hattı var mı.
 func can_attack(target: Node2D) -> bool:
-	return sees_ground(target.position)
+	return sees_ground(target.get_sight_point() if target.has_method("get_sight_point") else target.position)
+
+
+## Kapısı önden görülebilen (korunaklı) hedef keşfedildi mi (KURALLAR §92): uçak kapının önündeki yayda, kamera
+## menzilinde ve arada arazi yok.
+func spots(target: Node2D) -> bool:
+	return target.is_exposed_to(_aircraft.position) and target.position.distance_to(_aircraft.position) <= designation_reach() \
+		and can_attack(target)
 
 
 ## Verilen yükseklikte uçan bir aracın görüleceği zemin kareleri (görüş örtüsü için).

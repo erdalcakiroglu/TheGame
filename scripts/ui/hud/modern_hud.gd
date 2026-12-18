@@ -121,7 +121,12 @@ func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_setting
 		pause_menu.close()
 		controls_help.visible = true)
 	pause_menu.save_exit_chosen.connect(func(): save_exit_requested.emit())   # oyun durmuş kalır
+	if _controller.free_flight:
+		pause_menu.abandon_button.text = Texts.t("girit.exit")
 	pause_menu.abandon_chosen.connect(func():
+		if _controller.free_flight:
+			abandon_requested.emit()
+			return
 		pause_menu.close()   # önce eski hız geri gelir; onay penceresi o hızı saklar
 		_on_abandon_pressed())
 	_build_hud_settings()
@@ -130,6 +135,10 @@ func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_setting
 
 
 ## İçeriden görünümün eski uçuş göstergesi (hız/irtifa kutuları, yapay ufuk) yeni HUD'da kullanılmaz.
+func is_cinematic() -> bool:
+	return mode == CINEMATIC
+
+
 func shows_flight_hud() -> bool:
 	return false
 
@@ -286,6 +295,7 @@ func _build_bottom_panel() -> void:
 	for key in ["base", "endurance"]:
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.visible = not (key == "base" and _aircraft.free_flight)
 		row.add_child(HudStyle.label(Texts.t("hud2." + key), HudStyle.SMALL_SIZE, HudStyle.SECONDARY))
 		var value := HudStyle.label("", HudStyle.SMALL_SIZE + 1)
 		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -302,7 +312,6 @@ func _build_bottom_panel() -> void:
 	equipment.add_child(_munition_grid)
 	empty_munitions_label = HudStyle.label(Texts.t("hud.no_munition"), HudStyle.SMALL_SIZE + 2, HudStyle.CAUTION)
 	equipment.add_child(empty_munitions_label)
-	_button_row = HBoxContainer.new()   # eski sınıfın alanı; yeni yerleşimde kullanılmaz
 	hangar_button = Button.new()
 	hangar_button.text = Texts.t("hangar.button")
 	hangar_button.icon = UiIcons.texture("hangar", HudStyle.SECONDARY, 16)
@@ -351,10 +360,11 @@ func _refresh_buttons() -> void:
 func _build_time_panel(weather_name: String) -> void:
 	var mission := _column(mission_box)
 	_mission_column = mission
-	_mission_label = HudStyle.label("", HudStyle.TEXT_SIZE + 2)
+	_mission_label = HudStyle.label("", HudStyle.TEXT_SIZE)
 	mission.add_child(_mission_label)
 	_objectives_label = HudStyle.label("", HudStyle.TEXT_SIZE - 1, HudStyle.SECONDARY)
 	mission.add_child(_objectives_label)
+	_objectives_label.visible = not _controller.free_flight
 	if _controller.route != null:
 		var board := preload("res://scripts/ui/hud/route_board.gd").new()
 		board.name = "RouteBoard"
@@ -379,7 +389,7 @@ func _build_time_panel(weather_name: String) -> void:
 		button.pressed.connect(func(): _clock.set_speed(float(speed)))
 		row.add_child(button)
 		_speed_buttons[float(speed)] = button
-	weather_label = HudStyle.label(weather_name, HudStyle.SMALL_SIZE + 2, HudStyle.SECONDARY)
+	weather_label = HudStyle.label(weather_name, HudStyle.SMALL_SIZE, HudStyle.SECONDARY)
 	weather_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	timer.add_child(weather_label)
 	var hint := HudStyle.label(Texts.t("hud2.esc_hint"), HudStyle.SMALL_SIZE, Color(HudStyle.SECONDARY, 0.7))

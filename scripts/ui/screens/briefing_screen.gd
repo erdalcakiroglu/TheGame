@@ -146,7 +146,7 @@ func _resolve_initial() -> void:
 	if not catalog.is_mission_open(mission_id, state.best_scores, state):
 		var open: Array = _open_missions()
 		if not open.is_empty():
-			var pending: Array = open.filter(func(m): return not state.best_scores.has(str(m["id"])))
+			var pending: Array = open.filter(func(m): return not m.has("package_version") and not state.best_scores.has(str(m["id"])))
 			mission_id = str((pending[0] if not pending.is_empty() else open[0])["id"])
 	if catalog.get_difficulty(difficulty_id).is_empty():
 		difficulty_id = str(catalog.settings["start_difficulty_id"])
@@ -491,9 +491,9 @@ func set_mission(id: String) -> void:
 	grade_chip.visible = GRADE_KINDS.has(grade)
 	if grade_chip.visible:
 		grade_chip.setup(GRADE_KINDS[grade], Texts.t("mission_center.grade_" + grade), "stats")
-	objective_chip.setup(StatusChip.Kind.INFO, Texts.t("route.route" if mission.has("route") else "mission_center.objective_" + str(mission["objective"])), "mission")
+	objective_chip.setup(StatusChip.Kind.INFO, Texts.t("mission_center.group_free_flight" if mission.get("free_flight", false) else "route.route" if mission.has("route") else "mission_center.objective_" + str(mission["objective"])), "mission")
 	description_label.text = str(mission["description"])
-	mission_preview.texture = MissionMaps.cache.get(id)
+	mission_preview.texture = MissionMaps.preview(id, catalog)
 	_refresh()
 
 
@@ -631,6 +631,9 @@ func _refresh() -> void:
 
 func _show_difficulty_info() -> void:
 	var mission: Dictionary = catalog.get_mission(mission_id)
+	if mission.get("free_flight", false):
+		difficulty_info.text = ""
+		return
 	var goal := DifficultyRules.bonus_goal(mission, difficulty_id)
 	if not goal.is_empty():
 		if state.best_scores.has(mission_id):

@@ -24,6 +24,8 @@ var _obstacles: Array = []   # binalar: {position: Vector2, radius}
 var _soldiers: Array = []   # her öğe: {node, legs, home_angle, arc, radius, t, dir, wait, pos, state, goal}
 var _alarm := false
 var _time := 0.0
+var cover_slots: Array[Vector2] = []
+var sheltered := 0
 
 
 ## center: hedefin dünyadaki zemin noktası (bu düğümün ebeveyni oradadır). size: hedefin görsel boyutu.
@@ -91,13 +93,24 @@ func prone_count() -> int:
 	return _soldiers.filter(func(s): return s["state"] == "prone").size()
 
 
-## Yakına patlama düştü ya da hedef vuruldu: herkes hedeften uzağa koşar ve yatar.
+func clear_path(start: Vector2, end: Vector2, margin := 0.0) -> bool:
+	var steps := maxi(1, ceili(start.distance_to(end) / 4.0))
+	var side := start.direction_to(end).orthogonal() * margin
+	for i in steps + 1:
+		var p := start.lerp(end, float(i) / steps)
+		if not _walkable(p) or (margin > 0 and (not _walkable(p - side) or not _walkable(p + side))):
+			return false
+	return true
+
+
+## Her siper noktası bir kişiliktir. Ulaşılamıyorsa normal kaçış uygulanır.
 func alarm() -> void:
 	if _alarm:
 		return
 	_alarm = true
 	var origin := Vector2((get_parent() as Node3D).position.x, (get_parent() as Node3D).position.z)
 	var flee := float(_settings["flee_distance"])
+	var available := cover_slots.duplicate()
 	for soldier in _soldiers:
 		var away: Vector2 = (soldier["pos"] as Vector2) - origin
 		away = away.normalized() if away.length() > 0.1 else Vector2.RIGHT
@@ -107,9 +120,19 @@ func alarm() -> void:
 		for turn in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]:
 			var direction := away.rotated((int(soldier["index"]) % 3 - 1) * 0.35 + turn)
 			var candidate: Vector2 = start + direction * flee
-			if _walkable(candidate) and _walkable(start + direction * flee * 0.5):
+			if clear_path(start, candidate):
 				goal = candidate
 				break
+		var nearest := flee
+		var chosen := -1
+		for i in available.size():
+			var distance := start.distance_to(available[i])
+			if distance < nearest and away.dot(available[i] - start) > 0 and clear_path(start, available[i]):
+				nearest = distance
+				chosen = i
+		if chosen >= 0:
+			goal = available.pop_at(chosen)
+			sheltered += 1
 		soldier["goal"] = goal
 		soldier["state"] = "run"
 

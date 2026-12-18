@@ -76,8 +76,8 @@ func setup(aircraft: Node2D, clock: RefCounted, display: Dictionary, weather: Di
 		grid.add_child(value)
 		_values[key] = value
 		# Hava durumu sağ üst panelde yazar; burada yinelenmez.
-		name_label.visible = key != "weather"
-		value.visible = key != "weather"
+		name_label.visible = key != "weather" and not (key == "base" and _aircraft.free_flight)
+		value.visible = key != "weather" and not (key == "base" and _aircraft.free_flight)
 	_energy_bar = _add_bar(column, "panel.energy")
 	_hp_bar = _add_bar(column, "panel.hp")
 	_values["weather"].text = str(weather["display_name"])

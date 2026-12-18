@@ -32,6 +32,11 @@ static var cache := {}                 # mission_id -> ImageTexture
 static var _tasks := {}
 
 
+static func preview(id: String, catalog: RefCounted) -> Texture2D:
+	var map_id := str(catalog.get_mission(id).get("map_id", ""))
+	return catalog.get_map(map_id).get("preview", cache.get(id))
+
+
 func _ready() -> void:
 	set_process(false)
 
@@ -46,7 +51,7 @@ func render(catalog: RefCounted, mission_ids: Array) -> void:
 	var jobs := {}
 	for id in mission_ids:
 		var mission: Dictionary = catalog.get_mission(str(id))
-		if cache.has(id) or mission.is_empty() or _pending(str(id)):
+		if mission.has("package_version") or cache.has(id) or mission.is_empty() or _pending(str(id)):
 			continue
 		var map_id := str(mission["map_id"])
 		if not jobs.has(map_id):

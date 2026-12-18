@@ -4,6 +4,8 @@ extends Node2D
 ## Hasar durumu tam can yüzdesinden hesaplanır; eşikler ground_targets.json'dadır.
 ## Görünümü yoktur; 3D model (view3d/ground_target_view.gd) bu durumu okur.
 
+const SitePlan := preload("res://scripts/view3d/site_plan.gd")
+
 signal hp_changed(hp: int, max_hp: int)
 signal state_changed(state_id: String)
 signal disabled
@@ -23,6 +25,11 @@ var _model := ""     # hava savunmasında araç modeli (gun, manpads, tracked, v
 var _size := 0.0
 var _soldiers := 0   # çevresindeki asker sayısı (yalnız görüntü, KURALLAR §58)
 var _buildings: Array = []   # çevresindeki kışla ve yatakhaneler (yalnız görüntü, KURALLAR §58)
+var facing := Vector2.DOWN   # Dağ deposunun kapı yönü veya devriye gemisinin baş yönü.
+var ship_class := ""
+var sailing := false
+## Korunaklı hedef (dağ deposu, KURALLAR §92): {front_arc_deg, armor, hit_penalty}; korumasızsa boş.
+var protection: Dictionary = {}
 var onboard_defense: Node2D = null   # gemideki hava savunması (KURALLAR §67); yoksa null
 var patrol_speed := 0.0   # 0 ise sabit
 var _patrol_from := Vector2.ZERO
@@ -44,6 +51,7 @@ func setup(spawn_id: String, target_data: Dictionary, world_position: Vector2) -
 	_soldiers = int(visual.get("soldiers", 0))
 	_buildings = visual.get("buildings", []).duplicate()
 	position = world_position
+	protection = target_data.get("protection", {})
 	_state_index = _compute_state_index()
 	state_id = str(_states[_state_index]["id"])
 
@@ -95,6 +103,8 @@ func patrol_step(game_delta: float) -> void:
 
 
 func is_moving() -> bool:
+	if ship_class != "":
+		return sailing and not is_disabled
 	return patrol_speed > 0.0 and _patrol_from != _patrol_to
 
 
@@ -102,8 +112,33 @@ func is_moving() -> bool:
 func get_heading() -> Vector2:
 	if not is_moving():
 		return Vector2.ZERO
+	if ship_class != "":
+		return facing
 	var outward := _patrol_travelled < _patrol_from.distance_to(_patrol_to)
 	return _patrol_from.direction_to(_patrol_to) if outward else _patrol_to.direction_to(_patrol_from)
+
+
+func set_facing(degrees: float) -> void:
+	facing = SitePlan.facing(degrees)
+
+
+## Korunaklı hedef yalnız kapısının önündeki yaydan vurulur ve görülür (KURALLAR §92); korumasız hedef her yönden.
+func is_exposed_to(point: Vector2) -> bool:
+	if protection.is_empty():
+		return true
+	return absf(facing.angle_to(position.direction_to(point))) <= deg_to_rad(float(protection["front_arc_deg"])) / 2.0
+
+
+## Zırhtan (kaya, beton) geçen hasar: en az 1.
+func absorb(damage: int) -> int:
+	if damage <= 0 or protection.is_empty():
+		return damage
+	return maxi(1, damage - int(protection["armor"]))
+
+
+## Uçağın görmesi gereken nokta: dağ deposunda kapının önü (arkası kayadır), diğerlerinde hedefin ortası.
+func get_sight_point() -> Vector2:
+	return position if protection.is_empty() else position + facing * _size * 0.3
 
 
 ## Hasar uygular (komut). Devre dışı nesne hasar almaz.
@@ -149,16 +184,33 @@ func _compute_state_index() -> int:
 
 ## Görev kaydı (SAVE-01): can, görünürlük ve (hareketli nesnede) konum; görünüm durumu candan türer.
 func to_save() -> Dictionary:
-	return {"hp": hp, "visible": visible, "position": [position.x, position.y], "patrol_travelled": _patrol_travelled}
+	var data := {"hp": hp, "visible": visible, "position": [position.x, position.y], "patrol_travelled": _patrol_travelled}
+	_save_wreck(data)
+	return data
 
 
-## Kalıcı bölge durumu (KURALLAR §82): harekâtlar arasında taşınan can ve tespit bilgisi. Konum taşınmaz.
+## Batıklar seferin başına dönmez.
 func to_world() -> Dictionary:
-	return {"hp": hp, "visible": visible}
+	var data := {"hp": hp, "visible": visible}
+	_save_wreck(data)
+	return data
+
+
+func _save_wreck(data: Dictionary) -> void:
+	if ship_class != "" and is_disabled:
+		data["wreck_pose"] = [position.x, position.y, facing.angle()]
 
 
 func from_world(data: Dictionary) -> void:
+	_restore_wreck(data)
 	_restore_health(int(data.get("hp", max_hp)), bool(data.get("visible", visible)))
+
+
+func _restore_wreck(data: Dictionary) -> void:
+	if ship_class != "" and data.has("wreck_pose"):
+		var pose: Array = data.wreck_pose
+		position = Vector2(pose[0], pose[1])
+		facing = Vector2.from_angle(pose[2])
 
 
 ## Kayıttaki canı yazar. `disabled` sinyali yayılmaz: hedef bu oturumda vurulmadı, ses ve patlama yinelenmez.
@@ -166,6 +218,7 @@ func from_save(data: Dictionary) -> void:
 	if data.has("position"):
 		position = Vector2(float(data["position"][0]), float(data["position"][1]))
 	_patrol_travelled = float(data.get("patrol_travelled", 0.0))
+	_restore_wreck(data)
 	_restore_health(int(data["hp"]), bool(data["visible"]))
 
 

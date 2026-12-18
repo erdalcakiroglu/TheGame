@@ -43,7 +43,7 @@ Her kesim keşifle açılır. Tablodaki sayı, o harekâtın başarı sayacını
 ### Kesimler oyuncuya ne öğretiyor?
 
 - **A — Fener Burnu.** İlk uçuşta kıyı çizgisi, fener ve üs aynı kadraja sığar. Oyuncu ikinci harekâta geçtiğinde önceki keşfin haritada kaldığını görür. Yeni uçak satın almak gerekmez.
-- **B — Dış Adalar.** Üç ada kıyı şekilleri ve büyüklükleriyle ayrılır. Kurgusal bir fırkateyn ve bir korvet adalar arasında dolaşır. Gemiler görsel amaçlıdır. Görev sayacı yalnızca adalardaki beş noktayı izler.
+- **B — Dış Adalar.** Fırkateyn ve korvet büyük adayı dolaşır, farklı zamanlarda İç Liman’a döner. Radarları ve hava savunma füzeleri İHA’lara karşı etkindir. Görev sayacı yalnızca adalardaki beş noktayı izler. [Devriye görüntüleri](kiyi-2/README.md)
 - **C — Havaalanı.** Beş keşif noktasının ardından altı amaç içeren harekât açılır. Hazırlık ekranı iki sayacın farklı olduğunu açıkça gösterir. Oyuncu birden fazla uçuş yapabilir ve arada üs günü ilerletebilir.
 - **D — İç Liman.** İskeleler ve vinçler önceki kesimlerden daha yoğun bir çevre oluşturur. Sonuç ekranında sekiz harekâtın tamamlandığı, açılan seviye ve tek seferlik filo hediyesi ayrı satırlarda görünür.
 

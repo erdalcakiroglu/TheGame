@@ -24,6 +24,17 @@ var _last_rotation := 0.0
 var _last_altitude := 0.0
 var _bank := 0.0
 var _flicker := 0.0
+var night := false:
+	set(value):
+		night = value
+		if has_node("Body"):
+			_set_nav_lights(get_node("Body"))
+var _heat: MeshInstance3D
+var heat_refraction := false:
+	set(value):
+		heat_refraction = value
+		if _exhaust:
+			Kit.set_heat_quality(_exhaust, value)
 var _pitch := 0.0
 var _sensor_local := Vector3.ZERO   # burnun altındaki sensör (kamera topu, radar) gövde ölçeğinde
 var _damage_local := Vector3.ZERO   # isabette duman ve alevin çıktığı yer: sağ kanat kökü, gövdenin biraz gerisi
@@ -45,6 +56,8 @@ var _deflections := PackedFloat32Array()   # yüzeylerin şimdiki açısı (rady
 var _wheels: Array = []            # model: pivot, radius
 var _wheel_turn := 0.0
 var _scale_factor := 1.0
+var tow_axle := Vector3.ZERO
+var nose_distance := 0.0
 var _lights: Array = []            # model: node, kind
 var _retract: Array = []           # katlanır takım (model: pivot, axis, angle, kind); boşsa takım havada gizlenir
 var _gear_state := 0.0             # 0 açık (aşağıda), 1 tam katlı
@@ -90,11 +103,18 @@ func rebuild(type_id: String, title: String, scale_factor: float) -> void:
 	show_stores()
 
 
+func _set_nav_lights(body: Node3D) -> void:
+	for halo: MeshInstance3D in body.find_children("NavHalo*", "MeshInstance3D", false, false):
+		halo.scale = Vector3.ONE * (1.65 if night else 1.0)
+		halo.material_override.albedo_color.a = 0.64 if night else 0.36
+
+
 func _load_body(type_id: String, title: String, scale_factor: float) -> void:
 	var body: Node3D = AircraftModels.build(type_id, title)
 	body.name = "Body"
 	body.scale = Vector3.ONE * scale_factor
 	add_child(body)
+	_set_nav_lights(body)
 	_propellers = body.find_children("Propeller*", "Node3D", false, false)
 	_gear = body.get_node("Gear")
 	_fixed_gear = bool(body.get_meta("fixed_gear", false))
@@ -109,9 +129,24 @@ func _load_body(type_id: String, title: String, scale_factor: float) -> void:
 	_lights = body.get_meta("lights", []) if _smooth else []
 	_retract = body.get_meta("retract", []) if _smooth else []
 	_exhaust = body.get_node_or_null("Exhaust")
+	_heat = _exhaust.get_node_or_null("Heat") if _exhaust else null
+	if _heat:
+		Kit.set_heat_quality(_exhaust, heat_refraction)
 	rest = float(body.get_meta("ground_height")) * scale_factor + 0.5
 	_last_rotation = _aircraft.rotation
 	var bounds := _body_bounds(body)
+	nose_distance = -bounds.position.z * scale_factor
+	var marker := _gear.get_node_or_null("SpinNose") as Node3D
+	tow_axle = Vector3.ZERO
+	if marker:
+		tow_axle = _to_body(body, marker).origin * scale_factor
+	else:
+		# Kodla üretilen iniş takımlarında tekerlekler silindir olarak kurulur.
+		for part: MeshInstance3D in _gear.find_children("*", "MeshInstance3D", true, false):
+			if part.mesh is CylinderMesh and absf(part.basis.y.x) > 0.99:
+				var center := _to_body(body, part).origin * scale_factor
+				if center.z < tow_axle.z:
+					tow_axle = center
 	_sensor_local = Vector3(0, bounds.position.y + bounds.size.y * 0.3, bounds.position.z + bounds.size.z * 0.1)
 	var middle := bounds.get_center()
 	_damage_local = Vector3(bounds.size.x * 0.2, middle.y, middle.z + bounds.size.z * 0.12)
@@ -241,12 +276,15 @@ func update(altitude: float, game_delta: float) -> void:
 		_gear_state = move_toward(_gear_state, 1.0 if _gear_up_wanted() else 0.0, game_delta / float(motion["gear_seconds"]))
 		_apply_gear()
 	for propeller in _propellers:
-		propeller.get_node("Blur").visible = _aircraft.is_airborne()
+		Kit.set_spinning(propeller, _aircraft.is_airborne())
 	if _exhaust != null:
 		_exhaust.visible = _aircraft.is_airborne() and _aircraft.phase != _aircraft.Phase.DESCENT   # paraşütte motor durur
 		_flicker += game_delta
-		var pulse := 0.16 * sin(_flicker * 43.0) + 0.08 * sin(_flicker * 97.0)
-		_exhaust.scale = Vector3(1.0 + pulse * 0.25, 1.0 + pulse * 0.25, 1.0 + pulse)   # alev boyu titrer, lüle sabit
+		if _heat:
+			_heat.set_instance_shader_parameter("flow_time", _flicker)
+		else:
+			var pulse := 0.16 * sin(_flicker * 43.0) + 0.08 * sin(_flicker * 97.0)
+			_exhaust.scale.z = 1.0 + pulse
 
 
 ## Rampadan kalkış ve paraşütle iniş görünümü (KURALLAR §70). Gövdenin yerdeki duruşa göre yükselmesini döndürür.
@@ -523,6 +561,8 @@ func advance_fall(delta: float) -> void:
 
 ## Yerde, mantık konumundan bağımsız yerleştirir (hangara giriş çıkış). update() sonrasında çağrılır.
 func set_ground_pose(at: Vector3, yaw: float) -> void:
+	if _exhaust:
+		_exhaust.visible = false
 	position = at
 	rotation = Vector3(0, yaw, 0)
 	if _launcher != null:   # rampalı uçak römorkunun üstünde taşınır

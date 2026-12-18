@@ -15,6 +15,7 @@ const MapVariant := preload("res://scripts/view3d/map_variant.gd")
 const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
 const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
 
+const MissionSave := preload("res://scripts/core/mission_save_service.gd")
 const SAVE := "user://test_mission_center_save.json"
 const OPTIONS := "user://test_mission_center_options.json"
 
@@ -25,12 +26,14 @@ var _catalog: RefCounted
 
 func _init() -> void:
 	SaveService.path = SAVE
+	MissionSave.path = "user://test_girit_sortie.json"
 	OptionsService.path = OPTIONS
 	_clean()
 	await process_frame
 	_catalog = CatalogLoader.new()
 	_check("katalog yüklenir", _catalog.load_all(), _catalog.errors)
 	await _regions()
+	await _graduation_trip()
 	_clean()
 	load("res://tests/fixed_balance.gd").pin_start(_catalog)
 	Texts.load_locale(_catalog.language)
@@ -43,6 +46,67 @@ func _init() -> void:
 	_clean()
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
+
+
+func _graduation_trip() -> void:
+	var state: RefCounted = FleetState.new_game(_catalog)
+	state.best_scores["training_graduation"] = 1
+	SaveService.save(state)
+	var center := await _open()
+	_check("eksik eğitimle Girit açılmaz", not _catalog.is_mission_open("girit_recon", state.best_scores), null)
+	for mission in _catalog.get_all_missions():
+		if mission.category == "training":
+			state.best_scores[mission.id] = 0
+	SaveService.save(state)
+	var result := {"mission_id":"training_graduation", "success":true, "score":0, "elapsed":120,
+		"aircraft_id":"uav_01", "difficulty_id":"normal", "aircraft_uid":"ac_1"}
+	SceneFlow.go_to_results(self,result,_catalog,{},"clear")
+	for i in 3:
+		await process_frame
+	current_scene.to_base_button.activated.emit()
+	for i in 30:
+		await process_frame
+		if current_scene != null and current_scene.name == "BriefingScreen":
+			break
+	_check("Mezuniyet Girit hazırlığını açar", current_scene != null and current_scene.mission_id == "girit_recon", current_scene)
+	current_scene._go_back()
+	for i in 5:
+		await process_frame
+	_check("Girit kartı seçili", current_scene.mission_id == "girit_recon" and current_scene.preview.texture != null, current_scene)
+	current_scene.prepare_button.pressed.emit()
+	for i in 6:
+		await process_frame
+	_check("Uçuşa hazır", not current_scene.start_button.disabled, current_scene.start_block_reason())
+	current_scene.start_button.pressed.emit()
+	for i in 15:
+		await process_frame
+	var scene := current_scene
+	if scene == null or scene.get("_controller") == null:
+		_check("Girit açıldı", false, scene)
+		return
+	_check("Uçuş görev sahnesinde başladı", scene._aircraft.is_airborne() and scene.terrain.dem != null, scene)
+	_check("Üs ve savunma yok", scene.world.base == null and scene._air_defenses.is_empty(), null)
+	_check("Lefka Ori gerçek yüksekliği", absf(scene.terrain.get_height(Vector2(7464,5754)) - 244.89) < 0.02, null)
+	_check("Sınır eğitimin ardından açık", _catalog.is_mission_open("border_watch", state.best_scores), null)
+	_check("Rota ve görev sayacı yok", scene._controller.route == null and not scene._hud._objectives_label.visible, null)
+	scene._advance(0.1)
+	_check("Uçuş kendiliğinden bitmez", not scene._controller.all_objectives_done() and scene.can_save(), null)
+	_check("Uçuş kaydedildi", scene.save_mission(), null)
+	var saved := MissionSave.read()
+	if saved.status != "ok":
+		_check("Uçuş okunamadı", false, saved.status)
+		return
+	SceneFlow.resume_mission(self, _catalog, saved.data)
+	for frame in 15:
+		await process_frame
+	scene = current_scene
+	_check("Serbest uçuş sürer", scene._controller.free_flight and scene._aircraft.is_airborne(), null)
+	scene._hud.pause_menu.abandon_chosen.emit()
+	for frame in 8:
+		await process_frame
+	var after: RefCounted = SaveService.load_or_create(_catalog)["state"]
+	_check("Serbest uçuş kariyeri değiştirmez", after.best_scores == state.best_scores and after.day == state.day and after.credits == state.credits, null)
+	_check("Görev merkezine dönüldü", current_scene != null and current_scene.mission_id == "girit_recon" and not MissionSave.exists(), current_scene)
 
 
 func _regions() -> void:
@@ -59,7 +123,7 @@ func _regions() -> void:
 	SaveService.save(state)
 	var center := await _open()
 	var groups: Dictionary = center.section_grids
-	_check("eğitim ve bölge sıralı", groups.keys() == ["training", "border_level_1", "harbor_level_2", "basin_level_3"], groups.keys())
+	_check("eğitim ve bölge sıralı", groups.keys() == ["training", "free_flight", "border_level_1", "harbor_level_2", "basin_level_3"], groups.keys())
 	if groups.has("border_level_1") and groups.has("training"):
 		var region: GridContainer = groups["border_level_1"]
 		_check("altı eğitim ve sekiz harekât", groups["training"].get_child_count() == 6 and region.get_child_count() == 8, null)
@@ -112,6 +176,7 @@ func _regions() -> void:
 
 
 func _clean() -> void:
+	MissionSave.delete()
 	for path in [SAVE, SAVE + ".old", SAVE + ".bak", SAVE + ".tmp", OPTIONS]:
 		DirAccess.remove_absolute(path)
 
@@ -135,7 +200,7 @@ func _open(mission_id := "") -> Node:
 
 ## Görev derecesi veride ayrı alandır (KURALLAR: zorluk seçiminden ayrı); geçersiz değer reddedilir.
 func _grades() -> void:
-	var missing: Array = _catalog.get_available_missions().filter(func(m): return not ["easy", "medium", "hard"].has(m.get("grade")))
+	var missing: Array = _catalog.get_scored_missions().filter(func(m): return not ["easy", "medium", "hard"].has(m.get("grade")))
 	_check("her görevin derecesi var", missing.is_empty(), missing.map(func(m): return m["id"]))
 	var bad: Dictionary = _catalog.get_available_missions()[0].duplicate(true)
 	bad["grade"] = "extreme"

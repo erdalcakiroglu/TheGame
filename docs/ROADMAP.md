@@ -217,6 +217,10 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **2.0 PERF-1 (kullanıcı gözlemi, 15 Aralık 2026):** büyük haritada kare hızı ölçümü, ağaç görünme sınırı, küçük sis alanları (KURALLAR §89). Kabul: ölçüm tablosu; kullanıcının oyun testi. Yeni harita ve kesim eklenmeden önce arazi görünümü kararı beklenir.
 
+**2.0 ARAZİ-1 ve ARAZİ-2 (kullanıcı isteği, 15 Aralık 2026):** Sınır Bölgesi'nde arazi dalgası ve tesis tesviyesi (KURALLAR §90), tesisleri bağlayan yol ağı, taşıt ve yaya trafiği (§91), yalnız kapısının önünden vurulan dağ deposu (§92), üçüncü köprü, görüntü olarak tank ve topçu bataryaları (§93). Kabul: `tests/test_roads.gd` ve yerleşim denetimi geçer; kare hızı düşmez; kullanıcının oyun testi. Sonraya kalan: bataryaların oyuna katılması (vurulabilir olması), dağ deposunun bir harekâta hedef yapılması, eski haritalara yol.
+
+**2.0 KARİYER-3a (hata düzeltmesi, 15 Aralık 2026):** hedefleri önceden tamam olan harekât açılır açılmaz bitmez; bölgeye sonradan eklenen sis alanları eski kayıtta da kapalı başlar (KURALLAR §94). Kabul: `tests/test_world.gd` geçer; kullanıcının oyun testi.
+
 **2.0 KARİYER-4 (16 Aralık 2026)** D kesiminin iki harekâtı, sekizinci harekâtta Seviye 1 kapanışı ve önceki kayıtların seviye koruması eklendi (KURALLAR §95). D kesiminin savunma içeriği, depo dengesi ve görsel oynanış kontrolü açık.
 
 **2.0 KARİYER-5 (16 Aralık 2026)** Görev Merkezi eğitimleri ve her bölgenin harekâtlarını ayrı başlıklarda gösterir. Grup ilerlemesi ve görev seçimi §96 kapsamında test edildi.
@@ -234,6 +238,14 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 **2.0 KIYI-4** İç Liman ile Seviye 2’nin sekiz harekâtı tamamlandı. [Kontrol raporu](kiyi-4/README.md). [Ekonomi senaryoları ve oyuncu testi](seviye2-kontrol/README.md) hazır. Son dört harekâta isteğe bağlı enerji ve süre hedefleri eklendi. Sırada gerçek uçuş sürelerini, ek hedef başarılarını ve deneme sayılarını karşılaştırmak var.
 
 **2.0 DERİNLİK-1–4** [Turna Havzası](SEVIYE_3_STRATEJIK_DERINLIK.md) ve sekiz harekât eklendi. [Kontrol raporu](seviye3-kontrol/README.md) otomatik uçuş sürelerini içeriyor. Oyuncu testinde Yayla Hattı’nın ikinci kalkışı ve finaldeki aşama geçişi değerlendirilecek.
+
+**2.0 DÜŞMAN-1 ve DENİZ-1 (kullanıcı isteği, `yapilacaklar.txt`)** İmha edilen bağımsız hava savunması üç üs günü sonra yakın bir mevzide döner (KURALLAR §83). Fırkateyn ve korvet büyük adayı dolaşıp İç Liman’a döner; radar ve füzeyle savunur (§99, [görüntüler](kiyi-2/README.md)). 18 Aralık 2026: gemi hareketi görünümden kural katmanına taşındı (`naval_patrol.gd`). Kabul: `tests/test_world.gd` (ve `-- navy-only`) geçer; kullanıcının oyun testi.
+
+**2.0 ATMOSFER ve ÜS-GECE** Sabah, akşam ve gece gökyüzü ([görüntüler](atmosfer/README.md)); üste gece aydınlatması, kuleler, siren, bakım alanı, tesis alarmı, yangın ve onarım ([görüntüler](us-gece/README.md)). Oyun kuralı ve sayıları değişmez. Kabul: `tests/test_atmosphere.gd` ve `tests/test_visuals.gd` geçer; kullanıcının oyun testi.
+
+**2.0 GİRİT-2 (kullanıcı kararı, 18 Aralık 2026)** Girit gerçek yükseklik verisiyle yeniden kuruldu ve içerik paketi olarak oyunla varsayılan gelir; puansız serbest uçuş (KURALLAR §104, [arazi rehberi](girit/README.md), [içerik paketleri](icerik-paketleri.md)). Kabul: `tests/test_girit.gd` ve `tests/test_content_packages.gd` geçer; dağıtımda `content_pack.py bundle` çalıştırılır; kullanıcının oyun testi. Sonraya kalan: indirilebilir paketler.
+
+**2.0 TEMİZLİK (18 Aralık 2026)** Sivil yapılar kaldırıldı (KURALLAR §105). Eski testler güncellendi (`test_audio`, `test_flow`, `test_map_layout`). Başvuru CSV’leri `docs/` altına taşındı. `training_strike` radarı yamaçta açıkta kalan kaidesi yüzünden 40 birim doğuya alındı. Sivil yapıya atıf yapan iki harekâtın adı değişti: Gözlemevi → Yayla Gözetimi, Şehir Turu → Sırt Kapıları (kimlikler aynı). Yeni rapor görüntüleri JPEG’e çevrildi (59,4 → 8,7 MB). Deniz feneri ve üç eski tasarım belgesi kullanıcı kararıyla kalır.
 
 **Kariyer kontrolü** [Eğitimden Dört Ufuk’a](KARIYER_KONTROLU.md) üç zorlukta kayıt ve geçiş ölçümleri tamamlandı. Görev Merkezi ortak önizlemeleri paylaşıyor ve rota görevlerinin ilk aşamasını gösteriyor.
 

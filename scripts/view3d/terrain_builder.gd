@@ -12,11 +12,20 @@ const LAYERS := [["grass", 0.09], ["rock", 0.035], ["sand", 0.08], ["snow", 0.05
 
 
 static func build(parent: Node, model: RefCounted, seed_value: int) -> Node3D:
+	var terrain := create_terrain(parent, model.cell, REGION_SIZE)
+	var maps := _maps(model, seed_value)
+	terrain.data.import_images(maps, Vector3.ZERO, 0.0, 1.0)
+	return terrain
+
+
+static func create_terrain(parent: Node, spacing: float, region: int, collisions := true) -> Node3D:
 	var terrain: Node3D = ClassDB.instantiate("Terrain3D")
 	terrain.free_editor_textures = false
+	if not collisions:
+		terrain.collision_mode = 0
 	parent.add_child(terrain)
-	terrain.vertex_spacing = model.cell
-	terrain.region_size = REGION_SIZE
+	terrain.vertex_spacing = spacing
+	terrain.region_size = region
 	var material: Object = terrain.material
 	material.world_background = 0   # harita dışında arazi çizilmez (deniz ayrı düzlemdir)
 	material.auto_shader_enabled = false
@@ -32,8 +41,6 @@ static func build(parent: Node, model: RefCounted, seed_value: int) -> Node3D:
 		if id == ROCK:
 			asset.albedo_color = Color(1.45, 1.38, 1.25)   # indirilen kaya dokusu koyu
 		assets.set_texture_asset(id, asset)
-	var maps := _maps(model, seed_value)
-	terrain.data.import_images(maps, Vector3.ZERO, 0.0, 1.0)
 	return terrain
 
 

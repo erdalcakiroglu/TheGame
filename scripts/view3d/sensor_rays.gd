@@ -45,15 +45,15 @@ func show_rays(sensor: Vector3, apex: Vector2, radius: float, heading: float, ha
 	strip.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _fan)
 	for i in ARC_STEPS:
 		for point in [sensor, arc[i], arc[i + 1]]:
-			strip.surface_set_color(Color(_color, 0.1 * _fan_scale if point == sensor else 0.0))
+			strip.surface_set_color(Color(_color, 0.045 * _fan_scale if point == sensor else 0.0))
 			strip.surface_add_vertex(point)
 	strip.surface_end()
 	# Kenarlar: sensörden koninin iki ucuna ve yerdeki tepesine.
 	strip.surface_begin(Mesh.PRIMITIVE_LINES, _edge)
 	for end in [arc[0], arc[ARC_STEPS], _ground(apex)]:
-		strip.surface_set_color(Color(_color, 0.7))
+		strip.surface_set_color(Color(_color, 0.36))
 		strip.surface_add_vertex(sensor)
-		strip.surface_set_color(Color(_color, 0.25))
+		strip.surface_set_color(Color(_color, 0.13))
 		strip.surface_add_vertex(end)
 	strip.surface_end()
 

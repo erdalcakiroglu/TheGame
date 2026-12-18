@@ -9,8 +9,8 @@ var _failed := 0
 func _init() -> void:
 	var catalog := CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
-	var missions := catalog.get_available_missions()
-	_check("altı eğitim ve yirmi dört harekât", missions.size() == 30 and catalog.get_all_missions().size() == 30, missions.size())
+	var missions := catalog.get_scored_missions()
+	_check("altı eğitim ve yirmi dört harekât", missions.size() == 30 and catalog.get_all_missions().size() == 31, missions.size())
 	_check("başlangıç ilk eğitimdir", catalog.settings["start_mission_id"] == "training_flight", null)
 	var scores := {}
 	for i in missions.size():

@@ -6,7 +6,7 @@ extends RefCounted
 const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
 
 const PRIMARY := Color("9DECC8")      # varsayılan HUD rengi (askerî yeşil)
-const SECONDARY := Color("B4C8C9")    # ikincil bilgi
+const SECONDARY := Color("D3E3E5")    # ikincil bilgi
 const CAUTION := Color("E4B76F")
 const CRITICAL := Color("E16B6B")
 const SURFACE := Color("101B24")
@@ -31,10 +31,10 @@ const MINIMAP_RADIUS := {"normal": 92.0, "large": 124.0}
 
 const EDGE := 28                     # ekran kenar boşluğu
 const VALUE_SIZE := 34               # ana sayılar
-const TEXT_SIZE := 17                # normal HUD metni
-const SMALL_SIZE := 13               # ikincil metin
-const PANEL_ALPHA := 0.35
-const MIN_TEXT_PIXELS := 9.0         # küçük yazının ekrandaki en küçük boyu (gerçek piksel); ölçek bunun altına indirmez
+const TEXT_SIZE := 19                # normal HUD metni
+const SMALL_SIZE := 16               # ikincil metin
+const PANEL_ALPHA := 0.56
+const MIN_TEXT_PIXELS := 11.0         # küçük yazının ekrandaki en küçük boyu (gerçek piksel); ölçek bunun altına indirmez
 const DEFAULT := Color(0, 0, 0, 0)   # renk parametresi verilmezse seçili ana renk
 
 static var primary := PRIMARY
@@ -68,10 +68,10 @@ static func panel_box(alpha := PANEL_ALPHA, border := true) -> StyleBoxFlat:
 		box.border_color = Color(primary, 0.18)
 		box.set_border_width_all(1)
 	box.set_corner_radius_all(px(6))
-	box.content_margin_left = px(12)
-	box.content_margin_right = px(12)
-	box.content_margin_top = px(8)
-	box.content_margin_bottom = px(8)
+	box.content_margin_left = px(8)
+	box.content_margin_right = px(8)
+	box.content_margin_top = px(3)
+	box.content_margin_bottom = px(3)
 	return box
 
 

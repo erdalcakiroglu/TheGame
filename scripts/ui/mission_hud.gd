@@ -117,6 +117,10 @@ func _build_message_label() -> void:
 
 
 ## İçeriden görünümün uçuş göstergesi (hız/irtifa kutuları, yapay ufuk) bu HUD ile gösterilir mi.
+func is_cinematic() -> bool:
+	return false
+
+
 func shows_flight_hud() -> bool:
 	return true
 
@@ -287,7 +291,10 @@ func _process(_delta: float) -> void:
 				_show_message(Texts.t("objectives.sortie_needed"))
 		elif not _objectives_announced and not _aircraft.is_disabled:
 			_objectives_announced = true
-			_show_message(Texts.t("route.done" if _controller.route != null else ("objectives.recon_done" if recon else "objectives.done")))
+			var key := "objectives.recon_done" if recon else "objectives.done"
+			if _controller.route != null:
+				key = "result.reason.survey_done" if _aircraft.free_flight else "route.done"
+			_show_message(Texts.t(key))
 
 
 ## Esc: en üstteki açık paneli kapatır (yardım, hangar penceresi, hedef bilgisi). Yedek uçak seçimi

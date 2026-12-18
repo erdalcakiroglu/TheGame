@@ -30,6 +30,7 @@ func _init() -> void:
 	_options()
 	_digits()
 	await _new_save()
+	await _girit_flight()
 	await _loaded_save()
 	await _daily_credit()
 	await _new_career()
@@ -37,6 +38,9 @@ func _init() -> void:
 	await _settings_and_controls()
 	await _layout()
 	await _routing()
+	current_scene.queue_free()
+	await process_frame
+	await create_timer(0.2).timeout
 	_clean()
 	print("\n%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -87,6 +91,57 @@ func _new_save() -> void:
 
 
 ## Günlük kredi (KURALLAR §72): o takvim gününde ilk açılışta verilir, kaydedilir, bildirilir; ikinci açılışta verilmez.
+func _girit_flight() -> void:
+	var before := FileAccess.get_file_as_string(SAVE)
+	current_scene.menu_buttons["girit"].pressed.emit()
+	for i in 60:
+		await process_frame
+		if current_scene != null and current_scene.name == "Girit":
+			break
+	var island := current_scene
+	_check("ana menüden Girit uçuşu", island != null and island.name == "Girit" and island.flight != null, island)
+	if island == null or island.name != "Girit" or island.flight == null:
+		return
+	var flight: Node = island.flight
+	island.set_process(false)
+	var start: Vector2 = flight.plane.position
+	var initial: float = flight.altitude
+	var heading: float = flight.plane.rotation
+	if OS.get_cmdline_user_args().has("flight-preview"):
+		for frame in 30:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_jpg("res://docs/girit/flight.jpg", 0.88)   # belge görüntüleri JPEG
+	for step in 20:
+		flight.step(0.05,1,1)
+	_check("İHA havada döner ve yükselir", flight.plane.is_airborne() and start.distance_to(flight.plane.position) > 25
+		and flight.plane.rotation != heading and flight.altitude > initial, flight.altitude)
+	var hold: Vector2 = flight.plane.position
+	var pause := InputEventKey.new()
+	pause.pressed = true
+	pause.keycode = KEY_SPACE
+	island._unhandled_input(pause)
+	flight.advance(0.1)
+	_check("boşluk tuşu uçuşu ve motor saatini durdurur", flight.paused and flight.clock.multiplier == 0 and hold == flight.plane.position, hold)
+	island._unhandled_input(pause)
+	island._toggle_flight()
+	flight.advance(0.1)
+	_check("harita uçuşu durdurur", not flight.active and hold == flight.plane.position, hold)
+	island._toggle_flight()
+	island.select_view(2)
+	var clear := true
+	for step in 400:
+		flight.step(0.05,0,-1)
+		if flight.altitude < island.elevation(flight.plane.position)+11.99:
+			clear = false
+	_check("alçalışta dağ sırtını aşar", clear, flight.altitude)
+	island._return_to_missions()
+	for i in 5:
+		await process_frame
+	_check("serbest uçuş ana menüye döner ve kaydı korur", current_scene.get("menu_buttons") != null
+		and before == FileAccess.get_file_as_string(SAVE), null)
+
+
 func _daily_credit() -> void:
 	var state: RefCounted = FleetState.new_game(_catalog)
 	state.credits = 1000
@@ -179,7 +234,7 @@ func _settings_and_controls() -> void:
 	await process_frame
 	var settings: Control = menu.settings_panel
 	_check("ayarlar açılır: ses, görüntü", settings.visible and settings.volume_control != null
-		and settings.quality_control.buttons.size() == 3, null)
+		and settings.quality_control.buttons.has_all(["low", "medium", "high", "ultra", "auto"]), null)
 	settings.quality_control.buttons["low"].pressed.emit()
 	await process_frame
 	_check("Düşük kalitede 3D arka plan kurulmaz", menu.backdrop == null and OptionsService.load_quality("") == "low", menu.backdrop)

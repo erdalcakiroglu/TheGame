@@ -48,7 +48,10 @@ func _init() -> void:
 	_check("geri → Hangar, uçak seçili", hangar.scene_file_path == SceneFlow.HANGAR_PATH and hangar.aircraft_uid == "ac_2", hangar.scene_file_path)
 	hangar.prepare_button.pressed.emit()
 	prep = await _wait_new(hangar)
-	_check("start kapalı (boş yükleme)", prep.start_button.disabled, [])
+	# Yeni kayıtta ilk görev keşif eğitimidir; keşifte boş yükleme serbesttir (KURALLAR §78).
+	_check("keşif görevinde boş yükleme serbest", prep.mission_id == "training_flight" and not prep.start_button.disabled, prep.mission_id)
+	prep.set_mission("training_strike")
+	_check("start kapalı (silahlı görev, boş yükleme)", prep.start_button.disabled, prep.start_block_reason())
 	prep.change_count("standard", 1)
 	prep._on_start()
 	var mission: Node = await _wait_new(prep)

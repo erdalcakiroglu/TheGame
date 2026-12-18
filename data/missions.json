@@ -42,10 +42,10 @@
       "grade": "easy",
       "time_limit_seconds": 900,
       "object_spawns": [
-        { "id": "radar_01", "target_id": "radar", "position": [1200, 1100] }
+        { "id": "radar_01", "target_id": "radar", "position": [1240, 1100] }
       ],
       "air_defense_spawns": [],
-      "fog_zones": [ { "position": [1200, 1100], "radius": 240 } ]
+      "fog_zones": [ { "position": [1240, 1100], "radius": 240 } ]
     },
     {
       "id": "training_standoff",
@@ -172,6 +172,7 @@
     },
     {
       "id": "border_final",
+      "base_raid": 2,
       "category": "operation",
       "requires": "border_plateau_watch",
       "world_id": "border_level_1",
@@ -275,6 +276,7 @@
     },
     {
       "id": "harbor_final",
+      "base_raid": 3,
       "category": "operation",
       "requires": "harbor_docks",
       "world_id": "harbor_level_2",
@@ -369,6 +371,7 @@
     },
     {
       "id": "basin_final",
+      "base_raid": 4,
       "category": "operation",
       "requires": "basin_city",
       "world_id": "basin_level_3",
@@ -400,6 +403,9 @@
         { "id": "c_depot_01", "target_id": "depot", "position": [8300, 4800] },
         { "id": "c_depot_02", "target_id": "depot", "position": [7900, 4500] },
         { "id": "c_depot_03", "target_id": "depot", "position": [8350, 5350] },
+        { "id": "a_mountain_01", "target_id": "mountain_depot", "position": [3292, 7262], "facing_deg": 337.5 },
+        { "id": "a_bridge_01", "target_id": "bridge", "position": [4567, 8800] },
+        { "id": "c_mountain_01", "target_id": "mountain_depot", "position": [8032, 5816], "facing_deg": 22.5 },
         {"id": "d_radar_01", "target_id": "radar", "position": [8900, 3600]},
         {"id": "d_radar_02", "target_id": "radar", "position": [9850, 3150]},
         {"id": "d_command_center_01", "target_id": "command_center", "position": [9450, 3450]},
@@ -431,6 +437,12 @@
         { "position": [6050, 7225], "radius": 520 },
         { "position": [5200, 7720], "radius": 480 },
         { "position": [7980, 4950], "radius": 600 },
+        { "position": [3260, 7200], "radius": 300 },
+        { "position": [8060, 5760], "radius": 320 },
+        { "position": [2580, 8380], "radius": 220 },
+        { "position": [3900, 8820], "radius": 220 },
+        { "position": [6830, 6380], "radius": 220 },
+        { "position": [8680, 5120], "radius": 220 },
         {"position": [8900, 3600], "radius": 290},
         {"position": [9850, 3150], "radius": 290},
         {"position": [9450, 3450], "radius": 290},
@@ -438,12 +450,22 @@
         {"position": [9000, 4000], "radius": 290},
         {"position": [9250, 3050], "radius": 290},
         {"position": [10000, 3700], "radius": 290}
+      ],
+      "scenery": [
+        { "id": "a_tanks_01", "kind": "tank_battery", "position": [2580, 8380], "facing_deg": 225 },
+        { "id": "a_guns_01", "kind": "artillery_battery", "position": [3900, 8820], "facing_deg": 240 },
+        { "id": "b_tanks_01", "kind": "tank_battery", "position": [6290, 7110], "facing_deg": 215 },
+        { "id": "b_guns_01", "kind": "artillery_battery", "position": [6830, 6380], "facing_deg": 225 },
+        { "id": "c_tanks_01", "kind": "tank_battery", "position": [7700, 5400], "facing_deg": 220 },
+        { "id": "c_guns_01", "kind": "artillery_battery", "position": [8680, 5120], "facing_deg": 230 }
       ]
     },
     {
       "id": "harbor_level_2",
       "map_id": "harbor_02",
       "object_spawns": [
+        {"id": "harbor_frigate", "target_id": "patrol_ship", "ship_class": "frigate", "position": [9310, 5580]},
+        {"id": "harbor_corvette", "target_id": "patrol_ship", "ship_class": "corvette", "position": [9060, 5880]},
         {"id": "cape_1", "target_id": "depot", "position": [3200, 8130]},
         {"id": "cape_2", "target_id": "radar", "position": [3480, 8460]},
         {"id": "cape_3", "target_id": "depot", "position": [4020, 8730]},

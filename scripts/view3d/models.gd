@@ -45,8 +45,9 @@ static func tree_mesh() -> ArrayMesh:
 		var cone := cylinder(layers[i][0], layers[i][1], layers[i][2], 7)
 		cone.rings = 0
 		cone.cap_top = false
-		surface.append_from(cone, 0,
-			Transform3D(Basis(), Vector3(0, layers[i][3], 0)))
+		var lean := Vector3(0.13 * sin(i * 1.7), 0, 0.12 * sin(i * 2.3))
+		var crown := Basis(Vector3.UP, i * 0.71).scaled(Vector3(1.0, 1.0, 1.0 - i * 0.035))
+		surface.append_from(cone, 0, Transform3D(crown, Vector3(0, layers[i][3], 0) + lean))
 		surface.commit(mesh)
 		var mat := material(layers[i][4], 0.95)
 		mat.vertex_color_use_as_albedo = true   # ağaçtan ağaca ton farkı
@@ -60,8 +61,8 @@ static func broadleaf_mesh() -> ArrayMesh:
 	trunk.rings = 0
 	return _joined([[trunk, Vector3(0, 2.0, 0), Color(0.19, 0.13, 0.08)],
 		[_blob(3.6, 5.6), Vector3(0, 6.2, 0), Color(0.09, 0.2, 0.05)],
-		[_blob(2.5, 4.0), Vector3(2.0, 5.2, 1.0), Color(0.12, 0.24, 0.06)],
-		[_blob(2.2, 3.6), Vector3(-1.6, 7.8, -0.8), Color(0.14, 0.27, 0.07)]])
+		[_blob(2.75, 3.8), Vector3(2.25, 5.5, 1.3), Color(0.13, 0.25, 0.065)],
+		[_blob(2.5, 3.9), Vector3(-1.75, 7.6, -0.95), Color(0.16, 0.29, 0.085)]])
 
 
 ## Çalı: basık iki küme.

@@ -130,13 +130,21 @@ func _init() -> void:
 	var base: Node3D = scene.world.base
 	var uneven: Array = []
 	var parts := base.find_children("*", "MeshInstance3D", true, false)
+	# Sabit saha ve birleşik binaların bütçesi. Hareketli araçlar ve park uçağı ayrı modellerdir.
+	var buildings := base.get_node_or_null("Buildings")
+	var fixed_parts := 0
 	for node in parts:
-		for vertex in (node as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-			var at: Vector3 = base.global_transform * vertex
-			if absf(scene.terrain.get_surface(Vector2(at.x, at.z)) - base.position.y) > 2.0:
-				uneven.append(at)
-	_check("üs düz zeminde, birleştirilmiş az parça", uneven.is_empty() and parts.size() > 5 and parts.size() < 40,
-		[uneven.size(), uneven.slice(0, 5), parts.size()])
+		if node.get_parent() == base or (buildings != null and buildings.is_ancestor_of(node)):
+			fixed_parts += 1
+		var mesh: Mesh = node.mesh
+		var placement: Transform3D = node.global_transform
+		for surface in mesh.get_surface_count():
+			for vertex in mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+				var at: Vector3 = placement * vertex
+				if absf(scene.terrain.get_surface(Vector2(at.x, at.z)) - base.position.y) > 2.0:
+					uneven.append(at)
+	_check("üs ve alt modelleri düz zeminde", uneven.is_empty(), [uneven.size(), uneven.slice(0, 5)])
+	_check("sabit üs geometrisi birleştirilmiş", fixed_parts > 5 and fixed_parts < 40, fixed_parts)
 	var blows := scene.world.windsock.global_basis.x as Vector3
 	_check("rüzgar tulumu rüzgar yönünde", Vector2(blows.x, blows.z).distance_to(scene._wind_to.normalized()) < 0.01,
 		[blows, scene._wind_to])
@@ -417,7 +425,7 @@ func _init() -> void:
 	# Görüntü kalitesi
 	var sun: DirectionalLight3D = scene.world.sun
 	_check("varsayılan görüntü Orta, kenar yumuşatma SMAA", scene.quality_control.buttons["medium"].button_pressed
-		and is_equal_approx(root.scaling_3d_scale, 0.8) and sun.shadow_enabled and root.screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA and root.msaa_3d == Viewport.MSAA_DISABLED, root.scaling_3d_scale)
+		and is_equal_approx(root.scaling_3d_scale, 0.75) and sun.shadow_enabled and root.screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA and root.msaa_3d == Viewport.MSAA_DISABLED, root.scaling_3d_scale)
 	scene.quality_control.buttons["low"].pressed.emit()
 	_check("Düşük: gölge yok, 3D çözünürlük azalır, kenar yumuşatma yok", is_equal_approx(root.scaling_3d_scale, 0.67) and not sun.shadow_enabled
 		and root.msaa_3d == Viewport.MSAA_DISABLED and root.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED,
@@ -426,8 +434,16 @@ func _init() -> void:
 	_check("kalite ve ses birbirini silmez", OptionsService.load_quality("") == "low"
 		and OptionsService.load_volume_percent(100) == 40, [])
 	scene.quality_control.buttons["high"].pressed.emit()
-	_check("Yüksek: tam çözünürlük, gölge açık, kenar yumuşatma SMAA", is_equal_approx(root.scaling_3d_scale, 1.0) and sun.shadow_enabled
+	_check("Yüksek: %90, gölge açık, kenar yumuşatma SMAA", is_equal_approx(root.scaling_3d_scale, 0.9) and sun.shadow_enabled
 		and root.screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA, root.screen_space_aa)
+	scene.quality_control.buttons["ultra"].pressed.emit()
+	_check("Ultra: tam çözünürlük ve SSAO", is_equal_approx(root.scaling_3d_scale, 1.0)
+		and scene.world.environment.ssao_enabled, root.scaling_3d_scale)
+	scene.quality_control.buttons["auto"].pressed.emit()
+	_check("otomatik seçim orta ile başlar", scene._quality.automatic and scene._quality.active == "medium"
+		and OptionsService.load_quality("") == "auto" and not scene.world.environment.ssao_enabled, scene._quality.active)
+	scene.quality_control.buttons["medium"].pressed.emit()
+	_check("elle seçim otomatik geçişi durdurur", not scene._quality.automatic, scene._quality.active)
 	OptionsService.save_quality("medium")
 	OptionsService.save_volume_percent(100)
 
@@ -959,6 +975,18 @@ func _recon(catalog: RefCounted) -> void:
 	_check("uçarken sensör alanı çizilir", scene.scan_ring.visible and scene.camera_cone.visible
 		and is_equal_approx(scene.scan_ring.radius, float(aircraft.sensors["scan_radius"]) * sight.sensor_factor()),
 		scene.scan_ring.radius)
+	var overlay_key := InputEventKey.new()
+	overlay_key.physical_keycode = KEY_G
+	overlay_key.pressed = true
+	scene._unhandled_input(overlay_key)
+	_check("G: alan gizlenir", not scene.scan_ring.visible and not scene.camera_cone.visible and not scene.sensor_rays.visible, scene.sensor_overlay_enabled)
+	scene._unhandled_input(overlay_key)
+	_check("G: alan geri gelir", scene.scan_ring.visible and scene.camera_cone.visible, scene.sensor_overlay_enabled)
+	scene._hud.toggle_cinematic()
+	scene.refresh_view()
+	_check("sinematik mod takip kamerasına iletilir", scene.camera_rig.cinematic, scene.camera_rig.cinematic)
+	_check("Sinematik modda alan gizlenir", not scene.scan_ring.visible and not scene.camera_cone.visible, scene.sensor_overlay_enabled)
+	scene._hud.toggle_cinematic()
 	aircraft.command_move(aircraft.get_base_position())
 	scene.set_process(true)
 	for i in 4000:
@@ -1172,6 +1200,8 @@ func _content(catalog: RefCounted) -> void:
 		var environment: Environment = scene.world.environment
 		var water: ShaderMaterial = scene.world.sea.material
 		sea_states[weather] = [water.get_shader_parameter("wave_height"), water.get_shader_parameter("whitecaps")]
+		_check("bulut katmanı hava durumuna uyar: %s" % weather,
+			(scene.weather_3d.cloud_material != null) == (weather != "clear"), weather)
 		energy[weather] = [scene.world.sun.light_energy, environment.fog_density, scene.weather_3d.rain != null,
 			scene._combat.hit_modifier]
 		if weather == "rain":
@@ -1179,8 +1209,10 @@ func _content(catalog: RefCounted) -> void:
 			var camera: Camera3D = scene.camera_rig.camera
 			_check("yağmur kamerayı izler, duraklatınca donar", scene.weather_3d.rain.global_position.distance_to(camera.global_position) < 200.0
 				and scene.weather_3d.rain.speed_scale == 1.0, scene.weather_3d.rain.global_position)
+			var drift: Vector2 = scene.weather_3d._drift
 			_press_action(scene, &"pause_toggle")
 			await process_frame
+			_check("duraklatmada bulut gölgeleri durur", drift != Vector2.ZERO and scene.weather_3d._drift == drift, drift)
 			_check("duraklatmada yağmur durur", scene.weather_3d.rain.speed_scale == 0.0, scene.weather_3d.rain.speed_scale)
 		if weather == "fog":
 			var view: Node3D = scene.aircraft_view

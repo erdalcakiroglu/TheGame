@@ -97,7 +97,7 @@ Süre sınırı yoktur. Hedef sayıları taslaktır; otomatik oyuncu ölçümüy
 
 ### Düşman onarımı
 
-Saldırıya uğrayan hedef ve savunmalar üs günü ilerledikçe onarılır. Onarım hasarla birlikte yavaşlar: az hasarlı sistem çabuk, ağır hasarlı sistem geç toparlanır. Tamamen imha edilen (devre dışı kalan) hedef ve savunma onarılmaz. Böylece gün geçirmenin bir bedeli olur: oyuncu onarım ve sipariş için beklerken yarım bıraktığı hedefler güçlenir, ama bitirdiği iş kalıcıdır. Onarım hızının sayıları (gün başına can, hasara göre yavaşlama) veri dosyasında tutulur ve otomatik oyuncu ölçümüyle ayarlanır.
+Hasarlı hedefler ve savunmalar her üs gününde biraz onarılır. Ağır hasarlı sistemler daha yavaş toparlanır. Tamamen imha edilen sabit yapılar yıkık kalır. Bağımsız hava savunmaları ise üç üs günü sonra yakın bir mevzide tam kapasiteyle göreve döner. Oyuncu yeni mevziyi tekrar keşfetmelidir. Onarım hızını ve bekleme süresini `data/game_settings.json` içindeki `enemy_repair` belirler.
 
 ### Ödül ve acil durum
 
@@ -116,7 +116,7 @@ Harekâtlar sırayla açılır (`requires`). Harekât yarıda bırakılabilir; o
 | Süre sınırı | 15–20 dk; süre dolunca görev başarısız | Kariyer harekâtında süre sınırı yok; başarısızlık yalnız oyuncu bırakırsa ya da filo ve kredi tükenirse | Düşük |
 | Kalıcı bölge durumu | Her görev sıfırdan, sisli başlar; yalnız askıya alınan tek görev kaydedilir (KURALLAR §61) | Bölge başına kalıcı kayıt: sis, hedef ve savunma durumu, konumlar. Kayıt sürümü ve eski kayıt geçişi gerekir | **Yüksek** |
 | Gün geçişi | Askıda görev varken "Sonraki Gün" ve sipariş kapalı | Harekât sürerken gün geçer; onarım ve teslimat işler | Orta |
-| Düşman onarımı | Yok | Gün geçince hasarlı hedef ve savunmalar onarılır; hız hasara göre yavaşlar; imha edilen onarılmaz | Orta |
+| Düşman onarımı | Yok | Hasarlı hedefler her gün onarılır. İmha edilen bağımsız savunmalar üç gün sonra yeni mevziye geçer. | Orta |
 | Acil durum | Depo ve kredi tükenince ücretsiz mühimmat paketi (§72) | Filo ve kredi tükenince ücretsiz TB2 ve ANKA, en ucuz mühimmat dolu depo | Düşük |
 | Uçak kilidi | Bütün uçaklar satın alınabilir; yeni oyun on uçakla başlar (§77) | Uçak başına açılma seviyesi; başlangıç filosu dört uçak | Düşük |
 | Çok sortili akış | Üste ikmal, Hangar'dan uçak değiştirme, görev kaydı var | Büyük ölçüde hazır; uçak başına hasar ve kayıp harekât boyunca birikir | Düşük |

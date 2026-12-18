@@ -20,8 +20,8 @@ func _init() -> void:
 	title.text = Texts.t("quality.title")
 	add_child(title)
 	var group := ButtonGroup.new()
-	var current := Quality.current_id(settings)
-	for level in settings["levels"]:
+	var current := Quality.selected_id(settings)
+	for level in settings["levels"] + [{"id": Quality.AUTO}]:
 		var id := str(level["id"])
 		var button := Button.new()
 		button.text = Texts.t("quality." + id)

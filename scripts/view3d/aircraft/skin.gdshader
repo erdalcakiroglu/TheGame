@@ -53,12 +53,39 @@ void fragment() {
 	vec2 cell = UV / panel_size;
 	vec2 edge = (0.5 - abs(fract(cell) - 0.5)) * panel_size;
 	vec2 soft = max(fwidth(UV), vec2(0.0005));
-	vec2 line = 1.0 - smoothstep(vec2(line_width), vec2(line_width) + soft, edge);
-	// Uzaktan çizgiler titreşmesin diye silinir.
-	float strength = max(line.x, line.y) * clamp(line_width * 3.0 / max(soft.x, soft.y), 0.0, 1.0);
-	float tone = 1.0 + (hash(floor(cell)) - 0.5) * 0.09;
-	vec3 color = paint * tone * (1.0 - strength * line_dark) * mix(1.0, COLOR.r, ao_strength);
-	float rough = roughness + hash(floor(cell) + 7.0) * 0.12;
+	// Her ekseni ayrı süz. Eğik yüzeylerde çizgi piksel büyüdükçe kalınlaşmasın.
+	vec2 line = 1.0 - smoothstep(vec2(line_width) - soft * 0.5, vec2(line_width) + soft * 0.5, edge);
+	line *= 1.0 - smoothstep(vec2(line_width), vec2(line_width * 5.0), soft);
+	float strength = max(line.x, line.y);
+	float panel = 1.0 - smoothstep(0.08, 0.5, max(soft.x / panel_size.x, soft.y / panel_size.y));
+	float tone = 1.0 + (hash(floor(cell)) - 0.5) * 0.09 * panel;
+	// Koyu boyada yakın plan ayrıntısını koru. Açık yüzeyleri ve uzaktaki silueti değiştirme.
+	float footprint = max(soft.x, soft.y);
+	float dark_paint = 1.0 - smoothstep(0.055, 0.28, dot(paint, vec3(0.2126, 0.7152, 0.0722)));
+	float detail = dark_paint * (1.0 - smoothstep(0.006, 0.026, footprint));
+	vec3 color = paint * tone * (1.0 - strength * (line_dark + 0.09 * detail)) * mix(1.0, COLOR.r, ao_strength);
+	float rough = roughness + mix(0.05, hash(floor(cell) + 7.0) * 0.10, panel) + strength * 0.15;
+	// Boya dokusu modele bağlıdır. Piksel başına düşen alan arttıkça önce ince doku kaybolur.
+	float pixel = max(length(dFdx(body_pos)), length(dFdy(body_pos)));
+	if (pixel < 0.06) {
+		float finish = (noise3(body_pos * 5.0) - 0.5) * (1.0 - smoothstep(0.018, 0.06, pixel));
+		color *= 1.0 + finish * 0.055;
+		rough += finish * 0.11;
+		if (pixel < 0.009) {
+			rough += (noise3(body_pos * 48.0) - 0.5) * 0.09 * (1.0 - smoothstep(0.003, 0.009, pixel));
+		}
+	}
+	// Panel kenarındaki bağlantı noktalarını yalnız yakından göster.
+	if (footprint < 0.026) {
+		vec2 spacing = panel_size / max(round(panel_size / 0.115), vec2(1.0));
+		vec2 along = (fract(UV / spacing) - 0.5) * spacing;
+		float d = min(length(vec2(edge.x - 0.023, along.y)), length(vec2(edge.y - 0.023, along.x)));
+		float fade = 1.0 - smoothstep(0.004, 0.026, footprint);
+		float rim = (1.0 - smoothstep(0.006 - footprint * 0.5, 0.006 + footprint * 0.5, d)) * fade;
+		float head = (1.0 - smoothstep(0.003 - footprint * 0.5, 0.003 + footprint * 0.5, d)) * fade;
+		color *= 1.0 - 0.32 * rim + 0.26 * head + detail * (0.21 * head - 0.09 * rim);
+		rough = mix(rough, roughness * 0.72, head);
+	}
 	float metal = metallic;
 	vec3 glow = vec3(0.0);
 
@@ -93,7 +120,7 @@ void fragment() {
 	}
 
 	ALBEDO = color;
-	ROUGHNESS = rough;
+	ROUGHNESS = clamp(rough, 0.0, 1.0);
 	METALLIC = metal;
 	SPECULAR = specular;
 	EMISSION = glow;

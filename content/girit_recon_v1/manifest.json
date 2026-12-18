@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "kind": "mission",
+  "id": "girit_recon",
+  "version": 1,
+  "files": {
+    "locales/en.json": "eaf00d601097177a226cec9d7f36a3308fb5e595259c556265c14081b4666a8f",
+    "locales/tr.json": "0f62e847df454c9f1ccfcbda6f264eb599dd1a80fa18d8e044dce87810f3919d",
+    "mission.json": "1534e8fcc42b10d56e05a68b98597acd4269faec89170d1ad30ded36fa1ad827"
+  }
+}

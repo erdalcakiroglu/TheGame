@@ -3,9 +3,10 @@
   "quality": {
     "default": "medium",
     "levels": [
-      { "id": "low", "glow": false, "render_scale": 0.67, "msaa": 0, "screen_aa": "none", "vegetation": 0.25, "shadows": false, "shadow_splits": 2, "shadow_distance": 600, "shadow_size": 2048 },
-      { "id": "medium", "glow": true, "render_scale": 0.8, "msaa": 0, "screen_aa": "smaa", "vegetation": 0.6, "shadows": true, "shadow_splits": 2, "shadow_distance": 600, "shadow_size": 2048 },
-      { "id": "high", "glow": true, "render_scale": 1.0, "msaa": 0, "screen_aa": "smaa", "vegetation": 1.0, "shadows": true, "shadow_splits": 4, "shadow_distance": 900, "shadow_size": 4096 }
+      { "id": "low", "glow": false, "render_scale": 0.67, "msaa": 0, "screen_aa": "none", "vegetation": 0.25, "shadows": false, "shadow_splits": 2, "shadow_distance": 400, "shadow_size": 1024, "ssao": false, "terrain_mesh": 32, "tree_lod": 650 },
+      { "id": "medium", "glow": true, "render_scale": 0.75, "msaa": 0, "screen_aa": "smaa", "vegetation": 0.6, "shadows": true, "shadow_splits": 2, "shadow_distance": 500, "shadow_size": 2048, "ssao": false, "terrain_mesh": 32, "tree_lod": 900 },
+      { "id": "high", "glow": true, "render_scale": 0.9, "msaa": 0, "screen_aa": "smaa", "vegetation": 0.9, "shadows": true, "shadow_splits": 2, "shadow_distance": 700, "shadow_size": 2048, "ssao": false, "terrain_mesh": 48, "tree_lod": 1150 },
+      { "id": "ultra", "glow": true, "render_scale": 1.0, "msaa": 0, "screen_aa": "smaa", "vegetation": 1.0, "shadows": true, "shadow_splits": 4, "shadow_distance": 900, "shadow_size": 4096, "ssao": true, "terrain_mesh": 48, "tree_lod": 1250 }
     ]
   },
   "target_highlight": { "color": "fff2d9", "rim_strength": 0.35, "rim_power": 4.0, "lift": 0.0 },
@@ -13,13 +14,47 @@
   "steering": { "dead_zone": 14, "full_deflection": 140 },
   "soldiers": { "walk_speed": 3.5, "run_speed": 12, "pause_seconds": 3, "patrol_ring": [1.5, 2.2], "flee_distance": 70, "alarm_distance": 160, "max_slope": 3 },
   "landing": { "glide_slope": 0.12, "max_descent_slope": 0.22, "pattern_clearance": 45, "terrain_margin": 10 },
+  "camp": { "rings": [2.9, 3.9], "max_step": 7, "spacing": 10, "base_clearance": 260, "river_clearance": 1.5 },
   "site_leveling": { "blend": 70, "pad_margin": 1.1, "tunnel_yard": { "width": 64, "depth": 44, "road_end": 25, "back_cut": 40, "back_blend": 14 } },
   "roads": {
     "widths": { "main": 17.5, "track": 10 }, "gate_lead": 30, "bridge_deck": 3.125, "bridge_reach": 1.6,
     "grid_step": 32, "search_margin": 700, "max_link": 3500, "max_slope": 0.38, "min_height": 3, "slope_cost": 45,
     "smooth_passes": 3, "sample_step": 10, "lift": 0.35, "bed_depth": 0.6, "max_grade": 0.16, "tree_clearance": 8, "draw_distance": 4200
   },
-  "camp": { "rings": [2.9, 3.9], "max_step": 7, "spacing": 10, "base_clearance": 260, "river_clearance": 1.5 },
+  "traffic": {
+    "vehicles_per_km": 11, "max_vehicles": 90, "walker_groups_per_km": 5, "max_walker_groups": 36, "walkers": [2, 4],
+    "draw_distance": 1500, "walker_distance": 420, "walk_speed": 3.5, "run_speed": 11, "gap": 34, "blast_radius": 170, "alarm_seconds": 14,
+    "kinds": [
+      { "mesh": "truck", "share": 5, "speed": [20, 27] },
+      { "mesh": "tanker", "share": 2, "speed": [18, 23] },
+      { "mesh": "armored", "share": 3, "speed": [24, 34] }
+    ]
+  },
+  "scenery": {
+    "draw_distance": 2600,
+    "tank_battery": {
+      "half": [115, 62],
+      "units": [
+        { "mesh": "berm", "at": [-36, 8], "yaw_deg": 8 }, { "mesh": "tank", "at": [-36, 8], "yaw_deg": 8, "turret_deg": 6 },
+        { "mesh": "berm", "at": [-12, 12], "yaw_deg": 2 }, { "mesh": "tank", "at": [-12, 12], "yaw_deg": 2, "turret_deg": -10 },
+        { "mesh": "berm", "at": [12, 12], "yaw_deg": -3 }, { "mesh": "tank", "at": [12, 12], "yaw_deg": -3, "turret_deg": 4 },
+        { "mesh": "berm", "at": [36, 8], "yaw_deg": -8 }, { "mesh": "tank", "at": [36, 8], "yaw_deg": -8, "turret_deg": 14 },
+        { "mesh": "armored", "at": [-4, -12], "yaw_deg": 70 }, { "mesh": "truck", "at": [14, -14], "yaw_deg": 96 }, { "mesh": "tanker", "at": [26, -14], "yaw_deg": 88 }
+      ]
+    },
+    "artillery_battery": {
+      "half": [125, 66],
+      "units": [
+        { "mesh": "berm", "at": [-39, 8], "yaw_deg": 0 }, { "mesh": "howitzer", "at": [-39, 8], "gun_deg": 38, "turret_deg": 5 },
+        { "mesh": "berm", "at": [-13, 12], "yaw_deg": 0 }, { "mesh": "howitzer", "at": [-13, 12], "gun_deg": 38, "turret_deg": 5 },
+        { "mesh": "berm", "at": [13, 12], "yaw_deg": 0 }, { "mesh": "howitzer", "at": [13, 12], "gun_deg": 38, "turret_deg": 5 },
+        { "mesh": "berm", "at": [39, 8], "yaw_deg": 0 }, { "mesh": "howitzer", "at": [39, 8], "gun_deg": 38, "turret_deg": 5 },
+        { "mesh": "crates", "at": [-30, -3] }, { "mesh": "crates", "at": [22, -1] },
+        { "mesh": "truck", "at": [-24, -10], "yaw_deg": 84 }, { "mesh": "truck", "at": [26, -10], "yaw_deg": 95 },
+        { "mesh": "armored", "at": [2, -14], "yaw_deg": 40 }, { "mesh": "net", "at": [2, -20] }
+      ]
+    }
+  },
   "attack": { "orbit_share": 0.7, "min_range_margin": 1.3, "turn_margin": 1.6, "fallback_radius": 300 },
   "range_scale": { "reference_km": 15, "reference_units": 500 },
   "river": { "carve": 3, "max_cut": 28, "min_width": 16, "depth": 1.6, "bank": 1.2, "half_width": 1.5 },
@@ -81,7 +116,7 @@
   "maps": {
     "basin_03": { "margin": 0, "cell_size": 16, "relief": 1.25 },
     "harbor_02": { "margin": 0, "cell_size": 16, "relief": 1.2, "level_sites": true, "roads": true, "road_site_prefix": "north_" },
-    "border_01": { "margin": 0, "cell_size": 16 },
+    "border_01": { "margin": 0, "cell_size": 16, "relief": 1.6, "level_sites": true, "roads": true },
     "island_01": {
       "margin": 512,
       "cell_size": 6,

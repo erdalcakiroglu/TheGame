@@ -22,15 +22,18 @@ var _dish: Node3D
 var _dish_rest: Basis      # dönen radarın dinlenme yönü (katlanınca buna döner)
 var _effects: Node3D      # Effects3D
 var soldiers: Node3D       # SoldierGroup; askersiz hedefte null
+var response: Node3D
 var buildings: Array[Node3D] = []   # kışla ve yatakhaneler
 var _motion_terrain: RefCounted   # hareketli hedefte (gemi, konvoy) zemin yüksekliği; sabit hedefte null
 
 
-func setup(ground_object: Node2D, ground_point: Vector3, size: float, effects: Node3D) -> void:
+func setup(ground_object: Node2D, ground_point: Vector3, size: float, effects: Node3D, hull: Node3D = null) -> void:
 	target = ground_object
 	_effects = effects
 	position = ground_point
-	_model = TargetModels.build(target.get_shape(), size, target.get_model())
+	_model = hull if hull != null else TargetModels.build(target.get_shape(), size, target.get_model())
+	if target.get_shape() == "tunnel":   # modelin ağzı +Z yönündedir
+		_model.rotation.y = atan2(target.facing.x, target.facing.y)
 	add_child(_model)
 	_dish = _model.find_child("Dish*", true, false)   # direğin içinde (HİSAR A+) ya da etiketli ("DishR", HİSAR O+)
 	if _dish != null:
@@ -68,11 +71,20 @@ func add_heat(material: Material) -> void:
 		return
 	for node in soldiers.find_children("*", "MeshInstance3D", true, false):
 		(node as MeshInstance3D).material_overlay = material
+	if response != null:
+		for item in response.vehicles:
+			if item.node is MeshInstance3D:
+				item.node.material_overlay = material
+			else:
+				for part in item.node.find_children("*", "MeshInstance3D", true, false):
+					part.material_overlay = material
 
 
 ## Haritadaki keşif durumunu ve anten dönüşünü yansıtır.
 func update(game_delta: float) -> void:
 	visible = target.visible
+	if target.ship_class != "" and shown_state >= 2:
+		_effects.set_smoke(target.instance_id, get_aim_point(), shown_state - 1)
 	if _motion_terrain != null:
 		_follow_target()
 	# Kapalı (uyuyan) savunmanın radarı yayın yapmaz, dönmez; paneli katlanan radar (SİPER) dinlenme yönüne döner.
@@ -85,6 +97,8 @@ func update(game_delta: float) -> void:
 			_dish.rotate_y(turn)
 	if soldiers != null and visible:
 		soldiers.update(game_delta)
+		if response != null:
+			response.update(game_delta)
 
 
 ## Hedefin çevresine askerleri yerleştirir (yalnız görüntü). obstacles: askerlerin girmediği binalar.
@@ -94,6 +108,19 @@ func setup_soldiers(terrain: RefCounted, count: int, settings: Dictionary, scale
 	soldiers = SoldierGroup.new()
 	add_child(soldiers)
 	soldiers.setup(terrain, target.get_visual_size(), count, settings, scale_factor, obstacles)
+	if target.get_shape() in ["depot", "command", "radar", "airfield"] and not target.is_moving():
+		response = preload("res://scripts/view3d/camp_response.gd").new()
+		add_child(response)
+		response.setup(terrain, soldiers, target.get_visual_size())
+	if shown_state >= 1:
+		raise_alarm(shown_state)
+
+
+func raise_alarm(level := 0) -> void:
+	if soldiers != null:
+		soldiers.alarm()
+	if response != null:
+		response.damaged(level)
 
 
 ## Kışla ve yatakhaneler (CampLayout yerleşimi; yalnız görüntü). Temel, eğimli zeminde en alçak noktaya iner.
@@ -116,7 +143,7 @@ func show_damage(state_index: int, hp: int) -> void:
 	shown_state = state_index
 	shown_hp = hp
 	if soldiers != null and state_index >= 1:
-		soldiers.alarm()
+		raise_alarm(state_index)
 	TargetModels.apply_state(_model, state_index)
 	if hp <= 0:
 		label.text = "✕ %s · %s" % [target.display_name, Texts.t("damage." + target.state_id)]
@@ -215,4 +242,6 @@ static func bridge_span(terrain: RefCounted, at: Vector2, size: float) -> Dictio
 
 ## Kameranın hedefi seçerken baktığı nokta.
 func get_aim_point() -> Vector3:
+	if target.get_shape() == "tunnel":   # kapı: modelin ortası kayanın içindedir
+		return global_position + Vector3(target.facing.x * 6.0, 8.0, target.facing.y * 6.0)
 	return global_position + Vector3(0, 8, 0)

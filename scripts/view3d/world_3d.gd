@@ -17,15 +17,32 @@ var windsock: Node3D      # rüzgar tulumu; set_wind döndürür
 var sea: MeshInstance3D
 var river_view: Node3D
 var vegetation: Node3D
+var terrain_node: Node3D
 var _waves: NoiseTexture2D
 
 
-## clear_spots: ağaç dikilmeyecek noktalar. Kurulumdan sonra model.layout serbest bırakılır.
-func build(terrain_model: RefCounted, map_data: Dictionary, settings: Dictionary, clear_spots: Array = []) -> void:
+## clear_spots: ağaç dikilmeyecek noktalar; clear_discs: [merkez, yarıçap] (yollar, bataryalar). Kurulumdan sonra model.layout serbest bırakılır.
+func build(terrain_model: RefCounted, map_data: Dictionary, settings: Dictionary, clear_spots: Array = [],
+		clear_discs: Array = []) -> void:
 	model = terrain_model
 	var seed_value := int(map_data["seed"])
 	_setup_sky()
-	TerrainBuilder.build(self, model, seed_value)
+	if map_data.has("terrain_path"):
+		var source := preload("res://scripts/view3d/girit_terrain.gd").new()
+		source.data_path = map_data.terrain_path
+		source.half_extent = Vector2(map_data.world_size[0], map_data.world_size[1]) / 2.0
+		terrain_node = TerrainBuilder.create_terrain(self, source.STEP, 1024, false)
+		terrain_node.mesh_lods = 9
+		if not source.load_regions(terrain_node, true):
+			push_error("Cannot load terrain")
+			return
+		model.dem = terrain_node
+		sea = source.build_sea(self, source.half_extent)
+		vegetation = preload("res://scripts/view3d/girit_nature.gd").new()
+		add_child(vegetation)
+		vegetation.populate(Rect2(Vector2.ZERO, source.half_extent * 2), model.get_surface, map_data.vegetation)
+		return
+	terrain_node = TerrainBuilder.build(self, model, seed_value)
 	_setup_water()
 	river_view = RiverView.new()
 	add_child(river_view)
@@ -35,12 +52,12 @@ func build(terrain_model: RefCounted, map_data: Dictionary, settings: Dictionary
 	if map_data["visual"].has("lighthouse"):
 		var at: Array = map_data["visual"]["lighthouse"]
 		var point := Vector2(at[0], at[1])
-		clear_spots = clear_spots.duplicate()
-		clear_spots.append(point)
+		clear_discs = clear_discs.duplicate()
+		clear_discs.append([point, 35.0])
 		_build_lighthouse(point)
 	if map_data["visual"].has("piers"):
 		_build_piers(map_data["visual"]["piers"])
-	vegetation.build(model, settings["vegetation"], seed_value, clear_spots)
+	vegetation.build(model, settings["vegetation"], seed_value, clear_spots, clear_discs)
 	_setup_base(map_data, settings["airbase"])
 	model.free_layout()
 
@@ -131,7 +148,7 @@ func _setup_sky() -> void:
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.62, 0.72, 0.84)
 	environment.fog_density = 0.00016
-	environment.fog_aerial_perspective = 0.6
+	environment.fog_aerial_perspective = 0.78
 	environment.fog_sky_affect = 0.15
 	var world := WorldEnvironment.new()
 	world.environment = environment
@@ -185,5 +202,5 @@ func _setup_base(map_data: Dictionary, airbase: Dictionary) -> void:
 
 ## wind_to: rüzgarın estiği yön (harita düzlemi).
 func set_wind(wind_to: Vector2) -> void:
-	if wind_to != Vector2.ZERO:
+	if windsock != null and wind_to != Vector2.ZERO:
 		windsock.rotation.y = -wind_to.angle()

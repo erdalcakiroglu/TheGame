@@ -1,34 +1,52 @@
 extends Node3D
-## Yalnızca görsel trafik. Konum için ayrıca kayıt verisi tutulmaz.
+## Devriye gemilerinin görünümü: gövde, dümen suyu ve radar dönüşü. Konum, yön ve seyir durumu kuraldan
+## (`scripts/systems/naval_patrol.gd`) okunur; bu dosya oyun durumunu değiştirmez.
 const Models := preload("res://scripts/view3d/models.gd")
 
-var center: Vector2
-var radius: float
-var period: float
+var patrol: RefCounted   # NavalPatrol
+var _radars: Array[Node3D] = []
+var _wakes: Array[MeshInstance3D] = []
 
 
-func build(route: Dictionary) -> void:
-	center = Vector2(route["center"][0], route["center"][1])
-	radius = float(route["radius"])
-	period = float(route["period_seconds"])
-	for frigate in [true, false]:
-		var ship := Node3D.new()
-		ship.name = "Frigate" if frigate else "Corvette"
-		add_child(ship)
-		_build_ship(ship, frigate)
-		if not frigate:
-			ship.scale = Vector3(0.78, 0.78, 0.7)
-	update(0.0)
+func build(naval_patrol: RefCounted) -> void:
+	patrol = naval_patrol
+
+
+func register(view: Node3D, host: Node2D) -> Node3D:
+	var frigate: bool = host.ship_class == "frigate"
+	view.name = "Frigate" if frigate else "Corvette"
+	add_child(view)
+	if not frigate:
+		view.scale = Vector3(0.78, 0.78, 0.7)
+	var hull := Node3D.new()
+	_build_ship(hull, frigate)
+	var foam := ShaderMaterial.new()
+	foam.shader = preload("res://scripts/view3d/ship_wake.gdshader")
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(70, 178)
+	var wake := Models.part(view, plane, Vector3(0, 0.44, 56), foam)
+	wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_wakes.append(wake)
+	return hull
 
 
 func update(elapsed: float) -> void:
 	for i in get_child_count():
 		var ship: Node3D = get_child(i)
-		var angle := TAU * fposmod(elapsed, period) / period + PI * i
-		var at := center + Vector2.from_angle(angle) * radius
+		var host: Node2D = ship.target
+		var at: Vector2 = host.position
 		var phase := elapsed * 0.95 + i
-		ship.position = Vector3(at.x, 0.13 * sin(phase), at.y)
-		ship.rotation = Vector3(0.004 * sin(phase * 0.8), PI - angle, 0.015 * cos(phase))
+		var sunk: bool = host.is_disabled
+		ship.position = Vector3(at.x, -7.0 if sunk else 0.13 * sin(phase), at.y)
+		ship.rotation = Vector3(0.004 * sin(phase * 0.8), -PI / 2 - host.facing.angle(), 0.48 if sunk else 0.015 * cos(phase))
+		var wake := _wakes[i]
+		wake.visible = host.sailing
+		if wake.visible:
+			var foam := wake.material_override as ShaderMaterial
+			foam.set_shader_parameter("phase", elapsed)
+			foam.set_shader_parameter("speed", patrol.throttle(patrol.ships.find(host), elapsed))
+		if not host.onboard_defense.is_disabled:
+			_radars[i].rotation.y = elapsed * TAU / 4.0
 
 
 # İki yatay kesit arasındaki yüzeyler. Burun yerel -Z yönündedir.
@@ -85,6 +103,18 @@ func _build_ship(ship: Node3D, frigate: bool) -> void:
 	_block(ship, Vector3(0, 17.35, -19), Vector3(14, 0.5, 12), 0.98, steel, deck)
 	_block(ship, Vector3(0, 14.9, -10), Vector3(7, 12 if frigate else 8, 8), 0.36, steel, dark)
 	var peak := 27.0 if frigate else 23.0
+	var radar := Node3D.new()
+	radar.name = "Radar"
+	ship.add_child(radar)
+	radar.position = Vector3(0, peak + 6.5, -10)
+	_radars.append(radar)
+	Models.part(radar, Models.box(Vector3(7, 2.2, 0.65)), Vector3.ZERO, light)
+	Models.part(radar, Models.box(Vector3(6.7, 1.9, 0.12)), Vector3(0, 0, -0.35), dark)
+	# Baş güvertedeki dikey fırlatma hücreleri.
+	Models.part(ship, Models.box(Vector3(8, 1.2, 10)), Vector3(0, 6.1, -36), steel)
+	for x in [-2.7, -0.9, 0.9, 2.7]:
+		for z in [-39.2, -37.1, -35.0, -32.9]:
+			Models.part(ship, Models.box(Vector3(1.55, 0.2, 1.8)), Vector3(x, 6.8, z), dark)
 	Models.part(ship, Models.cylinder(0.13, 0.36, 7), Vector3(0, peak + 3, -10), dark)
 	for h in [0, 3]:
 		Models.part(ship, Models.box(Vector3(9 - h, 0.32, 0.6)), Vector3(0, peak + h, -10), dark)

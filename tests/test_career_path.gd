@@ -26,7 +26,7 @@ func _init() -> void:
 		print(catalog.errors)
 		quit(1)
 		return
-	var missions := catalog.get_available_missions()
+	var missions := catalog.get_scored_missions()
 	_check(missions.size() == 30, "kariyer uzunluğu")
 	for difficulty in ["easy", "normal", "hard"]:
 		_play(missions, difficulty)

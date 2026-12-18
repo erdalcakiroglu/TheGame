@@ -80,7 +80,7 @@ func _ready() -> void:
 		_show_errors(PackedStringArray([locale_error]))
 		return
 	state = SaveService.load_or_create(catalog)["state"]
-	suspended = SuspendedMission.check()
+	suspended = SuspendedMission.check(catalog)
 	_build_shell()
 	_build_overview()
 	settings_panel = SettingsPanel.new()
@@ -209,7 +209,7 @@ func _build_suspended_card(parent: Control) -> void:
 func _on_abandon_confirmed() -> void:
 	var outcome: Dictionary = SuspendedMission.abandon(catalog)
 	if outcome.is_empty():
-		suspended = SuspendedMission.check()
+		suspended = SuspendedMission.check(catalog)
 		refresh()
 		return
 	SceneFlow.go_to_results(get_tree(), outcome["result"], catalog, outcome["loadout"], outcome["weather_id"])

@@ -15,6 +15,7 @@ const CameraRig := preload("res://scripts/view3d/camera_rig.gd")
 const AltitudeControl := preload("res://scripts/ui/altitude_control.gd")
 const AltitudeSystem := preload("res://scripts/systems/altitude_system.gd")
 const Models := preload("res://scripts/view3d/models.gd")
+const TargetModels := preload("res://scripts/view3d/target_models.gd")
 const GroundTargetView := preload("res://scripts/view3d/ground_target_view.gd")
 const OnboardDefenseView := preload("res://scripts/view3d/onboard_defense_view.gd")
 const CampLayout := preload("res://scripts/view3d/camp_layout.gd")
@@ -35,16 +36,21 @@ const TargetWindow := preload("res://scripts/view3d/target_window.gd")
 const TargetReticle := preload("res://scripts/ui/target_reticle.gd")
 const RadarScope := preload("res://scripts/ui/radar_scope.gd")
 const BaseModel := preload("res://scripts/view3d/base_model.gd")
-const TargetModels := preload("res://scripts/view3d/target_models.gd")
+const BaseRaid := preload("res://scripts/view3d/base_raid.gd")
+var _base_raid: BaseRaid
+var _resupply_button: Button
+const SitePlan := preload("res://scripts/view3d/site_plan.gd")
 const RoadPlanner := preload("res://scripts/view3d/road_planner.gd")
 const RoadView := preload("res://scripts/view3d/road_view.gd")
+const RoadTraffic := preload("res://scripts/view3d/road_traffic.gd")
 const NavalTraffic := preload("res://scripts/view3d/naval_traffic.gd")
-var roads: RefCounted = null
 var basin_view: Node3D
 var naval_traffic: NavalTraffic
+const SceneryView := preload("res://scripts/view3d/scenery_view.gd")
 const RecoveryZoneView := preload("res://scripts/view3d/recovery_zone_view.gd")
 
 const WEATHER_VISUAL_SALT := 0x5A5A5A   # görsel rastgelelik akışı, oyun zarlarından ayrı
+const TRAFFIC_SALT := 11   # yol trafiğinin görsel akışı (harita seed'inden)
 const CLICK_SLOP := 6.0   # sol düğme bu kadar piksel oynadıysa tık değil kamera sürüklemesidir
 
 var terrain: RefCounted      # TerrainModel
@@ -69,19 +75,25 @@ var overlay_clearing := OverlayClearing.new()   # örtüler hedeflerin çevresin
 var target_views := {}        # instance_id -> GroundTargetView
 var onboard_views := {}       # gemideki savunmanın instance_id -> OnboardDefenseView (KURALLAR §67)
 var camp_spots: Array = []    # hedeflerin çevresindeki kışla ve yatakhaneler (CampLayout)
+var roads: RefCounted = null       # RoadPlanner; haritada yol yoksa null (KURALLAR §91)
+var traffic: Node3D = null         # RoadTraffic
+var scenery: Node3D = null         # SceneryView: tank ve topçu bataryaları (KURALLAR §93)
 var range_rings := {}         # mühimmat_id -> GroundRing
 var fog_3d: MeshInstance3D    # keşfedilmemiş alanın örtüsü
 var scan_ring: MeshInstance3D
 var min_range_ring: MeshInstance3D   # seçili mühimmatın asgari menzili
 var camera_cone: MeshInstance3D
+var sensor_overlay_enabled := true
 var sensor_rays: MeshInstance3D   # burundaki sensörden yerdeki koniye ışınlar
 var attack_target: Node2D = null   # atak dairesindeki hedef (KURALLAR §57)
 var attack_pending := false        # atış, menzil ve görüş uygun olunca kendiliğinden yapılacak
 var _attack_wait := 0.0
 const ATTACK_CHECK_SECONDS := 0.25
-const ATTACK_WAIT_REASONS := ["out_of_range", "too_close", "beyond_camera", "no_line_of_sight"]
+const ATTACK_WAIT_REASONS := ["out_of_range", "too_close", "wrong_side", "beyond_camera", "no_line_of_sight"]
 var weather_3d: Node3D
 var quality_control: HBoxContainer
+var _quality := Quality.new()
+var _quality_tick := 0
 var altitude_control: HBoxContainer
 var steering_indicator: Control
 var steering := false        # sol tuş basılı çekiliyor
@@ -120,6 +132,11 @@ func _ready() -> void:
 	var map_data := _get_map_data(str(mission_data["map_id"]))
 	_ground_objects_root.visible = false   # mantık düğümleri çizilmez
 	_aircraft.visible = false
+	if SitePlan.is_enabled(view_settings, str(map_data["id"])):
+		for spawn in mission_data.get("air_defense_spawns", []):
+			var at := _find_ground_object(spawn["id"]).position
+			spawn["position"] = [at.x, at.y]
+		map_data["level_sites"] = SitePlan.level_sites(mission_data, catalog, view_settings)
 	terrain = TerrainModel.new()
 	terrain.build(map_data, view_settings)
 	world = WorldView.new()
@@ -131,19 +148,20 @@ func _ready() -> void:
 	camp_spots = CampLayout.plan(terrain, _ground_objects, _view_settings["camp"], float(_view_settings["model_scale"]))
 	_plan_roads(mission_data, str(map_data["id"]))
 	world.build(terrain, map_data, _view_settings,
-		_ground_objects.map(func(o): return o.position) + camp_spots.map(func(spot): return spot["position"]) + _road_clearance())
+		_ground_objects.map(func(o): return o.position) + camp_spots.map(func(spot): return spot["position"]), _clear_discs(mission_data))
+	if map_data.has("terrain_path") and terrain.dem == null:
+		_clock.set_speed(0.0)
+		_clock = null
+		_show_errors(PackedStringArray([Texts.t("error.girit_data")]))
+		return
 	if _controller.route != null:
 		basin_view = preload("res://scripts/view3d/basin_view.gd").new()
 		world.add_child(basin_view)
 		basin_view.build(world, _controller.route)
-	if roads != null:
-		var surface := RoadView.new()
-		world.add_child(surface)
-		surface.build(roads, terrain, _view_settings["roads"], weather_id == "rain")
-	if map_data["visual"].has("naval_route"):
+	if naval_patrol != null:
 		naval_traffic = NavalTraffic.new()
 		world.add_child(naval_traffic)
-		naval_traffic.build(map_data["visual"]["naval_route"])
+		naval_traffic.build(naval_patrol)
 	effects_3d = Effects3D.new()
 	add_child(effects_3d)
 	effects_3d.setup(_clock, int(map_data["seed"]) + 7)
@@ -156,11 +174,14 @@ func _ready() -> void:
 	aircraft_view.setup(_aircraft, type_id, str(catalog.get_aircraft(type_id)["display_name"]),
 		float(view_settings["model_scale"]), view_settings.get("store_scale", {}), view_settings.get("store_shape", {}))
 	altitude = AltitudeSystem.new(_aircraft, terrain, view_settings, aircraft_view.rest)
+	if _aircraft.free_flight:
+		altitude.altitude = maxf(altitude.altitude, altitude.wanted_height())
 	sight = SightRules.new(_aircraft, terrain, altitude, view_settings)
 	_defense_system.detector = sight
 	_combat.sight = sight
 	_fog.sight = sight
 	_setup_targets()
+	_setup_scenery(mission_data, int(map_data["seed"]))
 	overlay_clearing.setup(view_settings["overlay_clearing"])
 	_setup_rings()
 	_setup_fog_view()
@@ -205,6 +226,112 @@ func _ready() -> void:
 		apply_world()
 		for view in target_views.values():   # kalıcı bölgeden gelen hasar görüntüye de yansır
 			view.show_damage(view.target.get_state_index(), view.target.hp)
+	var raid_size := int(mission_data.get("base_raid", 0))
+	if raid_size > 0:
+		_base_raid = BaseRaid.new()
+		_base_raid.automatic_resupply = mission_id == "basin_final"
+		var reloaded := bool(resume_data.get("state", {}).get("battery_reloaded", false))
+		_base_raid.setup(world.base, effects_3d, raid_size, _clock.elapsed, reloaded)
+		_aircraft.hangar_damaged = _base_raid.hangar_damaged
+		_base_raid.hangar_changed.connect(func(damaged):
+			_aircraft.hangar_damaged = damaged
+			if not damaged:
+				_hud.show_message(Texts.t("raid.hangar_ready")))
+		_controller.base_hp = _base_raid.hp
+		_resupply_button = Button.new()
+		_resupply_button.focus_mode = Control.FOCUS_NONE
+		_hud.hangar_button.get_parent().add_child(_resupply_button)
+		_resupply_button.pressed.connect(_resupply_battery)
+		_refresh_battery()
+		_base_raid.alert.connect(func(count): _hud.show_message(Texts.t("raid.alert", [count])))
+		_base_raid.alert.connect(func(_count): _sound_alarm())
+		_base_raid.auto_reloaded.connect(func():
+			_hud.show_message(Texts.t("raid.auto_reloaded"))
+			_event_log.record(_clock.elapsed, "base", "battery_reloaded", {"automatic": true}))
+		_base_raid.intercepted.connect(func(index):
+			_event_log.record(_clock.elapsed, "base", "drone_intercepted", {"index": index}))
+		_base_raid.cleared.connect(func(count):
+			if _base_raid.can_resupply(_clock.elapsed):
+				if _base_raid.automatic_resupply:
+					_hud.show_message(Texts.t("raid.auto_hint"))
+				else:
+					_hud.show_message(Texts.t("raid.reload_hint", [_base_raid.ammo]))
+			else:
+				_hud.show_message(Texts.t("raid.clear", [count])))
+		_base_raid.hit.connect(func(hp):
+			_hud.show_message(Texts.t("raid.hit_hangar" if _base_raid.hangar_damaged else "raid.hit", [hp]))
+			_event_log.record(_clock.elapsed, "base", "base_hit", {"hp": hp}))
+	if not resume_data.is_empty():
+		effects_3d.restore_burn_ages(resume_data["state"].get("burn_ages", {}))
+
+
+func _refresh_battery() -> void:
+	_resupply_button.visible = _base_raid.can_resupply(_clock.elapsed)
+	if _resupply_button.visible:
+		var seconds := ceili(_base_raid.reload_deadline() - _clock.elapsed)
+		_resupply_button.text = Texts.t("raid.auto_reload" if _base_raid.automatic_resupply else "raid.reload", [_base_raid.ammo, seconds])
+
+
+func _resupply_battery() -> void:
+	if _controller.status == _controller.Status.RUNNING and _base_raid.resupply(_clock.elapsed):
+		_refresh_battery()
+		_hud.show_message(Texts.t("raid.reloaded"))
+		_event_log.record(_clock.elapsed, "base", "battery_reloaded", {})
+
+
+## Yol ağı ağaçlardan önce planlanır: ağaçlar yollardan da temizlenir. Yalnız `view3d.json › maps › roads` açık haritada.
+func _plan_roads(mission_data: Dictionary, map_id: String) -> void:
+	var config: Dictionary = _view_settings["maps"].get(map_id, {})
+	if not bool(config.get("roads", false)):
+		return
+	roads = RoadPlanner.new()
+	var prefix := str(config.get("road_site_prefix", ""))
+	var sites: Array = _ground_objects
+	if not prefix.is_empty():
+		sites = sites.filter(func(o): return o.instance_id.begins_with(prefix))
+	roads.plan(terrain, sites, camp_spots, mission_data.get("scenery", []), _pad_top, _view_settings)
+	roads.cut_terrain()
+
+
+## Yolun bağlandığı yükseklik: beton sahanın üstü; dağ deposunda avlu.
+func _pad_top(object: Node2D) -> float:
+	return _target_ground(object).y + (TargetModels.PAD_TOP if TargetModels.PADDED.has(object.get_shape()) else 0.0)
+
+
+## Ağaç dikilmeyen daireler: yollar, batarya sahaları ve dağ deposunun kayası.
+func _clear_discs(mission_data: Dictionary) -> Array:
+	var discs: Array = []
+	if roads != null:
+		for edge in roads.edges:
+			var reach: float = roads.half_width(str(edge["kind"])) + float(_view_settings["roads"]["tree_clearance"])
+			for point in edge["path"]:
+				discs.append([point, reach])
+	for item in mission_data.get("scenery", []):
+		var half: Array = _view_settings["scenery"][str(item["kind"])]["half"]
+		var side: Vector2 = SitePlan.facing(float(item["facing_deg"])).orthogonal()
+		for k in [-0.7, -0.35, 0.0, 0.35, 0.7]:
+			discs.append([Vector2(item["position"][0], item["position"][1]) + side * float(half[0]) * k, float(half[1])])
+	for object in _ground_objects:
+		if object.get_shape() == "tunnel":
+			for k in [-0.8, 0.0, 0.8]:
+				discs.append([object.position + object.facing * object.get_visual_size() * k, object.get_visual_size() * 1.1])
+	return discs
+
+
+## Bataryalar, yol yüzeyi ve trafik (yalnız görüntü).
+func _setup_scenery(mission_data: Dictionary, map_seed: int) -> void:
+	scenery = SceneryView.new()
+	world.add_child(scenery)
+	scenery.build(mission_data.get("scenery", []), terrain, _view_settings["scenery"], float(_view_settings["model_scale"]), effects_3d.heat_material)
+	if roads == null:
+		return
+	var surface := RoadView.new()
+	world.add_child(surface)
+	surface.build(roads, terrain, _view_settings["roads"], weather_id == "rain")
+	traffic = RoadTraffic.new()
+	world.add_child(traffic)
+	traffic.build(roads, terrain, _view_settings["traffic"], float(_view_settings["model_scale"]), map_seed + TRAFFIC_SALT, effects_3d.heat_material)
+	effects_3d.blasted.connect(func(at: Vector3, _power: float): traffic.alarm(at))
 
 
 ## Yeni uçak: model, yükseklik değerleri, görüş kuralları ve menzil halkaları yenilenir.
@@ -227,9 +354,14 @@ func _on_aircraft_changed(aircraft_data: Dictionary) -> void:
 ## Hangar ziyareti: ilk yarıda uçak pistten hangara girer, ikinci yarıda (yeni uçak) çıkış yolundan pistte
 ## dönüp kalkış yönünde üs noktasına gelir (KURALLAR §59).
 func _update_hangar_visit() -> void:
+	if world.base == null:
+		return
 	var progress: float = _aircraft.get_hangar_progress()
+	if progress >= 0.0 or _in_hangar_visit:
+		world.base.update_hangars(progress)
 	if progress < 0.0:
 		if _in_hangar_visit:
+			world.base.update_tow(-1.0, Vector3.ZERO, Vector3.ZERO, 0.0)
 			_in_hangar_visit = false
 			aircraft_view.visible = true
 		return
@@ -240,6 +372,8 @@ func _update_hangar_visit() -> void:
 	var direction: Vector3 = world.base.global_basis * (pose["direction"] as Vector3)
 	aircraft_view.set_ground_pose(at, atan2(-direction.x, -direction.z))
 	aircraft_view.visible = not BaseModel.in_hangar(pose["point"])
+	var axle: Vector3 = aircraft_view.tow_axle + Vector3.UP * (aircraft_view.rest + 0.6)
+	world.base.update_tow(progress, pose["point"], Vector3.ZERO if _aircraft.uses_launcher() else axle, aircraft_view.nose_distance)
 
 
 ## Harita büyütülür ve yazılı konumlar birlikte kaydırılır (data/view3d.json › maps).
@@ -267,6 +401,10 @@ func _setup_weather_3d(map_seed: int) -> void:
 	weather_3d.thunder.connect(func(): _sfx.play("thunder"))
 	var daytime: Dictionary = _view_settings["daytime"]
 	Daytime.apply(daytime, _resolve_daytime(), world, float(look["cloud_cover"]))
+	if world.base != null:
+		world.base.set_night(daytime_id == "night")
+	effects_3d.night = daytime_id == "night"
+	aircraft_view.night = daytime_id == "night"
 
 
 ## Görevin gün saati: seçenek "random" ise görev seed'inden (kayıttan dönen görevde kaydedilen saat); yalnız görünümdür.
@@ -303,7 +441,15 @@ func _setup_inside_view() -> void:
 		aircraft_view.set_body_visible(not inside))
 
 
-## Yakındaki patlama kamerayı sarsar; uzaklaştıkça etkisi azalır.
+var _last_alarm := -INF
+
+func _sound_alarm(source: Node3D = null) -> void:
+	if source != null and (not source.is_visible_in_tree() or _clock.elapsed - _last_alarm < 5.0):
+		return
+	_last_alarm = _clock.elapsed
+	_sfx.play("siren")
+
+## Yakındaki patlama kamerayı sarsar, uzaklaştıkça etkisi azalır.
 func _connect_shake(settings: Dictionary) -> void:
 	camera_rig.setup_shake(settings)
 	var reach := float(settings["shake_range"])
@@ -314,7 +460,7 @@ func _connect_shake(settings: Dictionary) -> void:
 	effects_3d.blasted.connect(func(at: Vector3, _power: float):
 		for view in target_views.values():
 			if view.get("soldiers") != null and view.soldiers != null and view.position.distance_to(at) <= alarm_reach:
-				view.soldiers.alarm())
+				view.raise_alarm())
 
 
 ## Kalkış ve inişte pist tozu: yalnız pist şeridinin üstünde, tekerler yere değmek üzereyken (`dust_height`);
@@ -363,11 +509,34 @@ func _update_damage_trail(game_delta: float) -> void:
 
 
 func _setup_quality() -> void:
-	var settings: Dictionary = _view_settings["quality"]
-	Quality.apply(settings, Quality.current_id(settings), get_viewport(), world)
 	quality_control = QualityControl.new()
-	quality_control.selected.connect(func(id: String): Quality.apply(settings, id, get_viewport(), world))
+	quality_control.selected.connect(_select_quality)
+	_select_quality(Quality.selected_id(_view_settings["quality"]))
 	_hud.add_quality_control(quality_control)
+
+
+func _select_quality(id: String) -> void:
+	_quality.select(id)
+	_quality_tick = 0
+	_apply_quality()
+
+
+func _apply_quality() -> void:
+	aircraft_view.heat_refraction = _quality.active in ["high", "ultra"]
+	Quality.apply(_view_settings["quality"], _quality.active, get_viewport(), world)
+	quality_control.buttons[Quality.AUTO].tooltip_text = Texts.t("quality." + _quality.active) if _quality.automatic else ""
+
+
+func _sample_quality() -> void:
+	if not _quality.automatic:
+		return
+	if _clock.multiplier == 0.0 or not get_window().has_focus():
+		_quality_tick = 0
+		return
+	var now := Time.get_ticks_usec()
+	if _quality_tick > 0 and _quality.sample((now - _quality_tick) / 1000000.0):
+		_apply_quality()
+	_quality_tick = now
 
 
 func _setup_target_marker() -> void:
@@ -412,6 +581,10 @@ func _guide_facts() -> Dictionary:
 
 
 func _advance(game_step: float) -> void:
+	if _base_raid != null:
+		_base_raid.update(_clock.elapsed)
+		_controller.base_hp = _base_raid.hp
+		_refresh_battery()
 	if steering and altitude != null:
 		_apply_stick(game_step)
 	super(game_step)
@@ -478,12 +651,19 @@ func _notification(what: int) -> void:
 func _process(delta: float) -> void:
 	super(delta)
 	if _clock != null and aircraft_view != null:
+		_sample_quality()
 		_advance_crash(delta)
 		refresh_view()
 
 
 func refresh_view() -> void:
+	if camera_rig.cinematic != _hud.is_cinematic():
+		camera_rig.cinematic = _hud.is_cinematic()
+		camera_rig.camera.set_cull_mask_value(TargetWindow.OVERLAY_LAYER, not camera_rig.cinematic)
 	var game_delta: float = _clock.elapsed - _view_elapsed
+	if world.base != null:
+		world.base.update_service(_clock.elapsed)
+		world.base.update_marshaller(_clock.elapsed, _aircraft.get_hangar_progress(), _aircraft.can_visit_hangar())
 	aircraft_view.update(altitude.altitude, game_delta)
 	_update_hangar_visit()
 	_update_aircraft_effects(game_delta)
@@ -494,10 +674,13 @@ func refresh_view() -> void:
 		view.update(game_delta)
 	for view in onboard_views.values():
 		view.update(game_delta)
+	scenery.update(_fog.is_revealed)
 	if basin_view != null:
 		basin_view.update(_clock.elapsed)
 	if naval_traffic != null:
 		naval_traffic.update(_clock.elapsed)
+	if traffic != null:
+		traffic.update(game_delta, camera_rig.camera.global_position, _fog.is_revealed)
 	_update_range_rings()
 	_update_sensor_rings()
 	var focus: Variant = null
@@ -565,6 +748,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		altitude.set_level(altitude.level + 1)
 	elif event.is_action_pressed(&"altitude_down"):
 		altitude.set_level(altitude.level - 1)
+	elif event.is_action_pressed(&"sensor_overlay_toggle"):
+		sensor_overlay_enabled = not sensor_overlay_enabled
+		_update_sensor_rings()
 	elif event.is_action_pressed(&"coverage_toggle"):
 		coverage.enabled = not coverage.enabled
 	elif event is InputEventMouseButton:
@@ -705,11 +891,12 @@ func _setup_targets() -> void:
 	for object in _ground_objects:
 		var defense := _air_defenses.has(object)
 		var view: Node3D = DefenseView.new() if defense else GroundTargetView.new()
-		world.add_child(view)
-		# Deniz üssünün rıhtımı kıyıdaki noktaya oturur; diğer zeminler ayak izindeki en yüksek noktaya.
-		var flat: bool = defense or ["naval", "bridge", "ship", "convoy", "thaad"].has(object.get_shape())
-		view.setup(object, world.ground(object.position) if flat else _pad_point(object.position, object.get_visual_size()),
-			object.get_visual_size(), effects_3d)
+		var hull: Node3D = null
+		if naval_traffic != null and object.ship_class != "":
+			hull = naval_traffic.register(view, object)
+		else:
+			world.add_child(view)
+		view.setup(object, _target_ground(object), object.get_visual_size(), effects_3d, hull)
 		if defense:
 			view.setup_defense(terrain, sight, aircraft_view)
 		else:
@@ -721,6 +908,8 @@ func _setup_targets() -> void:
 				float(_view_settings["model_scale"]))
 			view.setup_soldiers(terrain, object.get_soldier_count(), _view_settings["soldiers"],
 				float(_view_settings["model_scale"]), camp_spots)
+			if view.response != null:
+				view.response.alarm_started.connect(_sound_alarm.bind(view))
 		# Soğuk cisimler (köprü gibi motoru, insanı olmayan yapılar) bütünüyle soğuk kalır.
 		var all_cold: bool = (thermal_look["cold_shapes"] as Array).has(object.get_shape())
 		view.add_highlight(highlight, range(32) if all_cold else thermal_look["cold_surfaces"])
@@ -733,28 +922,26 @@ func _setup_targets() -> void:
 			var onboard: Node3D = OnboardDefenseView.new()
 			world.add_child(onboard)
 			onboard.setup(defense, sight, aircraft_view)
+			if defense.host.ship_class != "":
+				onboard.ship_view = target_views[defense.host.instance_id]
 			onboard_views[defense.instance_id] = onboard
+	if naval_traffic != null:
+		naval_patrol.update(_clock.elapsed)
+		naval_traffic.update(_clock.elapsed)
+
+
+## Modelin oturduğu nokta. Deniz üssünün rıhtımı kıyıdaki noktaya, dağ deposu tesviye edilmiş avluya oturur; diğer
+## zeminler ayak izindeki en yüksek noktaya.
+func _target_ground(object: Node2D) -> Vector3:
+	var at: Vector2 = object.position
+	if object.get_shape() == "tunnel":
+		return Vector3(at.x, terrain.get_surface(at + object.facing * float(_view_settings["site_leveling"]["tunnel_yard"]["depth"]) * 0.5), at.y)
+	if _air_defenses.has(object) or ["naval", "bridge", "ship", "convoy", "thaad"].has(object.get_shape()):
+		return Vector3(at.x, terrain.get_surface(at), at.y)
+	return _pad_point(at, object.get_visual_size())
 
 
 ## Beton zemin, ayak izindeki en yüksek noktaya oturur: arazi üstünden taşmaz.
-func _plan_roads(mission_data: Dictionary, map_id: String) -> void:
-	var config: Dictionary = _view_settings["maps"].get(map_id, {})
-	if not bool(config.get("roads", false)):
-		return
-	roads = RoadPlanner.new()
-	var prefix := str(config.get("road_site_prefix", ""))
-	var sites: Array = _ground_objects
-	if not prefix.is_empty():
-		sites = sites.filter(func(o): return o.instance_id.begins_with(prefix))
-	roads.plan(terrain, sites, camp_spots, mission_data.get("scenery", []), _pad_top, _view_settings)
-	roads.cut_terrain()
-
-
-## Yolun bağlandığı yükseklik: beton sahanın üstü; dağ deposunda avlu.
-func _pad_top(object: Node2D) -> float:
-	return _pad_point(object.position, object.get_visual_size()).y + (TargetModels.PAD_TOP if TargetModels.PADDED.has(object.get_shape()) else 0.0)
-
-
 func _pad_point(at: Vector2, size: float) -> Vector3:
 	var top: float = terrain.get_surface(at)
 	for x in range(-4, 5):
@@ -765,8 +952,8 @@ func _pad_point(at: Vector2, size: float) -> Vector3:
 
 ## Menzil halkaları ile sensörün taradığı daire ve kamera konisi.
 func _setup_rings() -> void:
-	scan_ring = _make_ring(Color(0.45, 0.85, 1.0, 0.4), 2.0)
-	camera_cone = _make_ring(Color(0.45, 0.85, 1.0, 0.4), 2.0)
+	scan_ring = _make_ring(Color(0.45, 0.85, 1.0, 0.23), 0.8)
+	camera_cone = _make_ring(Color(0.45, 0.85, 1.0, 0.23), 0.8)
 	sensor_rays = SensorRays.new()
 	world.add_child(sensor_rays)
 	sensor_rays.setup(terrain, Color(0.45, 0.85, 1.0), overlay_clearing.make_material(Color.WHITE, true))
@@ -804,7 +991,7 @@ func _sensors_active() -> bool:
 ## Sensör ve kameranın şu anki yükseklikte eriştiği alanın sınırı (arazi gölgesi örtüden okunur).
 func _update_sensor_rings() -> void:
 	# Tekerler yerdeyken sensör çalışmaz; çizimleri de gösterilmez (KURALLAR §50, §66).
-	if not _sensors_active():
+	if not sensor_overlay_enabled or _hud.is_cinematic() or not _sensors_active():
 		scan_ring.visible = false
 		camera_cone.visible = false
 		sensor_rays.visible = false
@@ -888,6 +1075,8 @@ func _on_attack_effect(result: Dictionary) -> void:
 	view.show_damage(view.target.get_state_index(), view.target.hp)
 	if result["target_disabled"]:
 		effects_3d.explosion(view.global_position)
+		if view.target.target_id in ["depot", "mountain_depot"]:
+			effects_3d.depot_blast(view.target.instance_id)
 	else:
 		effects_3d.impact(to)
 
@@ -972,7 +1161,9 @@ func _on_defense_effect(result: Dictionary) -> void:
 		offset = Vector3(side.x, 8.0, side.y)
 	var aim := func() -> Vector3: return aircraft_view.position + offset
 	if view.target.visible:
-		effects_3d.launch(view.get_mast_point(), aim.call(), _defense_flight_time(), func(): pass, aim)
+		var naval: bool = view.target.is_onboard() and view.target.host.ship_class != ""
+		var launch: Vector3 = view.get_launch_point() if naval else view.get_mast_point()
+		effects_3d.launch(launch, aim.call(), _defense_flight_time(), func(): pass, aim, false, 65.0 if naval else 0.0)
 	_cues.after(_defense_flight_time(), func():
 		if hit:
 			effects_3d.impact(aim.call() - Vector3(0, 4, 0))
@@ -989,6 +1180,9 @@ func _defense_flight_time() -> float:
 
 
 func _on_mission_finished(result: Dictionary) -> void:
+	if _base_raid != null:
+		result["base_hp"] = _base_raid.hp
+		result["battery_ammo"] = _base_raid.ammo
 	if effects_3d != null:
 		effects_3d.run_while_paused = true   # enkaz patlaması görülsün
 	super(result)
@@ -998,10 +1192,13 @@ func _on_mission_finished(result: Dictionary) -> void:
 
 func capture() -> Dictionary:
 	var data := super()
+	if _base_raid != null:
+		data["state"]["battery_reloaded"] = _base_raid.resupplied
 	var attack_id := ""
 	if attack_target != null and is_instance_valid(attack_target):
 		attack_id = attack_target.instance_id
 	data["state"]["altitude"] = altitude.to_save()
+	data["state"]["burn_ages"] = effects_3d.burn_ages()
 	data["state"]["attack"] = {"target_id": attack_id, "pending": attack_pending, "wait": _attack_wait}
 	data["state"]["view"] = camera_rig.to_save()
 	data["state"]["view"]["daytime"] = _resolve_daytime()
@@ -1027,11 +1224,3 @@ func restore_state(state: Dictionary) -> void:
 
 func _restores_after_view() -> bool:
 	return true
-
-func _road_clearance() -> Array:
-	var spots := []
-	if roads != null:
-		for edge in roads.edges:
-			for i in range(0, edge.path.size(), 3):
-				spots.append(edge.path[i])
-	return spots

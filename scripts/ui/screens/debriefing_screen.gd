@@ -159,7 +159,8 @@ func _build_cards(parent: Control) -> void:
 		var route: bool = catalog.get_mission(str(result.get("mission_id", ""))).has("route")
 		var recon: bool = result.get("objective", "strike") == "recon"
 		_card(row, "targets", "route.stops" if route else "debrief.card_detections" if recon else "debrief.card_targets", "mission", UiTokens.INFO,
-			"%d/%d" % [int(result.get("targets_down", 0)), int(result["targets_total"])], "")
+			"%d/%d" % [int(result.get("targets_down", 0)), int(result["targets_total"])],
+			Texts.t("raid.summary", [result["base_hp"], result["battery_ammo"]]) if result.has("base_hp") else "")
 	var outcome := fleet()
 	if not outcome.is_empty():
 		var net := int(outcome["reward"]) - int(outcome["repair_cost"])
@@ -323,9 +324,13 @@ func _build_actions() -> void:
 	block_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	block_label.custom_minimum_size = Vector2(UiTokens.px(260), 0)
 	shell.action_center.add_child(block_label)
-	to_base_button = ActionButton.make(Texts.t("result.to_base"), ActionButton.Kind.PRIMARY, "overview")
+	var graduated: bool = mission_id == "training_graduation" and is_success() and catalog.training_completed(state.best_scores) and catalog.packages.missions.has("girit_recon")
+	to_base_button = ActionButton.make(Texts.t("girit.explore" if graduated else "result.to_base"), ActionButton.Kind.PRIMARY, "overview")
 	to_base_button.custom_minimum_size.x = UiTokens.px(260)
-	to_base_button.activated.connect(func(): SceneFlow.go_to_base(get_tree(), catalog))
+	if graduated:
+		to_base_button.activated.connect(func(): SceneFlow.go_to_preparation(get_tree(), catalog, "girit_recon", "", "", "missions"))
+	else:
+		to_base_button.activated.connect(func(): SceneFlow.go_to_base(get_tree(), catalog))
 	shell.action_right.add_child(to_base_button)
 	# Tamirdeki/kaybedilen uçakla tekrar uçulmaz; aynı yükleme depodaki mühimmata sığmalı (KURALLAR §72).
 	var note := ""

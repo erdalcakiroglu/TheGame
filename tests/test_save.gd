@@ -357,6 +357,7 @@ func _test_difficulty(catalog: RefCounted) -> void:
 	_check("zor: ödül ×1,5", FleetRules.apply_mission_result(state, r, catalog)["reward"] == 600, [])
 	r = _result("ac_2", true, "objectives_done", 100, 400)
 	r["difficulty_id"] = "easy"
+	state = FleetState.new_game(catalog)  # Her zorlukta ilk başarı ödülünü ayrı ölç.
 	_check("kolay: ödül ×0,75", FleetRules.apply_mission_result(state, r, catalog)["reward"] == 300, [])
 	r = _result("ac_3", true, "objectives_done", 100, 400)
 	r["difficulty_id"] = "hard"
@@ -411,7 +412,7 @@ func _test_new_game(catalog: RefCounted) -> void:
 ## Uçak tipleri: fiyat, teslimat, eski kayıt, üs seçimi ve görevde tipin değerleri.
 func _test_types(catalog: RefCounted) -> void:
 	var types: Array = catalog.get_all_aircraft().map(func(a): return [a["id"], int(a["price"]), int(a["game_stats"]["hp"]), int(a["game_stats"]["equipment_slots"])])
-	_check("on tip: fiyat, can, yuva", types == [["uav_01", 600, 100, 12], ["uav_scout", 700, 80, 8], ["uav_heavy", 1100, 160, 18], ["uav_anka3", 1500, 90, 10], ["uav_kizilelma", 1800, 110, 12],
+	_check("on tip: fiyat, can, yuva", types == [["uav_01", 600, 100, 24], ["uav_scout", 700, 80, 16], ["uav_heavy", 1100, 160, 36], ["uav_anka3", 1500, 90, 20], ["uav_kizilelma", 1800, 110, 24],
 		["uav_aksungur", 900, 130, 14], ["uav_agri", 1300, 150, 18],
 		["uav_aladag", 800, 110, 12], ["uav_hasandag", 1600, 120, 0], ["uav_honaz", 1000, 70, 6]], types)
 	var s: RefCounted = FleetState.new_game(catalog)
@@ -438,8 +439,8 @@ func _test_types(catalog: RefCounted) -> void:
 	var stats := _all_text(base.stats_grid).split("\n")
 	var heavy: Dictionary = catalog.get_aircraft("uav_heavy")
 	_check("tedarik: seçilen tipin değerleri ve fiyatı", stats.has("160")
-		and stats.has(Texts.t("hangar_v2.speed_value", [UiFormat.group_digits(roundi(53.0 * float(heavy["instrument_display"]["speed_scale"])))]))
-		and stats.has(Texts.t("hangar_v2.slots_value", [18])) and stats.has(Texts.t("hangar_v2.camera_value", ["640"]))
+		and stats.has(Texts.t("hangar_v2.speed_value", [UiFormat.group_digits(roundi(float(heavy["game_stats"]["move_speed"]) * float(heavy["instrument_display"]["speed_scale"])))]))
+		and stats.has(Texts.t("hangar_v2.slots_value", [heavy["game_stats"]["equipment_slots"]])) and stats.has(Texts.t("hangar_v2.camera_value", ["640"]))
 		and _all_text(base).contains("1.100 kredi"), stats)
 	base._on_order()
 	await process_frame

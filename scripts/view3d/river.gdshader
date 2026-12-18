@@ -17,7 +17,7 @@ void fragment() {
 	ALBEDO = mix(deep_color, bank_color, smoothstep(0.18, 0.96, bank));
 	ALBEDO = mix(bank_color, ALBEDO, smoothstep(0.0, 0.85, UV2.x));
 	ALBEDO += vec3(0.12, 0.16, 0.14) * froth;
-	ROUGHNESS = 0.08 + froth * 0.24;
+	ROUGHNESS = 0.34 + froth * 0.24;
 	METALLIC = 0.0;
-	SPECULAR = 0.6;
+	SPECULAR = 0.24;
 }

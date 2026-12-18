@@ -16,7 +16,7 @@
 
 [Kariyer testi](../tests/test_career_path.gd) her görev için 12 dakika oyun süresi, 50 enerji ve tam başarı varsayımıyla sonuç üretir. Hasar, alışveriş ve stok gideri yoktur. [Kıyı ek hedefleri](seviye2-kontrol/README.md#ek-hedefler) bu koşullarda kolayda 350, normalde 150, zorda 0 kredi ekler. [Turna Havzası ölçümünde](seviye3-kontrol/README.md) ise oyun içi uçuş modeli kullanıldı.
 
-**Denge açısından en önemli bulgu** son seviyede üç zorluğun da aynı 14.400 krediyi kazandırması. Zor seçimindeki bakiye avantajı önceki seviyelerden taşınıyor. Son seviyenin zorluğunu rota sırası, bağımsız sayaçlar ve birden çok kalkış belirliyor. Oyuncu testinde özellikle Yayla Hattı’nda ikinci kalkışın anlaşılır olup olmadığını ve Şehir Turu’nun finale hazırlık için yeterli olup olmadığını değerlendirin.
+**Denge açısından en önemli bulgu** son seviyede üç zorluğun da aynı 14.400 krediyi kazandırması. Zor seçimindeki bakiye avantajı önceki seviyelerden taşınıyor. Son seviyenin zorluğunu rota sırası, bağımsız sayaçlar ve birden çok kalkış belirliyor. Oyuncu testinde özellikle Yayla Hattı’nda ikinci kalkışın anlaşılır olup olmadığını ve Sırt Kapıları’nın finale hazırlık için yeterli olup olmadığını değerlendirin.
 
 ## Görev Merkezi
 

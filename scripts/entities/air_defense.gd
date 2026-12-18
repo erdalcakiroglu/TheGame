@@ -27,10 +27,13 @@ var _base_range := 0.0
 var _base_interval := 0.0
 var _base_lock := 0.0
 var _degrade: Dictionary = {}   # game_settings › defense_degrade; boşsa hasar kabiliyeti düşürmez
+var deployment := {}
+var _origin := Vector2.ZERO
 
 
 
 func configure(game_stats: Dictionary, degrade := {}) -> void:
+	_origin = position
 	_degrade = degrade
 	weapon_range = float(game_stats["range"])
 	ceiling_m = float(game_stats["ceiling_m"])
@@ -151,15 +154,41 @@ func reset_cooldown() -> void:
 	cooldown = fire_interval
 
 
-## Kalıcı bölge durumu (KURALLAR §82): can ve tespit yanında parça hasarı da taşınır; kilit ve bekleme taşınmaz.
+## Konum farkı harita kenar payından bağımsızdır. Devriye hattı da aynı miktarda kayar.
+func place_deployment(saved: Dictionary) -> void:
+	if is_onboard():
+		return
+	deployment = saved.get("deployment", {}).duplicate(true)
+	var offset: Array = deployment.get("wreck", deployment.get("offset", [0, 0]))
+	position = _origin + Vector2(offset[0], offset[1])
+	if is_moving():
+		_patrol_to += position - _patrol_from
+		_patrol_from = position
+
+
+func _save_deployment(data: Dictionary) -> void:
+	if is_onboard():
+		return
+	var info := deployment.duplicate(true)
+	if is_disabled:
+		var wreck := position - _origin
+		info["wreck"] = [wreck.x, wreck.y]
+	if not info.is_empty():
+		data["deployment"] = info
+
+
 func to_world() -> Dictionary:
 	var data := super()
+	_save_deployment(data)
 	data.merge({"sensor_damage": sensor_damage, "launcher_damage": launcher_damage})
 	return data
 
 
 func from_world(data: Dictionary) -> void:
+	place_deployment(data)
 	super(data)
+	if deployment.has("offset") and not is_disabled:
+		activate()
 	sensor_damage = int(data.get("sensor_damage", 0))
 	launcher_damage = int(data.get("launcher_damage", 0))
 	_apply_degrade()
@@ -168,6 +197,7 @@ func from_world(data: Dictionary) -> void:
 ## Görev kaydı (SAVE-01): can ve görünürlüğe ek olarak konum (devriye), sayaçlar ve parça hasarı.
 func to_save() -> Dictionary:
 	var data := super()
+	_save_deployment(data)
 	data.merge({
 		"cooldown": cooldown, "lock_left": lock_left, "is_tracking": is_tracking, "is_dormant": is_dormant,
 		"sensor_damage": sensor_damage, "launcher_damage": launcher_damage,
@@ -176,6 +206,7 @@ func to_save() -> Dictionary:
 
 
 func from_save(data: Dictionary) -> void:
+	place_deployment(data)
 	super(data)
 	sensor_damage = int(data["sensor_damage"])
 	launcher_damage = int(data["launcher_damage"])

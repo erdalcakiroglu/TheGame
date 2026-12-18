@@ -14,7 +14,7 @@
         "energy_per_second": 0.083333,
         "service_seconds": 10.0,
         "low_energy_threshold": 20,
-        "equipment_slots": 12,
+        "equipment_slots": 24,
         "radar_signature": 1.0
       },
       "sensors": { "scan_radius": 300, "camera_range": 700, "camera_angle_deg": 60 },
@@ -45,7 +45,7 @@
         "energy_per_second": 0.06455,
         "service_seconds": 10.0,
         "low_energy_threshold": 20,
-        "equipment_slots": 8,
+        "equipment_slots": 16,
         "radar_signature": 1.0
       },
       "sensors": { "scan_radius": 900, "camera_range": 900, "camera_angle_deg": 70 },
@@ -76,7 +76,7 @@
         "energy_per_second": 0.072169,
         "service_seconds": 10.0,
         "low_energy_threshold": 20,
-        "equipment_slots": 18,
+        "equipment_slots": 36,
         "radar_signature": 1.0
       },
       "sensors": { "scan_radius": 240, "camera_range": 640, "camera_angle_deg": 50 },
@@ -107,7 +107,7 @@
         "energy_per_second": 0.111803,
         "service_seconds": 10.0,
         "low_energy_threshold": 20,
-        "equipment_slots": 10,
+        "equipment_slots": 20,
         "radar_signature": 0.5
       },
       "sensors": { "scan_radius": 260, "camera_range": 600, "camera_angle_deg": 55 },
@@ -138,7 +138,7 @@
         "energy_per_second": 0.204124,
         "service_seconds": 10.0,
         "low_energy_threshold": 20,
-        "equipment_slots": 12,
+        "equipment_slots": 24,
         "radar_signature": 0.7
       },
       "sensors": { "scan_radius": 260, "camera_range": 600, "camera_angle_deg": 55 },

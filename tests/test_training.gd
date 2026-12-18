@@ -29,8 +29,8 @@ func _init() -> void:
 	Texts.load_locale(_catalog.language)
 	var available: Array = _catalog.get_available_missions().map(func(m): return str(m["id"]))
 	_check("altı eğitim görevi sırayla sunulur (ardından yirmi dört harekât)", available.slice(0, 6) == ORDER
-		and available.slice(6) == ["border_watch", "border_raid", "border_river_watch", "border_bridges", "border_pass_watch", "border_pass_open", "border_plateau_watch", "border_final", "harbor_beacon", "harbor_shore", "harbor_islets", "harbor_channel", "harbor_ridge", "harbor_airfield", "harbor_docks", "harbor_final", "basin_lake", "basin_post", "basin_pass", "basin_valleys", "basin_supply", "basin_observatory", "basin_city", "basin_final"], available)
-	_check("katalog yalnızca eğitimleri ve harekâtları içerir", _catalog.get_all_missions().size() == 30
+		and available.slice(6) == ["girit_recon", "border_watch", "border_raid", "border_river_watch", "border_bridges", "border_pass_watch", "border_pass_open", "border_plateau_watch", "border_final", "harbor_beacon", "harbor_shore", "harbor_islets", "harbor_channel", "harbor_ridge", "harbor_airfield", "harbor_docks", "harbor_final", "basin_lake", "basin_post", "basin_pass", "basin_valleys", "basin_supply", "basin_observatory", "basin_city", "basin_final"], available)
+	_check("katalog yalnızca eğitimleri ve harekâtları içerir", _catalog.get_all_missions().size() == 31
 		and _catalog.get_all_missions().all(func(m): return m["category"] in ["training", "operation"]), _catalog.get_all_missions().size())
 	_check("her eğitimin adım listesi var", ORDER.all(func(id):
 		return (_catalog.get_mission(id).get("steps", []) as Array).size() >= 4), null)
@@ -45,7 +45,7 @@ func _init() -> void:
 	bad.load_all()
 	_check("ayar yoksa bütün görevler sunulur", (func():
 		bad.settings.erase("mission_settings")
-		return bad.get_available_missions().size() == 30).call(), null)
+		return bad.get_available_missions().size() == 31).call(), null)
 	_guide()
 	await _mission_center()
 	await _briefing()

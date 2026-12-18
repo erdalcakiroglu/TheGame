@@ -218,23 +218,32 @@ static func propeller(parent: Node3D, at: Vector3, radius: float, blades: int, p
 	add(node, tube([[Vector3(0, 0, -out * hub * 0.9), hub], [Vector3(0, 0, out * hub * 0.6), hub * 0.85],
 		[Vector3(0, 0, out * hub * 2.2), 0.015]]), spinner)
 	var black := dark()
+	var arms := Node3D.new()
+	arms.name = "Blades"
+	node.add_child(arms)
 	for i in blades:
 		var arm := Node3D.new()
 		arm.rotation.z = TAU * i / blades
-		node.add_child(arm)
+		arms.add_child(arm)
 		var blade: Array = []
 		for s in [[0.10, 0.12, 0.10], [0.40, 0.20, 0.09], [0.80, 0.16, 0.07], [1.0, 0.07, 0.06]]:
 			var chord: float = s[1] * radius
 			blade.append(section(Vector3(-chord / 2.0, s[0] * radius, 0), Vector3(chord, 0, chord * 0.35), Vector3.BACK, s[2]))
 		add(arm, loft(blade), black)
-	var blur := StandardMaterial3D.new()   # dönen pervanenin soluk izi
-	blur.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	blur.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	blur.cull_mode = BaseMaterial3D.CULL_DISABLED
-	blur.albedo_color = Color(0.1, 0.11, 0.12, 0.11)
-	var plate := Models.part(node, disc(radius), Vector3.ZERO, blur, Vector3(PI / 2.0, 0, 0))
+	var blur := ShaderMaterial.new()
+	blur.shader = preload("res://scripts/view3d/aircraft/propeller.gdshader")
+	blur.set_shader_parameter("blades", float(blades))
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * radius * 2.0
+	var plate := Models.part(node, quad, Vector3.ZERO, blur)
 	plate.name = "Blur"
+	plate.visible = false
 	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+static func set_spinning(propeller: Node3D, spinning: bool) -> void:
+	propeller.get_node("Blades").visible = not spinning
+	propeller.get_node("Blur").visible = spinning
 
 
 ## Üç tekerlekli iniş takımı. legs: [üst nokta, tekerlek merkezi]; havadayken sahne gizler.
@@ -431,7 +440,12 @@ static func lamps(parent: Node3D, tip: Vector3) -> void:
 		lamp.emission_enabled = true
 		lamp.emission = lamp.albedo_color
 		lamp.emission_energy_multiplier = 2.5
-		ball(parent, Vector3(side * tip.x, tip.y, tip.z), 0.04, lamp)
+		var at := Vector3(side * tip.x, tip.y, tip.z)
+		ball(parent, at, 0.04, lamp)
+		var tint := lamp.albedo_color
+		tint.a = 0.36
+		var halo := _add_halo(parent, at, tint, 0.32)
+		halo.name = "NavHaloL" if side < 0 else "NavHaloR"
 
 
 ## Jet çıkışı: akkor lüle (beyaz çekirdek, turuncu halka) ve arkaya uzanan art yakıcı alevi. Alev, lülede
@@ -440,12 +454,21 @@ static func lamps(parent: Node3D, tip: Vector3) -> void:
 static func exhaust(parent: Node3D, at: Vector3, radius: float, afterburner := true) -> void:
 	var root := Node3D.new()
 	root.name = "Exhaust"
+	root.visible = false
 	root.position = at
 	parent.add_child(root)
 	if not afterburner:
 		Models.part(root, disc(radius), Vector3(0, 0, -0.05), _glow_material(Color(1.3, 0.42, 0.16)), Vector3(PI / 2.0, 0, 0))
 		Models.part(root, disc(radius * 0.4), Vector3(0, 0, -0.046), _glow_material(Color(1.8, 1.0, 0.55)), Vector3(PI / 2.0, 0, 0))
-		_flame(root, radius * 0.95, radius * 3.2, [Color(1.0, 0.55, 0.35, 0.22), Color(0.9, 0.5, 0.7, 0.08), Color(0.6, 0.4, 0.9, 0.0)], true)
+		var plume := SphereMesh.new()
+		plume.radius = radius * 1.12
+		plume.height = radius * 7.0
+		plume.radial_segments = 16
+		plume.rings = 10
+		var gas := Models.part(root, plume, Vector3(0, 0, radius * 2.8), ShaderMaterial.new(), Vector3(PI / 2.0, 0, 0))
+		gas.name = "Heat"
+		gas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		set_heat_quality(root, false)
 		return
 	var ring := _glow_material(Color(3.4, 1.3, 0.35))   # 1'in üstü: parlama (glow) yakalar
 	Models.part(root, disc(radius), Vector3.ZERO, ring, Vector3(PI / 2.0, 0, 0))
@@ -455,6 +478,14 @@ static func exhaust(parent: Node3D, at: Vector3, radius: float, afterburner := t
 	_flame(root, radius * 1.0, radius * 16.0, [Color(1.0, 0.62, 0.9, 0.5), Color(0.78, 0.45, 1.0, 0.32), Color(0.5, 0.3, 0.95, 0.0)], false)
 	_flame(root, radius * 0.9, radius * 8.5, [Color(1.4, 0.75, 0.4, 0.85), Color(1.2, 0.5, 0.95, 0.6), Color(0.7, 0.35, 1.0, 0.0)], false)
 	_flame(root, radius * 0.68, radius * 3.4, [Color(2.4, 2.2, 1.9, 1.0), Color(1.9, 1.0, 0.5, 0.75), Color(1.0, 0.4, 0.6, 0.0)], true)
+
+
+static func set_heat_quality(root: Node3D, refract_background: bool) -> void:
+	var gas := root.get_node_or_null("Heat") as MeshInstance3D
+	if gas:
+		var mat := gas.material_override as ShaderMaterial
+		mat.shader = preload("res://scripts/view3d/aircraft/heat_refraction.gdshader") if refract_background else preload("res://scripts/view3d/aircraft/heat.gdshader")
+		mat.set_shader_parameter("extent", gas.get_aabb().size)
 
 
 static func _glow_material(color: Color) -> StandardMaterial3D:
@@ -498,7 +529,7 @@ static func _flame(parent: Node3D, radius: float, length: float, colors: Array, 
 
 ## Yüzeye yazı: center yazının ortası, right okuma yönü, up harflerin üstü; height büyük harf boyu (m).
 static func lettering(parent: Node3D, text: String, center: Vector3, right: Vector3, up: Vector3, height: float,
-		color: Color) -> void:
+		color: Color) -> Label3D:
 	var label := Label3D.new()
 	label.name = "Lettering"
 	label.text = text
@@ -512,6 +543,7 @@ static func lettering(parent: Node3D, text: String, center: Vector3, right: Vect
 	var z := x.cross(up).normalized()
 	label.transform = Transform3D(Basis(x, z.cross(x), z), center)
 	parent.add_child(label, true)
+	return label
 
 
 ## Yazıyı bir gövde ya da kanat ağının yüzeyine yatırır: iki ucu yüzeye değecek şekilde eğilir.
@@ -583,6 +615,9 @@ static func pivot(parent: Node3D, parts: Array, at: Vector3, name: String) -> No
 ## Her kayıt: pivot, radius (m, gövde ölçeği).
 static func wheels(gear: Node3D, names: Array) -> Array:
 	var result := []
+	for part: MeshInstance3D in gear.find_children("*Leg*", "MeshInstance3D", false, false):
+		if part.name.begins_with("MainLeg") or part.name.begins_with("NoseLeg"):
+			_wheel_finish(part, false, true)
 	for name: String in names:
 		var marker: Node3D = gear.get_node_or_null("Spin" + name)
 		if marker == null:
@@ -593,9 +628,28 @@ static func wheels(gear: Node3D, names: Array) -> Array:
 			if part != null:
 				parts.append(part)
 		var tire: MeshInstance3D = gear.get_node(name + "Tire")
+		_wheel_finish(tire, true)
+		_wheel_finish(gear.get_node(name + "Hub"), false)
 		result.append({"pivot": pivot(gear, parts, marker.position, "Wheel" + name),
 			"radius": tire.get_aabb().size.y / 2.0})
 	return result
+
+
+static func _wheel_finish(part: MeshInstance3D, rubber: bool, leg := false) -> void:
+	var source := part.get_active_material(0) as StandardMaterial3D
+	if source == null:
+		return
+	var bounds := part.get_aabb()
+	var finish := ShaderMaterial.new()
+	finish.shader = preload("res://scripts/view3d/aircraft/wheel.gdshader")
+	finish.set_shader_parameter("center", bounds.get_center())
+	finish.set_shader_parameter("half_size", Vector2(bounds.size.x, bounds.size.y) * 0.5)
+	finish.set_shader_parameter("rubber", rubber)
+	finish.set_shader_parameter("leg", leg)
+	finish.set_shader_parameter("paint", source.albedo_color)
+	finish.set_shader_parameter("metallic", source.metallic)
+	finish.set_shader_parameter("roughness", source.roughness)
+	part.material_override = finish
 
 
 ## Parlayan nokta ve hale (çakar, döner ışık): kendi ışığı yok. Başlangıçta sönüktür; sahne yakıp söndürür.
@@ -610,6 +664,11 @@ static func flash(parent: Node3D, at: Vector3, color: Color, size: float) -> Nod
 	core.emission = color
 	core.emission_energy_multiplier = 6.0
 	ball(node, Vector3.ZERO, 0.035, core)
+	_add_halo(node, Vector3.ZERO, color, size)
+	return node
+
+
+static func _add_halo(node: Node3D, at: Vector3, color: Color, size: float) -> MeshInstance3D:
 	var gradient := Gradient.new()
 	gradient.set_color(0, Color(1, 1, 1, 1))
 	gradient.set_color(1, Color(1, 1, 1, 0))
@@ -627,6 +686,6 @@ static func flash(parent: Node3D, at: Vector3, color: Color, size: float) -> Nod
 	halo.albedo_color = color
 	var quad := QuadMesh.new()
 	quad.size = Vector2(size, size)
-	var glow := Models.part(node, quad, Vector3.ZERO, halo)
+	var glow := Models.part(node, quad, at, halo)
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return node
+	return glow

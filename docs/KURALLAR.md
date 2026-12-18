@@ -1125,7 +1125,7 @@ Değerler `data/missions.json` (`category`, `requires`), `data/game_settings.jso
 |---|---|---|---|---|---|
 | 1 | `training_flight` | keşif | depo (833, 1156) | yok | kalkış, hareket, yükseklik, tespit, iniş |
 | 2 | `training_recon` | keşif | depo, komuta, radar | yok | sensör ve kamera, arazi gölgesi, hedef bilgisi |
-| 3 | `training_strike` | taarruz | radar (1200, 1100) | yok | mühimmat seçimi, menzil halkaları, atak dairesi, lazer güdüm (§76) |
+| 3 | `training_strike` | taarruz | radar (1240, 1100; 18 Aralık 2026'da beton kaidesi yamaçta açıkta kaldığı için 40 birim doğuya alındı) | yok | mühimmat seçimi, menzil halkaları, atak dairesi, lazer güdüm (§76) |
 | 4 | `training_standoff` | taarruz | komuta, depo | yok | keşif uçağıyla haritalama, üste uçak değiştirme (§51), GPS ile uzaktan atış (§54, §76) |
 | 5 | `training_defense` | taarruz | komuta (1250, 800) | KORKUT (1300, 650) | savunma menzili ve tavanı, kilit, yükseklik ve arazi arkası (§42, §55) |
 | 6 | `training_graduation` | taarruz | depo, radar | SUNGUR (1000, 1000) | uçak ve yükleme seçimi, depo, sonuç raporu |
@@ -1206,10 +1206,12 @@ Sis: §89 (önce tek alan: merkez (3650, 8500), yarıçap 1200). Savunmaların m
 
 - Görev kategorisi `operation`'dır; sunulan kategoriler `training` ve `operation` (§78). Harita denemesi görevi (`border_preview`, §80) kaldırıldı.
 
-## 83. Düşman onarımı (2.0 KARİYER-2a, kullanıcı kararı, 15 Aralık 2026: "Saldırı gerçekleştirdikten sonra düşman sistemleri onarıma başlasın. Onarım süresi hasara göre yavaş bir şekilde artabilir. Tamamen imha olan hedef tamir edilemez")
+## 83. Düşman onarımı ve savunmaların yeniden konuşlanması
 - Her üs gününde bütün bölgelerdeki hasarlı hedef ve savunmalar onarılır. Görev de bir üs günü sayıldığı için (§28) harekâtın bittiği gün ilk onarım yapılır.
 - Günlük onarım = tam can × `percent_per_day` / 100 × (1 − `damage_slowdown` × hasar oranı); en az 1 can, tam canı aşmaz. Hasar oranı = eksik can / tam can. Yani ağır hasarlı sistem daha yavaş toparlanır.
-- Canı 0 olan (devre dışı) hedef ve savunma onarılmaz. Tam canlı nesne değişmez. Tespit bilgisi ve sis onarımla değişmez.
+- Canı sıfırlanan sabit hedef kalıcı olarak yıkılır. Tam canlı nesne değişmez. Yerinde onarım tespit bilgisini ve sisi değiştirmez.
+- İmha edilen bağımsız hava savunmasının yerine üçüncü üs gününde tam donanımlı, etkin bir batarya gelir. Görevin bittiği gün ilk gün sayılır. Varsayılan üç günlük süreyi değiştirmek için `enemy_repair` bölümüne pozitif tam sayı olarak `defense_return_days` eklenebilir.
+- Yeni mevzi enkazdan 120–240 harita birimi uzakta seçilir. Devriye hattı da taşınır. Uygun yer bulunamazsa ertesi gün yeniden denenir. Eski keşif bilgisi yeni bataryanın konumunu göstermez. Gemilere ve tesislere bağlı silahlar kendi taşıyıcılarının durumuna bağlı kalır.
 - Savunmanın parça hasarı (§55) onarılan can kadar azalır.
 - Değerler (`data/game_settings.json › enemy_repair`): `percent_per_day` 15, `damage_slowdown` 0,6. Örnek: 100 canlı depo 90 candayken günde 14, 20 candayken günde 8 can onarılır; 60 candan tam cana 4 günde döner. Değerler ilk tahmindir, oyun testiyle ayarlanır.
 
@@ -1329,6 +1331,67 @@ HİSAR A+ (menzil 500, tavan 10.000 m) beş tesisin hepsini örter; yüksekten u
 - **Açık kalan:** hedef kesimlerinin arası düz ve ayrıntısız bir ova; Kıyı Cephesi'ndeki kıyı, dağ ve nehir çeşitliliği yok. Harita boyu kare hızını artık az etkiliyor (orta kalitede Kıyı Cephesi ile fark birkaç kare), ama boş ova uzun uçuşlarda tekdüze görünüyor. Seçenekler kullanıcıyla konuşulacak: araziyi zenginleştirmek ya da haritayı küçültmek.
 - **Ölçülmeyen:** tam ekran, daha yüksek çözünürlük, gece ve yağmur; editör açıkken oyun (editör de ekran kartını kullanır).
 
+## 90. Arazi dalgası ve tesis tesviyesi (2.0 ARAZİ-1, kullanıcı isteği, 15 Aralık 2026: "Araziyi zenginleştirelim")
+- **Arazi dalgası:** `data/view3d.json › maps › <harita> › relief` ovanın iniş çıkışını büyütür (yazılmazsa 1). Sınır Bölgesi'nde 1,6. Haritaya ayrıca yeni sırtlar, ormanlar ve iki nehir eklendi (`data/maps.json`).
+- **Tesviye** (`level_sites: true` olan haritada; şimdi yalnız Sınır Bölgesi): hedeflerin, savunmaların ve bataryaların altındaki arazi, sahanın ortasındaki doğal yüksekliğe getirilir. Dalga 1,6 iken tesislerin beton kaidesi 16–17 birim açıkta kalıyordu; tesviyeyle düz oturur. Değerler `view3d.json › site_leveling`: geçiş payı `blend` 70 birim, beton saha payı `pad_margin` 1,1.
+- Eski haritaların (ada, Girit, Kıyı Cephesi) arazisi değişmedi.
+
+## 91. Yol ağı ve trafik (2.0 ARAZİ-1)
+Yalnızca görünümdür: yol, taşıt ve yürüyen asker vurulamaz, oyun kuralını etkilemez, kaydedilmez. `maps › <harita> › roads: true` olan haritada çizilir (şimdi yalnız Sınır Bölgesi).
+
+- **Yollar hazır çizim değildir, görevin yerleşiminden hesaplanır:** hedef eklenir ya da taşınırsa yol kendiliğinden ona göre değişir. Aynı görev her zaman aynı yolları üretir. Tesisler asfaltla (7 m), bataryalar ve dağ depoları toprak yolla (4 m) bağlanır.
+- Yol denizden, nehir yatağından, dik yamaçtan, üsten, yapılardan ve bataryalardan kaçınır; nehri yalnız köprü hedeflerinden geçer. Nehrin iki yakası böylece köprülerle bağlıdır.
+- Hava savunma birlikleri, gemiler ve deniz üssü yola bağlanmaz. Konvoyun gidip geldiği hat da yoldur.
+- **Trafik:** kamyon, tanker ve zırhlı araç sağdan gider, kavşakta yol seçer, çıkmazda döner, konvoya yol verir. Askerler yolun kenarında 2–4 kişilik gruplarla yürür. Yakına (170 birim) patlama düşünce taşıtlar hızlanır, askerler yoldan çıkıp yere yatar.
+- **Yıkık köprüden taşıt geçmez**, geri döner. Keşfedilmemiş (sisli) yerdeki taşıt, asker ve batarya görünmez.
+
+| Ayar (`view3d.json`) | Değer |
+|---|---|
+| `traffic.vehicles_per_km` / `max_vehicles` | 11 / 90 (Sınır Bölgesi'nde 73 taşıt) |
+| `traffic.walker_groups_per_km` / `max_walker_groups` | 5 / 36 (33 grup) |
+| `traffic.draw_distance` / `walker_distance` | 1500 / 420 birim |
+| Hız: kamyon, tanker, zırhlı | 20–27, 18–23, 24–34 birim/sn |
+| `roads.max_grade` | %16 (köprü ve saha girişinde daha dik olabilir, en çok %30) |
+
+- **Kare hızı** (`tests/bench_map.gd`, Intel Iris Xe, 1920×1080, orta kalite, Sınır Gözetleme): önce 58 / 55, sonra 68 / 64 (alçak / yüksek). Tek ölçümdür; artış ölçüm oynaması olabilir, düşüş görülmedi.
+
+## 92. Dağ deposu (2.0 ARAZİ-2, kullanıcı isteği: "Dağ içine gizlenmiş mühimmat depoları olsun ve vurulması zorlaştırılsın")
+Yeni hedef türü `mountain_depot` (`data/ground_targets.json`): yamaca oyulmuş mühimmat deposu; dışarıda yalnız beton ön duvar, çelik kapı ve avlu görünür. Can 180. Yerleşimde `facing_deg` kapının baktığı yönü verir (pusula açısı).
+
+| Kural (`protection`) | Değer | Etkisi |
+|---|---|---|
+| `front_arc_deg` | 110° | Yalnız kapının önündeki bu yaydan vurulur. Başka yönden atış yapılmaz; GPS güdümlü mühimmat da kayayı geçemez. |
+| `armor` | 25 | Her isabetin hasarından düşer, en az 1 kalır. |
+| `hit_penalty` | 10 | İsabet şansından düşer (yüzde puanı). |
+
+- **Gizli:** bulunduğu yerin sisi açılsa da depo görünmez; uçağın kapıyı önden, kamera menzilinde ve arada arazi olmadan görmesi gerekir.
+- **Atak dairesi (§57):** uçak depoya yan ya da arkadan saldırırsa dairede döner, kapının önüne gelince kendiliğinden atar.
+
+Yıkmak için gereken isabet: MAM-C ve Cirit 36, MAM-L 6, MAM-T 3, TEBER 2, SOM-J 2.
+
+| Depo | Konum | Kapı yönü |
+|---|---|---|
+| `a_mountain_01` | (3292, 7262), A kesimi sırtının kuzey yüzü | 337,5° |
+| `c_mountain_01` | (8032, 5816), C kesimi sırtının kuzeydoğu yüzü | 22,5° |
+
+İki kapı da üsse arkasını döner: oyuncu sırtın arkasına dolanmalıdır. Depolar şimdilik hiçbir harekâtın zorunlu hedefi değildir (`objective_ids`'e girmedi). A kesimine üçüncü köprü de eklendi: `a_bridge_01` (4567, 8800). Yeni sis alanları: (3260, 7200) 300 · (8060, 5760) 320 · (2580, 8380) 220 · (3900, 8820) 220 · (6830, 6380) 220 · (8680, 5120) 220.
+
+## 93. Tank ve topçu bataryaları (2.0 ARAZİ-2, kullanıcı isteği: "şimdilik görsel olarak çiz, iyileştirmeyi sonra yaparız")
+- Her kesimde bir tank, bir topçu bataryası (`data/missions.json › worlds › scenery`; türler `tank_battery`, `artillery_battery`). Batarya: toprak siperde dört tank ya da namlusu 38° kalkık dört kundağı motorlu obüs, arkada kamyon, tanker, zırhlı araç, mühimmat sandıkları. Dizilişleri `view3d.json › scenery` içindedir.
+- **Şimdilik yalnız görüntüdür:** vurulamaz, ateş etmez, hedef sayılmaz. Sisi açılmadan görünmez; termal görüntüde araçlar sıcaktır.
+
+| Batarya | Tür | Konum |
+|---|---|---|
+| `a_tanks_01` / `a_guns_01` | tank / topçu | (2580, 8380) / (3900, 8820) |
+| `b_tanks_01` / `b_guns_01` | tank / topçu | (6290, 7110) / (6830, 6380) |
+| `c_tanks_01` / `c_guns_01` | tank / topçu | (7700, 5400) / (8680, 5120) |
+
+## 94. Hedefleri baştan tamam harekât ve sonradan eklenen sis (2.0 KARİYER-3a, kullanıcı hatası, 15 Aralık 2026: "Loading Mission ekranından sonra görev tamamlandı ekranı geliyor")
+- **Açılır açılmaz bitmez:** kalıcı bölgede (§82) hedeflerin hepsi önceki harekâtlardan tamam olabilir (bitmiş harekâtı yeniden açmak gibi). Bu durumda görev ancak uçak bir kez uçup üsse inince tamamlanır; üsteyken ekranda "Hedefler tamam — görevi bitirmek için kalkış yapıp üsse in" yazar. Düşen uçağın yedeğindeki kuralın (§51) aynısıdır.
+- **Sonradan eklenen sis alanı:** bölge kaydı hangi sis alanlarıyla alındığını yazar (`fog.zones`). Kayıttan sonra bölgeye eklenen ya da yeri/yarıçapı değişen sis alanı kapalı başlar; eskiden kayıttaki açık sis üstüne yazılıyor ve yeni kesimler baştan keşfedilmiş görünüyordu.
+- **Alanlarını yazmayan eski kayıt:** ilk açılışta bir kez düzeltilir. İçinde hasarlı, vurulmuş ya da tamamlanmış bir harekâtın hedefi olan alan açık kalır; diğer alanlar kapanır ve içlerindeki nesneler yeniden aranır. Can ve vurulma bilgisi değişmez.
+- Kredi ödülü yalnızca ilk başarıda verilir. Tekrar uçuşu en iyi puanı güncelleyebilir.
+
 ## 95. D kesimi ve Seviye 1 kapanışı (2.0 KARİYER-4)
 
 Geçidi Aç tamamlanınca Plato Keşfi (`border_plateau_watch`) açılır. Bu harekâtta oyuncu yedi noktayı keşfedip üsse döner. Ardından aynı yedi noktayı kullanan Komutanlığı Sustur (`border_final`) açılır. İki harekât da Sınır Bölgesi'nin kalıcı durumunu paylaşır. D kesiminin yedi sis alanı önceki alanların sonuna eklenir.
@@ -1379,7 +1442,9 @@ Katalogda altı eğitim ve on iki harekât bulunur. Dış Adalar, Fener Burnu il
 
 İki harekâtta da süre sınırı yoktur. Beş amacı tamamlayıp üsse dönmek gerekir. Açık Deniz henüz Seviye 3’ü açmaz.
 
-Fırkateyn ve korvet aynı dairesel rotada yarım tur arayla dolaşır. Rota [harita verisinde](../data/maps.json) `visual.naval_route` ile tanımlanır. Bir tur 240 oyun saniyesidir. Konum ve yön geçen oyun süresinden hesaplanır. Gemiler görev sayacına, puana ve dünya kaydına dahil edilmez.
+Fırkateyn ve korvet İç Liman’daki ayrı rıhtımlardan çıkar, büyük adanın etrafını dolaşır ve üsse döner. [Harita verisindeki](../data/maps.json) `visual.naval_route` bir turu 900 saniye seyir ve 60 saniye liman molası olarak belirler. Gemiler arasında sekiz oyun dakikası vardır. Konum, yön ve radar dönüşü görev saatine bağlıdır.
+
+Fırkateyn HİSAR O+, korvet HİSAR A+ oyun değerlerini kullanır. Radar hedefi algılayıp kilitlenince baş güvertedeki hücrelerden füze atılır. Gemiler limanda da savunma yapar. Can %50’nin altına düşünce radar ve füze sistemi devre dışı kalır. Gemiler keşfedilip vurulabilir. Ada görevlerinde zorunlu hedef sayısını artırmazlar. Hasar ve batık konumu bölge kaydında tutulur.
 
 ## 100. Kuzey Havaalanı (2.0 KIYI-3)
 
@@ -1407,4 +1472,18 @@ Körfezin Sonu’nun ardından sekiz [rota görevi](SEVIYE_3_STRATEJIK_DERINLIK.
 
 Yayla Hattı’nda üç sahaya ikişer paket teslim edilir. Bir kalkışta üç paket taşınır. Askıda yük korunur. Üsse dönüşte veya yeni uçuşta yük yenilenir, teslim edilen paketler korunur. Tüm görevler üsse dönünce tamamlanır. Tekrarda rota sıfırlanır ve ilk başarı kredisi yinelenmez.
 
+Dört Ufuk’ta üsse dörder İHA’dan oluşan iki dalga gelir. İlk dalga 29. oyun saniyesinde bataryanın dört füzesini tüketir. Oyuncu bataryayı hemen doldurabilir. Erken ikmal yapılmazsa üs ekibi 90. saniyede bataryayı otomatik doldurur. İkinci alarm 98. saniyede çalar. Diğer seviye finallerinde ikmal kararı oyuncuda kalır.
+
 Dört Ufuk tamamlanınca sonuç ekranı 8/8 ilerlemeyi ve kariyerin tamamlandığını gösterir. Filo erişimi Seviye 3’te kalır.
+
+## 104. Girit serbest uçuşu ve içerik paketleri (kullanıcı kararı, 18 Aralık 2026: "Girit haritası default olarak oyunun içinde olacak")
+- Girit haritası (`content/girit_v1`) ve serbest uçuş görevi (`content/girit_recon_v1`) oyunun varsayılan içeriğidir; her Windows dağıtımına kurulur ([içerik paketleri](icerik-paketleri.md)). Arazi gerçek yükseklik verisidir; bir oyun birimi 10 metredir. Gerçek coğrafya yalnız gerçekçi görünüm içindir.
+- **Ana menü › Girit · Serbest Uçuş:** eğitim gerektirmez, Bayraktar TB2 ile uçulur. Harita paketi yoksa kısayol görünmez.
+- **Görev Merkezi › Girit · Serbest uçuş:** iki paket kurulu ve altı eğitim tamamlanmış olmalıdır. Uçak hangardan seçilir, hava koşulu ayarlanır, uçuş havada başlar.
+- Serbest uçuşta hedef, keşif noktası ve puan yoktur. Uçuş kariyer gününü, puanı ve krediyi değiştirmez. Esc menüsünden kaydedilip sürdürülebilir.
+- Paketler betik ya da eklenti yüklemez. Kimlik, sürüm ve dosya özetleri açılışta denetlenir; aynı kimliğin geçerli en yüksek sürümü kullanılır. Paket yoksa eğitim ve kariyer etkilenmez.
+
+## 105. Sivil yapı yok (kullanıcı kararı, 18 Aralık 2026: "Sivil yapıları kaldıralım")
+- Bu bir savaş oyunudur: haritalarda sivil bina, köy, kasaba ya da meydan kurulmaz (`AGENTS.md`). Yeni yapılar askerî tema ve görev ihtiyacına göre planlanır.
+- Kaldırılanlar: Turna Havzası'ndaki çiftlik, yel değirmenleri, gözlemevi, saat kulesi ve Çanlıtepe meydanı; Sınır Bölgesi yollarının kenarındaki köyler. Rota durakları ve görev kuralları değişmedi.
+- `tests/test_roads.gd` ve `tests/test_basin_scene.gd` sivil yerleşim üretilmediğini denetler.

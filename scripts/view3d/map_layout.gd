@@ -56,6 +56,15 @@ func setup(map_data: Dictionary) -> void:
 	_generate_trees(rng)
 
 
+func can_deploy(point: Vector2, clearance: float) -> bool:
+	if not Rect2(Vector2.ZERO, _world_size).grow(-clearance).has_point(point) or _near_base(point, clearance):
+		return false
+	for direction in [Vector2.ZERO, Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+		if not is_on_land(point + direction * clearance):
+			return false
+	return not _rivers.any(func(r): return _near_path(point, r.path, maxf(r.start, r.end) + clearance))
+
+
 func is_on_land(point: Vector2) -> bool:
 	return not lakes.any(func(lake): return Geometry2D.is_point_in_polygon(point, lake)) and _islands.any(func(island): return Geometry2D.is_point_in_polygon(point, island))
 

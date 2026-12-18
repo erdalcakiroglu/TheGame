@@ -257,9 +257,9 @@ func _test_munition_data() -> void:
 	for piers in [true, [[300]], [[300, "x"]]]:
 		errs = _run({"maps": func(d): d["maps"][0]["visual"]["piers"] = piers})
 		_expect_error("iskeleler koordinat çiftleri ister", errs, "pier")
-	for key in ["radius", "period_seconds"]:
+	for key in ["dock_seconds", "period_seconds"]:
 		errs = _run({"maps": func(d):
-			var route := {"center": [100, 100], "radius": 40, "period_seconds": 30}
+			var route := {"points": [[100, 100], [120, 150], [140, 120]], "dock_seconds": 5, "period_seconds": 30}
 			route[key] = 0
 			d["maps"][0]["visual"]["naval_route"] = route})
 		_expect_error("gemi rotası pozitif değer ister", errs, key)

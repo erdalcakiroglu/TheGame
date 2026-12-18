@@ -166,6 +166,7 @@ static func advance_day(state: RefCounted, catalog: RefCounted) -> void:
 	if not repair.is_empty():
 		for world_id in state.worlds:
 			WorldState.repair_day(state.worlds[world_id], WorldState.max_hps(catalog, str(world_id)), repair)
+			WorldState.redeploy_day(state.worlds[world_id], catalog, str(world_id), repair)
 
 
 ## Depoya mühimmat ekler; `max_stock` üstü kabul edilmez (fazlası düşer). Eklenen adedi döndürür.

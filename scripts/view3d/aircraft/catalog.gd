@@ -1,31 +1,40 @@
 extends RefCounted
 ## Uçak kimliği → 3D görünüm.
 
+## Editör kataloğu ayrıştırırken model betiklerini de çözmek zorunda kalmasın.
 const BUILDERS := {
-	"uav_01": preload("res://scripts/view3d/aircraft/tb2.gd"),
-	"uav_scout": preload("res://scripts/view3d/aircraft/anka.gd"),
-	"uav_heavy": preload("res://scripts/view3d/aircraft/akinci.gd"),
-	"uav_anka3": preload("res://scripts/view3d/aircraft/anka3.gd"),
-	"uav_kizilelma": preload("res://scripts/view3d/aircraft/kizilelma.gd"),
-	"uav_aksungur": preload("res://scripts/view3d/aircraft/aksungur.gd"),
-	"uav_agri": preload("res://scripts/view3d/aircraft/agri.gd"),
-	"uav_aladag": preload("res://scripts/view3d/aircraft/aladag.gd"),
-	"uav_hasandag": preload("res://scripts/view3d/aircraft/hasandag.gd"),
-	"uav_honaz": preload("res://scripts/view3d/aircraft/honaz.gd"),
+	"uav_01": "res://scripts/view3d/aircraft/tb2.gd",
+	"uav_scout": "res://scripts/view3d/aircraft/anka.gd",
+	"uav_heavy": "res://scripts/view3d/aircraft/akinci.gd",
+	"uav_anka3": "res://scripts/view3d/aircraft/anka3.gd",
+	"uav_kizilelma": "res://scripts/view3d/aircraft/kizilelma.gd",
+	"uav_aksungur": "res://scripts/view3d/aircraft/aksungur.gd",
+	"uav_agri": "res://scripts/view3d/aircraft/agri.gd",
+	"uav_aladag": "res://scripts/view3d/aircraft/aladag.gd",
+	"uav_hasandag": "res://scripts/view3d/aircraft/hasandag.gd",
+	"uav_honaz": "res://scripts/view3d/aircraft/honaz.gd",
 }
 ## Rampadan kalkıp paraşütle inen uçaklar (KURALLAR §70): görünümü `recovery_parts()` donanımını da kurar.
 const RECOVERY := ["uav_honaz"]
 
+static var _loaded: Dictionary[String, Script] = {}
+
+
+static func _builder(aircraft_id: String) -> Script:
+	if not _loaded.has(aircraft_id):
+		_loaded[aircraft_id] = load(BUILDERS[aircraft_id])
+	return _loaded[aircraft_id]
+
 
 ## title: uçağın üzerine yazılacak ad.
 static func build(aircraft_id: String, title: String) -> Node3D:
-	return BUILDERS[aircraft_id].build(title.to_upper())
+	return _builder(aircraft_id).build(title.to_upper())
 
 
 ## Kalkış ve iniş donanımı: launcher, parachute, airbags, laid_canopy düğümleri ve seat_height, seat_pitch_deg,
 ## airbag_depth (metre). Pistten kalkan uçakta boştur.
 static func recovery_parts(aircraft_id: String) -> Dictionary:
-	return BUILDERS[aircraft_id].recovery_parts() if RECOVERY.has(aircraft_id) else {}
+	return _builder(aircraft_id).recovery_parts() if RECOVERY.has(aircraft_id) else {}
 
 
 ## Hangar ve önizleme görünümü: rampalı uçak römorkunun üstünde, burnu kalkık durur (zemin y = 0'da,

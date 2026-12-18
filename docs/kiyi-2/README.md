@@ -1,5 +1,20 @@
 # KIYI-2 — Dış Adalar kontrol raporu
 
+## Silahlı devriye
+
+| Ada çevresinde seyir | İç Liman’a dönüş | Güverteden füze çıkışı |
+| --- | --- | --- |
+| ![Fırkateyn](deniz_island.jpg) | ![Rıhtım](deniz_pier.jpg) | ![Füze](deniz_missile.jpg) |
+
+Görüntüleri yeniden almak için aşağıdaki komutu çalıştırın. Füze karesi güverte çıkışını göstermek için önizlemede tetiklenir. Gerçek radar kilidi ve ateş kararı ayrı bir görev testinde sınanır.
+
+~~~sh
+godot --path . --windowed --resolution 1280x720 --script tests/preview_valley.gd -- res://docs/kiyi-2/deniz_ navy
+godot --headless --path . --script tests/test_world.gd -- navy-only
+~~~
+
+## İlk model kontrolleri
+
 ![Dış Adalar'da fırkateyn](kiyi2_frigate.png)
 
 ![Dış Adalar’da korvet](kiyi2_corvette.png)
