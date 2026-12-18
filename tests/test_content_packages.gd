@@ -81,7 +81,7 @@ func _init() -> void:
 		and not Packages.naval_valid(bad_key, size) and not Packages.naval_valid({}, size), "Bozuk deniz üssü reddedilir")
 	# Hava üssü (KURALLAR §112): Suda; bozuk kayıt haritayı reddettirir.
 	var air: Array = catalog.get_map("girit").get("air_bases", [])
-	verify(air.size() == 1 and air[0].id == "souda_ab" and air[0].shelters.size() == 28 and Packages.air_valid(air, size), "Girit hava üssü")
+	verify(air.map(func(s): return s.id) == ["souda_ab", "kastelli"] and air[0].shelters.size() == 28 and Packages.air_valid(air, size), "Girit hava üsleri")
 	var bad_kind := air.duplicate(true)
 	bad_kind[0].buildings[0].kind = "terminal"
 	var bad_place := air.duplicate(true)

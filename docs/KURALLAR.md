@@ -1580,3 +1580,10 @@ Genel görünümde bitki çizilmez; 102 ile 90 arasındaki fark ölçüm oynamas
 - **İnceleme sahnesi:** 12. bakış "Suda Hava Üssü" (yalnız düğme).
 - **Denetim:** `tests/test_content_packages.gd` (veri ve bozuk kayıtlar), `tests/test_girit.gd` (28 sığınak, decal katmanı, kaplama ve maske, gece ışıkları), `tests/test_girit_base.gd` (görevde kurulur).
 
+## 113. Girit hava üssü: Kastelli (kullanıcı kararı, 19 Aralık 2026: "devam et")
+- **Yer:** Heraklion'un ~39 km güneydoğusundaki Kastelli Hava Üssü (Yunan Hava Kuvvetleri 133. Muharebe Grubu). Pist 02/20: eşikler 35,1818 K 25,3225 D ve 35,2022 K 25,3315 D (SkyVector) arazi projeksiyonuyla çevrildi; eşikler arası oyunda 2.401 m (kaynak 2.406 m), genişlik 50 m, yön 20°; uçlarda 300/312 m uzatma.
+- **Yerleşim:** uydu görüntüsünden §112'deki yöntemle ölçüldü: pistin 200 m güneydoğusunda paralel taksi yolu, beş bağlantı yolu (biri çapraz), batı ucunda silahlandırma alanı, askeri alanda üç apron, halka taksi yolu (içindeki toprak setli dağıtım alanı çizilmedi), iki bakım hangarı (87 × 39 m, 57 × 35 m), filo binaları ve depo. Sığınak yoktur (görüntüde beton sığınak görünmüyor).
+- **Sivil yapı yok:** pistin kuzeybatısında inşa edilen yeni sivil havalimanı (§105, AGENTS.md) çizilmedi.
+- **Kurallar:** §112 ile aynı (gerçek ölçek, yalnız görüntü, decal kaplama, bitkisiz şerit, gece ışıkları). Veri: `map.json › air_bases › kastelli`.
+- **İnceleme sahnesi:** 13. bakış "Kastelli Hava Üssü" (yalnız düğme). Hava üslerinin bakış noktası ilk pistin ortasıdır.
+

@@ -20,6 +20,7 @@ const VIEWS := [
 	["souda", 95.0, 20.0, -25.0],
 	["kyriamadi", 60.0, 22.0, -100.0],
 	["souda_ab", 330.0, 24.0, 200.0],
+	["kastelli", 260.0, 24.0, 110.0],
 ]
 var catalog: RefCounted
 var return_selection := ""
@@ -90,7 +91,9 @@ func _ready() -> void:
 	if map.has("air_bases"):
 		air_bases = World.build_air_bases(self, map.air_bases, func(p: Vector2) -> float: return elevation(p - HALF), HALF)
 		blocked = air_bases.blocks
-		nature.landmarks["souda_ab"] = Vector2(8562, 3117) - HALF   # pistin ortası
+		for site: Dictionary in map.air_bases:   # bakış noktası: ilk pistin ortası
+			var runway: Dictionary = site.runways[0]
+			nature.landmarks[site.id] = (Vector2(runway.from[0], runway.from[1]) + Vector2(runway.to[0], runway.to[1])) / 2.0 - HALF
 	nature.populate(Rect2(-HALF,HALF*2),elevation, map.vegetation, clear, blocked, air_bases.bounds if air_bases != null else Rect2())
 	if map.has("naval_bases"):
 		naval = World.NavalBaseView.new()
