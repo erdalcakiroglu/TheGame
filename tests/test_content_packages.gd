@@ -54,7 +54,12 @@ func _init() -> void:
 	unknown.belts[0].trees["palm"] = 1
 	var dense := rules.duplicate(true)
 	dense.density = 9
-	verify(not Packages.vegetation_valid(unsorted) and not Packages.vegetation_valid(unknown) and not Packages.vegetation_valid(dense), "Bozuk bitki kuralı reddedilir")
+	var palms := rules.duplicate(true)
+	palms.palm_groves[0].at = [1]
+	verify(not Packages.vegetation_valid(unsorted) and not Packages.vegetation_valid(unknown) and not Packages.vegetation_valid(dense)
+		and not Packages.vegetation_valid(palms), "Bozuk bitki kuralı reddedilir")
+	verify(rules.palm_groves.size() == 2 and rules.belts[3].shrubs.has("cushion") and rules.tree_line.carob < rules.tree_line.maple,
+		"Hurmalık, yastık çalı, keçiboynuzu ve akçaağaç kuralları")
 	# Yaz zemini (KURALLAR §107): çimen soluk ve sarıya dönük, kaya açık gri.
 	var ground: Dictionary = catalog.get_map("girit").ground
 	verify(Packages.ground_valid(ground) and ground.grass.saturation < 0.5 and ground.grass.tint[0] > ground.grass.tint[2]

@@ -1,8 +1,19 @@
 extends RefCounted
 ## Her tür için gövde ve yapraklar tek yüzeyde birleşir. Örnek rengi tüm ağacı tonlar.
+## Renkler yaz sonu Girit'inin mat, tozlu yeşilleri: zeytin gümüşi, selvi ve keçiboynuzu koyu, frigana gri-yeşil.
+const TREES := ["olive", "cypress", "pine", "oak", "carob", "maple", "palm"]
+const SHRUBS := ["maquis", "heather", "phrygana", "cushion", "dune"]
 const LEAVES := {
-	"olive": "93a675", "pine": "577941", "oak": "77913e",
-	"cypress": "406746", "maquis": "9caa50", "heather": "bca387"
+	"olive": "727f58", "pine": "566f3e", "oak": "5a7339", "cypress": "36523b",
+	"carob": "3f5b2f", "maple": "617f39", "palm": "55703a",
+	"maquis": "75864a", "heather": "a99a80", "phrygana": "8e9474", "cushion": "8d9180", "dune": "9da78c"
+}
+## Uzak görünüm: taç yarıçapları ve tacın gövde üstündeki yüksekliği.
+const FAR := {
+	"olive": [Vector3(2.7, 2.0, 2.5), 1.0], "pine": [Vector3(4.3, 3.5, 4.1), 3.1],
+	"oak": [Vector3(4.1, 3.5, 3.8), 1.0], "cypress": [Vector3(1.3, 5.9, 1.3), 1.0],
+	"carob": [Vector3(3.4, 2.3, 3.2), 1.2], "maple": [Vector3(2.4, 2.4, 2.3), 2.8],
+	"palm": [Vector3(1.6, 0.7, 1.6), 2.6]
 }
 var _rng := RandomNumberGenerator.new()
 var _surface := SurfaceTool.new()
@@ -30,9 +41,55 @@ func build(kind: String, material: Material, far := false) -> ArrayMesh:
 	var bark := Color("775641").srgb_to_linear()
 	var shrub := kind in ["maquis", "heather"]
 	if far:
-		var radii: Vector3 = {"olive": Vector3(2.7, 2.0, 2.5), "pine": Vector3(4.3, 3.5, 4.1),
-			"oak": Vector3(4.1, 3.5, 3.8), "cypress": Vector3(1.3, 5.9, 1.3)}[kind]
-		_tuft(Vector3.UP * (radii.y + (3.1 if kind == "pine" else 1.0)), radii, leaf, 5, 3)
+		var radii: Vector3 = FAR[kind][0]
+		_tuft(Vector3.UP * (radii.y + FAR[kind][1]), radii, leaf, 5, 3)
+	elif kind == "phrygana":
+		# Frigana: diz boyu, yuvarlak, gri-yeşil yastıklar.
+		for i in 4:
+			var p := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4) * (0.55 if i > 0 else 0.0)
+			_tuft(p + Vector3.UP * 0.2, Vector3(0.6, 0.38, 0.58) * _rng.randf_range(0.75, 1.15), leaf * _rng.randf_range(0.85, 1.12), 6, 3)
+	elif kind == "cushion":
+		# Dağ üstü dikenli yastık çalıları: toprağa yapışık, basık.
+		for i in 3:
+			var p := Vector3.RIGHT.rotated(Vector3.UP, i * 2.1) * (0.62 if i > 0 else 0.0)
+			_tuft(p + Vector3.UP * 0.08, Vector3(0.85, 0.3, 0.8) * _rng.randf_range(0.7, 1.1), leaf * _rng.randf_range(0.88, 1.1), 7, 3)
+	elif kind == "dune":
+		# Kum zambağı: ince yaprak öbeği ve beyaz çiçekler.
+		_tuft(Vector3.UP * 0.12, Vector3(0.42, 0.28, 0.42), leaf, 6, 3)
+		for i in 3:
+			var p := Vector3.RIGHT.rotated(Vector3.UP, i * 2.1) * 0.2 + Vector3.UP * 0.4
+			_tuft(p, Vector3(0.13, 0.1, 0.13), Color("efece0").srgb_to_linear(), 5, 2)
+	elif kind == "carob":
+		# Keçiboynuzu: kısa kalın gövde, yere yakın, sık ve koyu geniş taç.
+		var top := Vector3(0.1, 1.4, -0.05)
+		_limb(Vector3.DOWN, top, 0.72, 0.5, bark)
+		for i in 7:
+			var axis := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
+			var p := top + axis * 1.5 + Vector3.UP * _rng.randf_range(0.9, 1.5)
+			_tuft(p, Vector3(1.7, 1.2, 1.6) * _rng.randf_range(0.85, 1.1), leaf * _rng.randf_range(0.8, 1.1), 8, 5)
+		_tuft(top + Vector3.UP * 2.1, Vector3(2.3, 1.5, 2.2), leaf, 9, 5)
+	elif kind == "maple":
+		# Girit akçaağacı: dağ yamacında küçük, yuvarlak taçlı ağaç.
+		var fork := Vector3(0.1, 2.8, 0.05)
+		_limb(Vector3.DOWN, fork, 0.45, 0.3, bark)
+		for i in 5:
+			var axis := Vector3.RIGHT.rotated(Vector3.UP, i * 2.5)
+			var tip := fork + axis * 1.4 + Vector3.UP * (1.0 + i * 0.2)
+			_limb(fork, tip, 0.2, 0.08, bark)
+			_tuft(tip, Vector3(1.4, 1.15, 1.3) * _rng.randf_range(0.85, 1.1), leaf * _rng.randf_range(0.82, 1.12), 8, 5)
+		_tuft(fork + Vector3.UP * 2.6, Vector3(1.6, 1.3, 1.5), leaf, 9, 5)
+	elif kind == "palm":
+		# Girit hurması (Phoenix theophrasti): öbek hâlinde çok gövdeli, sarkık yapraklı.
+		var trunk := Color("8a7458").srgb_to_linear()
+		for stem in 3:
+			var lean := Vector3.RIGHT.rotated(Vector3.UP, stem * 2.1) * (0.3 + stem * 0.18)
+			var top := lean * 1.4 + Vector3.UP * (3.6 - stem * 0.8)
+			_limb(Vector3.DOWN, top, 0.2, 0.15, trunk)
+			for i in 11:
+				var out := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 11 + stem)
+				var dir := (out + Vector3.UP * (-0.3 if i % 2 == 0 else 0.35)).normalized()
+				var turn := Basis(Vector3.UP, atan2(-dir.z, dir.x)) * Basis(Vector3.BACK, asin(dir.y))
+				_tuft(top + dir * 0.85, Vector3(0.95, 0.09, 0.28), leaf * _rng.randf_range(0.8, 1.12), 6, 3, turn)
 	elif shrub:
 		for i in 5:
 			var p := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4) * 0.65
@@ -92,7 +149,7 @@ func _limb(start: Vector3, end: Vector3, base: float, tip: float, color: Color) 
 
 
 ## Düzensiz taç konturu, ışık alan uçlar ve koyu alt yapraklar.
-func _tuft(center: Vector3, radii: Vector3, color: Color, sides: int, rows: int) -> void:
+func _tuft(center: Vector3, radii: Vector3, color: Color, sides: int, rows: int, turn := Basis()) -> void:
 	_surface.set_uv(Vector2.RIGHT)
 	var points := PackedVector3Array()
 	var normals := PackedVector3Array()
@@ -103,8 +160,8 @@ func _tuft(center: Vector3, radii: Vector3, color: Color, sides: int, rows: int)
 			var axis := Vector3.RIGHT.rotated(Vector3.UP, -TAU * (i + 0.37 * row) / sides)
 			var unit := axis * cos(angle) + Vector3.UP * sin(angle)
 			var jitter := _rng.randf_range(0.74, 1.2) if row > 0 and row < rows else 1.0
-			points.append(center + radii * unit * jitter)
-			normals.append((unit / radii).normalized())
+			points.append(center + turn * (radii * unit * jitter))
+			normals.append(turn * (unit / radii).normalized())
 			colors.append(color * (0.87 + 0.45 * unit.y) * jitter)
 	for row in rows:
 		for i in sides:

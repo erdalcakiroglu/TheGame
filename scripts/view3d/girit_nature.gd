@@ -60,17 +60,51 @@ func populate(bounds: Rect2, sample: Callable, rules: Dictionary) -> void:
 			if kind == "":
 				continue
 			var scale_factor := _rng.randf_range(0.62, 1.25)
-			var tint := Color("cee6c9").lerp(Color("ffecae"), _rng.randf())
+			var tint := Color("d2dcc8").lerp(Color("ece4c6"), _rng.randf())
 			_plant_at(kind, p, Vector3(1, _rng.randf_range(0.84,1.22), 1) * scale_factor, tint)
+	_palms(origin)
+	_dunes(bounds)
 	var bark_leaves := Trees.foliage_material()
 	var silhouette := StandardMaterial3D.new()
 	silhouette.vertex_color_use_as_albedo = true
-	for kind in ["olive","cypress","pine","oak"]:
+	for kind in Trees.TREES:
 		_flush(kind, Trees.new().build(kind, bark_leaves), 2350, Trees.new().build(kind, silhouette, true))
-	for kind in ["maquis","heather"]:
-		_flush(kind, Trees.new().build(kind, bark_leaves), 820)
+	for kind in Trees.SHRUBS:
+		_flush(kind, Trees.new().build(kind, bark_leaves), 600 if kind == "dune" else 820)
 	_cliffs(bounds)
 	_height = Callable()
+
+
+## Hurmalıklar (Phoenix theophrasti): verideki gerçek yerlerinde, kıyı düzlüğünde ve vadi tabanında.
+func _palms(origin: Vector2) -> void:
+	for grove: Dictionary in _rules.palm_groves:
+		var center := origin + Vector2(grove.at[0], grove.at[1])
+		landmarks[grove.id] = center
+		for i in int(grove.count):
+			var p := center + Vector2.from_angle(_rng.randf() * TAU) * sqrt(_rng.randf()) * float(grove.radius)
+			var h: float = _height.call(p)
+			if h * 10.0 < 0.5 or h * 10.0 > float(grove.max_m) or _gradient(p).length() > 0.35:
+				continue
+			var axes := Basis(Vector3.UP, _rng.randf() * TAU).scaled_local(Vector3(1, _rng.randf_range(0.7, 1.25), 1) * _rng.randf_range(0.75, 1.1))
+			_store("palm", Transform3D(axes, Vector3(p.x, h - 0.2, p.y)), Color("dfe8cf").lerp(Color("fff0c0"), _rng.randf()))
+
+
+## Kumul bitkileri (kum zambağı): kumsal yüksekliğinde ve düz kıyıda küçük öbekler.
+func _dunes(bounds: Rect2) -> void:
+	var rule: Dictionary = _rules.dunes
+	var top := float(rule.max_m) / 10.0
+	for i in int(bounds.get_area() / float(rule.sample_area)):
+		var p := bounds.position + Vector2(_rng.randf(), _rng.randf()) * bounds.size
+		var h: float = _height.call(p)
+		if h < 0.03 or h > top or _gradient(p).length() > float(rule.max_slope):
+			continue
+		for j in int(rule.patch):
+			var q := p + Vector2.from_angle(_rng.randf() * TAU) * sqrt(_rng.randf()) * float(rule.radius)
+			var y: float = _height.call(q)
+			if y < 0.03 or y > top:
+				continue
+			var axes := Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.6, 1.1))
+			_store("dune", Transform3D(axes, Vector3(q.x, y - 0.05, q.y)), Color.WHITE)
 
 
 func _gradient(at: Vector2) -> Vector2:

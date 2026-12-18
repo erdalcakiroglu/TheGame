@@ -14,6 +14,7 @@ const VIEWS := [
 	[Vector2(-8590,35), 695.0, 21.0, -8.0],
 	["olive", 95.0, 22.0, 142.0],
 	["shore", 134.0, 18.0, -40.0],
+	["vai", 60.0, 14.0, 200.0],
 ]
 var catalog: RefCounted
 var return_selection := ""
@@ -211,7 +212,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if distance == 0:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode >= KEY_1 and event.keycode <= KEY_7:
+		if event.keycode >= KEY_1 and event.keycode <= KEY_8:
 			select_view(event.keycode - KEY_1)
 		elif event.keycode == KEY_H:
 			hud.visible = not hud.visible

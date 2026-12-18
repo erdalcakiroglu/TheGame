@@ -28,12 +28,15 @@ func _init() -> void:
 	if scene.yaw == 0 or not scene.camera.global_transform.is_finite():
 		failed = true
 	print("Girit nature ",scene.nature.counts)
-	for kind in ["olive","maquis","cypress","pine","oak","heather","limestone","shore"]:
+	for kind in ["olive","maquis","cypress","pine","oak","heather","limestone","shore","carob","maple","palm","phrygana","cushion","dune"]:
 		if scene.nature.counts.get(kind,0) < 1:
 			failed = true
 	for tree in ["olive", "cypress", "pine", "oak"]:
 		if scene.nature.counts.get(tree, 0) < 30000:
 			failed = true
+	# Hurmalık yalnız Vai ve Preveli'de; akçaağaç dağ kuşağında, keçiboynuzu alçakta (KURALLAR §106).
+	if not scene.nature.landmarks.has("vai") or not scene.nature.landmarks.has("preveli"):
+		failed = true
 	if scene.nature._tree_chunks.is_empty():
 		failed = true
 	else:

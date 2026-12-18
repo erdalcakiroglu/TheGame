@@ -43,8 +43,8 @@ static func roots() -> Array:
 
 
 ## Bitki kuşağı kuralları (KURALLAR §106). Tür adları `girit_trees.gd` modelleridir.
-const TREE_KINDS := ["pine", "oak", "cypress"]
-const SHRUB_KINDS := ["maquis", "heather"]
+const TREE_KINDS := ["pine", "oak", "cypress", "carob", "maple"]
+const SHRUB_KINDS := ["maquis", "heather", "phrygana", "cushion"]
 
 
 static func _number(value: Variant, low: float, high: float) -> bool:
@@ -94,8 +94,22 @@ static func vegetation_valid(v: Dictionary) -> bool:
 	if not (response is Dictionary and response.keys().all(func(k): return TREE_KINDS.has(k))
 			and response.values().all(func(r): return _number(r, -5, 5))):
 		return false
-	return v.get("tree_line") is Dictionary \
-		and v.tree_line.keys().all(func(k): return TREE_KINDS.has(k)) and v.tree_line.values().all(func(m): return _number(m, 0, 9000))
+	if not (v.get("tree_line") is Dictionary and v.tree_line.keys().all(func(k): return TREE_KINDS.has(k))
+			and v.tree_line.values().all(func(m): return _number(m, 0, 9000))):
+		return false
+	# Hurmalıklar haritadaki gerçek yerlerine (merkezli koordinat, birim) dikilir; kumul bitkileri kumsala.
+	var palms: Variant = v.get("palm_groves")
+	if not (palms is Array and palms.size() <= 16):
+		return false
+	for grove: Variant in palms:
+		if not (grove is Dictionary and grove.get("id") is String and grove.get("at") is Array and grove.at.size() == 2
+				and grove.at.all(func(c): return _number(c, -1e5, 1e5)) and _number(grove.get("radius"), 1, 500)
+				and _integer(grove.get("count")) and grove.count <= 5000 and _number(grove.get("max_m"), 0, 9000)):
+			return false
+	var dunes: Variant = v.get("dunes")
+	return dunes is Dictionary and _number(dunes.get("sample_area"), 500, 1e6) and _number(dunes.get("max_m"), 0, 50) \
+		and _number(dunes.get("max_slope"), 0, 10) and _integer(dunes.get("patch")) and dunes.patch <= 30 \
+		and _number(dunes.get("radius"), 0.5, 100)
 
 
 ## Yaz zemini (KURALLAR §107): katman adı → isteğe bağlı doygunluk, parlaklık ve [r, g, b] ton çarpanı.

@@ -1493,17 +1493,20 @@ Bitki dağılımı yalnız görünümdür; oyun kuralını etkilemez. Kurallar `
 
 | Kuşak | Ağaç ağırlıkları | Çalı ağırlıkları |
 |---|---|---|
-| 0–300 m | çam 3, meşe 1,5, selvi 1 | maki 3, funda 1 |
-| 300–800 m | meşe 4, çam 3,5, selvi 2 | maki 3, funda 1 |
-| 800–1.800 m | selvi 5, meşe 2, çam 1 | maki 2, funda 2 |
-| 1.800–2.200 m | yok (ağaç sınırı) | funda 1 (yastık çalı modeli gelene kadar) |
+| 0–300 m | çam 3, keçiboynuzu 1,5, meşe 1,5, selvi 1 | frigana 4, maki 3, funda 1 |
+| 300–800 m | meşe 4, çam 3,5, selvi 2, keçiboynuzu 1 | frigana 3, maki 3, funda 1 |
+| 800–1.800 m | selvi 5, meşe 2, akçaağaç 1,5, çam 1 | frigana 1, maki 2, funda 2 |
+| 1.800–2.200 m | yok (ağaç sınırı) | dikenli yastık çalı 1 |
 | 2.200 m üstü | yok | yok (çıplak kalker) |
 
-- **Ağaç sınırları:** çam 1.400 m, meşe 1.700 m, selvi 1.800 m. Kümenin içindeki her bitki kendi noktasının kuşağına ve sınırına uymalıdır.
+- **Ağaç sınırları:** keçiboynuzu 600 m, çam 1.400 m, meşe 1.700 m, selvi ve Girit akçaağacı 1.800 m. Kümenin içindeki her bitki kendi noktasının kuşağına ve sınırına uymalıdır.
 - **Zeytinlik:** 650 m altında, eğimi 0,18'den az yerde, %48 olasılıkla 6 × 8 dizi.
-- **Nem:** gürültü + batı–doğu eğimi (`moisture.west` 0,18: batı nemli, doğu kurak) + kuzey–güney eğimi (`moisture.north` 0,06). Ağacın ağırlığı nemle çarpılır: `1 + yanıt × nem` (en az `response_floor` 0,1). Yanıtlar: çam −1,4 (kurakta artar), selvi 0,9, meşe 0,6.
+- **Nem:** gürültü + batı–doğu eğimi (`moisture.west` 0,18: batı nemli, doğu kurak) + kuzey–güney eğimi (`moisture.north` 0,06). Ağacın ağırlığı nemle çarpılır: `1 + yanıt × nem` (en az `response_floor` 0,1). Yanıtlar: çam −1,4 ve keçiboynuzu −0,8 (kurakta artar), selvi 0,9, akçaağaç 0,8, meşe 0,6.
+- **Hurmalıklar (GİRİT-3 adım 3):** Girit hurması (Phoenix theophrasti) yalnız gerçek yerlerinde: Vai (35,254K 26,263D → oyun 12402, −18; 30 birim yarıçap, 320 deneme) ve Preveli (35,153K 24,474D → oyun −3888, 1176; 40 birim, 220 deneme). Yalnız 0,5–60 m yükseklikte ve eğimi 0,35'ten az noktalara dikilir.
+- **Kumul bitkileri (kum zambağı):** her 3.000 birim²'de bir örnek; 6 m altında, eğimi 0,12'den az kumsalda 6 birim yarıçapta 7'li öbek.
+- **Adım 3 sayımı** (aynı tohum, tüm ada): zeytin 53.389, meşe 59.607, selvi 49.399, çam 49.072, keçiboynuzu 18.885, akçaağaç 4.998, hurma 322; frigana 41.795, maki 41.333, funda 19.114, yastık çalı 1.588, kum zambağı 1.028.
 - **Ölçüm** (aynı tohum, tüm ada, km² başına): 800–1.800 m'de selvi 16,2, meşe 6,8, çam 2,6; 300–800 m'de meşe 11,7, çam 8,0. 1.800 m üstünde ağaç yok. Ağaçlar içinde çam payı batıda %29, ortada %33, doğuda %35; selvi payı batıda %33, doğuda %28.
-- Notlardaki frigana, kumul bitkileri, keçiboynuzu, Girit akçaağacı, yastık formlu dikenli çalı ve hurma korulukları için model yoktur (adım 3). Kaya ve kıyı kayalığı sayıları henüz kodda (`girit_nature.gd › _cliffs`).
+- Modeller prosedüreldir (`girit_trees.gd`), yeni dosya kullanılmaz. Ağaçlar havadan görünsün diye gerçeğinden büyüktür (zeytinlik aralığı 63–72 m); hurmalar diğerlerinden küçük tutuldu ki koru içinde tek tek seçilsin. Kaya ve kıyı kayalığı sayıları henüz kodda (`girit_nature.gd › _cliffs`).
 
 ## 107. Girit yaz zemini (GİRİT-3 adım 2, kullanıcı kararı, 18 Aralık 2026: "Yaz mevsimi olsun")
 Zemin rengi yalnız görünümdür. Kurallar `data/terrain_defaults.json › ground` içindedir ve yalnız paket haritalarının (Girit) arazisine uygulanır; eğitim, kıyı ve havza haritaları değişmez. Açılışta denetlenir (`content_packages.gd › ground_valid`); geçersiz kural haritayı reddeder. Doku dosyaları değişmez: yükleme sırasında rengi soldurulur (`saturation`, 1 = olduğu gibi), parlaklığı çarpılır (`brightness`) ve katman rengi `tint` [r, g, b] ile çarpılır.

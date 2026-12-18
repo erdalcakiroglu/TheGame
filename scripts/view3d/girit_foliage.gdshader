@@ -32,7 +32,7 @@ void fragment() {
 				discard;
 			}
 			float lit = smoothstep(0.35, 0.68, cover);
-			tint *= mix(vec3(1.0), mix(vec3(0.34,0.42,0.32), vec3(1.92,1.73,1.42), lit), detail);
+			tint *= mix(vec3(1.0), mix(vec3(0.36,0.42,0.34), vec3(1.62,1.52,1.3), lit), detail);
 			NORMAL = normalize(NORMAL + vec3(leaf - 0.5, cluster - 0.5, 0.0) * (1.6 * detail));
 		}
 	}
