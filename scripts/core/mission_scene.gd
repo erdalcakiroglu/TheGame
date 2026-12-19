@@ -31,6 +31,7 @@ const EngineSound := preload("res://scripts/systems/engine_sound.gd")
 const VolumeControl := preload("res://scripts/ui/volume_control.gd")
 const DelayQueue := preload("res://scripts/core/delay_queue.gd")
 const WorldState := preload("res://scripts/systems/world_state.gd")
+const RealRange := preload("res://scripts/systems/real_range.gd")
 const FogSystem := preload("res://scripts/systems/fog_system.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const UiTheme := preload("res://scripts/ui/ui_theme.gd")
@@ -59,6 +60,7 @@ var naval_patrol: RefCounted = null   # NavalPatrol: rıhtımdan çıkıp adayı
 var _defense_system: RefCounted
 var _controller: RefCounted      # MissionController
 var _combat: RefCounted
+var _range_convert := Callable()   # gerçek ölçekli haritada menzil çevirici (KURALLAR §116)
 var _clock: RefCounted
 var _return_speed: RefCounted   # üsse dönüşte zaman hızı (KURALLAR §16)
 var _fog: RefCounted             # FogSystem
@@ -172,6 +174,9 @@ func _ready() -> void:
 	_spawn_ground_objects(mission_data)
 	_spawn_air_defenses(mission_data, resume_data.get("state", region).get("targets", {}))
 	_setup_naval_patrol(map_data)
+	# Gerçek ölçekli haritada menziller gerçek uzaklığa çevrilir (KURALLAR §116).
+	_range_convert = RealRange.converter(map_data, preload("res://scripts/view3d/view_settings.gd").read().get("range_scale", {}))
+	_aircraft.range_convert = _range_convert
 	_aircraft.setup(aircraft_data, Vector2(spawn[0], spawn[1]), world_size, float(map_data["base_radius"]))
 	_aircraft.set_endurance_scale(float(map_data.get("endurance_scale", 1.0)))
 	if aircraft_name != "":
@@ -191,8 +196,8 @@ func _ready() -> void:
 	var ranges := {}
 	var min_ranges := {}
 	for munition in catalog.get_all_munitions():
-		ranges[str(munition["id"])] = float(munition["game_stats"]["range"])
-		min_ranges[str(munition["id"])] = float(munition["game_stats"]["min_range"])
+		ranges[str(munition["id"])] = _real_range(float(munition["game_stats"]["range"]))
+		min_ranges[str(munition["id"])] = _real_range(float(munition["game_stats"]["min_range"]))
 	_aircraft.set_munition_ranges(ranges, min_ranges)
 	_setup_fog(mission_data, world_size, settings["fog_settings"])
 	_clock = GameClock.new(settings["time_modes"], settings["time_settings"], float(settings["time_settings"]["start_multiplier"]))
@@ -204,6 +209,7 @@ func _ready() -> void:
 	combat.hit_modifier = float(weather_data["game_stats"]["hit_modifier"])
 	combat.part_random = RandomService.new(mission_seed ^ PART_STREAM_SALT)
 	_combat = combat
+	combat.range_convert = _range_convert
 	combat.timed_flight = true
 	_defense_system = AirDefenseSystem.new(_air_defenses, _aircraft, _defense_random)
 	_defense_system.hit_rules = settings.get("defense_hit", {})
@@ -498,6 +504,10 @@ func _setup_naval_patrol(map_data: Dictionary) -> void:
 	for ship in ships:
 		naval_patrol.add_ship(ship)
 	naval_patrol.update(0.0)
+
+
+func _real_range(value: float) -> float:
+	return float(_range_convert.call(value)) if _range_convert.is_valid() else value
 
 
 func _spawn_ground_objects(mission_data: Dictionary) -> void:

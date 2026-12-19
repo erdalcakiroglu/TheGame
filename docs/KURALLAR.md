@@ -1620,3 +1620,11 @@ Genel görünümde bitki çizilmez; 102 ile 90 arasındaki fark ölçüm oynamas
 - **Ödül:** görev çarpanı 3 (`mission.json › reward_multiplier`), derece "zor".
 - **Efekt ölçeği:** parçalar gerçek ölçekte (1 birim = 10 m) olduğundan patlama, alev ve duman `view3d.json › base_part_effects_scale` (0,12) ile küçültülmüş ayrı katmanda çizilir.
 - **Paket biçimi:** `targets: [{id, target_id, part, along?}]`; `part` = `<üs>/<liste>/<sıra>` (hava: `runways`, `shelters`, `buildings`, `aircraft`; deniz: `piers`, `ships`, `buildings`). Konum haritadan türetilir; en çok 96 hedef. Hedef türü çekirdek katalogda yoksa görev yüklenmez.
+
+## 116. Girit'te gerçek menzil (kullanıcı kararı, 19 Aralık 2026: "eksiklikleri gider"; bulgu: alçakta MAM-C menzili 130–216 birim = 1,3–2,2 km çıkıyordu)
+- **Sorun:** mühimmat ve kamera menzilleri eski haritalar için sıkıştırılmıştır (§52: gerçek uzaklık = 15 km × (değer / 500)²). Girit gerçek ölçektedir (1 birim = 10 m); sıkıştırılmış değer birim olarak kullanılınca menziller gerçeğin çok altında kalıyordu.
+- **Kural:** harita `range_unit_m` (bir birimin metre karşılığı; Girit 10) verirse mühimmatın azami ve asgari menzili ile uçağın kamera menzili gerçek uzaklığın birim karşılığına çevrilir: `birim = reference_km × (değer / reference_units)² × 1000 / range_unit_m` (`view3d.json › range_scale`). Yükseklik çarpanları (§52) sonra uygulanır. Ayar yoksa (eski haritalar) hiçbir şey değişmez.
+- **Örnek (Girit):** MAM-C 360 → 7,8 km = 778 birim; MAM-L 500 → 15 km = 1.500; MAM-T 700 → 29 km = 2.940; TOLUN 1.300 → 101 km = 10.140; SOM-J 1.830 → 201 km = 20.093; asgari menzil 130 → 1 km = 101; TB2 kamerası 700 → 2.940 birim.
+- **Değişmeyenler:** katalogdaki sayılar, sensör tarama yarıçapı, hava savunması menzilleri (Girit'te savunma yok), mühimmat hızı (uçuş süresi uzaklıkla uzar). Hangar ve hazırlık ekranları katalog değerini gösterir; görev içi HUD haritadaki menzili gösterir.
+- **Kod:** `scripts/systems/real_range.gd`; `CombatSystem.range_convert`, `Aircraft.range_convert`. Denetim: `tests/test_girit_strike.gd` (4 km'den MAM-C atışı).
+- **Yangın kaydı (§115 eki):** üs parçalarının yangın yaşı görev kaydına yazılır; önceki sortilerde vurulmuş parçalar yeni sortide yeniden tutuşmaz.

@@ -18,6 +18,7 @@ const Models := preload("res://scripts/view3d/models.gd")
 const TargetModels := preload("res://scripts/view3d/target_models.gd")
 const GroundTargetView := preload("res://scripts/view3d/ground_target_view.gd")
 const BasePartView := preload("res://scripts/view3d/base_part_view.gd")
+const BURNT_OUT_AGE := 1000.0   # sn: bu yaştaki yangın sönmüş ve dumanı dağılmıştır (yalnız görüntü)
 const OnboardDefenseView := preload("res://scripts/view3d/onboard_defense_view.gd")
 const CampLayout := preload("res://scripts/view3d/camp_layout.gd")
 const Effects3D := preload("res://scripts/view3d/effects_3d.gd")
@@ -273,6 +274,13 @@ func _ready() -> void:
 			_event_log.record(_clock.elapsed, "base", "base_hit", {"hp": hp}))
 	if not resume_data.is_empty():
 		effects_3d.restore_burn_ages(resume_data["state"].get("burn_ages", {}))
+		part_effects.restore_burn_ages(resume_data["state"].get("burn_ages", {}))
+	else:
+		# Önceki sortilerde vurulmuş üs parçaları (kalıcı bölge, KURALLAR §115) çoktan sönmüştür: yeniden tutuşmaz.
+		var burnt_out := {}
+		for key: String in part_effects.burn_ages():
+			burnt_out[key] = BURNT_OUT_AGE
+		part_effects.restore_burn_ages(burnt_out)
 
 
 func _refresh_battery() -> void:
@@ -848,7 +856,7 @@ func attack_radius(target: Node2D = null) -> float:
 	if munition_id != "":
 		var stats: Dictionary = catalog.get_munition(munition_id)["game_stats"]
 		radius = maxf(_combat.get_reach(munition_id, target) * float(settings["orbit_share"]),
-			float(stats.get("min_range", 0.0)) * float(settings["min_range_margin"]))
+			_combat.min_range(munition_id) * float(settings["min_range_margin"]))
 	return maxf(radius, _aircraft.get_orbit_turn_radius() * float(settings["turn_margin"]))
 
 
@@ -1241,7 +1249,7 @@ func capture() -> Dictionary:
 	if attack_target != null and is_instance_valid(attack_target):
 		attack_id = attack_target.instance_id
 	data["state"]["altitude"] = altitude.to_save()
-	data["state"]["burn_ages"] = effects_3d.burn_ages()
+	data["state"]["burn_ages"] = effects_3d.burn_ages().merged(part_effects.burn_ages())
 	data["state"]["attack"] = {"target_id": attack_id, "pending": attack_pending, "wait": _attack_wait}
 	data["state"]["view"] = camera_rig.to_save()
 	data["state"]["view"]["daytime"] = _resolve_daytime()

@@ -2,6 +2,7 @@
   "entry": [6770, 7490],
   "seed": 3519,
   "endurance_scale": 2,
+  "range_unit_m": 10,
   "base": {
     "position": [28630, 6494],
     "runway_heading_deg": 270,

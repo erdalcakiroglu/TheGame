@@ -56,6 +56,8 @@ GRT2 biçiminde örnek aralığı 3 oyun birimidir. Boyutlar 1024’ün katı, e
 {"map_id": "example_map", "map_version": 1, "mode": "route", "points": [[300, 600], [900, 800]]}
 ~~~
 
+Harita paketinde isteğe bağlı `range_unit_m` (1–100; bir oyun biriminin metre karşılığı) menzilleri gerçek uzaklığa çevirir (KURALLAR §116).
+
 `strike` taarruz harekâtıdır ([Girit Harekâtı](../content/girit_strike_v1/mission.json), KURALLAR §115): `targets` listesindeki her öğe `{"id", "target_id", "part"}` ile haritadaki bir üs parçasına bağlanır (`part` = `<üs>/<liste>/<sıra>`, pistte isteğe bağlı `along` 0–1); `target_id` çekirdek oyundaki bir hedef türü olmalıdır. İsteğe bağlı `reward_multiplier` (0,1–10). Hasar, paket kimliğiyle tutulan bölge kaydında kalır.
 
 `free_flight` hedef gerektirmez. İsteğe bağlı `"start": "base"` uçuşu haritanın üssünde, yerde başlatır (haritada `base` olmalıdır); verilmezse uçuş havada başlar. `route` için harita içinde 1–8 ayrı tam sayı koordinatı verilir. Rota görevleri havada başlar ve son noktada biter. Diğer mekanikler için motor desteği gerekir. İlk sürüm mevcut arazi, bitki ve uçuş sistemlerini kullanır. Bir paketten betik veya eklenti yüklenmez.

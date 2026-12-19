@@ -73,10 +73,14 @@ func _init() -> void:
 	var jet: Node2D = scene._find_ground_object("kastelli_aircraft_2")
 	var jet_view: Node3D = scene.target_views[jet.instance_id]
 	var aircraft: Node2D = scene._aircraft
-	aircraft.position = jet.position + Vector2(180, 0)
-	scene.altitude.altitude = 60.0
-	scene.aircraft_view.position = Vector3(aircraft.position.x, scene.terrain.get_surface(aircraft.position) + 60.0, aircraft.position.y)
+	aircraft.position = jet.position + Vector2(400, 0)   # 4 km: eski sıkıştırılmış menzilde (en çok 360) atılamazdı
+	var height: float = scene.terrain.get_surface(jet.position) + 150.0
+	scene.altitude.altitude = height
+	scene.aircraft_view.position = Vector3(aircraft.position.x, height, aircraft.position.y)
 	aircraft.select_munition("light")
+	# Gerçek menzil (KURALLAR §116): MAM-C 360 → 7,8 km = 778 birim; kamera 700 → 29,4 km = 2.940 birim.
+	_check(absf(scene._combat._converted(360.0) - 777.6) < 0.5 and absf(float(aircraft.sensors.camera_range) - 2940.0) < 0.5
+		and float(catalog.get_aircraft(aircraft.aircraft_id).sensors.camera_range) == 700.0, "menziller gerçek uzaklığa çevrildi (kamera %s)" % aircraft.sensors.camera_range)
 	scene._combat.hit_modifier = 100.0
 	var fire_before: int = scene.part_effects.count("fire")
 	var big_before: int = scene.effects_3d.count("fire")
@@ -102,6 +106,12 @@ func _init() -> void:
 		_check(object.is_disabled and view._wrecked and (view._model.transform != before or view._model.get_child_count() > children)
 			and view.label.text.begins_with("✕"), "imha görüntüsü: %s" % id)
 	_check(scene._controller.get_objective_progress() == Vector2i(5, 50), "ilerleme 5/50")
+	# Kayıt: üs parçalarının yangın yaşı da yazılır (sürdürülen görevde alev baştan başlamaz).
+	scene.part_effects.advance(3.0)
+	var saved_state: Dictionary = scene.capture().state
+	_check(scene.part_effects.burn_ages().has("kastelli_aircraft_2") and float(scene.part_effects.burn_ages()["kastelli_aircraft_2"]) >= 3.0,
+		"yangın yaşı ilerler")
+	_check(saved_state.get("burn_ages", {}).has("kastelli_aircraft_2"), "yangın yaşı kayda yazılır")
 	# Hasar harekât boyunca kalır: bölge kaydına yazılır (KURALLAR §82).
 	var snapshot: Dictionary = preload("res://scripts/systems/world_state.gd").capture(objects, scene._fog)
 	_check(int(snapshot.targets["souda_nb_ship_1"].hp) == 0 and int(snapshot.targets["kastelli_tower_1"].hp) == 90, "bölge kaydı hedef canlarını tutar")

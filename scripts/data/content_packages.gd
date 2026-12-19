@@ -414,6 +414,10 @@ func _map(pack: Dictionary) -> Dictionary:
 		if not _number(info.endurance_scale, 0.5, 10.0):
 			return {}
 		map.endurance_scale = float(info.endurance_scale)
+	if info.has("range_unit_m"):   # gerçek ölçekli harita: menziller gerçek uzaklığa çevrilir (KURALLAR §116)
+		if not _number(info.range_unit_m, 1.0, 100.0):
+			return {}
+		map.range_unit_m = float(info.range_unit_m)
 	if info.has("naval_bases"):
 		if not naval_valid(info.naval_bases, size):
 			return {}

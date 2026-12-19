@@ -75,6 +75,8 @@ var _wind_min_factor := 1.0
 var _energy_per_second := 0.0
 ## Haritanın dayanım çarpanı (KURALLAR §111): yakıt bu kat yavaş tükenir. Uçak verisi değişmez; uçak değişse de korunur.
 var endurance_scale := 1.0
+## Gerçek ölçekli haritada kamera menzilini çevirir (KURALLAR §116); `setup`tan önce verilir.
+var range_convert := Callable()
 var _loadout: Dictionary = {}   # hazırlıkta seçilen yükleme; üste ikmal buna tamamlar
 var _used: Dictionary = {}   # mühimmat_id -> görev boyunca harcanan adet
 var _depot: Dictionary = {}   # üs deposundaki (uçakta olmayan) mühimmat: mühimmat_id -> adet (KURALLAR §72)
@@ -167,6 +169,9 @@ func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vecto
 	rotation = _runway_angle
 	_base_radius = base_radius
 	sensors = aircraft_data["sensors"]
+	if range_convert.is_valid():
+		sensors = sensors.duplicate()
+		sensors["camera_range"] = range_convert.call(float(sensors["camera_range"]))
 	_world_rect = Rect2(Vector2.ZERO, world_size)
 	position = start_position
 
@@ -364,6 +369,11 @@ func get_forward() -> Vector2:
 
 
 ## Menzil halkaları için mühimmat menzillerini alır. Atış kuralı menzili katalogdan okur.
+## Mühimmatın bu haritadaki azami menzili (yükseklik çarpanı hariç); bilinmiyorsa `fallback`.
+func get_munition_range(munition_id: String, fallback := 0.0) -> float:
+	return float(_munition_ranges.get(munition_id, fallback))
+
+
 func set_munition_ranges(ranges: Dictionary, min_ranges := {}) -> void:
 	_munition_ranges = ranges
 	_munition_min_ranges = min_ranges

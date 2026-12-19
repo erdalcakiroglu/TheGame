@@ -16,6 +16,8 @@ var _in_flight: Array = []   # {left, result, target, damage}
 var hit_modifier := 0.0
 ## 3D görevde SightRules: hedefe görüş hattı yoksa atış reddedilir (KURALLAR §42).
 var sight: RefCounted = null
+## Gerçek ölçekli haritada mühimmat menzillerini çevirir (KURALLAR §116); geçersizse menziller katalogdaki gibidir.
+var range_convert := Callable()
 
 var _catalog: RefCounted
 var _random: RefCounted
@@ -46,7 +48,7 @@ func request_attack(aircraft: Node2D, target: Node2D) -> Dictionary:
 	if munition_id != "":
 		result["range"] = int(get_reach(munition_id, target))
 		result["camera_range"] = int(sight.designation_reach()) if sight != null else 0
-		result["min_range"] = int(_catalog.get_munition(munition_id)["game_stats"].get("min_range", 0.0))
+		result["min_range"] = int(min_range(munition_id))
 	var reason := block_reason(aircraft, target)
 	if reason != "":
 		return _reject(result, reason)
@@ -95,7 +97,16 @@ func needs_contact(munition_id: String, target: Node2D = null) -> bool:
 
 func _weapon_reach(munition_id: String) -> float:
 	var stats: Dictionary = _catalog.get_munition(munition_id)["game_stats"]
-	return float(stats["range"]) * (float(sight.weapon_factor()) if sight != null else 1.0)
+	return _converted(float(stats["range"])) * (float(sight.weapon_factor()) if sight != null else 1.0)
+
+
+## Mühimmatın asgari atış uzaklığı (haritanın ölçeğinde).
+func min_range(munition_id: String) -> float:
+	return _converted(float(_catalog.get_munition(munition_id)["game_stats"].get("min_range", 0.0)))
+
+
+func _converted(value: float) -> float:
+	return float(range_convert.call(value)) if range_convert.is_valid() else value
 
 
 ## Korunaklı hedefin isabet düşüşü (KURALLAR §92): yüzde puanı.
@@ -116,7 +127,7 @@ func range_reason(aircraft: Node2D, target: Node2D) -> String:
 	var distance: float = aircraft.position.distance_to(target.position)
 	if distance > _weapon_reach(munition_id):
 		return "out_of_range"
-	if distance < float(stats.get("min_range", 0.0)):
+	if distance < min_range(munition_id):
 		return "too_close"
 	# Dağ deposu yalnız kapısının önünden vurulur; GPS güdümlü mühimmat da kayayı delemez (KURALLAR §92).
 	if target.has_method("is_exposed_to") and not target.is_exposed_to(aircraft.position):

@@ -347,7 +347,7 @@ func _refresh_buttons() -> void:
 		var stats: Dictionary = munition["game_stats"]
 		var button: Button = _buttons[munition_id]
 		button.text = Texts.t("hud2.munition", [munition["display_name"], _aircraft.get_ammo(munition_id)])
-		button.tooltip_text = Texts.t("hud2.munition_tip", [munition["display_name"], int(stats["range"]),
+		button.tooltip_text = Texts.t("hud2.munition_tip", [munition["display_name"], int(_aircraft.get_munition_range(munition_id, float(stats["range"]))),
 			int(stats["base_hit_chance"])])
 	var has_ammo := false
 	for munition_id in _buttons:

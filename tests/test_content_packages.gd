@@ -82,6 +82,7 @@ func _init() -> void:
 	# Hava üssü (KURALLAR §112): Suda; bozuk kayıt haritayı reddettirir.
 	var air: Array = catalog.get_map("girit").get("air_bases", [])
 	verify(air.map(func(s): return s.id) == ["souda_ab", "kastelli", "tympaki"] and air[0].shelters.size() == 5 and air[0].aircraft.size() == 4 and Packages.air_valid(air, size), "Girit hava üsleri")
+	verify(catalog.get_map("girit").get("range_unit_m") == 10.0, "Girit gerçek menzil ölçeği (KURALLAR §116)")
 	var bad_kind := air.duplicate(true)
 	bad_kind[0].buildings[0].kind = "terminal"
 	var bad_place := air.duplicate(true)
