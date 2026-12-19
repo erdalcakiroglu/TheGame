@@ -368,6 +368,8 @@
   "briefing.in_depot": "%d in depot",
   "briefing.munition_facts": "Damage %d · range %s · %s",
   "briefing.range_km": "%.0f km",
+  "briefing.range_km_span": "%s–%s km",
+  "briefing.range_tiers_tip": "From low (%s m) %s km, from high (%s m) %s km; target at sea level.",
   "briefing.guidance_laser": "laser",
   "briefing.guidance_gps": "GPS",
   "briefing.min_range_tip": "Minimum launch distance: %d units (cannot fire from closer).",

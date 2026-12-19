@@ -8,6 +8,7 @@ extends Control
 ## Gün saati seçimi eskisi gibi hemen seçeneklere yazılır (görüntü ayarıdır).
 
 const RealRange := preload("res://scripts/systems/real_range.gd")
+const ReleaseEnvelope := preload("res://scripts/systems/release_envelope.gd")
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
@@ -448,6 +449,10 @@ func _add_munition_card(munition_id: String) -> void:
 	var reach := UiFormat.group_digits(int(stats["range"]))
 	if unit_m > 0.0 and not reference.is_empty():
 		reach = Texts.t("briefing.range_km", [RealRange.km(RealRange.units(float(stats["range"]), unit_m, reference), unit_m, reference)])
+	# Bırakma zarfı (§122): menzil irtifaya bağlıdır; kartta seçili uçağın alçak–yüksek erişimi yazar.
+	var tiers := _tier_reaches(munition, unit_m, reference)
+	if not tiers.is_empty():
+		reach = Texts.t("briefing.range_km_span", [_km_text(tiers["low"]), _km_text(tiers["high"])])
 	facts.text = Texts.t("briefing.munition_facts", [int(stats["damage"]), reach,
 		Texts.t("briefing.guidance_" + str(stats["guidance"]))])
 	facts.tooltip_text = Texts.t("logistics.m_guidance") + ": " + Texts.t("logistics.m_guidance_" + str(stats["guidance"]))
@@ -456,6 +461,9 @@ func _add_munition_card(munition_id: String) -> void:
 		if unit_m > 0.0 and not reference.is_empty():
 			closest = RealRange.units(closest, unit_m, reference)
 		facts.tooltip_text += "\n" + Texts.t("briefing.min_range_tip", [int(closest)])
+	if not tiers.is_empty():
+		facts.tooltip_text += "\n" + Texts.t("briefing.range_tiers_tip", [UiFormat.group_digits(int(tiers["low_m"])),
+			_km_text(tiers["low"]), UiFormat.group_digits(int(tiers["high_m"])), _km_text(tiers["high"])])
 	facts.mouse_filter = Control.MOUSE_FILTER_STOP
 	texts.add_child(facts)
 	# Adet düğmeleri `pressed` kullanır: art arda tıklama kilitlenmez (her tıklama bir adet).
@@ -580,6 +588,26 @@ func can_add(munition_id: String) -> bool:
 
 ## Bir adet daha eklenemiyorsa nedeni; eklenebiliyorsa boş.
 ## "2 yuva · depoda 22": depoda kalan = stok − bu yüklemeye alınan.
+## Gerçek ölçekli haritada seçili uçağın Alçak ve Yüksek kademesinden deniz seviyesindeki hedefe erişim (km);
+## bırakma zarfı geçerli değilse boş.
+func _tier_reaches(munition: Dictionary, unit_m: float, reference: Dictionary) -> Dictionary:
+	var view: Dictionary = ViewSettings.read()
+	var entry: Dictionary = state.get_aircraft(aircraft_uid) if aircraft_uid != "" else {}
+	if unit_m <= 0.0 or reference.is_empty() or entry.is_empty() or not view.has("release") or not munition.has("flight"):
+		return {}
+	var max_km := RealRange.km(RealRange.units(float(munition["game_stats"]["range"]), unit_m, reference), unit_m, reference)
+	var low_m := float(view["altitudes"][0]["meters"])
+	var high_m := float(catalog.get_aircraft(str(entry["type_id"]))["altitude"]["ceiling_m"])
+	return {"low_m": low_m, "high_m": high_m,
+		"low": ReleaseEnvelope.reach_km(max_km, munition["flight"], low_m, view["release"]),
+		"high": ReleaseEnvelope.reach_km(max_km, munition["flight"], high_m, view["release"])}
+
+
+## 10 km altında bir ondalık, üstünde tam sayı.
+static func _km_text(km: float) -> String:
+	return String.num(km, 1 if km < 10.0 else 0)
+
+
 func _munition_caption(munition_id: String, count: int) -> String:
 	return Texts.t("briefing.munition_caption", [int(catalog.get_munition(munition_id)["game_stats"]["capacity_cost"]),
 		Texts.t("briefing.in_depot", [state.get_stock(munition_id) - count])])

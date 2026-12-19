@@ -1707,4 +1707,5 @@ Yalnız gerçek ölçekli haritada (`map.json › unit_m`, §117); eski haritala
 | SOM-J | seyir | 270 | — | | |
 
 Süzülme oranları ve hızlar **oyun varsayımıdır**: üreticiler azami menzili verir, bırakma koşulu tablosu yayımlamaz (kaynaklar `docs/TEKNIK_BILGILER.md`).
+- **Görev hazırlığı:** gerçek ölçekli haritada mühimmat kartı seçili uçağın Alçak–Yüksek erişimini yazar (ör. MAM-L 2–12 km); ipucu iki irtifayı açıklar.
 - **Kod:** `scripts/systems/release_envelope.gd`; `CombatSystem.release_rules`, `height_above`. Denetim: `tests/test_release.gd`.

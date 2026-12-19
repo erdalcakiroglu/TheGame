@@ -47,6 +47,7 @@ func _init() -> void:
 	_check("her mühimmatın uçuş verisi var", missing.is_empty(), missing)
 
 	await _girit()
+	await _briefing(catalog)
 	print("%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -103,6 +104,25 @@ func _girit() -> void:
 	sortie.delete()
 	DirAccess.remove_absolute("user://release_save.json")
 	DirAccess.remove_absolute("user://release_options.json")
+
+
+## Görev hazırlığı: Girit kartında TB2'nin alçak–yüksek erişimi.
+func _briefing(catalog: RefCounted) -> void:
+	var flow = load("res://scripts/core/scene_flow.gd")
+	load("res://scripts/core/save_service.gd").load_or_create(catalog)
+	var screen: Control = load(flow.BRIEFING_PATH).instantiate()
+	screen.mission_id = "girit_strike"
+	screen.aircraft_uid = "ac_1"
+	root.add_child(screen)
+	for i in 3:
+		await process_frame
+	screen.mission_id = "girit_strike"   # yeni kayıtta kilitli: kart için doğrudan seçilir
+	screen.set_aircraft("ac_1")
+	var facts: Label = screen.munition_rows["standard"]["facts"]
+	_check("hazırlık kartı: MAM-L 2–12 km, ipucu irtifaları açıklar", facts.text.contains("2.0–12 km")
+		and facts.tooltip_text.contains("6"), [facts.text, facts.tooltip_text])
+	screen.queue_free()
+	DirAccess.remove_absolute("user://release_save.json")
 
 
 func _check(name: String, ok: bool, detail: Variant) -> void:
