@@ -14,7 +14,7 @@ func build(naval_patrol: RefCounted) -> void:
 
 
 ## length: gerçek ölçekli haritada geminin boyu (birim, KURALLAR §123); 0 ise eski haritanın sabit oranı.
-func register(view: Node3D, host: Node2D, length := 0.0) -> Node3D:
+func register(view: Node3D, host: Node2D, length := 0.0, wake_length := 1.0) -> Node3D:
 	var frigate: bool = host.ship_class == "frigate"
 	var carrier: bool = host.ship_class == "carrier"
 	view.name = str(host.ship_class).capitalize()
@@ -40,7 +40,8 @@ func register(view: Node3D, host: Node2D, length := 0.0) -> Node3D:
 	plane.size = Vector2(70, 178)
 	if carrier:
 		plane.size = Vector2(120, 200)
-	var wake := Models.part(view, plane, Vector3(0, maxf(0.44 * s, 0.05), 56 * s), foam)
+	plane.size.y *= wake_length   # uzayan dümen suyu kıçtan geriye uzar (§124)
+	var wake := Models.part(view, plane, Vector3(0, maxf(0.44 * s, 0.05), (56.0 + plane.size.y * 0.5 * (1.0 - 1.0 / wake_length)) * s), foam)
 	wake.scale = Vector3.ONE * s
 	wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_wakes.append(wake)

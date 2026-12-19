@@ -1738,7 +1738,8 @@ Süzülme oranları ve hızlar **oyun varsayımıdır**: üreticiler azami menzi
 - **Denetim:** `tests/test_girit_strike.gd`, `tests/test_girit_fleet.gd`.
 
 ## 124. Hedeflerin görsel büyütülmesi (kullanıcı kararı, 19 Aralık 2026: "Hedefleri büyütüp kontrol edelim", "2x yapalım")
-- Gerçek ölçekli haritadaki hedef modelleri (üs parçaları ve devriye gemileri) gerçek boylarının **2 katı** çizilir: `data/view3d.json › target_visual_scale` (`factor`, `skip`). §110 ve §115'teki "gerçek ölçek" bu hedefler için böylece değişti.
+- Gerçek ölçekli haritadaki kara hedefleri gerçek boylarının **2 katı**, gemiler (devriye filosu ve rıhtımdaki lojistik gemileri) **4 katı** çizilir: `data/view3d.json › target_visual_scale` (`factor`, `ships`, `skip`). (Kullanıcı: "gemiler 4 kat çizilsin"; bulgu: 2 katta fırkateyn takip kamerasında yaklaşık 25×8 piksel ve denizle aynı tondaydı.)
+- **Gemi görünürlüğü:** gövde renkleri beyaza `ship_lighten` (0,45) oranında açılır, dümen suyu `wake_length` (1,6) kat uzar. Rıhtımdaki lojistik gemisi 4 katta iskele ve vinçle kısmen iç içe görünür. §110 ve §115'teki "gerçek ölçek" bu hedefler için böylece değişti.
 - **İskeleler büyümez** (`skip: ["piers"]`): iç içe girerlerdi. Hedef olmayan binalar, pistler ve arazi aynıdır. Yakıt sahasında tankların arası da aynı oranda açılır.
 - Yalnız görüntüdür: konum, can, menzil, isabet ve rotalar değişmez. Yazı yüksekliği, sensör penceresi kadrajı ve tıklama payı büyük boya göredir.
 - Kyriamadi korvetinin rotası büyüyen gövde karaya değmesin diye doğuya alındı.

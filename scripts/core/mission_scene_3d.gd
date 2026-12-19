@@ -1004,11 +1004,14 @@ func _setup_targets() -> void:
 				1.0 / _unit_m if _unit_m > 0.0 else 0.1,
 				object.parts.slice(1).map(_base_part).filter(func(node): return node != null),
 				_target_enlarge(object.part.get_slice("/", 1)))
+			if object.part.get_slice("/", 1) == "ships":
+				view.lighten(_ship_look("ship_lighten", 0.0))
 		elif looping:   # gerçek ölçekli devriye gemisi (§123)
 			var length: float = object.get_visual_size() * 2.0 if _unit_m <= 0.0 else float(catalog.get_ground_target(object.target_id)["visual"]["size_m"]) / _unit_m
 			var enlarge := _target_enlarge("ships")
-			var ship_hull: Node3D = naval_traffic.register(view, object, length * enlarge)
+			var ship_hull: Node3D = naval_traffic.register(view, object, length * enlarge, _ship_look("wake_length", 1.0))
 			view.setup_ship(object, ship_hull, object.get_visual_size() * enlarge, part_effects, _part_scale, 1.0 / _unit_m)
+			view.lighten(_ship_look("ship_lighten", 0.0))
 		elif naval_traffic != null and object.ship_class != "":
 			hull = naval_traffic.register(view, object)
 		else:
@@ -1064,7 +1067,14 @@ func _is_real_defense(object: Node2D) -> bool:
 ## Gerçek ölçekli hedeflerin görsel büyütmesi (§124, `view3d.json › target_visual_scale`); kurallar etkilenmez.
 func _target_enlarge(kind: String) -> float:
 	var setting: Dictionary = _view_settings.get("target_visual_scale", {})
-	return 1.0 if (setting.get("skip", []) as Array).has(kind) else float(setting.get("factor", 1.0))
+	if (setting.get("skip", []) as Array).has(kind):
+		return 1.0
+	return float(setting.get(kind, setting.get("factor", 1.0)))   # tür adı verilmişse kendi katsayısı (gemiler)
+
+
+## Gemi gövdesinin açılma payı ve dümen suyu boyu (§124); ayar yoksa değişmez.
+func _ship_look(key: String, fallback: float) -> float:
+	return float(_view_settings.get("target_visual_scale", {}).get(key, fallback))
 
 
 func _base_part(path: String) -> Node3D:

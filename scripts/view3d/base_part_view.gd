@@ -119,6 +119,22 @@ func _ruin_node(node: Node3D) -> void:
 			node.scale.y *= 0.4
 
 
+## Koyu deniz üstünde seçilsin diye gövde renklerini beyaza yaklaştırır (§124). Malzemeler ortak olduğundan kopyalanır.
+func lighten(share: float) -> void:
+	if share <= 0.0 or _wrecked:
+		return
+	var copies := {}
+	for mesh: MeshInstance3D in _meshes():
+		var source := mesh.material_override as StandardMaterial3D
+		if source == null:
+			continue
+		if not copies.has(source):
+			var copy := source.duplicate() as StandardMaterial3D
+			copy.albedo_color = source.albedo_color.lerp(Color.WHITE, share)
+			copies[source] = copy
+		mesh.material_override = copies[source]
+
+
 func get_view_size() -> float:
 	return _span
 
