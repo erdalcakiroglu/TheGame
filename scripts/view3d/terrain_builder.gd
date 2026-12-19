@@ -43,7 +43,9 @@ static func create_terrain(parent: Node, spacing: float, region: int, collisions
 		var look: Dictionary = ground.get(LAYERS[id][0], {})
 		asset.albedo_texture = _packed(LAYERS[id][0] + "_color", LAYERS[id][0] + "_height", look)
 		asset.normal_texture = _packed(LAYERS[id][0] + "_normal", LAYERS[id][0] + "_rough")
-		asset.uv_scale = LAYERS[id][1]
+		asset.uv_scale = float(look.get("uv_scale", LAYERS[id][1]))
+		if look.has("normal_depth"):   # kabartma; küçükse zemin çakıllı görünmez (§134)
+			asset.normal_depth = float(look.normal_depth)
 		asset.detiling_rotation = 0.18 if id == ROCK else 0.35
 		asset.detiling_shift = 0.32 if id == ROCK else 0.55
 		if look.has("tint"):

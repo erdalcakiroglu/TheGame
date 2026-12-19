@@ -42,6 +42,7 @@ var abandon_dialog: ConfirmationDialog
 var abandon_button: Button
 var _speed_before_dialog := 1.0
 var hangar_button: Button
+var _flew := false   # son pencereden beri havalandı mı
 var hangar_panel: PanelContainer
 
 ## Oyuncu "Görevi Bırak"ı onayladı. Kararı görev sahnesi verir; HUD oyun durumunu değiştirmez.
@@ -271,6 +272,12 @@ func _process(_delta: float) -> void:
 	if hangar_panel != null:
 		var can_visit: bool = _aircraft.can_visit_hangar() and _controller.status == _controller.Status.RUNNING
 		hangar_button.visible = can_visit
+		# Sortiden dönünce yükleme penceresi kendiliğinden açılır (KURALLAR §135).
+		if _aircraft.is_airborne():
+			_flew = true
+		elif _flew and can_visit and not hangar_panel.visible:
+			_flew = false
+			open_hangar(false)
 		if hangar_panel.visible and not hangar_panel.forced and not can_visit:
 			hangar_panel.close()
 	if _aircraft.state == _aircraft.State.SERVICING:

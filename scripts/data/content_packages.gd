@@ -132,7 +132,8 @@ static func vegetation_valid(v: Dictionary) -> bool:
 		and _number(dunes.get("radius"), 0.5, 100)
 
 
-## Yaz zemini (KURALLAR §107): katman adı → isteğe bağlı doygunluk, parlaklık ve [r, g, b] ton çarpanı.
+## Yaz zemini (KURALLAR §107): katman adı → isteğe bağlı doygunluk, parlaklık, [r, g, b] ton çarpanı, döşeme ölçeği
+## ve kabartma derinliği (§134).
 const GROUND_LAYERS := ["grass", "rock", "sand", "snow"]
 
 
@@ -140,11 +141,15 @@ static func ground_valid(g: Variant) -> bool:
 	if not (g is Dictionary and g.keys().all(func(k): return GROUND_LAYERS.has(k))):
 		return false
 	for look: Variant in g.values():
-		if not (look is Dictionary and look.keys().all(func(k): return k in ["saturation", "brightness", "tint"])):
+		if not (look is Dictionary and look.keys().all(func(k): return k in ["saturation", "brightness", "tint", "uv_scale", "normal_depth"])):
 			return false
 		if look.has("saturation") and not _number(look.saturation, 0, 2):
 			return false
 		if look.has("brightness") and not _number(look.brightness, 0.2, 2):
+			return false
+		if look.has("uv_scale") and not _number(look.uv_scale, 0.01, 1):
+			return false
+		if look.has("normal_depth") and not _number(look.normal_depth, 0, 2):
 			return false
 		if look.has("tint") and not (look.tint is Array and look.tint.size() == 3 and look.tint.all(func(c): return _number(c, 0, 3))):
 			return false

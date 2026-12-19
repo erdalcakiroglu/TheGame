@@ -1811,3 +1811,9 @@ Yalnız gerçek ölçekli haritada.
 - **Zemin:** koyu asfalt pist, derzli beton apron, sarı taksi çizgileri, çit içinde sıkıştırılmış toprak.
 - **Süsler** (`map.json › air_bases › props`, `fence`; `tools/base/layouts`): çevre çiti, dört gözetleme kulesi, projektör direkleri (gece ışıklı), radar, itfaiye, kamyon, tanker, zırhlı araç ve sandıklar. Vurulmazlar, hedef sayılmazlar.
 - Yalnız görünümdür: hedef sayısı, can, konum ve kurallar değişmez. Deniz üsleri sonraki iştir.
+
+## 134. Daha yumuşak zemin (kullanıcı geri bildirimi, 20 Aralık 2026: "arazi yüzeyi kayalık gibi görünüyor")
+Paket haritalarında (§107) zemin katmanı artık `uv_scale` ve `normal_depth` de alır. Çim dokusu: doygunluk 0,1 → **0,45**, ton [1,78 1,62 1,32] → **[1,62 1,44 1,2]**, döşeme 0,09 → **0,22** (daha ince benek), kabartma **0,2**. Kaya: ton **[1,85 1,75 1,5]** (zemine yakın), kabartma **0,35**. Yalnız görünümdür.
+
+## 135. Üsse dönüşte mühimmat seçimi (kullanıcı kararı, 20 Aralık 2026: "uçak üsse döndükten sonra yeni yüklenecek mühimmatları seçebilmeliyim")
+Uçak sortiden dönüp üste durunca (paraşütle inen araçta toplama bitince) §51 hangar penceresi **kendiliğinden açılır**: mühimmat ve uçak seçilir, "Uygula" ikmali seçilen yüklemeyle yeniden başlatır. "Vazgeç" eski yüklemeyle sürdürür; pencere sonraki inişe kadar yeniden açılmaz, **Hangar** düğmesiyle açılabilir. Görev başında açılmaz; depo sınırlıysa yalnız stoktaki mühimmat yüklenir.
