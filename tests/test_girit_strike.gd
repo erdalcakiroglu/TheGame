@@ -38,7 +38,7 @@ func _init() -> void:
 	var runway: Dictionary = map.air_bases[2].runways[0]
 	var middle: Vector2 = Packages.part_point(map, "tympaki/runways/0", 0.5)
 	_check(middle.distance_to((Vector2(runway.from[0], runway.from[1]) + Vector2(runway.to[0], runway.to[1])) * 0.5) < 0.01, "pist kesme noktası eksen üzerinde")
-	SceneFlow.start_mission(self, catalog, {}, "clear", "girit_strike", "ac_1")
+	SceneFlow.start_mission(self, catalog, {"light": 4}, "clear", "girit_strike", "ac_1")
 	var scene: Node = null
 	var limit := Time.get_ticks_msec() + 90000
 	while Time.get_ticks_msec() < limit:
@@ -69,6 +69,28 @@ func _init() -> void:
 				and Vector2(part.global_position.x, part.global_position.z).distance_to(object.position) < 0.2:
 			bound += 1
 	_check(bound == 50, "her hedef kendi üs parçasına bağlı (%d/50)" % bound)
+	# Gerçek atış: uçak hedefin yakınında havada; isabet kesin (zar değiştirici +100), iki MAM-C (30) bir F-16'yı (60) düşürür.
+	var jet: Node2D = scene._find_ground_object("kastelli_aircraft_2")
+	var jet_view: Node3D = scene.target_views[jet.instance_id]
+	var aircraft: Node2D = scene._aircraft
+	aircraft.position = jet.position + Vector2(180, 0)
+	scene.altitude.altitude = 60.0
+	scene.aircraft_view.position = Vector3(aircraft.position.x, scene.terrain.get_surface(aircraft.position) + 60.0, aircraft.position.y)
+	aircraft.select_munition("light")
+	scene._combat.hit_modifier = 100.0
+	var fire_before: int = scene.part_effects.count("fire")
+	var big_before: int = scene.effects_3d.count("fire")
+	for shot_index in 2:
+		var shot: Dictionary = scene._combat.request_attack(aircraft, jet)
+		_check(shot.ok and shot.hit, "atış %d yapıldı ve isabet (%s, %s–%s, kamera %s)" % [shot_index + 1, shot.reason, shot.get("min_range"), shot.range, shot.get("camera_range")])
+		for i in 400:
+			scene._combat.tick(0.05)
+			if scene._combat.in_flight() == 0:
+				break
+	_check(jet.is_disabled and jet_view._wrecked and jet_view.shown_hp == 0, "iki isabetle F-16 devre dışı, görüntü güncel (can %d)" % jet.hp)
+	_check(scene.part_effects.count("fire") > fire_before and scene.effects_3d.count("fire") == big_before,
+		"patlama küçültülmüş katmanda çizilir")
+	_check(scene._controller.get_objective_progress() == Vector2i(1, 50), "ilerleme 1/50")
 	# Uçak vurulur: yana yatar; sığınak çöker; gemi batar; pistte krater açılır.
 	for id in ["souda_ab_aircraft_1", "souda_ab_shelter_1", "souda_nb_ship_1", "tympaki_runway_1"]:
 		var object: Node2D = scene._find_ground_object(id)
@@ -79,7 +101,7 @@ func _init() -> void:
 		view.show_damage(object.get_state_index(), object.hp)
 		_check(object.is_disabled and view._wrecked and (view._model.transform != before or view._model.get_child_count() > children)
 			and view.label.text.begins_with("✕"), "imha görüntüsü: %s" % id)
-	_check(scene._controller.get_objective_progress() == Vector2i(4, 50), "ilerleme 4/50")
+	_check(scene._controller.get_objective_progress() == Vector2i(5, 50), "ilerleme 5/50")
 	# Hasar harekât boyunca kalır: bölge kaydına yazılır (KURALLAR §82).
 	var snapshot: Dictionary = preload("res://scripts/systems/world_state.gd").capture(objects, scene._fog)
 	_check(int(snapshot.targets["souda_nb_ship_1"].hp) == 0 and int(snapshot.targets["kastelli_tower_1"].hp) == 90, "bölge kaydı hedef canlarını tutar")
