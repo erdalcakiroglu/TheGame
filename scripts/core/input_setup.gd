@@ -26,6 +26,8 @@ static func register_actions() -> void:
 	_add_key_action(&"camera_reset", [KEY_F])
 	_add_key_action(&"sensor_overlay_toggle", [KEY_G])
 	_add_key_action(&"coverage_toggle", [KEY_C])
+	_add_key_action(&"tactical_map", [KEY_J])
+	_add_key_action(&"return_home", [KEY_U])
 	# Yeni HUD (UI-07): mod değiştir, HUD gizle/göster (sinematik)
 	_add_key_action(&"hud_cycle_mode", [KEY_TAB])
 	_add_key_action(&"hud_toggle_visibility", [KEY_B])

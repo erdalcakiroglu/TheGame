@@ -36,7 +36,8 @@ var _halos := MultiMeshInstance3D.new()   # gece ışıkları; gündüz gizli (`
 
 ## height: harita noktası → zemin yüksekliği (oyun birimi). offset: harita noktasından yerel koordinata çıkarılır.
 ## unit_m: haritanın ölçeği (metre / birim, KURALLAR §117); görünüm 10 m/birimde kurulur ve kökü ölçeklenir.
-func build(source: Array, ground: Callable, origin := Vector2.ZERO, unit_m := Buildings.BUILD_UNIT_M) -> void:
+func build(source: Array, ground: Callable, origin := Vector2.ZERO, unit_m := Buildings.BUILD_UNIT_M,
+		clearance := 1.0) -> void:
 	_factor = Buildings.factor(unit_m)
 	scale = Vector3.ONE * _factor
 	var by := _factor
@@ -50,7 +51,7 @@ func build(source: Array, ground: Callable, origin := Vector2.ZERO, unit_m := Bu
 		add_child(node)
 		sites[str(site.id)] = node
 		var frame := _frame(site, offset)
-		_paint(site, frame, offset)
+		_paint(site, frame, offset, clearance)
 		_decal(node, frame, height, offset)
 		var shelters: Array = site.get("shelters", [])
 		for i in shelters.size():
@@ -146,7 +147,7 @@ func _frame(site: Dictionary, offset: Vector2) -> Dictionary:
 	return frame
 
 
-func _paint(site: Dictionary, frame: Dictionary, offset: Vector2) -> void:
+func _paint(site: Dictionary, frame: Dictionary, offset: Vector2, clearance: float) -> void:
 	var paint: Image = frame.paint
 	var mask: Image = frame.mask
 	var px := func(p: Array) -> Vector2: return _pixel_point(frame, Buildings.point(p) - offset)
@@ -179,15 +180,15 @@ func _paint(site: Dictionary, frame: Dictionary, offset: Vector2) -> void:
 	for item: Dictionary in site.runways:
 		_runway(paint, mask, item, px, scale)
 	_stain(paint)
-	# Bina ve sığınak ayak izleri bitkisiz kalır (5 m pay).
+	# Bina ve sığınak ayak izleri bitkisiz kalır (5 m pay; `clearance` görsel büyütme payıdır, §124).
 	for key in ["shelters", "buildings"]:
 		for item: Dictionary in site.get(key, []):
 			var size: Array = item.get("size_m", site.get("shelter_size_m", [20, 20, 0]))
 			var at := _pixel_point(frame, Buildings.point(item.at) - offset)
 			var ahead := _rotate(frame, Buildings.forward(float(item.get("heading_deg", 0.0))))
 			var right := Vector2(-ahead.y, ahead.x)
-			var hw := (float(size[0]) * 0.5 + 5.0) * METRE * scale
-			var hd := (float(size[1]) * 0.5 + 5.0) * METRE * scale
+			var hw := (float(size[0]) * 0.5 * clearance + 5.0) * METRE * scale
+			var hd := (float(size[1]) * 0.5 * clearance + 5.0) * METRE * scale
 			_fill(mask, PackedVector2Array([at - right * hw - ahead * hd, at + right * hw - ahead * hd,
 				at + right * hw + ahead * hd, at - right * hw + ahead * hd]), Color.WHITE)
 

@@ -1738,9 +1738,12 @@ Süzülme oranları ve hızlar **oyun varsayımıdır**: üreticiler azami menzi
 - **Denetim:** `tests/test_girit_strike.gd`, `tests/test_girit_fleet.gd`.
 
 ## 124. Hedeflerin görsel büyütülmesi (kullanıcı kararı, 19 Aralık 2026: "Hedefleri büyütüp kontrol edelim", "2x yapalım")
-- Gerçek ölçekli haritadaki kara hedefleri gerçek boylarının **2 katı**, gemiler (devriye filosu ve rıhtımdaki lojistik gemileri) **4 katı** çizilir: `data/view3d.json › target_visual_scale` (`factor`, `ships`, `skip`). (Kullanıcı: "gemiler 4 kat çizilsin"; bulgu: 2 katta fırkateyn takip kamerasında yaklaşık 25×8 piksel ve denizle aynı tondaydı.)
+- Gerçek ölçekli haritadaki kara hedefleri (üs savunmaları dahil) ve gemiler (devriye filosu ve rıhtımdaki lojistik gemileri) gerçek boylarının **4 katı** çizilir (kara hedefleri önce 2 kattı; kullanıcı: "kara unsurlarını da 4x yapalım"): `data/view3d.json › target_visual_scale` (`factor`, `ships`, `skip`). (Kullanıcı: "gemiler 4 kat çizilsin"; bulgu: 2 katta fırkateyn takip kamerasında yaklaşık 25×8 piksel ve denizle aynı tondaydı.)
 - **Gemi görünürlüğü:** gövde renkleri beyaza `ship_lighten` (0,45) oranında açılır, dümen suyu `wake_length` (1,6) kat uzar. Rıhtımdaki lojistik gemisi 4 katta iskele ve vinçle kısmen iç içe görünür. §110 ve §115'teki "gerçek ölçek" bu hedefler için böylece değişti.
-- **İskeleler büyümez** (`skip: ["piers"]`): iç içe girerlerdi. Hedef olmayan binalar, pistler ve arazi aynıdır. Yakıt sahasında tankların arası da aynı oranda açılır.
+- **İskeleler büyümez** (`skip: ["piers"]`): iç içe girerlerdi. Hedef olmayan binalar, pistler ve arazi aynıdır. Yakıt sahasındaki tankların ve park halindeki uçakların arası, orta noktadan, yalnız birbirine değmeyecek kadar açılır (parça boyunun 1,1 katı).
+- **Yapı sığdırma:** büyütülen hangar, sığınak ve bina komşu yapıya ya da uçağa giriyorsa yalnız o yapı, sığana kadar `fit_step` (0,25) adımlarla, en az `fit_min` (2) kata küçülür; yeri olan 4 katta kalır.
+- **Ağaçsız alan:** bina ve sığınak çevresinde bitki dikilmeyen alan `factor` kadar geniş tutulur.
+- **Tor-M1** küçük göründüğü için 10 kat çizilir (`tor_m1`; yaklaşık 80 m).
 - Yalnız görüntüdür: konum, can, menzil, isabet ve rotalar değişmez. Yazı yüksekliği, sensör penceresi kadrajı ve tıklama payı büyük boya göredir.
 - Kyriamadi korvetinin rotası büyüyen gövde karaya değmesin diye doğuya alındı.
 
@@ -1767,7 +1770,24 @@ Süzülme oranları ve hızlar **oyun varsayımıdır**: üreticiler azami menzi
 | `tor_kyriamadi` | Tor-M1 | Kyriamadi Deniz Üssü (10 km batısında: ana üs ve kalkış hattı menzil dışında kalsın diye) |
 
 - **Paket biçimi:** `mission.json › defenses: [{id, defense_id, position}]`. Savunmalar görev hedefi değildir (sayaç 38 kalır); vurulunca kalıcı olarak yok olur, hasarlı olan §83'e göre onarılır. Yıkılanın birkaç gün sonra başka yerde dönmesi (§83) paket harekâtında henüz yoktur.
-- **Boy:** `air_defense.json › visual › size_m` (Tor 8 m, Patriot 30 m) gerçek ölçekli haritada kullanılır ve §124'teki 2 kat büyütme uygulanır. Sağlam savunmalar da hedef işareti alır.
+- **Boy:** `air_defense.json › visual › size_m` (Tor 8 m, Patriot 30 m) gerçek ölçekli haritada kullanılır ve §124'teki büyütme uygulanır (Patriot 4 kat, Tor-M1 10 kat). Sağlam savunmalar da hedef işareti alır.
 - **HMARS yerleştirilmedi:** hava savunması değil, karadan karaya roket topçusudur.
 - **Denge:** oynanarak denenmedi. Patriot menzilinde TB2 iki isabette düşer; menzil dışından yalnız SOM-J (200 km) Patriot'a ulaşır.
 - **Denetim:** `tests/test_girit_defenses.gd`.
+
+## 128. Yağmur yoğunluğu yarıya (kullanıcı kararı, 19 Aralık 2026: "yağmur şiddeti %50 daha az olsun. Şu anda ekranda çizgiler kayıyor gibi görünüyor")
+- Ekrandaki damla sayısı `data/view3d.json › atmosphere › rain › rain_drops` 5.000 → **2.500**. Yalnız görüntüdür: yağmurun isabet, görüş ve deniz etkileri, sesi ve bulutlar değişmez.
+- Ek (kullanıcı: "çizgiler uzun, daha hafif yağmur"): damla çizgisinin boyu `rain_length` 5,5 → **2,2** birim, saydamlığı `rain_opacity` 0,49 → **0,32**.
+
+## 129. Üs hedeflerinin geniş alana yayılması (kullanıcı kararı, 19 Aralık 2026: "lokasyonlar aynı kalsın ama yer üniteleri bulundukları alanı daha geniş kullansın")
+- Bulgu: aynı üsteki bina hedefleri birbirine 100–240 m uzaklıktaydı; §124 büyütmesiyle binalar aralarındaki boşluktan büyüktü.
+- **Suda ve Kastelli hava üsleri:** pist yerinde kalır; sığınak, bina, uçak, apron ve taksi yolları pist eksenine dik **2,5 kat**, pist boyunca **1,3 kat** açılır (orta nokta pistin ortası). Tympaki değişmez (bina hedefi yok).
+- **Deniz üsleri:** iskele ve gemiler kıyıda kalır; karadaki binalar Suda ve Kyriamadi'de 1,8, Marathi'de 2 kata kadar uzaklaştırılır, suya düşecekse daha az.
+- Konumlar gerçekten değişti (`content/girit_v2/map.json`): nişan, isabet ve hasar yeni yerlere göredir. Gerçek üs düzeninden bu ölçüde ayrılır (§112).
+
+## 130. Radar alanında işaret, büyük harita, üsse dönüş, savunma uyarısı (kullanıcı kararı, 19 Aralık 2026: "işaretleri hedefler radar alanına girince çıkarsak", "diğerlerini yapabiliriz")
+Yalnız gerçek ölçekli haritada.
+- **İşaret ve ad yazısı** yalnız hedef radar alanındayken görünür: radar dairesi (`scan_radius`) ile kamera erişiminden (`camera_range`) büyüğü × yükseklik çarpanı × `target_marks.radar_factor` (1). TB2 alçakta yaklaşık 4,5 km, yüksekte 7 km. Saldırılan ve fare altındaki hedef her zaman görünür.
+- **Büyük harita (J):** tıklanan yere rota verilir. Keşfedilmiş hedefler ve savunma menzilleri görünür.
+- **Üsse dön (U):** uçak üsse gider ve iner.
+- **Savunma:** mühimmat menzili yetiyorsa atak dairesi keşfedilmiş savunmanın menzili dışında kalacak kadar büyür (`attack.standoff_margin` 1,08, menzilin en çok `standoff_reach_share` 0,97 katı); yetmiyorsa uyarı yazılır. Yol üstündeki savunmalardan kaçılmaz.

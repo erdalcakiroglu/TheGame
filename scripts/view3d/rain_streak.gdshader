@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, skip_vertex_transform;
 
 uniform vec3 fall;
+uniform float strength = 0.49;
 varying float opacity;
 
 void vertex() {
@@ -20,5 +21,5 @@ void fragment() {
 	float profile = 1.0 - smoothstep(0.08, 0.5, abs(UV.x - 0.5));
 	float tail = smoothstep(0.0, 0.86, UV.y) * (1.0 - smoothstep(0.86, 1.0, UV.y));
 	ALBEDO = vec3(0.59, 0.72, 0.88);
-	ALPHA = opacity * profile * tail * 0.49;
+	ALPHA = opacity * profile * tail * strength;
 }

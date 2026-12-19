@@ -39,6 +39,7 @@ const ShipTargetView := preload("res://scripts/view3d/ship_target_view.gd")
 const ShipModels := preload("res://scripts/view3d/ship_models.gd")
 const TargetReticle := preload("res://scripts/ui/target_reticle.gd")
 const TargetMarks := preload("res://scripts/ui/hud/target_marks.gd")
+const TacticalMap := preload("res://scripts/ui/tactical_map.gd")
 const RadarScope := preload("res://scripts/ui/radar_scope.gd")
 const BaseModel := preload("res://scripts/view3d/base_model.gd")
 const BaseRaid := preload("res://scripts/view3d/base_raid.gd")
@@ -109,6 +110,8 @@ var stick := Vector2.ZERO    # x: sağa dönüş, y: yükselme; -1 … 1
 var _target_marker: MeshInstance3D
 var target_window: Control         # atakta hedefin sensör görüntüsü (KURALLAR §66)
 var _window_target: Node2D = null   # pencerede izlenen hedef (saldırı bitince enkaz bir süre kalır)
+var tactical_map: Control = null   # büyük harita ve üsse dön (§130); yalnız gerçek ölçekli haritada
+var _map_size := Vector2.ZERO
 var hover_target: Node2D = null       # farenin üstünde durduğu hedef (KURALLAR §121)
 var inspected_target: Node2D = null   # sol tıkla bilgisi açılan hedef
 var hover_point: Variant = null       # testler için: fare yerine kullanılacak ekran noktası
@@ -149,6 +152,7 @@ func _ready() -> void:
 		map_data["level_sites"] = SitePlan.level_sites(mission_data, catalog, view_settings)
 	terrain = TerrainModel.new()
 	terrain.build(map_data, view_settings)
+	_map_size = Vector2(map_data["world_size"][0], map_data["world_size"][1])
 	world = WorldView.new()
 	add_child(world)
 	_base_view_settings = view_settings
@@ -471,6 +475,12 @@ func _setup_inside_view() -> void:
 	_hud.add_child(radar_scope)
 	_hud.move_child(radar_scope, 1)
 	radar_scope.setup(_aircraft, _ground_objects, _air_defenses, sight)
+	if _unit_m > 0.0:
+		tactical_map = TacticalMap.new()
+		_hud.add_child(tactical_map)
+		tactical_map.setup(terrain, _map_size, _aircraft, _ground_objects, _air_defenses, sight)
+		tactical_map.destination_chosen.connect(func(point: Vector2): _aircraft.command_move(point))
+		tactical_map.return_requested.connect(func(): _aircraft.command_move(_aircraft.get_base_position()))
 	camera_rig.view_changed.connect(func(inside: bool):
 		flight_hud.visible = inside and _hud.shows_flight_hud()
 		radar_scope.visible = inside
@@ -730,6 +740,11 @@ func refresh_view() -> void:
 	_update_hover()
 	_update_target_window()
 	_hud.arrange_world_labels(camera_rig.camera, target_views.values(), attack_target)
+	for view in target_views.values():   # radar alanı dışındaki hedefin adı da yazılmaz (§130)
+		if view.target != attack_target and view.target != hover_target and not within_radar(view.target):
+			view.label.visible = false
+	if tactical_map != null:
+		tactical_map.buttons.visible = not _hud.is_cinematic()
 	_update_reticle()
 	fog_3d.update()
 	coverage.update()
@@ -791,7 +806,8 @@ func _update_reticle() -> void:
 	for view in target_views.values():
 		var object: Node2D = view.target
 		var attacked: bool = object == attack_target
-		if not view.visible or object.is_disabled or (_air_defenses.has(object) and not attacked and not _is_real_defense(object)):
+		if not view.visible or object.is_disabled or (_air_defenses.has(object) and not attacked and not _is_real_defense(object)) \
+				or not (attacked or object == hover_target or within_radar(object)):
 			continue
 		var item := {"point": view.get_aim_point(), "attack": attacked, "size": view.get_view_size()}
 		if marks.has(object.instance_id):
@@ -814,7 +830,8 @@ func mark_layout() -> Dictionary:
 	var anchors: Array = []
 	for view in target_views.values():
 		var object: Node2D = view.target
-		if not view.visible or object.is_disabled or object == attack_target or (_air_defenses.has(object) and not _is_real_defense(object)):
+		if not view.visible or object.is_disabled or object == attack_target or (_air_defenses.has(object) and not _is_real_defense(object)) \
+				or not within_radar(object):
 			continue
 		var aim: Vector3 = view.get_aim_point()
 		if camera.is_position_behind(aim):
@@ -897,6 +914,7 @@ func begin_attack(object: Node2D) -> void:
 		_hud.show_message(Texts.t("attack.approach", [object.display_name]))
 	else:
 		_combat.request_attack(_aircraft, object)
+	_warn_threat(object)
 
 
 ## Uçağın hedeften yüksekliği (metre); hedef verilmemişse altındaki zeminden.
@@ -925,7 +943,7 @@ func attack_radius(target: Node2D = null) -> float:
 		var stats: Dictionary = catalog.get_munition(munition_id)["game_stats"]
 		radius = maxf(_combat.get_reach(munition_id, target) * float(settings["orbit_share"]),
 			_combat.min_range(munition_id) * float(settings["min_range_margin"]))
-	return maxf(radius, _aircraft.get_orbit_turn_radius() * float(settings["turn_margin"]))
+	return _standoff_radius(target, maxf(radius, _aircraft.get_orbit_turn_radius() * float(settings["turn_margin"])))
 
 
 func _update_attack(game_step: float) -> void:
@@ -1005,13 +1023,13 @@ func _setup_targets() -> void:
 				object.parts.slice(1).map(_base_part).filter(func(node): return node != null),
 				_target_enlarge(object.part.get_slice("/", 1)))
 			if object.part.get_slice("/", 1) == "ships":
-				view.lighten(_ship_look("ship_lighten", 0.0))
+				view.lighten(_scale_setting("ship_lighten", 0.0))
 		elif looping:   # gerçek ölçekli devriye gemisi (§123)
 			var length: float = object.get_visual_size() * 2.0 if _unit_m <= 0.0 else float(catalog.get_ground_target(object.target_id)["visual"]["size_m"]) / _unit_m
 			var enlarge := _target_enlarge("ships")
-			var ship_hull: Node3D = naval_traffic.register(view, object, length * enlarge, _ship_look("wake_length", 1.0))
+			var ship_hull: Node3D = naval_traffic.register(view, object, length * enlarge, _scale_setting("wake_length", 1.0))
 			view.setup_ship(object, ship_hull, object.get_visual_size() * enlarge, part_effects, _part_scale, 1.0 / _unit_m)
-			view.lighten(_ship_look("ship_lighten", 0.0))
+			view.lighten(_scale_setting("ship_lighten", 0.0))
 		elif naval_traffic != null and object.ship_class != "":
 			hull = naval_traffic.register(view, object)
 		else:
@@ -1019,7 +1037,7 @@ func _setup_targets() -> void:
 		if object.part == "" and not looping:
 			var effects := effects_3d
 			if defense and _is_real_defense(object):   # gerçek ölçekli araç ve küçültülmüş efekt katmanı (§127)
-				view.real_enlarge = _target_enlarge("defenses")
+				view.real_enlarge = _target_enlarge(object.target_id)
 				view.real_scale = view.real_enlarge / (TargetModels.UNIT * _unit_m)
 				view.effects_scale = _part_scale
 				effects = part_effects
@@ -1046,6 +1064,7 @@ func _setup_targets() -> void:
 		view.label.layers = 1 << (TargetWindow.LABEL_LAYER - 1)
 		view.visible = object.visible
 		target_views[object.instance_id] = view
+	_fit_base_parts()
 	for defense in _air_defenses:
 		if defense.is_onboard():
 			var onboard: Node3D = OnboardDefenseView.new()
@@ -1057,6 +1076,76 @@ func _setup_targets() -> void:
 	if naval_traffic != null:
 		naval_patrol.update(_clock.elapsed)
 		naval_traffic.update(_clock.elapsed)
+
+
+## Büyütülen üs yapıları komşularına girmesin (§124).
+func _fit_base_parts() -> void:
+	var structures: Array = []
+	for bases in [world.air_bases, world.naval_bases]:
+		if bases != null:
+			for path: String in bases.parts:
+				if path.get_slice("/", 1) in ["shelters", "buildings", "aircraft"]:
+					structures.append(bases.parts[path])
+	BasePartView.fit(target_views.values().filter(func(view): return view is BasePartView), structures,
+		_scale_setting("fit_min", 1.0), _scale_setting("fit_step", 0.0))
+
+
+## Hedef işareti ve adı yalnız radar alanındayken gösterilir (§130): radar dairesi ile kamera erişiminden büyüğü.
+## Eski haritalarda (gerçek ölçek yok) sınır yoktur.
+func within_radar(object: Node2D) -> bool:
+	if _unit_m <= 0.0:
+		return true
+	var sensors: Dictionary = _aircraft.sensors
+	var reach: float = maxf(float(sensors["scan_radius"]), float(sensors["camera_range"])) * sight.sensor_factor() \
+		* float(_view_settings["target_marks"]["radar_factor"])
+	return _aircraft.position.distance_to(object.position) <= reach
+
+
+## Atış dairesini tehdit edebilecek, keşfedilmiş ve çalışan savunmalar: [savunma, menzil].
+func _known_threats() -> Array:
+	var list: Array = []
+	for defense in _air_defenses:
+		if defense.is_disabled or defense.is_dormant or not (defense.host.visible if defense.is_onboard() else defense.visible):
+			continue
+		var reach: float = sight.effective_range(defense, defense.weapon_range)
+		if reach > 0.0:
+			list.append([defense, reach])
+	return list
+
+
+## Atak dairesi savunmanın dışında kalabiliyorsa yarıçap ona göre büyür (mühimmat menzili yetiyorsa, §130).
+func _standoff_radius(target: Node2D, radius: float) -> float:
+	var munition_id: String = _aircraft.selected_munition_id
+	if _unit_m <= 0.0 or target == null or munition_id == "":
+		return radius
+	var settings: Dictionary = _view_settings["attack"]
+	var needed := 0.0
+	for threat in _known_threats():
+		var away: float = threat[0].position.distance_to(target.position)
+		if away - radius < threat[1]:   # daire bu savunmanın menziline değiyor
+			needed = maxf(needed, threat[1] * float(settings["standoff_margin"]) + away)
+	if needed > radius and needed <= _combat.get_reach(munition_id, target) * float(settings["standoff_reach_share"]):
+		return needed
+	return radius
+
+
+## Atak dairesi bir savunmanın menzilinden geçiyorsa o savunma; yoksa null.
+func attack_threat(target: Node2D) -> Node2D:
+	if _unit_m <= 0.0:
+		return null
+	var radius := attack_radius(target)
+	for threat in _known_threats():
+		if absf(threat[0].position.distance_to(target.position) - radius) < threat[1]:
+			return threat[0]
+	return null
+
+
+## Atak emri savunma menzilinden geçiyorsa uyarır.
+func _warn_threat(object: Node2D) -> void:
+	var threat := attack_threat(object)
+	if threat != null:
+		_hud.show_message(Texts.t("attack.threat", [threat.display_name,
+			int(round(sight.effective_range(threat, threat.weapon_range) * _unit_m / 1000.0))]))
 
 
 ## Kataloğunda gerçek boyu olan bağımsız savunma, gerçek ölçekli haritada (§127).
@@ -1072,8 +1161,8 @@ func _target_enlarge(kind: String) -> float:
 	return float(setting.get(kind, setting.get("factor", 1.0)))   # tür adı verilmişse kendi katsayısı (gemiler)
 
 
-## Gemi gövdesinin açılma payı ve dümen suyu boyu (§124); ayar yoksa değişmez.
-func _ship_look(key: String, fallback: float) -> float:
+## `target_visual_scale` içindeki tek bir sayı (gemi görünümü, yapı sığdırma; §124); ayar yoksa `fallback`.
+func _scale_setting(key: String, fallback: float) -> float:
 	return float(_view_settings.get("target_visual_scale", {}).get(key, fallback))
 
 

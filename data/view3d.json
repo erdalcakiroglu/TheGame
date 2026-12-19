@@ -12,7 +12,7 @@
   "real_altitude": true,
   "release": { "time_compression": 8, "rocket_low_factor": 0.75, "full_height_m": 6000 },
   "target_marks": {
-    "lift": 26, "spacing": 26, "row_max": 8, "size": 8, "pick_radius": 13, "hover_scale": 1.35,
+    "radar_factor": 1.0, "lift": 26, "spacing": 26, "row_max": 8, "size": 8, "pick_radius": 13, "hover_scale": 1.35,
     "icons": {
       "aircraft": "triangle", "runways": "bar", "airfield": "bar", "bridge": "bar",
       "buildings": "square", "shelters": "square", "depot": "square", "command": "square", "tunnel": "square", "base_part": "square",
@@ -66,7 +66,7 @@
       ]
     }
   },
-  "attack": { "orbit_share": 0.7, "min_range_margin": 1.3, "turn_margin": 1.6, "fallback_radius": 300 },
+  "attack": { "orbit_share": 0.7, "min_range_margin": 1.3, "turn_margin": 1.6, "fallback_radius": 300, "standoff_margin": 1.08, "standoff_reach_share": 0.97 },
   "range_scale": { "reference_km": 15, "reference_units": 500 },
   "river": { "carve": 3, "max_cut": 28, "min_width": 16, "depth": 1.6, "bank": 1.2, "half_width": 1.5 },
   "vegetation": {
@@ -98,7 +98,7 @@
   "effects": { "shake_offset": 1.8, "shake_range": 360, "shake_decay": 2.0, "dust_height": 8 },
   "model_scale": 2.5,
   "base_part_effects_unit_m": 1.2,
-  "target_visual_scale": { "factor": 2.0, "ships": 4.0, "skip": ["piers"], "ship_lighten": 0.45, "wake_length": 1.6 },
+  "target_visual_scale": { "factor": 4.0, "ships": 4.0, "tor_m1": 10.0, "fit_min": 2.0, "fit_step": 0.25, "skip": ["piers"], "ship_lighten": 0.45, "wake_length": 1.6 },
   "cell_size": 4,
   "altitudes": [
     { "height": 60, "meters": 1000, "detection_range_factor": 0.7, "sensor_range_factor": 0.65, "weapon_range_factor": 0.6 },
@@ -123,7 +123,7 @@
   "weather": {
     "clear": { "sky_top": "2b5ca8", "sky_horizon": "a8c2db", "cloud_color": "ffffff", "cloud_cover": 0.0, "sun_color": "fff0d6", "sun_energy": 1.35, "ambient_energy": 0.75, "fog_color": "9eb8d6", "fog_density": 0.00016, "fog_sky_affect": 0.15, "sea": { "wave_height": 0.7, "wave_length": 160, "whitecaps": 0.0, "choppiness": 0.55, "deep_color": "031729", "shallow_color": "0d5c66" }, "rain_drops": 0 },
     "cloudy": { "sky_top": "66788f", "sky_horizon": "aab5c2", "cloud_color": "e6ebf0", "cloud_cover": 0.6, "sun_color": "eef0f4", "sun_energy": 0.7, "ambient_energy": 0.8, "fog_color": "a7b2bf", "fog_density": 0.00028, "fog_sky_affect": 0.2, "sea": { "wave_height": 3.2, "wave_length": 135, "whitecaps": 0.35, "choppiness": 0.85, "deep_color": "0a1a28", "shallow_color": "1c545c" }, "rain_drops": 0 },
-    "rain": { "sky_top": "3f4754", "sky_horizon": "737d87", "cloud_color": "9aa3ad", "cloud_cover": 0.85, "sun_color": "c8d0da", "sun_energy": 0.35, "ambient_energy": 0.75, "fog_color": "6f7985", "fog_density": 0.0007, "fog_sky_affect": 0.4, "sea": { "wave_height": 6.0, "wave_length": 125, "whitecaps": 0.9, "choppiness": 1.15, "deep_color": "111c24", "shallow_color": "2a4a4e" }, "lightning": { "min_interval": 8, "max_interval": 20 }, "rain_drops": 5000 },
+    "rain": { "sky_top": "3f4754", "sky_horizon": "737d87", "cloud_color": "9aa3ad", "cloud_cover": 0.85, "sun_color": "c8d0da", "sun_energy": 0.35, "ambient_energy": 0.75, "fog_color": "6f7985", "fog_density": 0.0007, "fog_sky_affect": 0.4, "sea": { "wave_height": 6.0, "wave_length": 125, "whitecaps": 0.9, "choppiness": 1.15, "deep_color": "111c24", "shallow_color": "2a4a4e" }, "lightning": { "min_interval": 8, "max_interval": 20 }, "rain_drops": 2500, "rain_length": 2.2, "rain_opacity": 0.32 },
     "fog": { "sky_top": "93a0ab", "sky_horizon": "c0c7cd", "cloud_color": "dfe3e7", "cloud_cover": 0.4, "sun_color": "f0ede4", "sun_energy": 0.45, "ambient_energy": 0.85, "fog_color": "b9c0c6", "fog_density": 0.0012, "fog_sky_affect": 0.85, "sea": { "wave_height": 0.25, "wave_length": 170, "whitecaps": 0.0, "choppiness": 0.3, "deep_color": "22343f", "shallow_color": "3f6a70" }, "rain_drops": 0 }
   },
   "maps": {

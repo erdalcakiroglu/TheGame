@@ -6,12 +6,14 @@ extends "res://scripts/view3d/ground_target_view.gd"
 const BURNT := Color("2b2826")
 const CRATER_RADIUS_M := 12.0
 const LABEL_GAP_M := 6.0
+const SPREAD_CLEARANCE := 1.1   # parçalar arasında kalan pay
 
 var _kind := ""       # runways, shelters, buildings, aircraft, piers, ships
 var _span := 1.0
 var _wrecked := false
 var _nodes: Array = []   # hedefin parçaları; tek parçalı hedefte yalnız `_model`
 var _ruined := 0        # yıkılmış parça sayısı (parça kümesi hasar aldıkça tek tek yıkılır, §123)
+var _enlarge := 1.0      # şu anki görsel büyütme (§124)
 var _metre := 0.1          # oyun birimi / metre (haritanın ölçeği, KURALLAR §117)
 var _effects_scale := 1.0   # efekt katmanının ölçeği: konumlar bu sayıya bölünerek verilir
 
@@ -31,19 +33,106 @@ func setup_part(ground_object: Node2D, part: Node3D, ground_point: Vector3, size
 		_model = Node3D.new()
 		add_child(_model)
 	_nodes = [_model] + others
-	if _kind == "buildings" and _nodes.size() > 1:   # tank sahası: büyüyen tanklar iç içe girmesin, aralar da açılır
-		var middle := Vector3.ZERO
-		for node: Node3D in _nodes:
-			middle += node.position / float(_nodes.size())
-		for node: Node3D in _nodes:
-			node.position = Vector3(middle.x + (node.position.x - middle.x) * enlarge, node.position.y, middle.z + (node.position.z - middle.z) * enlarge)
+	if enlarge > 1.0 and _nodes.size() > 1 and _kind in ["buildings", "aircraft"]:
+		_spread_apart(enlarge)
 	for node: Node3D in _nodes:   # yalnız görüntü büyür, her parça kendi yerinde (§124)
 		node.scale *= enlarge
+	_enlarge = enlarge
 	_span *= enlarge
 	_make_label(_span)
 	label.position = Vector3(0, _span * 0.35 + LABEL_GAP_M * _metre, 0)   # yazı modelin hemen üstünde
 	visible = false
 	show_damage(target.get_state_index(), target.hp)
+
+
+## Tank sahası ve park halindeki uçaklar: büyüyen parçalar iç içe girmesin diye aralar, orta noktadan, yalnız
+## gerektiği kadar açılır (§124). Gereğinden fazlası parçayı suya ya da arazi dışına taşır.
+func _spread_apart(enlarge: float) -> void:
+	var middle := Vector3.ZERO
+	var widest := 0.0
+	var gap := INF
+	for i in _nodes.size():
+		var node: Node3D = _nodes[i]
+		middle += node.position / float(_nodes.size())
+		widest = maxf(widest, _footprint(node))
+		for j in range(i + 1, _nodes.size()):
+			gap = minf(gap, node.position.distance_to(_nodes[j].position))
+	var spread := maxf(widest * enlarge * SPREAD_CLEARANCE / maxf(gap, 0.01), 1.0)
+	for node: Node3D in _nodes:
+		node.position = Vector3(middle.x + (node.position.x - middle.x) * spread, node.position.y, middle.z + (node.position.z - middle.z) * spread)
+
+
+## Parçanın yerde kapladığı en uzun kenar (büyütmeden önce).
+func _footprint(node: Node3D) -> float:
+	var box := AABB()
+	var first := true
+	for mesh: MeshInstance3D in _node_meshes(node):
+		var part_box: AABB = (node.global_transform.affine_inverse() * mesh.global_transform) * mesh.get_aabb()
+		box = part_box if first else box.merge(part_box)
+		first = false
+	return maxf(box.size.x * node.scale.x, box.size.z * node.scale.z)
+
+
+## Büyütülen hangar, sığınak ve binalar komşu yapıya giriyorsa yalnız onlar, sığana kadar (en az `smallest` kat)
+## küçültülür (§124). `structures`: üslerdeki bütün yapı ve uçak düğümleri. Yeri olan yapı tam katsayıda kalır.
+static func fit(views: Array, structures: Array, smallest: float, step: float) -> void:
+	var movable: Array = views.filter(func(view): return view._kind in ["shelters", "buildings"] and view._nodes.size() == 1)
+	var owners := {}
+	for view in movable:
+		owners[view._nodes[0]] = view
+	var boxes := {}
+	for node: Node3D in structures:
+		boxes[node] = _local_box(node)
+	var changed := step > 0.0
+	while changed:
+		changed = false
+		for view in movable:
+			if view._enlarge <= smallest:
+				continue
+			var node: Node3D = view._nodes[0]
+			var mine := _outline(node, boxes[node])
+			for other: Node3D in structures:
+				if other == node or Geometry2D.intersect_polygons(mine, _outline(other, boxes[other])).is_empty():
+					continue
+				# İki hedef çakışıyorsa önce büyük olan küçülür.
+				if owners.has(other) and owners[other]._enlarge > smallest and owners[other]._span > view._span:
+					continue
+				view.set_enlarge(maxf(view._enlarge - step, smallest))
+				changed = true
+				break
+
+
+func set_enlarge(value: float) -> void:
+	var ratio := value / _enlarge
+	for node: Node3D in _nodes:
+		node.scale *= ratio
+	_enlarge = value
+	_span *= ratio
+	label.position = Vector3(0, _span * 0.35 + LABEL_GAP_M * _metre, 0)
+
+
+## Düğümün kendi ekseninde (ölçeksiz) kapladığı kutu.
+static func _local_box(node: Node3D) -> AABB:
+	var list: Array = node.find_children("*", "MeshInstance3D", true, false)
+	if node is MeshInstance3D:
+		list.append(node)
+	var box := AABB()
+	var first := true
+	for mesh: MeshInstance3D in list:
+		var part_box: AABB = (node.global_transform.affine_inverse() * mesh.global_transform) * mesh.get_aabb()
+		box = part_box if first else box.merge(part_box)
+		first = false
+	return box
+
+
+## Kutunun yerdeki (yönü korunan) dikdörtgeni.
+static func _outline(node: Node3D, box: AABB) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for corner in [Vector2(box.position.x, box.position.z), Vector2(box.end.x, box.position.z),
+			Vector2(box.end.x, box.end.z), Vector2(box.position.x, box.end.z)]:
+		var at: Vector3 = node.global_transform * Vector3(corner.x, 0, corner.y)
+		out.append(Vector2(at.x, at.z))
+	return out
 
 
 func _meshes() -> Array:

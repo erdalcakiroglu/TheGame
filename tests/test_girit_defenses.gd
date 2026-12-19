@@ -48,8 +48,8 @@ func _init() -> void:
 	var covering: Array = own.filter(func(d): return Geometry2D.get_closest_point_to_segment(d.position, home, home + Vector2(-3000, 0)).distance_to(d.position) <= d.weapon_range)
 	_check("ana üs ve kalkış hattı menzil dışında", covering.is_empty(), covering.map(func(d): return d.instance_id))
 	var view: Node3D = scene.target_views[tor.instance_id]
-	_check("araç gerçek boyda (2x büyütmeyle), eski ölçekte değil", absf(view.get_view_size() - 8.0 / 10.0 * scene._target_enlarge("defenses")) < 0.01
-		and view._model.scale.x < 0.1, [view.get_view_size(), view._model.scale])
+	_check("araç gerçek boyda (§124 büyütmesiyle), eski ölçekte değil", absf(view.get_view_size() - 8.0 / 10.0 * scene._target_enlarge(tor.target_id)) < 0.01
+		and view.real_scale > 0.0 and is_equal_approx(view._model.scale.x, view.real_scale), [view.get_view_size(), view._model.scale])
 	patriot.apply_damage(patriot.max_hp)
 	_check("Patriot vurulabilir", patriot.is_disabled, patriot.hp)
 	_finish()

@@ -67,7 +67,7 @@ func setup(world: Node3D, look: Dictionary, wind_to: Vector2, visual_seed: int, 
 	if world.base != null:
 		world.base.set_wet(int(look["rain_drops"]) > 0)
 	if int(look["rain_drops"]) > 0:
-		_setup_rain(int(look["rain_drops"]), wind_to, visual_seed)
+		_setup_rain(int(look["rain_drops"]), float(look.get("rain_length", 5.5)), float(look.get("rain_opacity", 0.49)), wind_to, visual_seed)
 
 
 func setup_clouds(world: Node3D, color: Color, cover: float, wind_to: Vector2, visual_seed: int) -> void:
@@ -188,13 +188,14 @@ func _cloud_texture(visual_seed: int) -> NoiseTexture2D:
 
 
 ## Yağmur kamerayı izleyen bir kutuda düşer; rüzgar damlaları yatırır.
-func _setup_rain(drops: int, wind_to: Vector2, visual_seed: int) -> void:
+func _setup_rain(drops: int, length: float, opacity: float, wind_to: Vector2, visual_seed: int) -> void:
 	var direction := Vector3(wind_to.x * 0.012, -1.0, wind_to.y * 0.012).normalized()
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://scripts/view3d/rain_streak.gdshader")
 	material.set_shader_parameter("fall", direction)
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.21, 5.5)
+	quad.size = Vector2(0.21, length)
+	material.set_shader_parameter("strength", opacity)
 	quad.material = material
 	var process := ParticleProcessMaterial.new()
 	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX

@@ -88,7 +88,8 @@ func _build_halos() -> void:
 
 
 ## Bitki ve kaya dikilmeyecek daireler: [merkez, yarıçap] (binaların ve iskele köklerinin çevresi).
-static func clearing(source: Array, origin := Vector2.ZERO, unit_m := Buildings.BUILD_UNIT_M) -> Array:
+static func clearing(source: Array, origin := Vector2.ZERO, unit_m := Buildings.BUILD_UNIT_M,
+		clearance := 1.0) -> Array:
 	var by := Buildings.factor(unit_m)
 	var list := Buildings.rescaled(source, by)
 	var offset := origin / by
@@ -96,7 +97,7 @@ static func clearing(source: Array, origin := Vector2.ZERO, unit_m := Buildings.
 	for site: Dictionary in list:
 		for item: Dictionary in site.get("buildings", []):
 			var size: Array = item.size_m
-			discs.append([_point(item.at) - offset, Vector2(size[0], size[1]).length() * METRE * 0.5 + 2.0])
+			discs.append([_point(item.at) - offset, Vector2(size[0], size[1]).length() * METRE * 0.5 * clearance + 2.0])
 		for pier: Dictionary in site.get("piers", []):
 			discs.append([_point(pier.at) - offset, float(pier.width_m) * METRE + 3.0])
 	for disc: Array in discs:   # dünya birimine geri
