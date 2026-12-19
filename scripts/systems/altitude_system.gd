@@ -49,13 +49,17 @@ func reconfigure(settings: Dictionary, offset: float) -> void:
 
 ## Ortak kademe ayarlarına uçağın tavanını uygular (aircraft.json › altitude):
 ## Orta tavanın yarısı, Yüksek tavanın kendisidir. `height` sahnedeki, `meters` göstergedeki yüksekliktir.
-static func for_aircraft(settings: Dictionary, limits: Dictionary) -> Dictionary:
+## Gerçek ölçekli haritada (`unit_m` > 0, `real_altitude`) sahne yüksekliği göstergedekiyle aynıdır (§122).
+static func for_aircraft(settings: Dictionary, limits: Dictionary, unit_m := 0.0) -> Dictionary:
 	var result := settings.duplicate(true)
 	var levels: Array = result["altitudes"]
 	levels[1]["height"] = float(limits["mid_height"])
 	levels[1]["meters"] = float(limits["ceiling_m"]) / 2.0
 	levels[2]["height"] = float(limits["high_height"])
 	levels[2]["meters"] = float(limits["ceiling_m"])
+	if unit_m > 0.0 and bool(result.get("real_altitude", false)):
+		for entry in levels:
+			entry["height"] = float(entry["meters"]) / unit_m
 	return result
 
 

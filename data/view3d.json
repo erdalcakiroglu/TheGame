@@ -9,6 +9,8 @@
       { "id": "ultra", "glow": true, "render_scale": 1.0, "msaa": 0, "screen_aa": "smaa", "vegetation": 1.0, "shadows": true, "shadow_splits": 4, "shadow_distance": 900, "shadow_size": 4096, "ssao": true, "terrain_mesh": 48, "tree_lod": 1250 }
     ]
   },
+  "real_altitude": true,
+  "release": { "time_compression": 8, "rocket_low_factor": 0.75, "full_height_m": 6000 },
   "target_marks": {
     "lift": 26, "spacing": 26, "row_max": 8, "size": 8, "pick_radius": 13, "hover_scale": 1.35,
     "icons": {

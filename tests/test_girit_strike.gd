@@ -74,7 +74,7 @@ func _init() -> void:
 	var jet_view: Node3D = scene.target_views[jet.instance_id]
 	var aircraft: Node2D = scene._aircraft
 	aircraft.position = jet.position + Vector2(400, 0)   # 4 km: eski sıkıştırılmış menzilde (en çok 360) atılamazdı
-	var height: float = scene.terrain.get_surface(jet.position) + 150.0
+	var height: float = scene.terrain.get_surface(jet.position) + 600.0   # 6 km: MAM-C süzülerek 4 km'ye yetişir (§122)
 	scene.altitude.altitude = height
 	scene.aircraft_view.position = Vector3(aircraft.position.x, height, aircraft.position.y)
 	aircraft.select_munition("light")

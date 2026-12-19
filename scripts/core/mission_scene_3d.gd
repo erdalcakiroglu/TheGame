@@ -94,7 +94,7 @@ var attack_target: Node2D = null   # atak dairesindeki hedef (KURALLAR §57)
 var attack_pending := false        # atış, menzil ve görüş uygun olunca kendiliğinden yapılacak
 var _attack_wait := 0.0
 const ATTACK_CHECK_SECONDS := 0.25
-const ATTACK_WAIT_REASONS := ["out_of_range", "too_close", "wrong_side", "beyond_camera", "no_line_of_sight"]
+const ATTACK_WAIT_REASONS := ["out_of_range", "too_low", "too_close", "wrong_side", "beyond_camera", "no_line_of_sight"]
 var weather_3d: Node3D
 var quality_control: HBoxContainer
 var _quality := Quality.new()
@@ -150,7 +150,7 @@ func _ready() -> void:
 	world = WorldView.new()
 	add_child(world)
 	_base_view_settings = view_settings
-	view_settings = AltitudeSystem.for_aircraft(view_settings, catalog.get_aircraft(_aircraft.aircraft_id)["altitude"])
+	view_settings = AltitudeSystem.for_aircraft(view_settings, catalog.get_aircraft(_aircraft.aircraft_id)["altitude"], _unit_m)
 	_view_settings = view_settings
 	# Binalar dünya kurulmadan yerleşir: ağaçlar bina yerlerinden de temizlenir.
 	camp_spots = CampLayout.plan(terrain, _ground_objects, _view_settings["camp"], float(_view_settings["model_scale"]))
@@ -196,6 +196,10 @@ func _ready() -> void:
 	sight.unit_m = _unit_m
 	_defense_system.detector = sight
 	_combat.sight = sight
+	if _unit_m > 0.0 and view_settings.has("release"):   # bırakma zarfı (KURALLAR §122)
+		_combat.unit_m = _unit_m
+		_combat.release_rules = view_settings["release"]
+		_combat.height_above = height_above
 	_fog.sight = sight
 	_setup_targets()
 	_setup_scenery(mission_data, int(map_data["seed"]))
@@ -361,7 +365,7 @@ func _setup_scenery(mission_data: Dictionary, map_seed: int) -> void:
 ## Yeni uçak: model, yükseklik değerleri, görüş kuralları ve menzil halkaları yenilenir.
 func _on_aircraft_changed(aircraft_data: Dictionary) -> void:
 	_end_steering()
-	_view_settings = AltitudeSystem.for_aircraft(_base_view_settings, aircraft_data["altitude"])
+	_view_settings = AltitudeSystem.for_aircraft(_base_view_settings, aircraft_data["altitude"], _unit_m)
 	aircraft_view.rebuild(str(aircraft_data["id"]), str(aircraft_data["display_name"]), float(_view_settings["model_scale"]))
 	aircraft_view.visible = true
 	aircraft_view.set_body_visible(not camera_rig.inside)
@@ -891,6 +895,12 @@ func begin_attack(object: Node2D) -> void:
 		_hud.show_message(Texts.t("attack.approach", [object.display_name]))
 	else:
 		_combat.request_attack(_aircraft, object)
+
+
+## Uçağın hedeften yüksekliği (metre); hedef verilmemişse altındaki zeminden.
+func height_above(target: Node2D = null) -> float:
+	var at: Vector2 = target.position if target != null else _aircraft.position
+	return (altitude.altitude - terrain.get_surface(at)) * _unit_m
 
 
 ## Atakta kamera topu hedefe kilitlenir: koni ve sis açma hedefe bakar.

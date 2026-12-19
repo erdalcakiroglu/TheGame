@@ -484,6 +484,14 @@ func _validate_munition(m: Dictionary, ctx: String) -> void:
 	if _check_string(m, "class", ctx) and not MUNITION_CLASSES.has(m["class"]):
 		_err(ctx, "'class' invalid: '%s' (allowed: %s)" % [m["class"], ", ".join(MUNITION_CLASSES)])
 	_check_string(m, "effect_id", ctx, true)
+	if m.has("flight"):   # bırakma zarfı (KURALLAR §122)
+		var flight := _get_dict(m, "flight", ctx)
+		var fctx := ctx + " › flight"
+		_check_number(flight, "speed_ms", fctx, 0.0, INF, false, true)
+		if _check_string(flight, "type", fctx) and not ["glide", "rocket", "cruise"].has(flight["type"]):
+			_err(fctx, "'type' must be glide, rocket or cruise")
+		if str(flight.get("type", "")) == "glide":
+			_check_number(flight, "glide_ratio", fctx, 0.0, INF, false, true)
 	var stats := _get_dict(m, "game_stats", ctx)
 	if not stats.is_empty():
 		var sctx := ctx + " › game_stats"

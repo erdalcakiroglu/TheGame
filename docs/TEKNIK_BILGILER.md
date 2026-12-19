@@ -320,3 +320,13 @@ Kaynak: kullanıcının derleyip sağladığı teknik notlar ve resimler (sistem
 - Oyun menzilleri §52 sıkıştırmasıyla: 12 km → 447, 150 km → 1581, 100 km → 1291 birim. Can, atış aralığı, isabet, hasar ve kilit oyun denge değeridir.
 - Patriot için notların "oyun için basit değerler" bölümündeki 100 km kullanıldı; 150–160 km sistem azami menzilidir.
 - S-300 tavanı notlardaki ~30 km'dir (48N6E için başka kaynaklar 27 km verir).
+
+## Bırakma zarfı kaynakları (KURALLAR §122, 19 Aralık 2026)
+Üretici değerleri azami menzildir; süzülme oranı ve uçuş hızı bunlardan **türetilen veya varsayılan** oyun değerleridir.
+- MAM-L 15 km, azami bırakma irtifası 25.000 ft; MAM-C 8 km, menzil bırakma irtifasına bağlı: [MAM-L](https://roketsan.com.tr/uploads/docs/kataloglar/ENG/2024/1726595946_mam-l.pdf), [MAM-C](https://roketsan.com.tr/uploads/docs/kataloglar/ENG/2024/1726595945_mam-c.pdf)
+- Teber-82 2–28 km (İHA'dan daha kısa): [Teber](https://roketsan.com.tr/uploads/docs/kataloglar/ENG/2024/1726596010_teber.pdf)
+- TOLUN savaş uçağından 102 km, İHA'dan 57 km (30.000 ft'e kadar)
+- GBU-39 yüksekten ~110 km süzülür: [GBU-39](https://en.wikipedia.org/wiki/GBU-39_Small_Diameter_Bomb)
+- Cirit 1,5–8 km, L-UMTAS 8 km: [Cirit](https://roketsan.com.tr/uploads/docs/kataloglar/ENG/2024/1726595899_cirit.pdf), [L-UMTAS](https://www.roketsan.com.tr/uploads/docs/kataloglar/ENG/2024/1726595945_l-umtas.pdf)
+- SOM-J yüksek ses altı: [SOM-J](https://roketsan.com.tr/uploads/docs/kataloglar/ENG/2024/1726595985_som-j.pdf)
+- Motorlu füze hızları için resmî kaynak bulunamadı (Cirit/L-UMTAS değerleri oyun vikisi, Brimstone ansiklopedi, Hellfire forum düzeyinde); Paveway IV ve CASC mühimmatı için yeni kaynak taranmadı. Bu hızlar varsayımdır.

@@ -1680,3 +1680,31 @@ Değerler `data/air_defense.json` (`tor_m1`, `s300`, `patriot`) içindedir; kayn
 - **Seçim:** işaretin `pick_radius` (13 piksel) içine tıklamak o hedefi seçer; işaret dışında eski kural geçerlidir (nişan noktasına en yakın hedef, en az 24 piksel).
 - **Fare üstünde:** işaret büyür ve dolar; hedefin adı yazısı gizliyse işaretin yanında yazılır.
 - **Sensör penceresi (§66'yı genişletir):** atışı beklemeden açılır; sırayla saldırılan, farenin üstündeki ve sol tıkla bilgisi açılan hedefi gösterir (yine orta ve yüksek kademede). En dar görüş açısı 3°'den 1°'ye indi. Hedef ad yazıları bu pencerede hiç çizilmez (dar açıda görüntüyü kapatıyordu); ad pencerenin başlığındadır.
+
+## 122. Bırakma zarfı ve gerçek irtifa (kullanıcı kararı, 19 Aralık 2026: "yüksekten bırakılan mühimmatta serbest düşüş veya uçma parametrelerini göz ardı ediyor olabiliriz" — "hepsini uygula")
+Yalnız gerçek ölçekli haritada (`map.json › unit_m`, §117); eski haritalarda §52 ve §53 aynen geçerlidir. Değerler `data/munitions.json › flight` ve `data/view3d.json › release`, `real_altitude`.
+- **Azami uzaklık** hedeften yüksekliğe bağlıdır; §52'deki %60 / %85 / %100 çarpanı uygulanmaz. `range` yine üreticinin yayımladığı azamidir.
+  - **Süzülen** (`glide`): yatay erişim = `glide_ratio` × hedeften yükseklik, en çok azami. Hedefin hizasından veya altından atılamaz.
+  - **Motorlu ve seyir** (`rocket`, `cruise`): eğik menzil = azami × (`rocket_low_factor` 0,75 → `full_height_m` 6.000 m'de 1); yatay erişim = √(R² − h²).
+- **İrtifa uygun değil** (`too_low`): erişim asgari menzilin altındaysa hiçbir uzaklıktan atılamaz; saldırı komutunda uçak bekler, irtifa uygun olunca atar. Süzülende alçakta, kısa menzilli motorluda çok yüksekte olur (ör. 12 km'den 8 km menzilli L-UMTAS).
+- **Uçuş süresi** = eğik mesafe / `speed_ms` / `time_compression` (8). Sıkıştırma oyundaki harekettekiyle aynıdır (TB2 göstergede ~185 km/sa, haritada ~1.450 km/sa ilerler); gerçek hız tek başına kullanılsa süzülen mühimmat uçaktan yavaş kalırdı.
+- **İrtifa:** sahne yüksekliği göstergedeki metreyle aynıdır (`metre / unit_m`); TB2 Alçak 1.000 m, Orta 3.050 m, Yüksek 6.100 m (Girit'te 100, 305, 610 birim). Önce 600, 1.400, 3.600 m idi.
+
+| Mühimmat | Tip | `speed_ms` | `glide_ratio` | 1.000 m'den | 6.100 m'den (deniz seviyesindeki hedef) |
+|---|---|---|---|---|---|
+| MAM-C | süzülen | 180 | 1,3 | 1,3 km | 7,8 km (7,8) |
+| MAM-L | süzülen | 180 | 2,0 | 2 km | 12,2 km (15) |
+| MAM-T | süzülen | 220 | 3,5 | 3,5 km | 21 km (29) |
+| Teber-82 | süzülen | 250 | 2,3 | 2,3 km | 14 km (28) |
+| TOLUN | süzülen | 250 | 7,0 | 7 km | 43 km (101) |
+| Paveway IV | süzülen | 250 | 2,5 | 2,5 km | 15 km (28) |
+| GBU-39 | süzülen | 250 | 8,0 | 8 km | 49 km (74) |
+| FT-9 | süzülen | 220 | 2,0 | 2 km | 5 km (5) |
+| FT-7 | süzülen | 250 | 7,0 | 7 km | 43 km (89) |
+| Cirit, Hellfire, Brimstone | motorlu | 400 | — | | |
+| L-UMTAS | motorlu | 230 | — | | |
+| BA-7 | motorlu | 330 | — | | |
+| SOM-J | seyir | 270 | — | | |
+
+Süzülme oranları ve hızlar **oyun varsayımıdır**: üreticiler azami menzili verir, bırakma koşulu tablosu yayımlamaz (kaynaklar `docs/TEKNIK_BILGILER.md`).
+- **Kod:** `scripts/systems/release_envelope.gd`; `CombatSystem.release_rules`, `height_above`. Denetim: `tests/test_release.gd`.

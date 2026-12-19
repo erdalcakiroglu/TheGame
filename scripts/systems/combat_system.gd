@@ -5,6 +5,7 @@ extends RefCounted
 ## Sonuç Dictionary olarak döner ve `attack_resolved` sinyaliyle duyurulur (UI ve olay kaydı buna bakar).
 
 signal attack_resolved(result: Dictionary)
+const ReleaseEnvelope := preload("res://scripts/systems/release_envelope.gd")
 ## Mühimmat ayrıldı; hasar ve `attack_resolved` varışta gelir (uçuş süresi yoksa hemen).
 signal attack_launched(result: Dictionary)
 
@@ -18,6 +19,10 @@ var hit_modifier := 0.0
 var sight: RefCounted = null
 ## Gerçek ölçekli haritada mühimmat menzillerini çevirir (KURALLAR §116); geçersizse menziller katalogdaki gibidir.
 var range_convert := Callable()
+## Bırakma zarfı (KURALLAR §122): gerçek ölçekli 3D görevde doldurulur; yoksa §52 ve §53 geçerlidir.
+var unit_m := 0.0
+var release_rules: Dictionary = {}
+var height_above := Callable()   # func(target) -> uçağın hedeften yüksekliği (m)
 
 var _catalog: RefCounted
 var _random: RefCounted
@@ -61,7 +66,7 @@ func request_attack(aircraft: Node2D, target: Node2D) -> Dictionary:
 	result["hit_chance"] = chance
 	result["roll"] = snappedf(roll, 0.01)
 	result["hit"] = roll < chance   # zar atış anında atılır: aynı seed aynı sonucu verir
-	result["flight_seconds"] = distance / float(stats["speed"]) if timed_flight else 0.0
+	result["flight_seconds"] = _flight_seconds(munition_id, target, distance) if timed_flight else 0.0
 	result["guidance"] = str(stats.get("guidance", "laser"))
 	var shot := {"left": float(result["flight_seconds"]), "result": result, "target": target, "damage": int(stats["damage"])}
 	attack_launched.emit(result)
@@ -75,7 +80,7 @@ func request_attack(aircraft: Node2D, target: Node2D) -> Dictionary:
 ## Mühimmatın şu anki yükseklikte atılabildiği azami uzaklık (KURALLAR §52). Kamera teması gereken atışta
 ## (lazer güdüm; `target` verilmişse hareketli hedef) kameranın işaretleme menzilini aşamaz (§76).
 func get_reach(munition_id: String, target: Node2D = null) -> float:
-	var reach := _weapon_reach(munition_id)
+	var reach := _weapon_reach(munition_id, target)
 	if needs_contact(munition_id, target):
 		reach = minf(reach, float(sight.designation_reach()))
 	return reach
@@ -95,9 +100,27 @@ func needs_contact(munition_id: String, target: Node2D = null) -> bool:
 	return target != null and target.has_method("is_moving") and target.is_moving()
 
 
-func _weapon_reach(munition_id: String) -> float:
+func _weapon_reach(munition_id: String, target: Node2D = null) -> float:
 	var stats: Dictionary = _catalog.get_munition(munition_id)["game_stats"]
+	var flight := _flight_data(munition_id)
+	if not flight.is_empty():
+		var max_km := _converted(float(stats["range"])) * unit_m / 1000.0
+		return ReleaseEnvelope.reach_km(max_km, flight, float(height_above.call(target)), release_rules) * 1000.0 / unit_m
 	return _converted(float(stats["range"])) * (float(sight.weapon_factor()) if sight != null else 1.0)
+
+
+## Bırakma zarfı geçerliyse mühimmatın uçuş verisi, değilse boş.
+func _flight_data(munition_id: String) -> Dictionary:
+	if unit_m <= 0.0 or release_rules.is_empty() or not height_above.is_valid():
+		return {}
+	return _catalog.get_munition(munition_id).get("flight", {})
+
+
+func _flight_seconds(munition_id: String, target: Node2D, distance: float) -> float:
+	var flight := _flight_data(munition_id)
+	if flight.is_empty():
+		return distance / float(_catalog.get_munition(munition_id)["game_stats"]["speed"])
+	return ReleaseEnvelope.seconds(distance * unit_m, float(height_above.call(target)), flight, release_rules)
 
 
 ## Mühimmatın asgari atış uzaklığı (haritanın ölçeğinde).
@@ -115,7 +138,7 @@ func _hit_penalty(target: Node2D) -> float:
 	return float(protection["hit_penalty"]) if protection is Dictionary and not protection.is_empty() else 0.0
 
 
-## Yalnız uzaklık, yön ve görüşle ilgili engel: "", "out_of_range", "too_close", "wrong_side", "beyond_camera",
+## Yalnız uzaklık, yön ve görüşle ilgili engel: "", "too_low", "out_of_range", "too_close", "wrong_side", "beyond_camera",
 ## "no_line_of_sight".
 ## Seçili mühimmat yoksa "". Hedef bilgisi paneli de bunu okur.
 func range_reason(aircraft: Node2D, target: Node2D) -> String:
@@ -125,7 +148,11 @@ func range_reason(aircraft: Node2D, target: Node2D) -> String:
 	var stats: Dictionary = _catalog.get_munition(munition_id)["game_stats"]
 	# Azami menzil yüksekliğe göre değişir; asgari menzil sabittir (KURALLAR §52).
 	var distance: float = aircraft.position.distance_to(target.position)
-	if distance > _weapon_reach(munition_id):
+	var reach := _weapon_reach(munition_id, target)
+	# Bu yükseklikte menzil asgari uzaklığın altında: hiçbir uzaklıktan atılamaz, tırmanmak gerekir (§122).
+	if not _flight_data(munition_id).is_empty() and reach <= min_range(munition_id):
+		return "too_low"
+	if distance > reach:
 		return "out_of_range"
 	if distance < min_range(munition_id):
 		return "too_close"
