@@ -98,6 +98,7 @@
   "effects": { "shake_offset": 1.8, "shake_range": 360, "shake_decay": 2.0, "dust_height": 8 },
   "model_scale": 2.5,
   "base_part_effects_unit_m": 1.2,
+  "target_visual_scale": { "factor": 2.0, "skip": ["piers"] },
   "cell_size": 4,
   "altitudes": [
     { "height": 60, "meters": 1000, "detection_range_factor": 0.7, "sensor_range_factor": 0.65, "weapon_range_factor": 0.6 },

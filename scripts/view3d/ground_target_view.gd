@@ -246,6 +246,11 @@ static func bridge_span(terrain: RefCounted, at: Vector2, size: float) -> Dictio
 
 
 ## Kameranın hedefi seçerken baktığı nokta.
+## Ekrandaki boy (kamera çerçevesi ve işaretler için); üs parçasında görsel büyütme dahildir (§124).
+func get_view_size() -> float:
+	return target.get_visual_size()
+
+
 func get_aim_point() -> Vector3:
 	if target.get_shape() == "tunnel":   # kapı: modelin ortası kayanın içindedir
 		return global_position + Vector3(target.facing.x * 6.0, 8.0, target.facing.y * 6.0)

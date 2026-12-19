@@ -1736,3 +1736,9 @@ Süzülme oranları ve hızlar **oyun varsayımıdır**: üreticiler azami menzi
 - **Onarım:** Girit Harekâtı'nda hasarlı (yıkılmamış) sabit hedefler artık §83'e göre görevler arasında onarılır (günde en çok canın %15'i; ağır hasarda yavaş). Yıkılan hedef yıkık kalır. §115'teki "düşman onarmaz" bu kuralla kalkmıştır.
 - **Sayılar oyun değeridir:** can, atış aralığı, isabet, hasar ve patlama değerleri denge için seçildi; oynanarak dengelenmedi.
 - **Denetim:** `tests/test_girit_strike.gd`, `tests/test_girit_fleet.gd`.
+
+## 124. Hedeflerin görsel büyütülmesi (kullanıcı kararı, 19 Aralık 2026: "Hedefleri büyütüp kontrol edelim", "2x yapalım")
+- Gerçek ölçekli haritadaki hedef modelleri (üs parçaları ve devriye gemileri) gerçek boylarının **2 katı** çizilir: `data/view3d.json › target_visual_scale` (`factor`, `skip`). §110 ve §115'teki "gerçek ölçek" bu hedefler için böylece değişti.
+- **İskeleler büyümez** (`skip: ["piers"]`): iç içe girerlerdi. Hedef olmayan binalar, pistler ve arazi aynıdır. Yakıt sahasında tankların arası da aynı oranda açılır.
+- Yalnız görüntüdür: konum, can, menzil, isabet ve rotalar değişmez. Yazı yüksekliği, sensör penceresi kadrajı ve tıklama payı büyük boya göredir.
+- Kyriamadi korvetinin rotası büyüyen gövde karaya değmesin diye doğuya alındı.

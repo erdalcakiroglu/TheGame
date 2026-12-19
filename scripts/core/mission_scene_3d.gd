@@ -778,7 +778,7 @@ func _update_target_window() -> void:
 	var thermal: bool = mode == "thermal" or (mode == "auto" and (look["auto_daytimes"] as Array).has(_resolve_daytime()))
 	if thermal != target_window.thermal:
 		target_window.set_thermal(thermal, float(look["gain"].get(_resolve_daytime(), 1.0)))
-	target_window.show_target(aircraft_view.get_sensor_point(), view.get_aim_point(), _window_target.get_visual_size(),
+	target_window.show_target(aircraft_view.get_sensor_point(), view.get_aim_point(), view.get_view_size(),
 		Texts.t("hud2.target_window_thermal" if thermal else "hud2.target_window", [_window_target.display_name]))
 
 
@@ -793,7 +793,7 @@ func _update_reticle() -> void:
 		var attacked: bool = object == attack_target
 		if not view.visible or object.is_disabled or (_air_defenses.has(object) and not attacked):
 			continue
-		var item := {"point": view.get_aim_point(), "attack": attacked, "size": object.get_visual_size()}
+		var item := {"point": view.get_aim_point(), "attack": attacked, "size": view.get_view_size()}
 		if marks.has(object.instance_id):
 			item["at"] = marks[object.instance_id]
 			item["icon"] = TargetMarks.icon_for(object.part, object.get_shape(), _view_settings["target_marks"])
@@ -971,7 +971,7 @@ func target_at(screen: Vector2) -> Node2D:
 		if not view.target.visible or camera.is_position_behind(aim):
 			continue
 		var at := camera.unproject_position(aim)
-		var edge := camera.unproject_position(aim + camera.global_basis.x * view.target.get_visual_size())
+		var edge := camera.unproject_position(aim + camera.global_basis.x * view.get_view_size())
 		var distance := screen.distance_to(at)
 		if distance <= maxf(minimum, at.distance_to(edge)) and distance < best_distance:
 			best = view.target
@@ -1002,11 +1002,13 @@ func _setup_targets() -> void:
 			var at: Vector2 = object.position
 			view.setup_part(object, part, Vector3(at.x, terrain.get_surface(at), at.y), object.get_visual_size(), part_effects, _part_scale,
 				1.0 / _unit_m if _unit_m > 0.0 else 0.1,
-				object.parts.slice(1).map(_base_part).filter(func(node): return node != null))
+				object.parts.slice(1).map(_base_part).filter(func(node): return node != null),
+				_target_enlarge(object.part.get_slice("/", 1)))
 		elif looping:   # gerçek ölçekli devriye gemisi (§123)
 			var length: float = object.get_visual_size() * 2.0 if _unit_m <= 0.0 else float(catalog.get_ground_target(object.target_id)["visual"]["size_m"]) / _unit_m
-			var ship_hull: Node3D = naval_traffic.register(view, object, length)
-			view.setup_ship(object, ship_hull, object.get_visual_size(), part_effects, _part_scale, 1.0 / _unit_m)
+			var enlarge := _target_enlarge("ships")
+			var ship_hull: Node3D = naval_traffic.register(view, object, length * enlarge)
+			view.setup_ship(object, ship_hull, object.get_visual_size() * enlarge, part_effects, _part_scale, 1.0 / _unit_m)
 		elif naval_traffic != null and object.ship_class != "":
 			hull = naval_traffic.register(view, object)
 		else:
@@ -1046,6 +1048,12 @@ func _setup_targets() -> void:
 	if naval_traffic != null:
 		naval_patrol.update(_clock.elapsed)
 		naval_traffic.update(_clock.elapsed)
+
+
+## Gerçek ölçekli hedeflerin görsel büyütmesi (§124, `view3d.json › target_visual_scale`); kurallar etkilenmez.
+func _target_enlarge(kind: String) -> float:
+	var setting: Dictionary = _view_settings.get("target_visual_scale", {})
+	return 1.0 if (setting.get("skip", []) as Array).has(kind) else float(setting.get("factor", 1.0))
 
 
 func _base_part(path: String) -> Node3D:

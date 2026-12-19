@@ -18,7 +18,7 @@ var _effects_scale := 1.0   # efekt katmanının ölçeği: konumlar bu sayıya 
 
 ## part: üs görünümündeki düğüm; pist kesme noktasında yoktur (null), krater bu görünümün altına kurulur.
 func setup_part(ground_object: Node2D, part: Node3D, ground_point: Vector3, size: float, effects: Node3D,
-		effects_scale := 1.0, metre := 0.1, others: Array = []) -> void:
+		effects_scale := 1.0, metre := 0.1, others: Array = [], enlarge := 1.0) -> void:
 	target = ground_object
 	_effects = effects
 	_effects_scale = effects_scale
@@ -31,8 +31,17 @@ func setup_part(ground_object: Node2D, part: Node3D, ground_point: Vector3, size
 		_model = Node3D.new()
 		add_child(_model)
 	_nodes = [_model] + others
-	_make_label(size)
-	label.position = Vector3(0, size * 0.35 + LABEL_GAP_M * _metre, 0)   # gerçek ölçekli parçada yazı modelin hemen üstünde
+	if _kind == "buildings" and _nodes.size() > 1:   # tank sahası: büyüyen tanklar iç içe girmesin, aralar da açılır
+		var middle := Vector3.ZERO
+		for node: Node3D in _nodes:
+			middle += node.position / float(_nodes.size())
+		for node: Node3D in _nodes:
+			node.position = Vector3(middle.x + (node.position.x - middle.x) * enlarge, node.position.y, middle.z + (node.position.z - middle.z) * enlarge)
+	for node: Node3D in _nodes:   # yalnız görüntü büyür, her parça kendi yerinde (§124)
+		node.scale *= enlarge
+	_span *= enlarge
+	_make_label(_span)
+	label.position = Vector3(0, _span * 0.35 + LABEL_GAP_M * _metre, 0)   # yazı modelin hemen üstünde
 	visible = false
 	show_damage(target.get_state_index(), target.hp)
 
@@ -108,6 +117,10 @@ func _ruin_node(node: Node3D) -> void:
 			pass
 		_:
 			node.scale.y *= 0.4
+
+
+func get_view_size() -> float:
+	return _span
 
 
 func get_aim_point() -> Vector3:
