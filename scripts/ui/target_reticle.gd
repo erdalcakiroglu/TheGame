@@ -1,5 +1,5 @@
 extends Control
-## Hedef işaretleri (KURALLAR §57): keşfedilmiş her yer hedefinin üstünde küçük bir eşkenar dörtgen,
+## Hedef işaretleri (KURALLAR §57, §121): keşfedilmiş her yer hedefinin üstünde türünü gösteren küçük bir simge,
 ## saldırılan hedefin çevresinde köşeli nişangah. Arazinin önüne çizilir: hedef dağın ya da ağaçların
 ## arkasında kalsa da yeri görünür. Saldırılan hedef ekran dışındaysa kenarda yönünü gösteren ok çıkar.
 ## Yalnızca gösterir; oyun durumunu okumaz, sahne her karede show_targets ile bildirir.
@@ -10,11 +10,14 @@ const SHADOW := Color(0.0, 0.0, 0.0, 0.6)
 const EDGE := 36.0   # ekran kenarındaki okun kenardan uzaklığı
 
 var _camera: Camera3D
-var _targets: Array = []   # her öğe: {point: Vector3, attack: bool, size: float}
+var _targets: Array = []   # her öğe: {point, attack, size} ve işaretliyse {at: Vector2, icon, hover, text}
+var _settings: Dictionary = {"size": 7.0, "hover_scale": 1.0, "lift": 26.0}
 
 
-func setup(camera: Camera3D) -> void:
+## settings: data/view3d.json › target_marks
+func setup(camera: Camera3D, settings: Dictionary = {}) -> void:
 	_camera = camera
+	_settings.merge(settings, true)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
@@ -44,7 +47,8 @@ func _draw() -> void:
 			else:
 				_edge_arrow(at, behind, screen)
 		elif inside:
-			_diamond(at)
+			_mark(at, target.get("at", at + Vector2(0, -float(_settings["lift"]))), str(target.get("icon", "diamond")),
+				bool(target.get("hover", false)), str(target.get("text", "")))
 
 
 ## Hedefin ekrandaki yarı boyu (uzaktayken de en az 16 piksel).
@@ -53,12 +57,43 @@ func _screen_size(point: Vector3, size: float) -> float:
 	return clampf(side.distance_to(_camera.unproject_position(point)), 16.0, 90.0)
 
 
-func _diamond(at: Vector2) -> void:
-	var lift := at + Vector2(0, -26)   # yazının ve modelin üstünde kalır
-	var points := PackedVector2Array([lift + Vector2(0, -7), lift + Vector2(7, 0), lift + Vector2(0, 7), lift + Vector2(-7, 0), lift + Vector2(0, -7)])
+## Simgenin köşeleri, birim boyda (yarıçap 1). "circle" ayrı çizilir.
+static func icon_points(icon: String) -> PackedVector2Array:
+	match icon:
+		"triangle":
+			return PackedVector2Array([Vector2(0, -1.1), Vector2(1, 0.8), Vector2(-1, 0.8)])
+		"square":
+			return PackedVector2Array([Vector2(-0.85, -0.85), Vector2(0.85, -0.85), Vector2(0.85, 0.85), Vector2(-0.85, 0.85)])
+		"bar":
+			return PackedVector2Array([Vector2(-1.3, -0.45), Vector2(1.3, -0.45), Vector2(1.3, 0.45), Vector2(-1.3, 0.45)])
+		"boat":
+			return PackedVector2Array([Vector2(-1.3, -0.4), Vector2(0.7, -0.4), Vector2(1.3, 0.1), Vector2(0.7, 0.6), Vector2(-1.3, 0.6)])
+		"circle":
+			var ring := PackedVector2Array()
+			for step in 12:
+				ring.append(Vector2.from_angle(TAU * step / 12.0) * 0.95)
+			return ring
+	return PackedVector2Array([Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)])
+
+
+## at: hedefin ekrandaki yeri; place: işaretin yeri (kümede yana açılmış olabilir, ince çizgi hedefe bağlar).
+func _mark(at: Vector2, place: Vector2, icon: String, hover: bool, text: String) -> void:
+	var radius := float(_settings["size"]) * (float(_settings["hover_scale"]) if hover else 1.0)
+	var points := PackedVector2Array()
+	for corner in icon_points(icon):
+		points.append(place + corner * radius)
+	points.append(points[0])
+	draw_line(place + (at - place).normalized() * (radius + 1.0), at, Color(MARK, 0.9 if hover else 0.5), 1.5 if hover else 1.0, true)
+	if hover:
+		draw_colored_polygon(points.slice(0, points.size() - 1), Color(MARK, 0.35))
+		draw_circle(at, 3.0, MARK)
 	draw_polyline(points, SHADOW, 4.0, true)
 	draw_polyline(points, MARK, 2.0, true)
-	draw_line(lift + Vector2(0, 8), at + Vector2(0, -4), Color(MARK, 0.5), 1.0, true)
+	if text != "":
+		var font := ThemeDB.fallback_font
+		var corner := place + Vector2(-font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x / 2.0, -radius - 8.0)
+		draw_string_outline(font, corner, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, SHADOW)
+		draw_string(font, corner, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
 
 
 func _brackets(at: Vector2, half: float) -> void:

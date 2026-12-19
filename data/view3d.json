@@ -9,6 +9,15 @@
       { "id": "ultra", "glow": true, "render_scale": 1.0, "msaa": 0, "screen_aa": "smaa", "vegetation": 1.0, "shadows": true, "shadow_splits": 4, "shadow_distance": 900, "shadow_size": 4096, "ssao": true, "terrain_mesh": 48, "tree_lod": 1250 }
     ]
   },
+  "target_marks": {
+    "lift": 26, "spacing": 26, "row_max": 8, "size": 8, "pick_radius": 13, "hover_scale": 1.35,
+    "icons": {
+      "aircraft": "triangle", "runways": "bar", "airfield": "bar", "bridge": "bar",
+      "buildings": "square", "shelters": "square", "depot": "square", "command": "square", "tunnel": "square", "base_part": "square",
+      "ships": "boat", "piers": "boat", "ship": "boat", "naval": "boat",
+      "convoy": "circle", "air_defense": "circle", "radar": "circle", "thaad": "circle"
+    }
+  },
   "target_highlight": { "color": "fff2d9", "rim_strength": 0.35, "rim_power": 4.0, "lift": 0.0 },
   "overlay_clearing": { "radius_scale": 1.6, "min_radius_px": 28, "feather": 0.4 },
   "steering": { "dead_zone": 14, "full_deflection": 140 },
@@ -62,7 +71,7 @@
     "broadleaf_share": 0.28, "riverside_spacing": 16, "meadow_groups": 700, "bush_groups": 1100,
     "bush_draw_distance": 1100, "tree_draw_distance": 2600, "bank_margin": 1.55, "base_clearance": 250
   },
-  "target_window": { "size": [400, 225], "min_level": 1, "frame_scale": 3.0, "min_fov": 3, "max_fov": 40, "far": 3000, "eye_ahead": 2.0, "near": 0.5, "update_every": 2, "linger_seconds": 4,
+  "target_window": { "size": [400, 225], "min_level": 1, "frame_scale": 3.0, "min_fov": 1, "max_fov": 40, "far": 3000, "eye_ahead": 2.0, "near": 0.5, "update_every": 2, "linger_seconds": 4,
     "thermal": { "auto_daytimes": ["evening", "night"], "gain": { "morning": 0.75, "noon": 0.7, "evening": 0.9, "night": 3.0 }, "lift": 0.08, "terrain_max": 0.6, "hot_min": 0.7, "cold_surfaces": [1, 6, 7, 9], "cold_shapes": ["bridge"], "flare_from": 0.85, "grain": 0.04, "scanline": 0.06 } },
   "sensor_ground": { "min_lift": 0.15 },
   "daytime": {

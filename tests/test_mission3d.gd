@@ -622,7 +622,7 @@ func _strike(catalog: RefCounted) -> void:
 	scene.refresh_view()
 	_check("kamera seçiminde renkli görüntü: termal katman ve gölgelendirici yok", window.visible and not window.thermal
 		and not win_cam.get_cull_mask_value(window.HEAT_LAYER) and window._rect.material == null
-		and win_cam.get_cull_mask_value(window.LABEL_LAYER)
+		and not win_cam.get_cull_mask_value(window.LABEL_LAYER)
 		and window.caption.text == Texts.t("hud2.target_window", [radar.display_name]), [window.thermal, window.caption.text])
 	hud3d.choose_sensor("thermal")
 	scene.refresh_view()

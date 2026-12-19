@@ -36,6 +36,7 @@ const Weather3D := preload("res://scripts/view3d/weather_3d.gd")
 const FlightHud := preload("res://scripts/ui/flight_hud.gd")
 const TargetWindow := preload("res://scripts/view3d/target_window.gd")
 const TargetReticle := preload("res://scripts/ui/target_reticle.gd")
+const TargetMarks := preload("res://scripts/ui/hud/target_marks.gd")
 const RadarScope := preload("res://scripts/ui/radar_scope.gd")
 const BaseModel := preload("res://scripts/view3d/base_model.gd")
 const BaseRaid := preload("res://scripts/view3d/base_raid.gd")
@@ -106,6 +107,9 @@ var stick := Vector2.ZERO    # x: sağa dönüş, y: yükselme; -1 … 1
 var _target_marker: MeshInstance3D
 var target_window: Control         # atakta hedefin sensör görüntüsü (KURALLAR §66)
 var _window_target: Node2D = null   # pencerede izlenen hedef (saldırı bitince enkaz bir süre kalır)
+var hover_target: Node2D = null       # farenin üstünde durduğu hedef (KURALLAR §121)
+var inspected_target: Node2D = null   # sol tıkla bilgisi açılan hedef
+var hover_point: Variant = null       # testler için: fare yerine kullanılacak ekran noktası
 var _window_down := -1.0            # izlenen hedefin düştüğü oyun saati; -1: düşmedi
 var _view_elapsed := 0.0
 var _view_settings: Dictionary
@@ -455,7 +459,7 @@ func _setup_inside_view() -> void:
 	target_reticle = TargetReticle.new()
 	_hud.add_child(target_reticle)
 	_hud.move_child(target_reticle, 0)
-	target_reticle.setup(camera_rig.camera)
+	target_reticle.setup(camera_rig.camera, _view_settings["target_marks"])
 	flight_hud.setup(camera_rig.camera, _aircraft, aircraft_view, _hud.instrument_panel)
 	radar_scope = RadarScope.new()
 	_hud.add_child(radar_scope)
@@ -717,23 +721,39 @@ func refresh_view() -> void:
 	if attack_target != null and target_views.has(attack_target.instance_id) and target_views[attack_target.instance_id].visible:
 		focus = target_views[attack_target.instance_id].get_aim_point()
 	camera_rig.set_target_focus(focus)
+	_update_hover()
 	_update_target_window()
-	_update_reticle()
 	_hud.arrange_world_labels(camera_rig.camera, target_views.values(), attack_target)
+	_update_reticle()
 	fog_3d.update()
 	coverage.update()
 	overlay_clearing.update(camera_rig.camera, target_views.values(), attack_target)
 
 
-## Hedef görüntüsü penceresi (KURALLAR §66): atakta, orta ve yüksek kademede, sensör çalışırken ve takip
-## kamerasındayken açık. Hedef düşünce enkaz `linger_seconds` boyunca gösterilir; saldırı başka türlü biterse kapanır.
+## Farenin altındaki hedef (KURALLAR §121). Fare bir arayüz öğesinin üstündeyse hedef aranmaz.
+func _update_hover() -> void:
+	var at: Variant = hover_point
+	if at == null and get_viewport().gui_get_hovered_control() == null and DisplayServer.get_name() != "headless":
+		at = get_viewport().get_mouse_position()
+	hover_target = target_at(at) if at != null else null
+	if inspected_target != null and (not is_instance_valid(inspected_target) or not _hud.target_info.visible):
+		inspected_target = null
+
+
+## Hedef görüntüsü penceresi (KURALLAR §66, §121): orta ve yüksek kademede, sensör çalışırken ve takip
+## kamerasındayken açık. Sırayla saldırılan, farenin üstündeki ve bilgisi açık hedefi gösterir. Hedef düşünce
+## enkaz `linger_seconds` boyunca gösterilir; saldırı başka türlü biterse kapanır.
 func _update_target_window() -> void:
 	if target_window == null:
 		return
 	var settings: Dictionary = _view_settings["target_window"]
+	var looked: Node2D = hover_target if hover_target != null else inspected_target
 	if attack_target != null and is_instance_valid(attack_target):
 		_window_target = attack_target
 		_window_down = -1.0
+	elif looked != null:
+		_window_target = looked
+		_window_down = -1.0 if not looked.is_disabled else _clock.elapsed
 	elif _window_target != null and is_instance_valid(_window_target) and _window_target.is_disabled:
 		if _window_down < 0.0:
 			_window_down = _clock.elapsed
@@ -761,13 +781,47 @@ func _update_reticle() -> void:
 	if target_reticle == null:
 		return
 	var shown: Array = []
+	var marks := mark_layout()
 	for view in target_views.values():
 		var object: Node2D = view.target
 		var attacked: bool = object == attack_target
 		if not view.visible or object.is_disabled or (_air_defenses.has(object) and not attacked):
 			continue
-		shown.append({"point": view.get_aim_point(), "attack": attacked, "size": object.get_visual_size()})
+		var item := {"point": view.get_aim_point(), "attack": attacked, "size": object.get_visual_size()}
+		if marks.has(object.instance_id):
+			item["at"] = marks[object.instance_id]
+			item["icon"] = TargetMarks.icon_for(object.part, object.get_shape(), _view_settings["target_marks"])
+			item["hover"] = object == hover_target
+			# Kümede yazılar birbirini gizler: farenin üstündeki hedefin adı işaretin yanında yazılır.
+			if object == hover_target and not view.label.visible:
+				item["text"] = view.label.text
+		shown.append(item)
 	target_reticle.show_targets(shown)
+
+
+## İşaret taşıyan hedeflerin (keşfedilmiş, sağlam, saldırılmayan yer hedefleri) ekrandaki işaret yerleri:
+## {instance_id: Vector2}. Birbirine yakın işaretler yan yana açılır (KURALLAR §121).
+func mark_layout() -> Dictionary:
+	var camera: Camera3D = camera_rig.camera
+	var screen := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size).grow(-4.0)
+	var ids: Array = []
+	var anchors: Array = []
+	for view in target_views.values():
+		var object: Node2D = view.target
+		if not view.visible or object.is_disabled or object == attack_target or _air_defenses.has(object):
+			continue
+		var aim: Vector3 = view.get_aim_point()
+		if camera.is_position_behind(aim):
+			continue
+		var at := camera.unproject_position(aim)
+		if screen.has_point(at):
+			ids.append(object.instance_id)
+			anchors.append(at)
+	var places := TargetMarks.layout(anchors, _view_settings["target_marks"])
+	var result := {}
+	for index in ids.size():
+		result[ids[index]] = places[index]
+	return result
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -885,12 +939,18 @@ func _update_attack(game_step: float) -> void:
 
 ## Sol tık: hedefin bilgisini gösterir; boş yere tıklayınca panel kapanır.
 func inspect_at(screen: Vector2) -> void:
-	_hud.target_info.show_target(target_at(screen))
+	inspected_target = target_at(screen)
+	_hud.target_info.show_target(inspected_target)
 
 
-## Ekrandaki noktaya en yakın görünür hedef; yoksa null.
+## Ekrandaki noktadaki hedef; yoksa null. Önce işaretlere bakılır (kümede işaretler ayrıktır, KURALLAR §121),
+## sonra nişan noktası en yakın görünür hedefe.
 func target_at(screen: Vector2) -> Node2D:
 	var camera: Camera3D = camera_rig.camera
+	var marks := mark_layout()
+	var marked := TargetMarks.nearest(marks.values(), screen, float(_view_settings["target_marks"]["pick_radius"]))
+	if marked >= 0:
+		return target_views[marks.keys()[marked]].target
 	var minimum := float(catalog.settings["input_settings"]["select_min_screen_radius"])
 	var best: Node2D = null
 	var best_distance := 1e9

@@ -7,7 +7,7 @@ extends PanelContainer
 const HudStyle := preload("res://scripts/ui/hud/hud_style.gd")
 const OVERLAY_LAYER := 2   # görsel örtülerin görünürlük katmanı (1 = dünya)
 const HEAT_LAYER := 3      # termal görüntüde sıcak cisimlerin çizildiği katman (yalnız bu kamera, termal açıkken)
-const LABEL_LAYER := 4     # hedef ad/can yazıları: termal görüntüde çizilmez (tarama çizgisinde okunmaz, başlık adı verir)
+const LABEL_LAYER := 4     # hedef ad/can yazıları: sensör kamerasında çizilmez (dar açıda dev görünür; başlık adı verir, §121)
 const ThermalScreen := preload("res://scripts/view3d/thermal_screen.gdshader")
 
 var camera: Camera3D
@@ -42,6 +42,7 @@ func setup(settings: Dictionary) -> void:
 	camera.far = float(settings["far"])
 	camera.set_cull_mask_value(OVERLAY_LAYER, false)
 	camera.set_cull_mask_value(HEAT_LAYER, false)
+	camera.set_cull_mask_value(LABEL_LAYER, false)
 	viewport.add_child(camera)
 	camera.current = true
 	_rect = TextureRect.new()
@@ -71,7 +72,6 @@ static func make_heat_material() -> ShaderMaterial:
 func set_thermal(on: bool, gain: float = 1.0) -> void:
 	thermal = on
 	camera.set_cull_mask_value(HEAT_LAYER, on)
-	camera.set_cull_mask_value(LABEL_LAYER, not on)
 	_rect.material = _thermal_material if on else null
 	_thermal_material.set_shader_parameter("gain", gain)
 
