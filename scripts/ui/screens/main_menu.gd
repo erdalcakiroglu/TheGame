@@ -29,7 +29,7 @@ const OptionsService := preload("res://scripts/core/options_service.gd")
 const SuspendedMission := preload("res://scripts/core/suspended_mission.gd")
 const MissionSaveService := preload("res://scripts/core/mission_save_service.gd")
 
-const MENU_ITEMS := ["resume_mission", "continue", "girit", "new_career", "settings", "controls", "quit"]
+const MENU_ITEMS := ["resume_mission", "continue", "explore", "new_career", "settings", "controls", "quit"]
 
 var catalog: RefCounted
 var state: RefCounted
@@ -213,7 +213,7 @@ func _build_menu() -> void:
 	items.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_XS))
 	column.add_child(items)
 	for id in MENU_ITEMS:
-		if id == "girit" and catalog.packages.maps.is_empty():   # serbest uçuş: kurulu paket haritası gerekir
+		if id == "explore" and catalog.packages.maps.is_empty():   # serbest uçuş: kurulu paket haritası gerekir
 			continue
 		var button := Button.new()
 		button.theme_type_variation = "KitMenuItem"
@@ -224,8 +224,8 @@ func _build_menu() -> void:
 		button.add_theme_font_size_override("font_size", UiTokens.px(22))
 		button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		button.text = Texts.t("save.resume" if id == "resume_mission" else "menu2." + id)
-		if id == "girit":
-			button.text = Texts.t("menu2.girit", [catalog.get_map(catalog.packages.first_map_id()).get("display_name", "")])
+		if id == "explore":
+			button.text = Texts.t("menu2.explore", [catalog.get_map(catalog.packages.first_map_id()).get("display_name", "")])
 		button.mouse_entered.connect(button.grab_focus)   # fare ve klavye aynı satırı vurgular
 		button.pressed.connect(_on_item.bind(id))
 		items.add_child(button)
@@ -349,7 +349,7 @@ func _show_save(errors: PackedStringArray = PackedStringArray()) -> void:
 func _on_item(id: String) -> void:
 	_last_focus = menu_buttons[id]
 	match id:
-		"girit":
+		"explore":
 			SceneFlow.explore_map(get_tree(), catalog, "", true)
 		"resume_mission":
 			SceneFlow.resume_mission(get_tree(), catalog, suspended["data"])

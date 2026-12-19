@@ -17,6 +17,7 @@ var paused := false
 var active := true
 var _ceiling := 0.0
 var _bounds: Rect2
+var unit_m := 10.0   # bir birimin metre karşılığı (KURALLAR §117)
 var _ground: Callable
 var _camera: Camera3D
 var _status: Label
@@ -34,7 +35,7 @@ func setup(catalog: RefCounted, bounds: Rect2, ground: Callable, camera: Camera3
 	_bounds = bounds.grow(-150.0)
 	var data: Dictionary = catalog.get_aircraft("uav_01")
 	var settings := ViewSettings.read()
-	_ceiling = float(data.altitude.ceiling_m)/10.0
+	_ceiling = float(data.altitude.ceiling_m)/unit_m
 	_takeoff_distance = float(data.flight.takeoff_distance)
 	clock = GameClock.new(catalog.settings.time_modes,catalog.settings.time_settings)
 	plane = Aircraft.instantiate()
@@ -124,10 +125,10 @@ func _present(dt: float) -> void:
 	_camera.look_at_from_position(eye,body.position+forward*zoom*0.58)
 	var agl := altitude-float(_ground.call(plane.position))
 	var heading := posmod(roundi(rad_to_deg(plane.rotation)),360)
-	_status.text = Texts.t("girit.flight",[plane.display_name,heading,altitude*10,agl*10])
+	_status.text = Texts.t("explore.flight",[plane.display_name,heading,altitude*unit_m,agl*unit_m])
 	if paused:
-		_status.text += "    ·    "+Texts.t("girit.paused")
-	_status.text += "\n"+Texts.t("girit.keys")
+		_status.text += "    ·    "+Texts.t("explore.paused")
+	_status.text += "\n"+Texts.t("explore.keys")
 
 func handle(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE:

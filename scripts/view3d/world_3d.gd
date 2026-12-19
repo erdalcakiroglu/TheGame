@@ -32,7 +32,7 @@ func build(terrain_model: RefCounted, map_data: Dictionary, settings: Dictionary
 	var seed_value := int(map_data["seed"])
 	_setup_sky()
 	if map_data.has("terrain_path"):
-		var source := preload("res://scripts/view3d/girit_terrain.gd").new()
+		var source := preload("res://scripts/view3d/package_terrain.gd").new()
 		source.data_path = map_data.terrain_path
 		source.half_extent = Vector2(map_data.world_size[0], map_data.world_size[1]) / 2.0
 		terrain_node = TerrainBuilder.create_terrain(self, source.STEP, 1024, false, map_data.get("ground", {}))
@@ -42,7 +42,7 @@ func build(terrain_model: RefCounted, map_data: Dictionary, settings: Dictionary
 			return
 		model.dem = terrain_node
 		sea = source.build_sea(self, source.half_extent)
-		vegetation = preload("res://scripts/view3d/girit_nature.gd").new()
+		vegetation = preload("res://scripts/view3d/package_nature.gd").new()
 		add_child(vegetation)
 		var unit_m := float(map_data.get("unit_m", 10.0))   # üs yapılarının ölçeği (KURALLAR §117)
 		var base_clear := base_clearing(model.base_position, map_data, settings) if map_data.get("has_base", false) else []
@@ -52,7 +52,7 @@ func build(terrain_model: RefCounted, map_data: Dictionary, settings: Dictionary
 			air_bases = build_air_bases(self, map_data.air_bases, model.get_surface, Vector2.ZERO, unit_m)
 			blocked = air_bases.blocks
 		vegetation.populate(Rect2(Vector2.ZERO, source.half_extent * 2), model.get_surface, map_data.vegetation, base_clear,
-			blocked, air_bases.bounds if air_bases != null else Rect2())
+			blocked, air_bases.bounds if air_bases != null else Rect2(), unit_m)
 		if map_data.get("has_base", false):
 			_setup_base(map_data, settings["airbase"])
 		if map_data.has("naval_bases"):

@@ -2,7 +2,7 @@ extends SceneTree
 
 func _init() -> void:
 	await process_frame
-	var scene := preload("res://scenes/mission/girit.tscn").instantiate()
+	var scene := preload("res://scenes/mission/map_explorer.tscn").instantiate()
 	root.add_child(scene)
 	await process_frame
 	var failed: bool = scene.regions != 77 or scene.elevation(Vector2(-12000,4800)) != 0

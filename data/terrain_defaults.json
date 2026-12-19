@@ -152,10 +152,7 @@
       "maple": 0.8
     },
     "response_floor": 0.1,
-    "palm_groves": [
-      {"id": "vai", "at": [12402, -18], "radius": 30, "count": 320, "max_m": 60},
-      {"id": "preveli", "at": [-3888, 1176], "radius": 40, "count": 220, "max_m": 60}
-    ],
+    "palm_groves": [],
     "dunes": {"sample_area": 3000, "max_m": 6, "max_slope": 0.12, "patch": 7, "radius": 6},
     "draw": {"tree": 2350, "shrub": 600, "dune": 350, "lod_scale": 0.4, "detail_reach": 120},
     "rocks": {"seed": 37112, "sample_area": 9600, "min_m": 3, "shore_m": 75, "shore_slope": 0.08, "cliff_slope": 0.56,

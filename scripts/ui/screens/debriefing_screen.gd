@@ -327,7 +327,7 @@ func _build_actions() -> void:
 	var graduated: bool = mission_id == "training_graduation" and is_success() and catalog.training_completed(state.best_scores) and not catalog.packages.missions.is_empty()
 	var next_id: String = catalog.packages.first_mission_id()   # eğitimden sonra ilk paket görevi önerilir
 	var next_map: String = catalog.get_map(str(catalog.get_mission(next_id).get("map_id", ""))).get("display_name", "") if graduated else ""
-	to_base_button = ActionButton.make(Texts.t("girit.explore", [next_map]) if graduated else Texts.t("result.to_base"), ActionButton.Kind.PRIMARY, "overview")
+	to_base_button = ActionButton.make(Texts.t("explore.explore", [next_map]) if graduated else Texts.t("result.to_base"), ActionButton.Kind.PRIMARY, "overview")
 	to_base_button.custom_minimum_size.x = UiTokens.px(260)
 	if graduated:
 		to_base_button.activated.connect(func(): SceneFlow.go_to_preparation(get_tree(), catalog, next_id, "", "", "missions"))

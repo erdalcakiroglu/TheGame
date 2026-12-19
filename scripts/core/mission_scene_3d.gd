@@ -156,7 +156,7 @@ func _ready() -> void:
 	if map_data.has("terrain_path") and terrain.dem == null:
 		_clock.set_speed(0.0)
 		_clock = null
-		_show_errors(PackedStringArray([Texts.t("error.girit_data")]))
+		_show_errors(PackedStringArray([Texts.t("error.map_data")]))
 		return
 	if _controller.route != null:
 		basin_view = preload("res://scripts/view3d/basin_view.gd").new()

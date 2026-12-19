@@ -28,7 +28,7 @@ static func foliage_material() -> ShaderMaterial:
 	texture.noise = noise
 	texture.seamless = true
 	var material := ShaderMaterial.new()
-	material.shader = preload("res://scripts/view3d/girit_foliage.gdshader")
+	material.shader = preload("res://scripts/view3d/package_foliage.gdshader")
 	material.set_shader_parameter("foliage", texture)
 	return material
 

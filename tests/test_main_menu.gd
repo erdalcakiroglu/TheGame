@@ -93,14 +93,14 @@ func _new_save() -> void:
 ## Günlük kredi (KURALLAR §72): o takvim gününde ilk açılışta verilir, kaydedilir, bildirilir; ikinci açılışta verilmez.
 func _girit_flight() -> void:
 	var before := FileAccess.get_file_as_string(SAVE)
-	current_scene.menu_buttons["girit"].pressed.emit()
+	current_scene.menu_buttons["explore"].pressed.emit()
 	for i in 60:
 		await process_frame
-		if current_scene != null and current_scene.name == "Girit":
+		if current_scene != null and current_scene.name == "MapExplorer":
 			break
 	var island := current_scene
-	_check("ana menüden Girit uçuşu", island != null and island.name == "Girit" and island.flight != null, island)
-	if island == null or island.name != "Girit" or island.flight == null:
+	_check("ana menüden Girit uçuşu", island != null and island.name == "MapExplorer" and island.flight != null, island)
+	if island == null or island.name != "MapExplorer" or island.flight == null:
 		return
 	var flight: Node = island.flight
 	island.set_process(false)

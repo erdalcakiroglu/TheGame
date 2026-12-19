@@ -38,7 +38,7 @@ func _init() -> void:
 	_check("görev yüklendi: serbest uçuş, havada başlar", mission.get("map_id") == "meis" and mission.get("air_start", false), mission.get("map_id"))
 
 	# İnceleme sahnesi: harita kimliği verilir; boyut, bakışlar ve başlık paketten gelir.
-	var explorer: Node = load("res://scenes/mission/girit.tscn").instantiate()
+	var explorer: Node = load("res://scenes/mission/map_explorer.tscn").instantiate()
 	explorer.catalog = catalog
 	explorer.map_id = "meis"
 	root.add_child(explorer)
@@ -59,6 +59,11 @@ func _init() -> void:
 		var middle := (from + to) / 2.0
 		_check("pist karada ve kaplamalı", explorer.elevation(middle - explorer.half) > 0.0 and air.blocks.call(middle - explorer.half), explorer.elevation(middle - explorer.half))
 		_check("pistin 60 m yanı kaplamasız (genişlik 30 m, ölçek 5 m/birim)", not air.blocks.call(middle + (to - from).orthogonal().normalized() * 12.0 - explorer.half), null)
+		# Bitki kuşakları metreyle seçilir (KURALLAR §118): 620 m'lik haritada 800 m üstü türler ve Girit hurmalıkları yoktur.
+		var plants: Dictionary = explorer.nature.counts
+		_check("haritada ağaç ve çalı var", int(plants.get("pine", 0)) > 50 and int(plants.get("phrygana", 0)) > 50, plants)
+		_check("yüksek kuşak türü yok (dikenli yastık 1800 m üstü)", int(plants.get("cushion", 0)) == 0, plants.get("cushion"))
+		_check("Girit hurmalıkları bu haritada yok", not explorer.nature.landmarks.has("vai") and int(plants.get("palm", 0)) == 0, plants.get("palm"))
 		explorer.select_view(1)
 		_check("pist bakışı pist ortasına odaklanır", explorer.focus.distance_to(middle - explorer.half) < 0.01, explorer.focus)
 	explorer.queue_free()

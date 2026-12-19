@@ -26,7 +26,7 @@ Ana menüdeki **Girit · Serbest Uçuş** eğitim gerektirmez. Bayraktar TB2 ile
 
 ## Harita görünümü
 
-Godot editöründe [Girit sahnesini](../../scenes/mission/girit.tscn) **F6** ile çalıştırınca harita açılır. Uçuşa geçmek için **V** tuşuna basın. Bu kullanımda kariyer bağlantısı kapalıdır.
+Godot editöründe [Girit sahnesini](../../scenes/mission/map_explorer.tscn) **F6** ile çalıştırınca harita açılır. Uçuşa geçmek için **V** tuşuna basın. Bu kullanımda kariyer bağlantısı kapalıdır.
 
 ![Girit genel görünüm](terrain-0.jpg)
 
@@ -56,7 +56,7 @@ Depo kökünde aşağıdaki komutları kullanın. İlk satır mevcut 16 bit PNG'
 python tools/map/terrain.py tools/maps/girit.json
 python tools/content_pack.py seal content/girit_v2
 python tools/content_pack.py seal content/girit_recon_v2
-godot --path . res://scenes/mission/girit.tscn
+godot --path . res://scenes/mission/map_explorer.tscn
 godot --headless --path . --script tests/test_girit.gd
 godot --path . --windowed --resolution 1440x810 --script tests/test_girit.gd -- preview
 ~~~

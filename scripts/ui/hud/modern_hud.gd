@@ -122,7 +122,7 @@ func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_setting
 		controls_help.visible = true)
 	pause_menu.save_exit_chosen.connect(func(): save_exit_requested.emit())   # oyun durmuş kalır
 	if _controller.free_flight:
-		pause_menu.abandon_button.text = Texts.t("girit.exit")
+		pause_menu.abandon_button.text = Texts.t("explore.exit")
 	pause_menu.abandon_chosen.connect(func():
 		if _controller.free_flight:
 			abandon_requested.emit()

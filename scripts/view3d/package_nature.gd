@@ -1,6 +1,6 @@
 extends "res://scripts/view3d/vegetation.gd"
 ## Yükseklik ve eğime bağlı görsel dağılım. Gerçek parsel ve bitki konumu verisi içermez.
-const Trees := preload("res://scripts/view3d/girit_trees.gd")
+const Trees := preload("res://scripts/view3d/package_trees.gd")
 const Rock := preload("res://scripts/view3d/outcrops.gd")
 var counts := {}
 var landmarks := {}
@@ -11,10 +11,15 @@ var _clear: Array = []   # [merkez, yarıçap]: üs ve pist çevresi boş kalır
 var _clear_box := Rect2()
 var _blocked := Callable()   # hava üssü kaplama/şerit maskesi (KURALLAR §112): nokta → bitki dikilmez mi
 var _blocked_box := Rect2()
+## Bir birimin metre karşılığı (KURALLAR §117): kuşak ve ağaç sınırı yükseklikleri metreyle karşılaştırılır.
+## Bitki boyu ve aralığı birimle tanımlıdır (ağaçlar okunabilirlik için abartılıdır); ölçekle değişmez.
+var _unit_m := 10.0
 
 ## Bitkileri `rules` (KURALLAR §106; `terrain_defaults.json › vegetation` + paketin `vegetation.json`) ile dağıtır.
-## Tür, yükseklik kuşağından, ağaç sınırından ve nemden (gürültü + batı/kuzey eğimi) seçilir. 1 birim = 10 m.
-func populate(bounds: Rect2, sample: Callable, rules: Dictionary, clear: Array = [], blocked := Callable(), blocked_box := Rect2()) -> void:
+## Tür, yükseklik kuşağından, ağaç sınırından ve nemden (gürültü + batı/kuzey eğimi) seçilir.
+func populate(bounds: Rect2, sample: Callable, rules: Dictionary, clear: Array = [], blocked := Callable(), blocked_box := Rect2(),
+		unit_m := 10.0) -> void:
+	_unit_m = unit_m
 	_height = sample
 	_clear = clear
 	_blocked = blocked
@@ -38,7 +43,7 @@ func populate(bounds: Rect2, sample: Callable, rules: Dictionary, clear: Array =
 	var radius := float(rules.cluster_radius)
 	for i in int(bounds.get_area() * float(rules.density) / float(rules.cluster_area)):
 		var center := bounds.position + Vector2(_rng.randf(), _rng.randf()) * bounds.size
-		var meters: float = _height.call(center) * 10.0
+		var meters: float = _height.call(center) * _unit_m
 		var belt := _belt(meters)
 		if meters < float(rules.min_m) or belt.is_empty() or (belt.trees.is_empty() and belt.shrubs.is_empty()):
 			continue
@@ -98,7 +103,7 @@ func _palms(origin: Vector2) -> void:
 		for i in int(grove.count):
 			var p := center + Vector2.from_angle(_rng.randf() * TAU) * sqrt(_rng.randf()) * float(grove.radius)
 			var h: float = _height.call(p)
-			if h * 10.0 < 0.5 or h * 10.0 > float(grove.max_m) or _gradient(p).length() > 0.35:
+			if h * _unit_m < 0.5 or h * _unit_m > float(grove.max_m) or _gradient(p).length() > 0.35:
 				continue
 			var axes := Basis(Vector3.UP, _rng.randf() * TAU).scaled_local(Vector3(1, _rng.randf_range(0.7, 1.25), 1) * _rng.randf_range(0.75, 1.1))
 			_store("palm", Transform3D(axes, Vector3(p.x, h - 0.2, p.y)), Color("dfe8cf").lerp(Color("fff0c0"), _rng.randf()))
@@ -107,7 +112,7 @@ func _palms(origin: Vector2) -> void:
 ## Kumul bitkileri (kum zambağı): kumsal yüksekliğinde ve düz kıyıda küçük öbekler.
 func _dunes(bounds: Rect2) -> void:
 	var rule: Dictionary = _rules.dunes
-	var top := float(rule.max_m) / 10.0
+	var top := float(rule.max_m) / _unit_m
 	for i in int(bounds.get_area() / float(rule.sample_area)):
 		var p := bounds.position + Vector2(_rng.randf(), _rng.randf()) * bounds.size
 		var h: float = _height.call(p)
@@ -158,7 +163,7 @@ func _pick(weights: Dictionary, moisture: float) -> String:
 ## Bitki kendi noktasındaki kuşakta bulunabiliyorsa dikilir: zeytin zeytinlik sınırının, ağaç kendi ağaç sınırının altında.
 func _plant_at(kind: String, point: Vector2, stretch: Vector3, tint: Color) -> void:
 	var h: float = _height.call(point)
-	var meters := h * 10.0
+	var meters := h * _unit_m
 	var belt := _belt(meters)
 	if meters < float(_rules.min_m) or belt.is_empty():
 		return
@@ -207,10 +212,10 @@ func _cliffs(bounds: Rect2) -> void:
 	for i in int(bounds.get_area() / float(rule.sample_area)):
 		var p := bounds.position + Vector2(_rng.randf(), _rng.randf()) * bounds.size
 		var h: float = _height.call(p)
-		if h * 10.0 < float(rule.min_m):
+		if h * _unit_m < float(rule.min_m):
 			continue
 		var slope := _gradient(p)
-		var shore := h * 10.0 < float(rule.shore_m)
+		var shore := h * _unit_m < float(rule.shore_m)
 		if slope.length() < float(rule.shore_slope if shore else rule.cliff_slope):
 			continue
 		var across := slope.normalized().orthogonal()

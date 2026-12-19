@@ -42,7 +42,7 @@ static func roots() -> Array:
 	return [base, "user://content"]
 
 
-## Bitki kuşağı kuralları (KURALLAR §106). Tür adları `girit_trees.gd` modelleridir.
+## Bitki kuşağı kuralları (KURALLAR §106). Tür adları `package_trees.gd` modelleridir.
 const TREE_KINDS := ["pine", "oak", "cypress", "carob", "maple"]
 const SHRUB_KINDS := ["maquis", "heather", "phrygana", "cushion"]
 

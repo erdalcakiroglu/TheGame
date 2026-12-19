@@ -4,18 +4,20 @@ const Builder := preload("res://scripts/view3d/terrain_builder.gd")
 const World := preload("res://scripts/view3d/world_3d.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const Flow := preload("res://scripts/core/scene_flow.gd")
-const Source := preload("res://scripts/view3d/girit_terrain.gd")
+const Source := preload("res://scripts/view3d/package_terrain.gd")
 const AirBaseView := preload("res://scripts/view3d/air_base_view.gd")
 ## Harita yarı boyutu (oyun birimi); sahne merkezli koordinat kullanır, paket verisi sol üstten ölçülür.
 var half := Vector2.ZERO
 ## Açılacak paket haritası; boşsa ilk kurulu harita.
 var map_id := ""
 var map_name := ""
+## Harita ölçeği: bir birimin metre karşılığı (KURALLAR §117).
+var unit_m := 10.0
 ## Hazır bakışlar: [odak (Vector2 veya yer işareti adı), uzaklık, eğim, yön, etiket]. Paketin map.json › views listesinden.
 var views: Array = []
 var catalog: RefCounted
 var return_selection := ""
-const Flight := preload("res://scripts/view3d/girit_flight.gd")
+const Flight := preload("res://scripts/view3d/explorer_flight.gd")
 var from_menu := false
 var flight: Flight
 var toggle := Button.new()
@@ -31,7 +33,7 @@ var pitch := 0.0
 var yaw := 0.0
 var regions := 0
 var shore: ImageTexture
-var nature := preload("res://scripts/view3d/girit_nature.gd").new()
+var nature := preload("res://scripts/view3d/package_nature.gd").new()
 var weather := preload("res://scripts/view3d/weather_3d.gd").new()
 var climate := 0
 var base: Node3D
@@ -62,10 +64,11 @@ func _ready() -> void:
 	if not map.has("terrain_path"):
 		map = {}
 	if map.is_empty():
-		push_error(Texts.t("error.girit_data"))
+		push_error(Texts.t("error.map_data"))
 		return
 	half = Vector2(map.world_size[0], map.world_size[1]) / 2.0
 	map_name = str(map.get("display_name", map_id))
+	unit_m = float(map.get("unit_m", 10.0))
 	source.half_extent = half
 	_read_views(map)
 	terrain = Builder.create_terrain(self, Source.STEP, 512, false, map.ground)
@@ -85,19 +88,19 @@ func _ready() -> void:
 	if map.get("has_base", false) and not view.is_empty():
 		base_at = Vector2(map.spawn_points[0].position[0], map.spawn_points[0].position[1]) - half
 	var clear := [] if base_at == Vector2.INF else World.base_clearing(base_at, map, view)
-	clear.append_array(World.NavalBaseView.clearing(map.get("naval_bases", []), half, float(map.get("unit_m", 10.0))))
+	clear.append_array(World.NavalBaseView.clearing(map.get("naval_bases", []), half, unit_m))
 	var blocked := Callable()
 	if map.has("air_bases"):
-		air_bases = World.build_air_bases(self, map.air_bases, func(p: Vector2) -> float: return elevation(p - half), half, float(map.get("unit_m", 10.0)))
+		air_bases = World.build_air_bases(self, map.air_bases, func(p: Vector2) -> float: return elevation(p - half), half, unit_m)
 		blocked = air_bases.blocks
 		for site: Dictionary in map.air_bases:   # bakış noktası: ilk pistin ortası
 			var runway: Dictionary = site.runways[0]
 			nature.landmarks[site.id] = (Vector2(runway.from[0], runway.from[1]) + Vector2(runway.to[0], runway.to[1])) / 2.0 - half
-	nature.populate(Rect2(-half,half*2),elevation, map.vegetation, clear, blocked, air_bases.bounds if air_bases != null else Rect2())
+	nature.populate(Rect2(-half,half*2),elevation, map.vegetation, clear, blocked, air_bases.bounds if air_bases != null else Rect2(), unit_m)
 	if map.has("naval_bases"):
 		naval = World.NavalBaseView.new()
 		add_child(naval)
-		naval.build(map.naval_bases, func(p: Vector2) -> float: return elevation(p - half), half, float(map.get("unit_m", 10.0)))
+		naval.build(map.naval_bases, func(p: Vector2) -> float: return elevation(p - half), half, unit_m)
 	if base_at != Vector2.INF:
 		_build_base(base_at, map, view)
 		nature.landmarks["base"] = base_at
@@ -150,7 +153,7 @@ func cycle_climate() -> void:
 	weather.cloud_material.set_shader_parameter("cover",cover)
 	world.sky_material.sky_cover_modulate = Color(Color("f7f4ef"),cover)
 	world.sun.light_energy = [1.35,0.86,1.52][climate]
-	air.text = Texts.t("girit.weather").get_slice("|",climate)
+	air.text = Texts.t("explore.weather").get_slice("|",climate)
 	if flight != null and flight.active:
 		_flight_environment()
 	else:
@@ -171,11 +174,11 @@ func _build_controls() -> void:
 		button.focus_mode = Control.FOCUS_NONE
 		button.pressed.connect(select_view.bind(i))
 		row.add_child(button)
-	air.text = Texts.t("girit.weather").get_slice("|",climate)
+	air.text = Texts.t("explore.weather").get_slice("|",climate)
 	air.focus_mode = Control.FOCUS_NONE
 	air.pressed.connect(cycle_climate)
 	row.add_child(air)
-	toggle.text = Texts.t("girit.fly")
+	toggle.text = Texts.t("explore.fly")
 	toggle.focus_mode = Control.FOCUS_NONE
 	toggle.pressed.connect(_toggle_flight)
 	row.add_child(toggle)
@@ -183,7 +186,7 @@ func _build_controls() -> void:
 		var back := Button.new()
 		back.name = "ReturnToMissions"
 		back.focus_mode = Control.FOCUS_NONE
-		back.text = Texts.t("girit.menu" if from_menu else "girit.back")
+		back.text = Texts.t("explore.menu" if from_menu else "explore.back")
 		back.pressed.connect(_return_to_missions)
 		row.add_child(back)
 	readout.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -206,7 +209,7 @@ func _return_to_missions() -> void:
 
 
 func _flight_environment() -> void:
-	toggle.text = Texts.t("girit.map")
+	toggle.text = Texts.t("explore.map")
 	world.environment.fog_density = [0.000055,0.00021,0.000022][climate]
 	world.environment.fog_height_density = [0.000032,0.00052,0.000005][climate]
 
@@ -219,6 +222,7 @@ func _toggle_flight() -> void:
 			if not source.load_all():
 				return
 		flight = Flight.new()
+		flight.unit_m = unit_m
 		add_child(flight)
 		var runway := [] if base == null else [Vector2(base.position.x,base.position.z),-base.rotation.y]
 		flight.setup(source,Rect2(-half,half*2),elevation,camera,readout,runway)
@@ -242,7 +246,7 @@ func select_view(index: int) -> void:
 			flight.deploy(focus-ahead*minf(distance*0.6,700),-yaw,clampf(distance*0.09,45,130))
 			return
 		flight.set_active(false)
-		toggle.text = Texts.t("girit.fly")
+		toggle.text = Texts.t("explore.fly")
 	_update_camera()
 
 func elevation(point: Vector2) -> float:
@@ -259,7 +263,7 @@ func _update_camera() -> void:
 	camera.look_at_from_position(eye,at)
 	world.environment.fog_density = minf([0.000055,0.00021,0.000022][climate],0.35 / distance)
 	world.environment.fog_height_density = [0.000032,0.00052,0.000005][climate] * clampf(2200/distance,0.0,1.0)
-	readout.text = Texts.t("girit.help", [map_name.to_upper(), Texts.t("girit.height",[at.y*10]) if at.y > 0 else Texts.t("girit.sea"),eye.y*10])
+	readout.text = Texts.t("explore.help", [map_name.to_upper(), Texts.t("explore.height",[at.y*unit_m]) if at.y > 0 else Texts.t("explore.sea"),eye.y*unit_m])
 
 func _process(delta: float) -> void:
 	if flight != null and flight.active:

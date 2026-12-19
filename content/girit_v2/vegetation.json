@@ -1,4 +1,26 @@
 {
   "seed": 34817,
-  "density": 1.0
+  "density": 1.0,
+  "palm_groves": [
+    {
+      "id": "vai",
+      "at": [
+        12402,
+        -18
+      ],
+      "radius": 30,
+      "count": 320,
+      "max_m": 60
+    },
+    {
+      "id": "preveli",
+      "at": [
+        -3888,
+        1176
+      ],
+      "radius": 40,
+      "count": 220,
+      "max_m": 60
+    }
+  ]
 }
