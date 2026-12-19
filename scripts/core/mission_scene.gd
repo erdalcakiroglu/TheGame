@@ -477,7 +477,8 @@ func _spawn_air_defenses(mission_data: Dictionary, saved: Dictionary = {}) -> vo
 ## (`defense_id`, zorlukla) alır. Ayrıca vurulamaz: `_ground_objects`'e girmez, görev hedefi ya da ödül değildir.
 func _spawn_onboard_defense(host: Node2D) -> void:
 	var spec: Dictionary = catalog.get_ground_target(host.target_id).get("onboard_defense", {})
-	if host.ship_class != "":
+	# `own`: hedefin kendi gemi savunması (§123); yoksa eski devriye gemisi kuralı (§99).
+	if host.ship_class != "" and not spec.get("own", false):
 		spec = {"defense_id": "hisar_o" if host.ship_class == "frigate" else "hisar_a", "active_min_hp_percent": 50}
 	if spec.is_empty():
 		return
@@ -500,11 +501,15 @@ func _spawn_onboard_defense(host: Node2D) -> void:
 func _setup_naval_patrol(map_data: Dictionary) -> void:
 	var route: Dictionary = map_data.get("visual", {}).get("naval_route", {})
 	var ships: Array = _ground_objects.filter(func(o): return o.ship_class != "")
-	if route.is_empty() or ships.is_empty():
+	ships = ships.filter(func(o): return not o.route.is_empty() or not route.is_empty())
+	if ships.is_empty():
 		return
 	naval_patrol = NavalPatrol.new(route)
 	for ship in ships:
-		naval_patrol.add_ship(ship)
+		if ship.route.is_empty():
+			naval_patrol.add_ship(ship)
+		else:
+			naval_patrol.add_looping_ship(ship, ship.route, ship.route_speed)
 	naval_patrol.update(0.0)
 
 
@@ -529,6 +534,9 @@ func _spawn_ground_objects(mission_data: Dictionary) -> void:
 		obj.setup(str(spawn["id"]), catalog.get_ground_target(str(spawn["target_id"])), Vector2(pos[0], pos[1]))
 		obj.ship_class = str(spawn.get("ship_class", ""))
 		obj.part = str(spawn.get("part", ""))
+		obj.parts = spawn.get("parts", [])
+		obj.route = spawn.get("route", [])
+		obj.route_speed = float(spawn.get("speed", 0.0))
 		var visual: Dictionary = catalog.get_ground_target(str(spawn["target_id"]))["visual"]
 		if visual.has("size_m") and _unit_m > 0.0:   # gerçek ölçekli parça: boy metreden türer (KURALLAR §117)
 			obj.set_visual_size(float(visual["size_m"]) / _unit_m)

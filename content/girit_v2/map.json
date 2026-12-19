@@ -31,12 +31,7 @@
        {"at": [8552, 3495], "heading_deg": 180, "length_m": 220, "width_m": 22},
        {"at": [8582, 3497], "heading_deg": 180, "length_m": 300, "width_m": 90}
      ],
-     "ships": [
-       {"class": "frigate", "at": [8525, 3503], "heading_deg": 180, "length_m": 117},
-       {"class": "frigate", "at": [8555, 3504], "heading_deg": 180, "length_m": 130},
-       {"class": "corvette", "at": [8549, 3501], "heading_deg": 180, "length_m": 62},
-       {"class": "supply", "at": [8572, 3508], "heading_deg": 180, "length_m": 146}
-     ],
+     "ships": [{ "class": "supply", "at": [8572, 3508], "heading_deg": 180, "length_m": 146 }],
      "buildings": [
        {"kind": "warehouse", "at": [8537, 3485], "heading_deg": 0, "size_m": [80, 28, 12]},
        {"kind": "warehouse", "at": [8566, 3486], "heading_deg": 0, "size_m": [70, 26, 11]},
@@ -51,10 +46,7 @@
        {"at": [8716, 3488], "heading_deg": 120, "length_m": 250, "width_m": 30},
        {"at": [8733, 3509], "heading_deg": 30, "length_m": 200, "width_m": 30}
      ],
-     "ships": [
-       {"class": "destroyer", "at": [8740, 3502], "heading_deg": 30, "length_m": 155},
-       {"class": "frigate", "at": [8728, 3492], "heading_deg": 300, "length_m": 140}
-     ],
+     "ships": [{ "class": "supply", "at": [8740, 3502], "heading_deg": 30, "length_m": 146 }],
      "buildings": [
        {"kind": "warehouse", "at": [8768, 3404], "heading_deg": 0, "size_m": [90, 40, 14]},
        {"kind": "warehouse", "at": [8768, 3392], "heading_deg": 0, "size_m": [70, 30, 12]},
@@ -69,10 +61,7 @@
        {"at": [27996, 5752], "heading_deg": 270, "length_m": 150, "width_m": 15},
        {"at": [27993, 5768], "heading_deg": 290, "length_m": 140, "width_m": 12, "kind": "breakwater"}
      ],
-     "ships": [
-       {"class": "patrol", "at": [27988, 5750], "heading_deg": 270, "length_m": 56},
-       {"class": "patrol", "at": [27988, 5755], "heading_deg": 90, "length_m": 50}
-     ],
+     "ships": [],
      "buildings": [
        {"kind": "helipad", "at": [28030, 5728], "size_m": [25, 25, 0]},
        {"kind": "helipad", "at": [28042, 5729], "size_m": [25, 25, 0]},

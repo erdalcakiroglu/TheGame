@@ -142,6 +142,11 @@ static func from_mission_save(save_state: Dictionary) -> Dictionary:
 static func max_hps(catalog: RefCounted, world_id: String) -> Dictionary:
 	var result := {}
 	var world: Dictionary = catalog.get_world(world_id)
+	if world.is_empty():   # paket harekâtının kendi bölge kaydı (§115, §123): hedefler görevden okunur
+		for mission in catalog.get_all_missions():
+			if str(mission.get("world_id", "")) == world_id:
+				world = mission
+				break
 	for spawn in world.get("object_spawns", []):
 		result[str(spawn["id"])] = int(catalog.get_ground_target(str(spawn["target_id"])).get("max_hp", 0))
 	for spawn in world.get("air_defense_spawns", []):

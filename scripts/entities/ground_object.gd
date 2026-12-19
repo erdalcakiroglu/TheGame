@@ -27,6 +27,9 @@ var _soldiers := 0   # çevresindeki asker sayısı (yalnız görüntü, KURALLA
 var _buildings: Array = []   # çevresindeki kışla ve yatakhaneler (yalnız görüntü, KURALLAR §58)
 var facing := Vector2.DOWN   # Dağ deposunun kapı yönü veya devriye gemisinin baş yönü.
 var ship_class := ""
+var parts: Array = []      # tek hedef sayılan üs parçaları (KURALLAR §123); tek parçada boş
+var route: Array = []      # kendi devriye rotası olan gemi (§123)
+var route_speed := 0.0     # birim/sn
 var part := ""   # bağlı üs parçası ("<üs>/<liste>/<sıra>", KURALLAR §115); yoksa boş
 var sailing := false
 ## Korunaklı hedef (dağ deposu, KURALLAR §92): {front_arc_deg, armor, hit_penalty}; korumasızsa boş.

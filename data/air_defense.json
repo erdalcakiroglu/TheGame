@@ -198,6 +198,34 @@
         { "id": "heavy_damage", "min_hp_percent": 1 },
         { "id": "disabled", "min_hp_percent": 0 }
       ]
+    },
+    {
+      "id": "sea_sparrow",
+      "sprite_id": "",
+      "max_hp": 60,
+      "game_stats": { "range": 563, "ceiling_m": 15000, "sensor": "radar", "fire_interval": 14, "hit_chance": 45, "damage_to_aircraft": 35, "lock_seconds": 4 },
+      "visual": { "shape": "air_defense", "model": "vls", "size": 26, "color": "a86a6a", "outline_color": "1b1b1b" },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
+    },
+    {
+      "id": "ram",
+      "sprite_id": "",
+      "max_hp": 40,
+      "game_stats": { "range": 408, "ceiling_m": 5000, "sensor": "infrared", "fire_interval": 8, "hit_chance": 50, "damage_to_aircraft": 30, "lock_seconds": 2 },
+      "visual": { "shape": "air_defense", "model": "vls", "size": 26, "color": "a86a6a", "outline_color": "1b1b1b" },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
     }
   ]
 }

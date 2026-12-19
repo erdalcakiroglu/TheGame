@@ -330,3 +330,6 @@ Kaynak: kullanıcının derleyip sağladığı teknik notlar ve resimler (sistem
 - Cirit 1,5–8 km, L-UMTAS 8 km: [Cirit](https://roketsan.com.tr/uploads/docs/kataloglar/ENG/2024/1726595899_cirit.pdf), [L-UMTAS](https://www.roketsan.com.tr/uploads/docs/kataloglar/ENG/2024/1726595945_l-umtas.pdf)
 - SOM-J yüksek ses altı: [SOM-J](https://roketsan.com.tr/uploads/docs/kataloglar/ENG/2024/1726595985_som-j.pdf)
 - Motorlu füze hızları için resmî kaynak bulunamadı (Cirit/L-UMTAS değerleri oyun vikisi, Brimstone ansiklopedi, Hellfire forum düzeyinde); Paveway IV ve CASC mühimmatı için yeni kaynak taranmadı. Bu hızlar varsayımdır.
+
+## 10. Gemi hava savunması: ESSM ve RAM, 19 Aralık 2026 (KURALLAR §123)
+Bu turda kaynak taraması yapılmadı; değerler genel bilgiye dayanır (düzey C). Menziller yaklaşık gerçek değerlerdir (ESSM ~19 km ve üstü, RAM ~10 km), §52 sıkıştırmasıyla birime çevrildi. Tavan, atış aralığı, isabet, hasar, kilit ve can oyun varsayımıdır. Gemiler belirli bir ülkenin belirli bir gemisinin kopyası değildir.

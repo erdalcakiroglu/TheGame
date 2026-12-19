@@ -26,19 +26,21 @@ func _init() -> void:
 		and not mission.get("air_start", true) and mission.get("world_id") == "girit_strike"
 		and int(mission.get("time_limit_seconds", -1)) == 0, "tek harekât: taarruz, üsten kalkış, süresiz, kalıcı")
 	var spawns: Array = mission.get("object_spawns", [])
-	_check(spawns.size() == 50, "50 hedef (%d)" % spawns.size())
+	_check(spawns.size() == 38, "38 hedef (%d)" % spawns.size())
 	var kinds := {}
 	for spawn: Dictionary in spawns:
 		kinds[spawn.target_id] = int(kinds.get(spawn.target_id, 0)) + 1
 		_check(not catalog.get_ground_target(spawn.target_id).is_empty(), "hedef türü katalogda: %s" % spawn.target_id)
-	_check(kinds.get("base_runway") == 6 and kinds.get("base_shelter") == 5 and kinds.get("base_aircraft") == 8
-		and kinds.get("base_hangar") == 5 and kinds.get("base_tower") == 2 and kinds.get("base_ship") == 8, "hedef dağılımı %s" % kinds)
+	_check(kinds.get("base_runway") == 6 and kinds.get("base_shelter") == 5
+		and kinds.get("base_hangar") == 5 and kinds.get("base_tower") == 2 and kinds.get("base_fuel_farm") == 4
+		and kinds.get("base_aircraft_park") == 2 and kinds.get("carrier") == 1 and kinds.get("escort_frigate") == 2
+		and kinds.get("escort_corvette") == 2 and kinds.get("supply_ship") == 2 and not kinds.has("base_ship"), "hedef dağılımı %s" % kinds)
 	_check(Packages.part_point(map, "souda_ab/shelters/9") == null and Packages.part_point(map, "souda_ab/clear/0") == null
 		and Packages.part_point(map, "nowhere/ships/0") == null and Packages.part_point(map, "souda/ships/0") != null, "parça yolu denetimi")
 	var runway: Dictionary = map.air_bases[2].runways[0]
 	var middle: Vector2 = Packages.part_point(map, "tympaki/runways/0", 0.5)
 	_check(middle.distance_to((Vector2(runway.from[0], runway.from[1]) + Vector2(runway.to[0], runway.to[1])) * 0.5) < 0.01, "pist kesme noktası eksen üzerinde")
-	SceneFlow.start_mission(self, catalog, {"light": 4}, "clear", "girit_strike", "ac_1")
+	SceneFlow.start_mission(self, catalog, {"light": 6}, "clear", "girit_strike", "ac_1")
 	var scene: Node = null
 	var limit := Time.get_ticks_msec() + 90000
 	while Time.get_ticks_msec() < limit:
@@ -54,23 +56,26 @@ func _init() -> void:
 		await process_frame
 	scene.set_process(false)
 	var objects: Array = scene._ground_objects
-	_check(objects.size() == 50 and objects.all(func(o): return o.visible), "hedefler görev başında görünür (bilinen tesisler)")
-	_check(scene._controller.get_objective_progress() == Vector2i(0, 50) and not scene._controller.free_flight, "ilerleme 0/50")
+	_check(objects.size() == 38 and objects.all(func(o): return o.visible), "hedefler görev başında görünür (bilinen tesisler)")
+	_check(scene._controller.get_objective_progress() == Vector2i(0, 38) and not scene._controller.free_flight, "ilerleme 0/38")
 	var bound := 0
 	for object: Node2D in objects:
 		var view: Node3D = scene.target_views.get(object.instance_id)
 		if not view is BasePartView:
 			continue
 		var part: Node3D = scene._base_part(object.part)
-		if object.target_id == "base_runway":
+		if not object.parts.is_empty():
+			if view._nodes.size() == object.parts.size():
+				bound += 1
+		elif object.target_id == "base_runway":
 			if part == null and scene.world.air_bases.paved(object.position):
 				bound += 1
 		elif part != null and view._model == part \
 				and Vector2(part.global_position.x, part.global_position.z).distance_to(object.position) < 0.2:
 			bound += 1
-	_check(bound == 50, "her hedef kendi üs parçasına bağlı (%d/50)" % bound)
-	# Gerçek atış: uçak hedefin yakınında havada; isabet kesin (zar değiştirici +100), iki MAM-C (30) bir F-16'yı (60) düşürür.
-	var jet: Node2D = scene._find_ground_object("kastelli_aircraft_2")
+	_check(bound == 33, "her sabit hedef kendi üs parçasına bağlı (%d/33)" % bound)
+	# Gerçek atış: uçak hedefin yakınında havada; isabet kesin (zar değiştirici +100), altı MAM-C (30) F-16 park sahasını (180) yok eder.
+	var jet: Node2D = scene._find_ground_object("kastelli_f16")
 	var jet_view: Node3D = scene.target_views[jet.instance_id]
 	var aircraft: Node2D = scene._aircraft
 	aircraft.position = jet.position + Vector2(400, 0)   # 4 km: eski sıkıştırılmış menzilde (en çok 360) atılamazdı
@@ -84,19 +89,19 @@ func _init() -> void:
 	scene._combat.hit_modifier = 100.0
 	var fire_before: int = scene.part_effects.count("fire")
 	var big_before: int = scene.effects_3d.count("fire")
-	for shot_index in 2:
+	for shot_index in 6:
 		var shot: Dictionary = scene._combat.request_attack(aircraft, jet)
 		_check(shot.ok and shot.hit, "atış %d yapıldı ve isabet (%s, %s–%s, kamera %s)" % [shot_index + 1, shot.reason, shot.get("min_range"), shot.range, shot.get("camera_range")])
 		for i in 400:
 			scene._combat.tick(0.05)
 			if scene._combat.in_flight() == 0:
 				break
-	_check(jet.is_disabled and jet_view._wrecked and jet_view.shown_hp == 0, "iki isabetle F-16 devre dışı, görüntü güncel (can %d)" % jet.hp)
+	_check(jet.is_disabled and jet_view._wrecked and jet_view.shown_hp == 0, "altı isabetle park sahası devre dışı, görüntü güncel (can %d)" % jet.hp)
 	_check(scene.part_effects.count("fire") > fire_before and scene.effects_3d.count("fire") == big_before,
 		"patlama küçültülmüş katmanda çizilir")
-	_check(scene._controller.get_objective_progress() == Vector2i(1, 50), "ilerleme 1/50")
+	_check(scene._controller.get_objective_progress() == Vector2i(1, 38), "ilerleme 1/38")
 	# Uçak vurulur: yana yatar; sığınak çöker; gemi batar; pistte krater açılır.
-	for id in ["souda_ab_aircraft_1", "souda_ab_shelter_1", "souda_nb_ship_1", "tympaki_runway_1"]:
+	for id in ["souda_ab_f16", "souda_ab_shelter_1", "souda_nb_supply", "tympaki_runway_1"]:
 		var object: Node2D = scene._find_ground_object(id)
 		var view: Node3D = scene.target_views[id]
 		var before: Transform3D = view._model.transform
@@ -105,17 +110,23 @@ func _init() -> void:
 		view.show_damage(object.get_state_index(), object.hp)
 		_check(object.is_disabled and view._wrecked and (view._model.transform != before or view._model.get_child_count() > children)
 			and view.label.text.begins_with("✕"), "imha görüntüsü: %s" % id)
-	_check(scene._controller.get_objective_progress() == Vector2i(5, 50), "ilerleme 5/50")
+	_check(scene._controller.get_objective_progress() == Vector2i(5, 38), "ilerleme 5/38")
 	# Kayıt: üs parçalarının yangın yaşı da yazılır (sürdürülen görevde alev baştan başlamaz).
 	scene.part_effects.advance(3.0)
 	var saved_state: Dictionary = scene.capture().state
-	_check(scene.part_effects.burn_ages().has("kastelli_aircraft_2") and float(scene.part_effects.burn_ages()["kastelli_aircraft_2"]) >= 3.0,
+	_check(scene.part_effects.burn_ages().has("kastelli_f16") and float(scene.part_effects.burn_ages()["kastelli_f16"]) >= 3.0,
 		"yangın yaşı ilerler")
-	_check(saved_state.get("burn_ages", {}).has("kastelli_aircraft_2"), "yangın yaşı kayda yazılır")
+	_check(saved_state.get("burn_ages", {}).has("kastelli_f16"), "yangın yaşı kayda yazılır")
 	# Hasar harekât boyunca kalır: bölge kaydına yazılır (KURALLAR §82).
 	var snapshot: Dictionary = preload("res://scripts/systems/world_state.gd").capture(objects, scene._fog)
-	_check(int(snapshot.targets["souda_nb_ship_1"].hp) == 0 and int(snapshot.targets["kastelli_tower_1"].hp) == 90, "bölge kaydı hedef canlarını tutar")
-	_check(preload("res://scripts/systems/world_state.gd").max_hps(catalog, "girit_strike").is_empty(), "düşman onarmaz: bölge tanımı yok")
+	_check(int(snapshot.targets["souda_nb_supply"].hp) == 0 and int(snapshot.targets["kastelli_tower_1"].hp) == 90, "bölge kaydı hedef canlarını tutar")
+	# Sabit hedefler onarılır, imha edilen geri gelmez (KURALLAR §83, §123).
+	var World := preload("res://scripts/systems/world_state.gd")
+	var limits: Dictionary = World.max_hps(catalog, "girit_strike")
+	_check(limits.size() == 38 and int(limits["carrier_1"]) == 600, "onarım sınırları görevden okunur")
+	snapshot.targets["kastelli_tower_1"].hp = 40
+	World.repair_day(snapshot, limits, catalog.settings["enemy_repair"])
+	_check(int(snapshot.targets["kastelli_tower_1"].hp) > 40 and int(snapshot.targets["souda_nb_supply"].hp) == 0, "hasarlı onarılır, imha edilen kalır")
 	_finish()
 
 

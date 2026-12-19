@@ -78,7 +78,7 @@ func _girit() -> void:
 		await process_frame
 	var aircraft: Node2D = scene._aircraft
 	var combat: RefCounted = scene._combat
-	var target: Node2D = scene._find_ground_object("kastelli_aircraft_2")
+	var target: Node2D = scene._find_ground_object("kastelli_f16")
 	aircraft.position = target.position + Vector2(500, 0)
 	aircraft.command_move(target.position)
 	aircraft.select_munition("standard")

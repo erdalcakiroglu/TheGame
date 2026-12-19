@@ -510,10 +510,11 @@ func _mission(pack: Dictionary) -> Dictionary:
 		"strike":
 			# Taarruz harekâtı (KURALLAR §115): hedefler haritadaki üs parçalarına bağlanır; hasar harekât boyunca kalır.
 			var spawns := _targets(spec.get("targets"), map)
-			if spawns.is_empty() or not _number(spec.get("reward_multiplier", 1.0), 0.1, 10.0):
+			var ships: Variant = _ships(spec.get("ships", []), map)
+			if spawns.is_empty() or ships == null or not _number(spec.get("reward_multiplier", 1.0), 0.1, 10.0):
 				return {}
 			m.objective = "strike"
-			m.object_spawns = spawns
+			m.object_spawns = spawns + ships
 			m.world_id = pack.id
 			m.grade = "hard"
 			m.reward_multiplier = float(spec.get("reward_multiplier", 1.0))
@@ -559,15 +560,48 @@ func _targets(list: Variant, map: Dictionary) -> Array:
 	var spawns := []
 	for item: Variant in list:
 		if not item is Dictionary or not _id(item.get("id")) or not _id(item.get("target_id")) or seen.has(item.id) \
-				or not item.get("part") is String or not _number(item.get("along", 0.5), 0.0, 1.0):
+				or not _number(item.get("along", 0.5), 0.0, 1.0):
 			return []
 		for key: String in item.keys():
-			if key not in ["id", "target_id", "part", "along"]:
+			if key not in ["id", "target_id", "part", "parts", "along"]:
 				return []
-		var at: Variant = part_point(map, item.part, float(item.get("along", 0.5)))
-		if at == null or seen.has("%s@%s" % [item.part, at]):
+		# Tek parça (`part`) ya da tek hedef sayılan parça kümesi (`parts`, KURALLAR §123).
+		var parts: Variant = item.get("parts", [item.get("part")])
+		if item.has("part") == item.has("parts") or not parts is Array or parts.is_empty() or parts.size() > 12:
 			return []
+		var center := Vector2.ZERO
+		for part: Variant in parts:
+			if not part is String:
+				return []
+			var at: Variant = part_point(map, part, float(item.get("along", 0.5)))
+			if at == null or seen.has("%s@%s" % [part, at]):
+				return []
+			seen["%s@%s" % [part, at]] = true
+			center += at
+		center /= float(parts.size())
 		seen[item.id] = true
-		seen["%s@%s" % [item.part, at]] = true
-		spawns.append({"id": item.id, "target_id": item.target_id, "part": item.part, "position": [at.x, at.y]})
+		var spawn := {"id": item.id, "target_id": item.target_id, "part": parts[0], "position": [center.x, center.y]}
+		if parts.size() > 1:
+			spawn["parts"] = parts.duplicate()
+		spawns.append(spawn)
+	return spawns
+
+
+## Devriye gemisi hedefleri (KURALLAR §123): [{id, target_id, class, speed, route: [[x, y], ...]}]. Geçersizse null.
+func _ships(list: Variant, map: Dictionary) -> Variant:
+	if not list is Array or list.size() > 16:
+		return null
+	var seen := {}
+	var spawns := []
+	for item: Variant in list:
+		if not item is Dictionary or not _id(item.get("id")) or not _id(item.get("target_id")) or seen.has(item.id) \
+				or item.get("class") not in ["carrier", "frigate", "corvette"] or not _number(item.get("speed"), 0.1, 40.0) \
+				or not item.get("route") is Array or item.route.size() < 3 or item.route.size() > 16:
+			return null
+		for point: Variant in item.route:
+			if not _point(point, map.world_size):
+				return null
+		seen[item.id] = true
+		spawns.append({"id": item.id, "target_id": item.target_id, "ship_class": item["class"], "position": item.route[0],
+			"route": item.route.duplicate(true), "speed": float(item.speed)})
 	return spawns

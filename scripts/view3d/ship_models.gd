@@ -132,3 +132,51 @@ static func build_supply(ship: Node3D) -> void:
 	for x in [-3.5, 3.5]:
 		Models.part(ship, Models.box(Vector3(1.2, 1.2, 70)), Vector3(x, 6.8, -10), dark)
 	_block(ship, Vector3(0, 6, -46), Vector3(12, 2.5, 10), 0.8, deck, deck)
+
+
+## Uçak gemisi (KURALLAR §123): düz uçuş güvertesi, sancakta ada, güvertede park uçakları. Boy LENGTH ölçeğindedir,
+## burun yerel -Z yönünde, su hattı y = 0. Dönen düğüm radardır.
+static func build_carrier(ship: Node3D) -> Node3D:
+	var hull := Models.material(Color("7d8a93"), 0.7, 0.15)
+	var deck := Models.material(Color("3a4249"), 0.9)
+	var light := Models.material(Color("b5c2c9"))
+	var dark := Models.material(Color("202f3b"))
+	var white := Models.material(Color("e6e8d5"))
+	var yellow := Models.material(Color("d8b73a"))
+	var rim := PackedVector3Array()
+	var keel := PackedVector3Array()
+	for point in [Vector2(-9, 58), Vector2(-11, 44), Vector2(-12, 0), Vector2(-10, -36), Vector2(0, -58),
+			Vector2(10, -36), Vector2(12, 0), Vector2(11, 44), Vector2(9, 58)]:
+		rim.append(Vector3(point.x, 7.0, point.y))
+		keel.append(Vector3(point.x * 0.72, -3, point.y * 0.94))
+	_shell(ship, keel, rim, hull, deck)
+	# Uçuş güvertesi gövdeden geniştir; iskelede açılı pist çıkıntısı.
+	var low := PackedVector3Array()
+	var top := PackedVector3Array()
+	for point in [Vector2(-12, 58), Vector2(-19, 30), Vector2(-19, -8), Vector2(-9, -30), Vector2(-7, -58),
+			Vector2(7, -58), Vector2(14, -30), Vector2(14, 58)]:
+		low.append(Vector3(point.x, 7.0, point.y))
+		top.append(Vector3(point.x, 8.6, point.y))
+	_shell(ship, low, top, hull, deck)
+	Models.part(ship, Models.box(Vector3(0.5, 0.1, 84)), Vector3(-7, 8.7, 12), white, Vector3(0, -0.14, 0))
+	for x in [-14.5, 0.5]:
+		Models.part(ship, Models.box(Vector3(0.35, 0.1, 80)), Vector3(x, 8.7, 14), yellow, Vector3(0, -0.14, 0))
+	for z in [-52.0, -44.0, -36.0, -28.0]:
+		Models.part(ship, Models.box(Vector3(0.5, 0.1, 5)), Vector3(0, 8.7, z), white)
+	# Ada: köprüüstü, baca, direk ve döner radar (sancak).
+	_block(ship, Vector3(10.5, 8.6, 8), Vector3(6, 8, 18), 0.85, light, deck)
+	_block(ship, Vector3(10.5, 16.6, 5), Vector3(5, 3, 8), 1.05, dark, light)
+	_block(ship, Vector3(10.5, 19.6, 10), Vector3(4, 5, 6), 0.7, light, dark)
+	Models.part(ship, Models.cylinder(0.15, 0.3, 12), Vector3(10.5, 27, 3), dark)
+	var radar := Node3D.new()
+	radar.name = "Radar"
+	ship.add_child(radar)
+	radar.position = Vector3(10.5, 32, 3)
+	Models.part(radar, Models.box(Vector3(8, 2.4, 0.7)), Vector3.ZERO, light)
+	# Güvertede park uçakları (yalnız görüntü): gövde, delta kanat, kuyruk.
+	for spot in [Vector3(9, 8.6, -20), Vector3(9, 8.6, -12), Vector3(9, 8.6, 26), Vector3(9, 8.6, 35),
+			Vector3(9, 8.6, 44), Vector3(-13, 8.6, 34), Vector3(-13, 8.6, 43)]:
+		Models.part(ship, Models.box(Vector3(1.0, 1.0, 6.5)), spot + Vector3(0, 0.9, 0), light)
+		Models.part(ship, Models.box(Vector3(5.0, 0.2, 2.2)), spot + Vector3(0, 0.8, 0.8), light)
+		Models.part(ship, Models.box(Vector3(0.2, 1.4, 1.2)), spot + Vector3(0, 2.0, 2.8), dark)
+	return radar

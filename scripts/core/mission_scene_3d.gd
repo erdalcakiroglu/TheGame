@@ -35,6 +35,8 @@ const Daytime := preload("res://scripts/view3d/daytime.gd")
 const Weather3D := preload("res://scripts/view3d/weather_3d.gd")
 const FlightHud := preload("res://scripts/ui/flight_hud.gd")
 const TargetWindow := preload("res://scripts/view3d/target_window.gd")
+const ShipTargetView := preload("res://scripts/view3d/ship_target_view.gd")
+const ShipModels := preload("res://scripts/view3d/ship_models.gd")
 const TargetReticle := preload("res://scripts/ui/target_reticle.gd")
 const TargetMarks := preload("res://scripts/ui/hud/target_marks.gd")
 const RadarScope := preload("res://scripts/ui/radar_scope.gd")
@@ -990,21 +992,28 @@ func _setup_targets() -> void:
 	var thermal_look: Dictionary = _view_settings["target_window"]["thermal"]
 	for object in _ground_objects:
 		var defense := _air_defenses.has(object)
-		var view: Node3D = DefenseView.new() if defense else (BasePartView.new() if object.part != "" else GroundTargetView.new())
+		var looping: bool = naval_traffic != null and not object.route.is_empty()
+		var view: Node3D = DefenseView.new() if defense else (ShipTargetView.new() if looping \
+			else (BasePartView.new() if object.part != "" else GroundTargetView.new()))
 		var hull: Node3D = null
 		if object.part != "":   # üs parçası (KURALLAR §115): model üs görünümündedir, görünüm yalnız bağlanır
 			world.add_child(view)
 			var part: Node3D = _base_part(object.part)
 			var at: Vector2 = object.position
 			view.setup_part(object, part, Vector3(at.x, terrain.get_surface(at), at.y), object.get_visual_size(), part_effects, _part_scale,
-				1.0 / _unit_m if _unit_m > 0.0 else 0.1)
+				1.0 / _unit_m if _unit_m > 0.0 else 0.1,
+				object.parts.slice(1).map(_base_part).filter(func(node): return node != null))
+		elif looping:   # gerçek ölçekli devriye gemisi (§123)
+			var length: float = object.get_visual_size() * 2.0 if _unit_m <= 0.0 else float(catalog.get_ground_target(object.target_id)["visual"]["size_m"]) / _unit_m
+			var ship_hull: Node3D = naval_traffic.register(view, object, length)
+			view.setup_ship(object, ship_hull, object.get_visual_size(), part_effects, _part_scale, 1.0 / _unit_m)
 		elif naval_traffic != null and object.ship_class != "":
 			hull = naval_traffic.register(view, object)
 		else:
 			world.add_child(view)
-		if object.part == "":
+		if object.part == "" and not looping:
 			view.setup(object, _target_ground(object), object.get_visual_size(), effects_3d, hull)
-		if object.part != "":
+		if object.part != "" or looping:
 			pass
 		elif defense:
 			view.setup_defense(terrain, sight, aircraft_view)
@@ -1201,8 +1210,26 @@ func _on_attack_effect(result: Dictionary) -> void:
 			effects.depot_blast(view.target.instance_id)
 		elif view.target.target_id == "base_fuel_tank":
 			effects.fuel_blast(at)
+		_secondary_blasts(view, effects, at)
 	else:
 		effects.impact(to)
+
+
+## Mühimmat ya da akaryakıt taşıyan hedefin art arda patlamaları (KURALLAR §123): `ground_targets.json › blast`.
+## `at` efekt katmanının ölçeğindedir; patlama yerleri sabit açılarla dağılır (rastgelelik yok).
+func _secondary_blasts(view: Node3D, effects: Effects3D, at: Vector3) -> void:
+	var blast: Dictionary = catalog.get_ground_target(str(view.target.get("target_id") if view.target.get("target_id") != null else "")).get("blast", {})
+	if blast.is_empty():
+		return
+	var radius := float(blast["radius_m"]) / maxf(_unit_m, 1.0) / (_part_scale if effects == part_effects else 1.0)
+	var bursts := int(blast["bursts"])
+	effects.fuel_blast(at)
+	for i in bursts:
+		var spot := at + Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * radius * (0.35 + 0.65 * float(i + 1) / float(bursts))
+		_cues.after(float(blast["seconds"]) * float(i + 1) / float(bursts), func():
+			effects.fuel_blast(spot)
+			if i % 3 == 0:
+				effects.explosion(spot))
 
 
 func _impact_point(view: Node3D, hit: bool) -> Vector3:

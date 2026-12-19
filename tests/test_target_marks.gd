@@ -94,11 +94,12 @@ func _girit() -> void:
 	for i in 5:
 		await process_frame
 	var aircraft: Node2D = scene._aircraft
-	var target: Node2D = scene._find_ground_object("kastelli_aircraft_2")
+	var target: Node2D = scene._find_ground_object("kastelli_f16")
 	aircraft.position = target.position + Vector2(600, 0)
 	aircraft.command_move(target.position)
 	scene.altitude.set_level(2)
-	for i in 240:
+	for i in 240:   # uçak aynı uzaklıkta tutulur: kare süresine bağlı olarak hedefin üstüne varmasın
+		aircraft.position = target.position + Vector2(600, 0)
 		await process_frame
 	var marks: Dictionary = scene.mark_layout()
 	var kastelli: Array = marks.keys().filter(func(id): return str(id).begins_with("kastelli"))
@@ -111,7 +112,7 @@ func _girit() -> void:
 		for other in kastelli:
 			if other != id:
 				closest = minf(closest, marks[id].distance_to(marks[other]))
-	_check("Kastelli'nin 11 hedefi işaretli, işaretler ayrık", kastelli.size() == 11 and closest >= spacing - 0.01, [kastelli.size(), closest])
+	_check("Kastelli'nin 7 hedefi işaretli, işaretler ayrık", kastelli.size() == 7 and closest >= spacing - 0.01, [kastelli.size(), closest])
 	_check("her işarete tıklayınca kendi hedefi seçilir", wrong.is_empty(), wrong)
 	var camera: Camera3D = scene.get_viewport().get_camera_3d()
 	var aim: Vector2 = camera.unproject_position(scene.target_views[target.instance_id].get_aim_point())

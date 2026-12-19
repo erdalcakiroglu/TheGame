@@ -1597,8 +1597,8 @@ Genel görünümde bitki çizilmez; 102 ile 90 arasındaki fark ölçüm oynamas
 - **Kurallar:** §112 ile aynı. Veri: `map.json › air_bases › tympaki`. İnceleme sahnesi: 14. bakış "Tympaki Hava Üssü" (yalnız düğme).
 
 ## 115. Girit Harekâtı: üs parçaları ayrı hedef (kullanıcı kararı, 19 Aralık 2026: "Havaalanındaki pist, uçaklar, hangarlar, yakıt depoları ve kule ayrı ayrı hedef olmalı"; "tek bir operasyon ve çoklu UAV saldırısı yapılacak. Oyuncu oyunu tamamlayana kadar saldırabilecek")
-- **Tek harekât:** `content/girit_strike_v1` paketi (`mode: strike`). Üç hava üssü ve üç deniz üssündeki 50 parça ayrı hedeftir; hepsi devre dışı kalınca ve uçak üsse dönünce harekât biter. Süre sınırı yok. Serbest uçuş (`girit_recon`) hedefsiz kalır.
-- **Kalıcılık:** harekâtın kendi bölge kaydı vardır (§82, `world_id` = paket kimliği): vurulan hedef, görev bırakılsa ya da uçak düşse de sonraki denemede vurulmuş kalır. Bölge tanımı olmadığı için düşman onarmaz (§83 uygulanmaz).
+- **Tek harekât:** `content/girit_strike_v1` paketi (`mode: strike`). Üç hava üssü ve üç deniz üssündeki parçalar ve devriye gemileri hedeftir (50 idi; §123 ile 38); hepsi devre dışı kalınca ve uçak üsse dönünce harekât biter. Süre sınırı yok. Serbest uçuş (`girit_recon`) hedefsiz kalır.
+- **Kalıcılık:** harekâtın kendi bölge kaydı vardır (§82, `world_id` = paket kimliği): vurulan hedef, görev bırakılsa ya da uçak düşse de sonraki denemede vurulmuş kalır. Hasarlı sabit hedefler görevler arasında onarılır (§123).
 - **Çoklu İHA:** görev içindeki hangar kuralı (§51) geçerlidir: uçak üste yeniden silahlanır, hangardaki diğer İHA'larla sortiye devam edilir.
 - **Hedef türleri** (`data/ground_targets.json`, `shape: base_part`; karşılaştırma: havaalanı 150, karakol gemisi 120):
 
@@ -1617,7 +1617,7 @@ Genel görünümde bitki çizilmez; 102 ile 90 arasındaki fark ölçüm oynamas
 - **Pist:** her pistte eksen üzerinde iki kesme noktası (`along` 0,3 ve 0,7); ikisi de vurulunca pist kapanmış sayılır.
 - **Sayılar** (kullanıcı: "Suda hava üssünde 5 sığınak yeterli olur... çoklu sayıları uygun şekilde azaltalım, birebir olması gerekmez"): Suda Hava Üssü 5 sığınak (28 idi), 11 bina (26 idi), silahlandırma alanında 4 F-16; Kastelli'ye kule, 2 yakıt tankı ve apronunda 4 F-16 eklendi; Suda Deniz Üssü 4 gemi (7 idi). Hedef dağılımı: 6 pist noktası, 5 sığınak, 8 F-16, 5 hangar, 9 yakıt tankı, 2 kule, 8 gemi, 5 iskele, 2 vinç. Tympaki'de yalnız pist hedeftir (§114: bina yok).
 - **F-16:** yalnız görüntü modeli (`base_buildings.gd › fighter`): boy 15 m, kanat 10 m; bayrak ve işaret taşımaz. Veri: `map.json › air_bases › aircraft` (`at`, `heading_deg`).
-- **Savunma yok** (kullanıcı: "Şimdilik savunmasız"): üsler ateş etmez; gemilerde gemi savunması yoktur.
+- **Savunma** (kullanıcı: "Şimdilik savunmasız"): üsler ateş etmez; devriye gemilerinin savunması vardır (§123).
 - **Görünürlük:** üsler bilinen sabit tesislerdir; haritada sis alanı olmadığı için hedefler görev başında görünür.
 - **Hasar:** alan hasarı yoktur (§4): her atış yalnız seçilen parçaya işler. Sığınak zırhı uygulanmadı (can yüksek tutuldu).
 - **Ödül:** görev çarpanı 3 (`mission.json › reward_multiplier`), derece "zor".
@@ -1709,3 +1709,30 @@ Yalnız gerçek ölçekli haritada (`map.json › unit_m`, §117); eski haritala
 Süzülme oranları ve hızlar **oyun varsayımıdır**: üreticiler azami menzili verir, bırakma koşulu tablosu yayımlamaz (kaynaklar `docs/TEKNIK_BILGILER.md`).
 - **Görev hazırlığı:** gerçek ölçekli haritada mühimmat kartı seçili uçağın Alçak–Yüksek erişimini yazar (ör. MAM-L 2–12 km); ipucu iki irtifayı açıklar.
 - **Kod:** `scripts/systems/release_envelope.gd`; `CombatSystem.release_rules`, `height_above`. Denetim: `tests/test_release.gd`.
+
+## 123. Girit: toplu hedefler, devriye filosu, uçak gemisi ve lojistik gemileri (kullanıcı kararı, 19 Aralık 2026: "Pistteki F-16'ları ve tek hedef yapalım... Hedef sayısı çok fazla görünüyor")
+- **Toplu hedef:** bir üsteki park halindeki F-16'lar tek hedeftir (Suda, Kastelli); bir üsteki yakıt tankları tek hedeftir (Suda Hava Üssü, Kastelli, Marathi, Kyriamadi; hiçbir üste 4 tanktan fazlası yoktur, "4'ü tek hedef" üs başına uygulandı). Hasar aldıkça parçalar canla orantılı olarak tek tek yıkılır. Paket biçimi: `part` yerine `parts` (en çok 12); konum parçaların ortasıdır.
+- **Hedef sayısı:** 50 → 38 (33 sabit + 5 devriye gemisi).
+- **Devriye filosu:** `mission.json › ships`: `{id, target_id, class (carrier | frigate | corvette), speed, route}`; rota 3–16 noktalı kapalı döngüdür ve sudadır. Gemiler rotayı sürekli döner, imha edilen durur, yanar ve batar. Rotalar ana üsten en az 12 km uzaktadır. 1 uçak gemisi ve 2 fırkateyn, 1 korvet Suda–Marathi açıklarında; 1 korvet Kyriamadi yakınındadır. Suda ve Marathi'de demirli savaş gemileri ve Kyriamadi'nin iki devriye botu kaldırıldı; yerlerini devriyedekiler aldı.
+- **Gemi savunması:** `ground_targets.json › onboard_defense` (`own: true`): savunma gemiyle birlikte gider, geminin canı `active_min_hp_percent` (%50) altına inince susar. Değerler `data/air_defense.json`:
+
+| Savunma | Gemi | Menzil | Tavan | Güdüm | Atış aralığı | İsabet | Hasar | Kilit |
+|---|---|---|---|---|---|---|---|---|
+| ESSM (`sea_sparrow`) | fırkateyn | 563 birim (≈19 km) | 15.000 m | radar | 14 s | %45 | 35 | 4 s |
+| RAM (`ram`) | korvet, uçak gemisi | 408 birim (≈10 km) | 5.000 m | kızılötesi | 8 s | %50 | 30 | 2 s |
+
+- **Hedef türleri** (`data/ground_targets.json`):
+
+| Tür | Can | Gerçek boy | Not |
+|---|---|---|---|
+| `base_aircraft_park` F-16 parkı | 180 | 110 m | 4 uçak |
+| `base_fuel_farm` yakıt deposu | 160 | 90 m | art arda patlama |
+| `carrier` uçak gemisi | 600 | 330 m | RAM |
+| `escort_frigate` fırkateyn | 160 | 135 m | ESSM |
+| `escort_corvette` korvet | 100 | 90 m | RAM |
+| `supply_ship` lojistik destek gemisi | 60 | 150 m | savunmasız, büyük patlama |
+
+- **Lojistik gemileri:** Suda ve Marathi rıhtımlarında birer tane, demirlidir. İçindeki mühimmat ve yakıt art arda patlar (`blast`: patlama sayısı, süre, yarıçap; lojistik gemisi 12 / 5 s / 60 m, yakıt deposu 5 / 2,5 s / 60 m). Patlamalar görüntüdür, komşu hedefe hasar vermez (§4).
+- **Onarım:** Girit Harekâtı'nda hasarlı (yıkılmamış) sabit hedefler artık §83'e göre görevler arasında onarılır (günde en çok canın %15'i; ağır hasarda yavaş). Yıkılan hedef yıkık kalır. §115'teki "düşman onarmaz" bu kuralla kalkmıştır.
+- **Sayılar oyun değeridir:** can, atış aralığı, isabet, hasar ve patlama değerleri denge için seçildi; oynanarak dengelenmedi.
+- **Denetim:** `tests/test_girit_strike.gd`, `tests/test_girit_fleet.gd`.

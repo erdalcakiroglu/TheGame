@@ -1,0 +1,140 @@
+extends SceneTree
+## Girit donanması (KURALLAR §123): devriye gemileri, gemi savunması, lojistik gemisinin patlaması, parça kümesi.
+const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const SaveService := preload("res://scripts/core/save_service.gd")
+const OptionsService := preload("res://scripts/core/options_service.gd")
+const MissionSave := preload("res://scripts/core/mission_save_service.gd")
+const ShipTargetView := preload("res://scripts/view3d/ship_target_view.gd")
+
+var _total := 0
+var _failed := 0
+
+
+func _init() -> void:
+	SaveService.path = "user://test_fleet_save.json"
+	OptionsService.path = "user://test_fleet_options.json"
+	MissionSave.path = "user://test_fleet_sortie.json"
+	MissionSave.delete()
+	DirAccess.remove_absolute(SaveService.path)
+	await process_frame
+	var catalog: RefCounted = preload("res://scripts/data/catalog_loader.gd").new()
+	catalog.load_all()
+	SaveService.load_or_create(catalog)
+	SceneFlow.start_mission(self, catalog, {"light": 4}, "clear", "girit_strike", "ac_1")
+	var scene: Node = null
+	var limit := Time.get_ticks_msec() + 90000
+	while Time.get_ticks_msec() < limit:
+		await process_frame
+		if current_scene != null and current_scene.is_node_ready() and str(current_scene.name).begins_with("MissionScene"):
+			scene = current_scene
+			break
+	if scene == null or scene.get("world") == null:
+		_check("sahne açılır", false, null)
+		_finish()
+		return
+	for i in 3:
+		await process_frame
+	scene.set_process(false)
+	_fleet(scene)
+	await _blasts(scene)
+	_group(scene)
+	_finish()
+
+
+func _fleet(scene: Node) -> void:
+	var ships: Array = scene._ground_objects.filter(func(o): return o.ship_class != "")
+	var classes := {}
+	for ship in ships:
+		classes[ship.ship_class] = int(classes.get(ship.ship_class, 0)) + 1
+	_check("1 uçak gemisi, 2 fırkateyn, 2 korvet devriyede", classes == {"carrier": 1, "frigate": 2, "corvette": 2}, classes)
+	var dry: Array = []
+	var near_base := INF
+	var home: Vector2 = scene._aircraft.get_recovery_point()
+	for i in scene.naval_patrol.ships.size():
+		var path: Curve2D = scene.naval_patrol.route_of(i)
+		var length := path.get_baked_length()
+		for k in 200:
+			var at := path.sample_baked(length * k / 200.0)
+			near_base = minf(near_base, at.distance_to(home))
+			if scene.terrain.get_surface(at) > 0.05:
+				dry.append([scene.naval_patrol.ships[i].instance_id, Vector2i(at)])
+	_check("rotaların her noktası denizde", dry.is_empty(), dry.slice(0, 6))
+	_check("hiçbir rota ana üsse 12 km'den yaklaşmaz", near_base * scene._unit_m > 12000.0, near_base * scene._unit_m / 1000.0)
+	var before: Array = ships.map(func(s): return s.position)
+	scene.naval_patrol.update(30.0)
+	var moved := range(ships.size()).all(func(i): return ships[i].position.distance_to(before[i]) > 50.0 and ships[i].is_moving())
+	_check("gemiler yol alır", moved, range(ships.size()).map(func(i): return ships[i].position.distance_to(before[i])))
+	var guns := {}
+	for ship in ships:
+		guns[ship.instance_id] = [ship.onboard_defense.defense_id if "defense_id" in ship.onboard_defense else "",
+			ship.onboard_defense.weapon_range * scene._unit_m / 1000.0, ship.onboard_defense.position == ship.position]
+	var frigate: Node2D = scene._find_ground_object("frigate_1")
+	var corvette: Node2D = scene._find_ground_object("corvette_1")
+	_check("fırkateyn Sea Sparrow (19 km), korvet ve uçak gemisi RAM (10 km); savunma gemiyle gider",
+		absf(guns["frigate_1"][1] - 19.0) < 0.3 and absf(guns["corvette_1"][1] - 10.0) < 0.2 and absf(guns["carrier_1"][1] - 10.0) < 0.2
+		and guns.values().all(func(g): return g[2]), guns)
+	_check("gemi adları sınıfına göre", frigate.display_name == "Fırkateyn" or frigate.display_name == "Frigate", frigate.display_name)
+	var view: Node3D = scene.target_views["frigate_1"]
+	scene.naval_traffic.update(30.0)
+	_check("gemi görünümü gerçek boyda, konumu kuraldan", view is ShipTargetView
+		and Vector2(view.position.x, view.position.z).distance_to(frigate.position) < 0.1
+		and absf(view._model.get_child(0).scale.x * 116.0 - 135.0 / scene._unit_m) < 0.1, [view.position, view._model.get_child(0).scale])
+	var carrier: Node3D = scene.target_views["carrier_1"]
+	_check("uçak gemisi büyük ve tek hedef", scene._find_ground_object("carrier_1").max_hp == 600
+		and carrier._model.get_child(0).scale.x > view._model.get_child(0).scale.x * 2.0, carrier._model.get_child(0).scale)
+	# Savunma: uçak fırkateynin 8 km yakınında yüksekte → kilitlenir ve ateş eder.
+	var aircraft: Node2D = scene._aircraft
+	aircraft.position = frigate.position + Vector2(800, 0)
+	_check("fırkateynin savunması uçağı görür", scene.sight.engages(frigate.onboard_defense, frigate.onboard_defense.weapon_range) or
+		frigate.onboard_defense.position.distance_to(aircraft.position) <= frigate.onboard_defense.weapon_range, frigate.onboard_defense.weapon_range)
+	corvette.apply_damage(corvette.max_hp)
+	scene.naval_patrol.update(31.0)
+	var stopped: Vector2 = corvette.position
+	scene.naval_patrol.update(60.0)
+	scene.naval_traffic.update(60.0)
+	_check("batan korvet durur, savunması susar, yana yatar", corvette.position == stopped and corvette.onboard_defense.is_disabled
+		and absf(scene.target_views["corvette_1"].rotation.z) > 0.3, scene.target_views["corvette_1"].rotation)
+
+
+func _blasts(scene: Node) -> void:
+	var supply: Node2D = scene._find_ground_object("souda_nb_supply")
+	_check("lojistik gemisi zayıf: tek MAM-L yeter", supply.max_hp <= 60, supply.max_hp)
+	var blasts := []
+	scene.part_effects.blasted.connect(func(_at, _power): blasts.append(1))
+	supply.apply_damage(supply.max_hp)
+	scene._on_attack_effect({"ok": true, "hit": true, "target_id": supply.instance_id, "target_disabled": true})
+	var first := blasts.size()
+	var limit := Time.get_ticks_msec() + 9000
+	while Time.get_ticks_msec() < limit and blasts.size() < first + 12:
+		await process_frame
+	_check("art arda patlamalar ve süren yangın", first >= 2 and blasts.size() >= first + 12
+		and scene.part_effects.burn_ages().has(supply.instance_id), [first, blasts.size()])
+
+
+func _group(scene: Node) -> void:
+	var park: Node2D = scene._find_ground_object("kastelli_f16")
+	var view: Node3D = scene.target_views[park.instance_id]
+	_check("dört F-16 tek hedef", park.parts.size() == 4 and view._nodes.size() == 4, park.parts)
+	park.apply_damage(park.max_hp / 2)
+	view.show_damage(park.get_state_index(), park.hp)
+	_check("yarı hasarda iki uçak yıkık", view._ruined == 2 and not view._wrecked, view._ruined)
+	park.apply_damage(park.max_hp)
+	view.show_damage(park.get_state_index(), park.hp)
+	_check("imhada dördü de yıkık", view._ruined == 4 and view._wrecked, view._ruined)
+
+
+func _finish() -> void:
+	DirAccess.remove_absolute(SaveService.path)
+	DirAccess.remove_absolute(OptionsService.path)
+	MissionSave.delete()
+	print("%d test, %d başarısız" % [_total, _failed])
+	quit(1 if _failed > 0 else 0)
+
+
+func _check(name: String, ok: bool, detail: Variant) -> void:
+	_total += 1
+	if ok:
+		print("PASS  ", name)
+	else:
+		_failed += 1
+		print("FAIL  ", name, "  ", detail)
