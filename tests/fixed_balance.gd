@@ -45,6 +45,10 @@ const START_STOCK := {"light": 16, "standard": 8, "heavy": 4, "teber": 4, "tolun
 	"brimstone": 2, "paveway4": 2, "gbu39": 4, "ba7": 4, "ft9": 4, "ft7": 2, "somj": 0}
 
 
+const MAX_STOCK := {"light": 40, "standard": 24, "heavy": 16, "teber": 12, "tolun": 12, "cirit": 40, "lumtas": 24, "hellfire": 24,
+	"brimstone": 16, "paveway4": 12, "gbu39": 12, "ba7": 24, "ft9": 24, "ft7": 8, "somj": 4}
+
+
 static func pin_start(catalog: RefCounted) -> void:
 	pin_scenarios(catalog)
 	catalog.settings["fleet_settings"].erase("starting_aircraft_ids")
@@ -53,6 +57,7 @@ static func pin_start(catalog: RefCounted) -> void:
 	catalog.settings["economy_settings"]["starting_credits"] = 1500
 	for id in START_STOCK:
 		catalog.get_munition(id)["supply"]["starting_stock"] = START_STOCK[id]
+		catalog.get_munition(id)["supply"]["max_stock"] = MAX_STOCK[id]
 
 
 ## Küçük sahne testleri gerçek kariyerden bağımsızdır. Bu örnekler yalnızca bellekte oluşturulur.

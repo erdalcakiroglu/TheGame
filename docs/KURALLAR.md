@@ -1013,21 +1013,21 @@ Değerler `data/munitions.json` (`supply`) ve `data/game_settings.json` (`econom
 
 | Mühimmat | paket | paket fiyatı | teslim | başlangıç | üst sınır |
 |---|---|---|---|---|---|
-| MAM-C (light) | 4 | 20 | 1 gün | 40 | 40 |
-| MAM-L (standard) | 2 | 40 | 1 gün | 24 | 24 |
-| MAM-T (heavy) | 2 | 80 | 2 gün | 16 | 16 |
-| Teber-82 (teber) | 2 | 120 | 2 gün | 12 | 12 |
-| Tolun (tolun) | 1 | 70 | 3 gün | 12 | 12 |
-| Cirit (cirit) | 4 | 20 | 1 gün | 40 | 40 |
-| L-UMTAS (lumtas) | 2 | 50 | 1 gün | 24 | 24 |
-| AGM-114R Hellfire (hellfire) | 2 | 50 | 1 gün | 24 | 24 |
-| Brimstone 3 (brimstone) | 2 | 80 | 2 gün | 16 | 16 |
-| Paveway IV (paveway4) | 2 | 130 | 2 gün | 12 | 12 |
-| GBU-39 SDB (gbu39) | 1 | 60 | 3 gün | 12 | 12 |
-| Blue Arrow 7 (ba7) | 2 | 40 | 1 gün | 24 | 24 |
-| FT-9 (ft9) | 2 | 40 | 1 gün | 24 | 24 |
-| FT-7 (ft7) | 1 | 60 | 3 gün | 8 | 8 |
-| SOM-J (somj) | 1 | 150 | 4 gün | 4 | 4 |
+| MAM-C (light) | 4 | 20 | 1 gün | 160 | 160 |
+| MAM-L (standard) | 2 | 40 | 1 gün | 96 | 96 |
+| MAM-T (heavy) | 2 | 80 | 2 gün | 64 | 64 |
+| Teber-82 (teber) | 2 | 120 | 2 gün | 48 | 48 |
+| Tolun (tolun) | 1 | 70 | 3 gün | 48 | 48 |
+| Cirit (cirit) | 4 | 20 | 1 gün | 160 | 160 |
+| L-UMTAS (lumtas) | 2 | 50 | 1 gün | 96 | 96 |
+| AGM-114R Hellfire (hellfire) | 2 | 50 | 1 gün | 96 | 96 |
+| Brimstone 3 (brimstone) | 2 | 80 | 2 gün | 64 | 64 |
+| Paveway IV (paveway4) | 2 | 130 | 2 gün | 48 | 48 |
+| GBU-39 SDB (gbu39) | 1 | 60 | 3 gün | 48 | 48 |
+| Blue Arrow 7 (ba7) | 2 | 40 | 1 gün | 96 | 96 |
+| FT-9 (ft9) | 2 | 40 | 1 gün | 96 | 96 |
+| FT-7 (ft7) | 1 | 60 | 3 gün | 32 | 32 |
+| SOM-J (somj) | 1 | 150 | 4 gün | 16 | 16 |
 
 - **Hazırlık:** yükleme depodaki adedi aşamaz ("Depoda kalmadı"); kredi yüklemeyi etkilemez. Hazırlık ekranı yüklemenin değerini (birim değer × adet) bilgi olarak yazar.
 - **Görevde:** uçağa yüklenen mühimmat depodan çıkar; depo = stok − yükleme. Üste ikmal eksiği depodan tamamlar, depoda yoksa eksik yükler (uyarı). Yükleme azaltılınca ya da uçak değiştirilince üstündeki mühimmat depoya döner. Hangar penceresinde seçilebilen adet = depo + yerdeki uçağın üstündeki. Hangar dışı (hızlı) görevde depo sınırsızdır ve kayda işlenmez.
@@ -1082,13 +1082,13 @@ Değerler `data/munitions.json` (`somj`) içindedir. Sayıları kullanıcı onay
 
 | Mühimmat (kimlik) | Hasar | İsabet | Menzil / asgari | Güdüm | Hız | Yuva | Birim değer | Paket | Teslimat | Başlangıç | Üst sınır |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| SOM-J (`somj`) | 200 | %85 | 1830 / 0 | gps | 140 | 8 | 150 | 1 adet, 150 kredi | 4 gün | 4 (§77; önce 0) | 4 |
+| SOM-J (`somj`) | 200 | %85 | 1830 / 0 | gps | 140 | 8 | 150 | 1 adet, 150 kredi | 4 gün | 16 (§125) | 16 |
 
 - **Kaynak:** kullanıcının verdiği Roketsan föyü: menzil 200 km, uzunluk 3,9 m, ağırlık 540 kg, 140 kg yüksek patlayıcı parçacık etkili harp başlığı; güdüm INS, karıştırmaya dayanıklı GPS, arazi referanslı seyrüsefer ve kızılötesi görüntüleyici arayıcı; iç silah yuvasında ya da kanat altında taşınır.
 - **Menzil** §52 kuralıyla: 500 × √(200 / 15) ≈ 1830. Oyunun en uzun menzilli mühimmatıdır (TOLUN 1300).
 - **Hasar 200:** oyunun en yüksek hasarı (Teber-82 180); 140 kg harp başlığına ve seyir füzesinin isabet hassasiyetine göre seçildi. **Hız 140:** motorlu olduğu için süzülen mühimmatlardan (100–110) ve füzelerden (130) hızlıdır.
 - **Yuva 8:** 540 kg ağırlığa göre (Teber-82 5 yuva). ANKA-3 (10 yuva) ve Kızılelma (12) bir, Akıncı (18) iki adet taşır.
-- **Fiyat ve stok:** oyunun en pahalı mühimmatı (150 kredi, tek tek alınır, 4 günde gelir); başlangıç stoğu yoktur, depoda en çok 4 adet durur. Acil durum ücretsiz paketi (§72) en ucuz uyumlu mühimmatı verdiği için SOM-J'ye denk gelmez.
+- **Fiyat ve stok:** oyunun en pahalı mühimmatı (150 kredi, tek tek alınır, 4 günde gelir); depoda en çok 16 adet durur (§125). Acil durum ücretsiz paketi (§72) en ucuz uyumlu mühimmatı verdiği için SOM-J'ye denk gelmez.
 - **Taşıyan uçaklar:** Bayraktar Akıncı, Bayraktar Kızılelma, TUSAŞ ANKA-3 (uçak kartlarındaki üretici mühimmat listelerinde SOM / SOM-J geçer; atış testi bu aramada doğrulanmadı).
 - **Güdüm sadeleştirmesi:** oyunda `gps` sayılır (görüş hattı istemez, arazinin üstünden aşar). Kızılötesi arayıcı `seeker: true` ile işaretlidir: hareketli hedefe kamera teması istemez (§76).
 - Sınıf `standoff`; görünüm §42.
@@ -1742,3 +1742,9 @@ Süzülme oranları ve hızlar **oyun varsayımıdır**: üreticiler azami menzi
 - **İskeleler büyümez** (`skip: ["piers"]`): iç içe girerlerdi. Hedef olmayan binalar, pistler ve arazi aynıdır. Yakıt sahasında tankların arası da aynı oranda açılır.
 - Yalnız görüntüdür: konum, can, menzil, isabet ve rotalar değişmez. Yazı yüksekliği, sensör penceresi kadrajı ve tıklama payı büyük boya göredir.
 - Kyriamadi korvetinin rotası büyüyen gövde karaya değmesin diye doğuya alındı.
+
+## 125. Depo kapasitesi 4 katı (kullanıcı kararı, 19 Aralık 2026: "stok mühimmat kapasitesini 4 katına çıkaralım")
+- `data/munitions.json › supply`: her mühimmatta `max_stock` 4 katı (§72 tablosu güncel). `starting_stock` de 4 katıdır: §77'deki "yeni oyun dolu depoyla başlar" kuralı korunur.
+- Paket boyu, fiyat, teslim süresi ve uçağın yuva kapasitesi değişmez.
+- Mevcut kayıtlardaki adetler değişmez; yalnız üst sınır yükselir, fark satın alınarak doldurulur.
+- Depoyu üst sınıra dolduran ücretsiz acil mühimmat (§87) de artık 4 kat verir.
