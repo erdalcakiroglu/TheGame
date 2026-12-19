@@ -214,7 +214,21 @@ static func naval_valid(list: Variant, size: Array) -> bool:
 		for key in site.keys():
 			if key == "scale" and _number(site[key], 1, 40):
 				continue
-			if key != "id" and not (key in ["piers", "ships", "buildings"] and site[key] is Array):
+			if key != "id" and not (key in ["piers", "ships", "buildings", "yards", "fence", "props"] and site[key] is Array):
+				return false
+		# Büyütülmüş üssün beton sahası, çiti ve süsleri (KURALLAR §136).
+		if site.get("yards", []).size() > 8 or site.get("fence", []).size() > 16 or site.get("props", []).size() > 64:
+			return false
+		for yard: Variant in site.get("yards", []):
+			if not (_numbers(yard, 4, 0, maxf(size[0], size[1])) and yard[2] > yard[0] and yard[3] > yard[1]
+					and yard[2] - yard[0] <= 600 and yard[3] - yard[1] <= 600):
+				return false
+		for item: Variant in site.get("fence", []):
+			if not (item is Dictionary and item.keys() == ["points"] and _places(item.points, size, 2)):
+				return false
+		for item: Variant in site.get("props", []):
+			if not (item is Dictionary and _place(item.get("at"), size) and _number(item.get("heading_deg", 0), 0, 360)
+					and NAVAL_PROPS.has(item.get("kind"))):
 				return false
 		for item: Variant in site.get("piers", []):
 			if not (item is Dictionary and _point(item.get("at"), size) and _number(item.get("heading_deg"), 0, 360)
@@ -235,6 +249,7 @@ static func naval_valid(list: Variant, size: Array) -> bool:
 	return true
 
 
+const NAVAL_PROPS := ["watchtower", "floodlight", "radar", "truck", "tanker", "armored", "crates", "containers_a", "containers_b"]
 const AIR_BUILDINGS := ["warehouse", "office", "hangar", "tank", "tower"]
 const AIR_KEYS := ["runways", "taxiways", "aprons", "shelters", "buildings", "aircraft", "clear", "fence", "props"]
 const AIR_PROPS := ["firestation", "radar", "watchtower", "floodlight", "truck", "tanker", "armored", "crates"]

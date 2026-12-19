@@ -7,6 +7,9 @@ const Models := preload("res://scripts/view3d/models.gd")
 const TargetModels := preload("res://scripts/view3d/target_models.gd")
 const BaseModel := preload("res://scripts/view3d/base_model.gd")
 
+const UnitMeshes := preload("res://scripts/view3d/unit_meshes.gd")
+const Buildings := preload("res://scripts/view3d/base_buildings.gd")
+const FENCE_COLOR := Color("4a4f52")
 const DIR := "res://assets/models/ground/"
 ## tür → dosya, modeldeki kök, parça öneki, ön yüzü -Z'ye getiren dönüş (derece).
 const KINDS := {
@@ -21,6 +24,12 @@ const KINDS := {
 	"tank": {"file": "airfield", "node": "Airfield", "prefix": "TankA", "yaw": 0.0},
 	"shelter": {"file": "airfield", "node": "Airfield", "prefix": "Has", "yaw": 0.0},
 	"jet": {"file": "airfield", "node": "Airfield", "prefix": "Jet1", "yaw": 0.0},
+	# Deniz üssü (KURALLAR §136, `naval.glb`).
+	"shed": {"file": "naval", "node": "Naval", "prefix": "Shed", "yaw": 90.0},
+	"harbour_office": {"file": "naval", "node": "Naval", "prefix": "Office", "yaw": 180.0},
+	"crane": {"file": "naval", "node": "Naval", "prefix": "Crane", "yaw": 90.0},
+	"containers_a": {"file": "naval", "node": "Naval", "prefix": "ContA", "yaw": 0.0},
+	"containers_b": {"file": "naval", "node": "Naval", "prefix": "ContB", "yaw": 0.0},
 }
 
 static var _meshes := {}
@@ -48,6 +57,67 @@ static func piece(kind: String, size := Vector3.ZERO, uniform := -1) -> Node3D:
 	if kind == "hangar":
 		_door(node, box * model.scale)
 	return node
+
+
+## Vurulmayan süsler (`props`): kule, direk, radar, itfaiye, konteyner ve araçlar; ana üssün ölçeğinde.
+## `lamp`: (yer, renk, boyut) gece ışığı ekler.
+static func props(parent: Node3D, list: Array, height: Callable, offset: Vector2, lamp: Callable) -> void:
+	for item: Dictionary in list:
+		var kind := str(item.kind)
+		var node: Node3D = null
+		if UnitMeshes.KINDS.has(kind):
+			var mesh := UnitMeshes.mesh(kind)
+			if mesh != null:
+				var body := MeshInstance3D.new()
+				body.mesh = mesh
+				node = Node3D.new()
+				node.add_child(body)
+		else:
+			node = piece(kind)
+		if node == null:
+			continue
+		node.name = "Prop" + kind.capitalize()
+		parent.add_child(node, true)
+		var at := Buildings.point(item.at)
+		var local := at - offset
+		node.position = Vector3(local.x, float(height.call(at)), local.y)
+		node.rotation.y = -deg_to_rad(float(item.get("heading_deg", 0.0)))
+		if kind == "floodlight":
+			lamp.call(node.position + Vector3.UP * 28.0, Buildings.LAMP_WARM, 5.0)
+
+
+## Çevre çiti (`fence`): 8 birimde bir direk ve iki sıra tel; tek MultiMesh.
+static func fence(parent: Node3D, lines: Array, height: Callable, offset: Vector2) -> void:
+	var poses: Array[Transform3D] = []
+	for line: Dictionary in lines:
+		var points: Array = line.points
+		for i in points.size() - 1:
+			var a := Buildings.point(points[i])
+			var b := Buildings.point(points[i + 1])
+			var count := maxi(1, roundi(a.distance_to(b) / 8.0))
+			var turn := Basis(Vector3.UP, -(b - a).angle())
+			for k in count:
+				var from := a.lerp(b, float(k) / count)
+				var to := a.lerp(b, float(k + 1) / count)
+				var mid := (from + to) * 0.5 - offset
+				var ground := float(height.call((from + to) * 0.5))
+				var post := from - offset
+				poses.append(Transform3D(Basis.from_scale(Vector3(0.6, 4.0, 0.6)), Vector3(post.x, float(height.call(from)) + 2.0, post.y)))
+				for lift in [1.8, 3.6]:
+					poses.append(Transform3D(turn * Basis.from_scale(Vector3(from.distance_to(to), 0.25, 0.25)), Vector3(mid.x, ground + lift, mid.y)))
+	if poses.is_empty():
+		return
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = Models.box(Vector3.ONE)
+	batch.instance_count = poses.size()
+	for i in poses.size():
+		batch.set_instance_transform(i, poses[i])
+	var instance := MultiMeshInstance3D.new()
+	instance.name = "Fence"
+	instance.multimesh = batch
+	instance.material_override = Models.material(FENCE_COLOR, 0.6, 0.4)
+	parent.add_child(instance)
 
 
 ## Model hangarın önü açıktır (ana üste kumaş kapı kodla çizilir): hedefte kapalı sürgülü kapı.

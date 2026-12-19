@@ -6,6 +6,14 @@ extends Node3D
 const Models := preload("res://scripts/view3d/models.gd")
 const ShipModels := preload("res://scripts/view3d/ship_models.gd")
 const Buildings := preload("res://scripts/view3d/base_buildings.gd")
+const BaseKit := preload("res://scripts/view3d/base_kit.gd")
+const GROUND_LAYER := preload("res://scripts/view3d/terrain_builder.gd").GROUND_LAYER
+# Büyütülmüş üssün derzli beton sahası (`yards`, KURALLAR §136).
+const YARD_PIXEL := 0.25          # kaplama dokusunda bir piksel (birim)
+const YARD_SLAB := 12.0           # beton plak aralığı (birim)
+const YARD := Color("8f8c84")
+const JOINT := Color("747169")
+const CRANE_LEG_SHIFT := 0.336    # vinç modelinde ayakların kutu merkezine uzaklığı (boy oranı)
 const METRE := 0.1                         # oyun birimi / metre
 const DECK := 0.35                         # iskele üstü deniz seviyesinin 3,5 m üstünde
 # Tür listeleri ve veri denetimi: `content_packages.gd › naval_valid`.
@@ -38,6 +46,7 @@ func build(source: Array, ground: Callable, origin := Vector2.ZERO, unit_m := Bu
 		add_child(node)
 		sites[str(site.id)] = node
 		_size = float(site.get("scale", 1.0))
+		var facing := _sea_heading(site)
 		for key: String in ["piers", "ships", "buildings"]:
 			var items: Array = site.get(key, [])
 			for i in items.size():
@@ -48,8 +57,14 @@ func build(source: Array, ground: Callable, origin := Vector2.ZERO, unit_m := Bu
 					"ships":
 						part = _ship(node, items[i], offset)
 					_:
-						part = _building(node, items[i], height, offset)
+						part = _detailed(node, items[i], height, offset, facing) if _size > 1.0 else null
+						if part == null:
+							part = _building(node, items[i], height, offset)
 				parts["%s/%s/%d" % [site.id, key, i]] = part
+		for yard: Array in site.get("yards", []):
+			_yard(node, yard, height, offset)
+		BaseKit.fence(node, site.get("fence", []), height, offset)
+		BaseKit.props(node, site.get("props", []), height, offset, _lamp)
 	_build_halos()
 
 
@@ -100,6 +115,16 @@ static func clearing(source: Array, origin := Vector2.ZERO, unit_m := Buildings.
 		for item: Dictionary in site.get("buildings", []):
 			var size: Array = item.size_m
 			discs.append([_point(item.at) - offset, Vector2(size[0], size[1]).length() * float(site.get("scale", 1.0)) * METRE * 0.5 * clearance + 2.0])
+		for yard: Array in site.get("yards", []):   # sahada bitki ve kaya olmaz: karelerle örtülür
+			var rect := Rect2(yard[0], yard[1], yard[2] - yard[0], yard[3] - yard[1])
+			var step := maxf(minf(rect.size.x, rect.size.y) / 4.0, 8.0)
+			var x := rect.position.x + step * 0.5
+			while x < rect.end.x:
+				var y := rect.position.y + step * 0.5
+				while y < rect.end.y:
+					discs.append([Vector2(x, y) - offset, step])
+					y += step
+				x += step
 		for pier: Dictionary in site.get("piers", []):
 			discs.append([_point(pier.at) - offset, float(pier.width_m) * float(site.get("scale", 1.0)) * METRE + 3.0])
 	for disc: Array in discs:   # dünya birimine geri
@@ -135,6 +160,8 @@ func _pier(parent: Node3D, pier: Dictionary, offset: Vector2) -> Node3D:
 		var tip := root + forward * length
 		_lamp(Vector3(tip.x, top + 0.8, tip.y), Color("8cff9a"), 1.8)
 		return body
+	if _size > 1.0:
+		_dress_pier(body, Vector3(width, top + 2.0, length))
 	var along := spacing * 0.5
 	while along < length:
 		for edge in [-1.0, 1.0]:
@@ -142,6 +169,120 @@ func _pier(parent: Node3D, pier: Dictionary, offset: Vector2) -> Node3D:
 			_lamp(Vector3(p.x, top + 1.0, p.y), LAMP_WARM, 2.2)
 		along += spacing
 	return body
+
+
+## Büyütülmüş iskele: kenarlarda sarı şerit, babalar, usturmaçalar ve lamba direkleri (gövdenin çocukları).
+func _dress_pier(body: MeshInstance3D, size: Vector3) -> void:
+	var yellow := Models.material(Color(0.82, 0.66, 0.1), 0.7)
+	var dark := Models.material(Color(0.08, 0.08, 0.09), 0.6, 0.3)
+	var steel := Models.material(Color(0.45, 0.47, 0.49), 0.5, 0.5)
+	var bollard := Models.cylinder(0.5, 0.6, 1.2, 10)
+	var fender := Models.cylinder(0.9, 0.9, _deck(), 10)
+	var pole := Models.cylinder(0.2, 0.3, 7.0, 8)
+	var top := size.y * 0.5
+	for edge in [-1.0, 1.0]:
+		var x: float = edge * size.x * 0.5
+		Models.part(body, Models.box(Vector3(1.0, 0.2, size.z)), Vector3(x - edge * 1.6, top + 0.1, 0), yellow)
+		var z := -size.z * 0.5 + 6.0
+		var i := 0
+		while z < size.z * 0.5 - 3.0:
+			Models.part(body, bollard, Vector3(x - edge * 0.7, top + 0.6, z), dark)
+			Models.part(body, fender, Vector3(x + edge * 0.6, top - _deck() * 0.55, z + 5.0), dark)
+			if i % 3 == 1:
+				Models.part(body, pole, Vector3(x - edge * 2.6, top + 3.5, z + 6.0), steel)
+				Models.part(body, Models.box(Vector3(1.4, 0.5, 0.9)), Vector3(x - edge * 2.6, top + 7.2, z + 6.0), steel)
+			z += 14.0
+			i += 1
+
+
+## Denize bakış: dalgakıran dışındaki iskelelerin ortalama yönü (90°'lik adıma yuvarlanır).
+static func _sea_heading(site: Dictionary) -> float:
+	var sum := Vector2.ZERO
+	for pier: Dictionary in site.get("piers", []):
+		if pier.get("kind", "pier") != "breakwater":
+			sum += _forward(float(pier.heading_deg))
+	return 0.0 if sum == Vector2.ZERO else fposmod(roundf(rad_to_deg(Vector2.UP.angle_to(sum)) / 90.0) * 90.0, 360.0)
+
+
+## Ayrıntılı rıhtım yapısı (`naval.glb` ve üs modelleri); helikopter pisti kodla çizilir (null döner).
+## Ambar ve ofis denize döner; geniş cephe yan yana birkaç yapıya bölünür.
+func _detailed(parent: Node3D, item: Dictionary, height: Callable, offset: Vector2, facing: float) -> Node3D:
+	var kind := str(item.kind)
+	if not kind in ["warehouse", "office", "crane", "tank", "tower"]:
+		return null
+	var size_m: Array = item.size_m
+	var size := Vector3(float(size_m[0]), float(size_m[2]), float(size_m[1])) * METRE * _size
+	var heading := float(item.get("heading_deg", 0.0))
+	var node: Node3D
+	if kind in ["warehouse", "office"]:
+		if absf(fposmod(facing - heading, 180.0) - 90.0) < 45.0:
+			size = Vector3(size.z, size.y, size.x)
+		heading = facing
+		var each := size.z * (0.87 if kind == "warehouse" else 1.25)
+		var count := maxi(1, roundi(size.x / each))
+		var piece_size := Vector3(size.x / count, size.y * (1.0 if kind == "warehouse" else 1.5), size.z)
+		node = Node3D.new()
+		for i in count:
+			var block := BaseKit.piece("shed" if kind == "warehouse" else "harbour_office", piece_size)
+			if block == null:
+				node.free()
+				return null
+			block.position.x = -size.x * 0.5 + piece_size.x * (i + 0.5)
+			node.add_child(block)
+	else:
+		node = BaseKit.piece(kind, size, 1 if kind == "tower" else -1)
+		if node == null:
+			return null
+		if kind == "crane":   # ayaklar `at` noktasında, bom ileri uzanır
+			node.get_node("Model").position.z = -CRANE_LEG_SHIFT * size.z
+	node.name = kind.capitalize()
+	parent.add_child(node, true)
+	var at := _point(item.at)
+	var ground := Buildings.footing(at, heading, size.x, size.z, height)
+	var local := at - offset
+	node.position = Vector3(local.x, maxf(ground.y, _deck()) if kind == "crane" else ground.y, local.y)
+	node.rotation.y = -deg_to_rad(heading)
+	if kind in ["warehouse", "office", "tower"]:
+		for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			_lamp(node.transform * Vector3(corner.x * size.x * 0.5, minf(size.y, 6.0), corner.y * size.z * 0.5), LAMP_WARM, 2.4)
+	return node
+
+
+## Derzli, lekeli beton saha: [x0, y0, x1, y1] (harita birimi). Yalnız araziye izdüşer.
+func _yard(parent: Node3D, yard: Array, height: Callable, offset: Vector2) -> void:
+	var rect := Rect2(yard[0], yard[1], yard[2] - yard[0], yard[3] - yard[1])
+	var pixels := Vector2i((rect.size / YARD_PIXEL).ceil())
+	var image := Image.create_empty(pixels.x, pixels.y, false, Image.FORMAT_RGBA8)
+	image.fill(YARD)
+	var noise := FastNoiseLite.new()
+	noise.seed = 136
+	noise.frequency = 0.02
+	noise.fractal_octaves = 4
+	var stain := noise.get_image(pixels.x, pixels.y).get_data()
+	var slab := int(YARD_SLAB / YARD_PIXEL)
+	for y in pixels.y:
+		for x in pixels.x:
+			var color := JOINT if x % slab < 2 or y % slab < 2 else YARD
+			image.set_pixel(x, y, color.darkened(clampf((stain[y * pixels.x + x] - 128) / 400.0, 0.0, 0.2)))
+	image.generate_mipmaps()
+	var decal := Decal.new()
+	decal.name = "Yard"
+	decal.texture_albedo = ImageTexture.create_from_image(image)
+	var flat := Image.create_empty(4, 4, false, Image.FORMAT_RGB8)
+	flat.fill(Color(0.5, 0.5, 1.0))
+	decal.texture_normal = ImageTexture.create_from_image(flat)
+	var matte := Image.create_empty(4, 4, false, Image.FORMAT_RGB8)
+	matte.fill(Color(1.0, 0.88, 0.0))
+	decal.texture_orm = ImageTexture.create_from_image(matte)
+	var center := rect.get_center()
+	var level := float(height.call(center))
+	decal.size = Vector3(rect.size.x, 5.0, rect.size.y)
+	decal.upper_fade = 0.0
+	decal.lower_fade = 0.0
+	decal.normal_fade = 0.0
+	decal.cull_mask = 1 << (GROUND_LAYER - 1)
+	decal.position = Vector3(center.x - offset.x, level, center.y - offset.y)
+	parent.add_child(decal, true)
 
 
 func _ship(parent: Node3D, spec: Dictionary, offset: Vector2) -> Node3D:

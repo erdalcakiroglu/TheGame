@@ -6,7 +6,6 @@ extends Node3D
 ## Aynı çizimden bitki/kaya dikilmeyecek alanların maskesi çıkar (`blocks`).
 const Buildings := preload("res://scripts/view3d/base_buildings.gd")
 const BaseKit := preload("res://scripts/view3d/base_kit.gd")
-const UnitMeshes := preload("res://scripts/view3d/unit_meshes.gd")
 const Models := preload("res://scripts/view3d/models.gd")
 const METRE := 0.1
 const GROUND_LAYER := preload("res://scripts/view3d/terrain_builder.gd").GROUND_LAYER   # kaplama yalnız araziye düşer
@@ -32,7 +31,6 @@ const DARK_APRON := Color("8f8c84")
 const JOINT := Color("747169")
 const TAXI_YELLOW := Color("c9a227")
 const EARTH_TINT := Color(0.33, 0.29, 0.21, 0.45)   # 0,5 altı: "kaplamalı" sayılmaz
-const FENCE_COLOR := Color("4a4f52")
 const STAIN_TILE := 256          # leke deseni karosu (piksel; dikişsiz döşenir)
 
 var sites := {}
@@ -95,8 +93,8 @@ func build(source: Array, ground: Callable, origin := Vector2.ZERO, unit_m := Bu
 				jet.scale = Vector3.ONE * _size
 			parts["%s/aircraft/%d" % [site.id, i]] = jet
 		if _size > 1.0:
-			_fence(node, site, height, offset)
-			_props(node, site, height, offset)
+			BaseKit.fence(node, site.get("fence", []), height, offset)
+			BaseKit.props(node, site.get("props", []), height, offset, _lamp)
 		_lights(site, frame, height, offset)
 	_build_halos()
 	bounds = Rect2(bounds.position * _factor, bounds.size * _factor)
@@ -123,66 +121,6 @@ func _detailed(parent: Node3D, kind: String, label: String, item: Dictionary, si
 		for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			_lamp(node.transform * Vector3(corner.x * size.x * 0.5, minf(size.y, 6.0), corner.y * size.z * 0.5), Buildings.LAMP_WARM, 2.4)
 	return node
-
-
-## Vurulmayan süsler (`props`): kule, direk, radar, itfaiye ve araçlar; ana üssün ölçeğinde.
-func _props(parent: Node3D, site: Dictionary, height: Callable, offset: Vector2) -> void:
-	for item: Dictionary in site.get("props", []):
-		var kind := str(item.kind)
-		var node: Node3D = null
-		if UnitMeshes.KINDS.has(kind):
-			var mesh := UnitMeshes.mesh(kind)
-			if mesh != null:
-				var body := MeshInstance3D.new()
-				body.mesh = mesh
-				node = Node3D.new()
-				node.add_child(body)
-		else:
-			node = BaseKit.piece(kind)
-		if node == null:
-			continue
-		node.name = "Prop" + kind.capitalize()
-		parent.add_child(node, true)
-		var at := Buildings.point(item.at)
-		var local := at - offset
-		node.position = Vector3(local.x, float(height.call(at)), local.y)
-		node.rotation.y = -deg_to_rad(float(item.get("heading_deg", 0.0)))
-		if kind == "floodlight":
-			_lamp(node.position + Vector3.UP * 28.0, Buildings.LAMP_WARM, 5.0)
-
-
-## Çevre çiti (`fence`): 8 birimde bir direk ve iki sıra tel; tek MultiMesh.
-func _fence(parent: Node3D, site: Dictionary, height: Callable, offset: Vector2) -> void:
-	var poses: Array[Transform3D] = []
-	for line: Dictionary in site.get("fence", []):
-		var points: Array = line.points
-		for i in points.size() - 1:
-			var a := Buildings.point(points[i])
-			var b := Buildings.point(points[i + 1])
-			var count := maxi(1, roundi(a.distance_to(b) / 8.0))
-			var turn := Basis(Vector3.UP, -(b - a).angle())
-			for k in count:
-				var from := a.lerp(b, float(k) / count)
-				var to := a.lerp(b, float(k + 1) / count)
-				var mid := (from + to) * 0.5 - offset
-				var ground := float(height.call((from + to) * 0.5))
-				var post := from - offset
-				poses.append(Transform3D(Basis.from_scale(Vector3(0.6, 4.0, 0.6)), Vector3(post.x, float(height.call(from)) + 2.0, post.y)))
-				for lift in [1.8, 3.6]:
-					poses.append(Transform3D(turn * Basis.from_scale(Vector3(from.distance_to(to), 0.25, 0.25)), Vector3(mid.x, ground + lift, mid.y)))
-	if poses.is_empty():
-		return
-	var batch := MultiMesh.new()
-	batch.transform_format = MultiMesh.TRANSFORM_3D
-	batch.mesh = Models.box(Vector3.ONE)
-	batch.instance_count = poses.size()
-	for i in poses.size():
-		batch.set_instance_transform(i, poses[i])
-	var fence := MultiMeshInstance3D.new()
-	fence.name = "Fence"
-	fence.multimesh = batch
-	fence.material_override = Models.material(FENCE_COLOR, 0.6, 0.4)
-	parent.add_child(fence)
 
 
 ## Gece aydınlatması: pist kenarı (beyaz), eşik (yeşil), taksi yolu kenarı (mavi), apron direkleri ve bina lambaları.

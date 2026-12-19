@@ -1817,3 +1817,9 @@ Paket haritalarında (§107) zemin katmanı artık `uv_scale` ve `normal_depth` 
 
 ## 135. Üsse dönüşte mühimmat seçimi (kullanıcı kararı, 20 Aralık 2026: "uçak üsse döndükten sonra yeni yüklenecek mühimmatları seçebilmeliyim")
 Uçak sortiden dönüp üste durunca (paraşütle inen araçta toplama bitince) §51 hangar penceresi **kendiliğinden açılır**: mühimmat ve uçak seçilir, "Uygula" ikmali seçilen yüklemeyle yeniden başlatır. "Vazgeç" eski yüklemeyle sürdürür; pencere sonraki inişe kadar yeniden açılmaz, **Hangar** düğmesiyle açılabilir. Görev başında açılmaz; depo sınırlıysa yalnız stoktaki mühimmat yüklenir.
+
+## 136. Deniz üslerinin görünümü (kullanıcı kararı, 20 Aralık 2026: "deniz üssüne geçelim")
+Büyütülmüş deniz üssünde (`scale` > 1, §132) kutu çizimler yerine §133'teki gibi ayrıntılı modeller kullanılır; konumlar, hedef parçaları ve oyun kuralları değişmez.
+- Ambar ve liman ofisi (`naval.glb`) denize döner; geniş cephe yan yana birkaç yapıya bölünür. Vinç, yakıt tankı ve kule de modeldendir; helikopter pisti eski çizimdir.
+- İskelelerde sarı şerit, babalar, usturmaçalar ve lamba direkleri.
+- `map.json › naval_bases`: `yards` ([x0, y0, x1, y1] derzli beton saha; sahada bitki olmaz), `fence` (çit), `props` (gözetleme kulesi, ışık direği, radar, konteyner, araç, sandık). Süsler vurulamaz.
