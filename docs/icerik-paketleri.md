@@ -56,7 +56,7 @@ GRT2 biçiminde örnek aralığı 3 oyun birimidir. Boyutlar 1024’ün katı, e
 {"map_id": "example_map", "map_version": 1, "mode": "route", "points": [[300, 600], [900, 800]]}
 ~~~
 
-Harita paketinde isteğe bağlı `range_unit_m` (1–100; bir oyun biriminin metre karşılığı) menzilleri gerçek uzaklığa çevirir (KURALLAR §116).
+Harita paketinde isteğe bağlı `unit_m` (1–100; bir oyun biriminin metre karşılığı) haritanın ölçeğidir: menziller, üs yapılarının boyu, hedef boyu ve efektler bundan türer (KURALLAR §117). Üssü olan haritada `endurance_scale` verilmezse dayanım çarpanı haritanın boyundan türetilir.
 
 `strike` taarruz harekâtıdır ([Girit Harekâtı](../content/girit_strike_v1/mission.json), KURALLAR §115): `targets` listesindeki her öğe `{"id", "target_id", "part"}` ile haritadaki bir üs parçasına bağlanır (`part` = `<üs>/<liste>/<sıra>`, pistte isteğe bağlı `along` 0–1); `target_id` çekirdek oyundaki bir hedef türü olmalıdır. İsteğe bağlı `reward_multiplier` (0,1–10). Hasar, paket kimliğiyle tutulan bölge kaydında kalır.
 

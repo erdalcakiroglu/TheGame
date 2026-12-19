@@ -114,6 +114,8 @@ func load_all(paths: Dictionary = DEFAULT_PATHS, content_roots: Array = Packages
 			packages.scan(content_roots, _maps, _missions)
 			for issue in packages.issues:
 				push_warning(issue)
+			for map: Dictionary in packages.maps.values():
+				_derive_endurance(map)
 			_maps.merge(packages.maps)
 			# Paket görevinin hedef türleri çekirdek katalogda olmalı (KURALLAR §115).
 			for id: String in packages.missions.keys():
@@ -140,6 +142,27 @@ func load_all(paths: Dictionary = DEFAULT_PATHS, content_roots: Array = Packages
 		_missions = {}
 		_worlds = {}
 	return errors.is_empty()
+
+
+## Üssü olan paket haritası `endurance_scale` vermediyse çarpan haritanın boyundan türer (KURALLAR §111, §117):
+## en kısa menzilli uçak, yakıt uyarısına düşmeden üsten en uzak köşeye gidip dönebilmeli. Sonuç
+## `terrain_defaults.json › endurance › step` katına yukarı yuvarlanır, en az 1, en çok `max`.
+func _derive_endurance(map: Dictionary) -> void:
+	if map.has("endurance_scale") or not map.get("has_base", false) or _aircraft.is_empty():
+		return
+	var rules: Dictionary = map.get("endurance", {})
+	var home := Vector2(map.spawn_points[0].position[0], map.spawn_points[0].position[1])
+	var size := Vector2(map.world_size[0], map.world_size[1])
+	var far := 0.0
+	for corner in [Vector2.ZERO, Vector2(size.x, 0), Vector2(0, size.y), size]:
+		far = maxf(far, home.distance_to(corner))
+	var shortest := INF
+	for craft: Dictionary in _aircraft.values():
+		var stats: Dictionary = craft["game_stats"]
+		var usable := float(stats["energy"]) - float(stats["low_energy_threshold"])
+		shortest = minf(shortest, float(stats["move_speed"]) * usable / float(stats["energy_per_second"]))
+	var step := float(rules.get("step", 0.5))
+	map["endurance_scale"] = clampf(ceilf(2.0 * far / shortest / step) * step, 1.0, float(rules.get("max", 10.0)))
 
 
 func get_mission(mission_id: String) -> Dictionary:
@@ -887,6 +910,8 @@ func _validate_ground_target(t: Dictionary, ctx: String) -> void:
 		if _check_string(visual, "shape", vctx) and not GROUND_TARGET_SHAPES.has(visual["shape"]):
 			_err(vctx, "'shape' invalid: '%s' (allowed: %s)" % [visual["shape"], ", ".join(GROUND_TARGET_SHAPES)])
 		_check_number(visual, "size", vctx, 0.0, INF, false, true)
+		if visual.has("size_m"):   # isteğe bağlı: gerçek boy; ölçekli haritada `size` yerine bundan türer (KURALLAR §117)
+			_check_number(visual, "size_m", vctx, 0.0, INF, false, true)
 		if visual.has("soldiers"):   # isteğe bağlı: çevresindeki asker sayısı (KURALLAR §58)
 			_check_number(visual, "soldiers", vctx, 0, 30, true)
 		if visual.has("buildings"):   # isteğe bağlı: çevresindeki kışla ve yatakhaneler (KURALLAR §58)

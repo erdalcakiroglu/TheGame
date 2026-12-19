@@ -20,6 +20,39 @@ static func materials() -> Dictionary:
 	}
 
 
+## Üs görünümleri 10 m/birim ölçeğinde kurulur. Başka ölçekli haritada (KURALLAR §117) veri bu ölçeğe çevrilir ve
+## görünümün kökü `factor` ile ölçeklenir. factor = BUILD_UNIT_M / haritanın `unit_m` değeri.
+const BUILD_UNIT_M := 10.0
+
+
+static func factor(unit_m: float) -> float:
+	return BUILD_UNIT_M / unit_m if unit_m > 0.0 else 1.0
+
+
+## Üs listesinin kopyası: bütün konumlar (`at`, `from`, `to`, `points`) `factor`a bölünür.
+static func rescaled(list: Array, by: float) -> Array:
+	if is_equal_approx(by, 1.0):
+		return list
+	var copy := list.duplicate(true)
+	_rescale(copy, by)
+	return copy
+
+
+static func _rescale(value: Variant, by: float) -> void:
+	if value is Array:
+		for item: Variant in value:
+			_rescale(item, by)
+	elif value is Dictionary:
+		for key: Variant in value:
+			var entry: Variant = value[key]
+			if key in ["at", "from", "to"]:
+				value[key] = [entry[0] / by, entry[1] / by]
+			elif key == "points":
+				value[key] = entry.map(func(p: Array) -> Array: return [p[0] / by, p[1] / by])
+			else:
+				_rescale(entry, by)
+
+
 static func point(at: Array) -> Vector2:
 	return Vector2(at[0], at[1])
 

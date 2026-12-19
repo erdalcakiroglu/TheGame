@@ -414,10 +414,11 @@ func _map(pack: Dictionary) -> Dictionary:
 		if not _number(info.endurance_scale, 0.5, 10.0):
 			return {}
 		map.endurance_scale = float(info.endurance_scale)
-	if info.has("range_unit_m"):   # gerçek ölçekli harita: menziller gerçek uzaklığa çevrilir (KURALLAR §116)
-		if not _number(info.range_unit_m, 1.0, 100.0):
+	# Harita ölçeği (KURALLAR §117): bir oyun biriminin metre karşılığı. Menziller, üs yapıları, efektler bundan türer.
+	if info.has("unit_m"):
+		if not _number(info.unit_m, 1.0, 100.0):
 			return {}
-		map.range_unit_m = float(info.range_unit_m)
+		map.unit_m = float(info.unit_m)
 	if info.has("naval_bases"):
 		if not naval_valid(info.naval_bases, size):
 			return {}
@@ -509,7 +510,7 @@ static func part_point(map: Dictionary, path: String, along: float = 0.5) -> Var
 				return Vector2(item.from[0], item.from[1]).lerp(Vector2(item.to[0], item.to[1]), along)
 			var at := Vector2(item.at[0], item.at[1])
 			if keys[1] == "piers":
-				at += Vector2.UP.rotated(deg_to_rad(float(item.heading_deg))) * float(item.length_m) * 0.05
+				at += Vector2.UP.rotated(deg_to_rad(float(item.heading_deg))) * float(item.length_m) * 0.5 / float(map.get("unit_m", 10.0))
 			return at
 	return null
 

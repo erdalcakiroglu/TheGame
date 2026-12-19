@@ -24,6 +24,7 @@ const OVERRUN_MARK := Color("d9b84a")
 const STAIN_TILE := 256          # leke deseni karosu (piksel; dikişsiz döşenir)
 
 var sites := {}
+var _factor := 1.0   # kök ölçeği; `blocks`, `paved` ve `bounds` dünya biriminde çalışır
 var parts := {}   # "<üs>/<liste>/<sıra>" → Node3D: görev hedefleri bu parçalara bağlanır (KURALLAR §115)       # id → Node3D
 var bounds := Rect2() # tüm çizim çerçevelerinin kapsadığı alan (yerel koordinat)
 var _frames: Array = []   # [{origin, axis, side, u0, v0, pixel, paint: Image, mask: Image}]
@@ -34,7 +35,14 @@ var _halos := MultiMeshInstance3D.new()   # gece ışıkları; gündüz gizli (`
 
 
 ## height: harita noktası → zemin yüksekliği (oyun birimi). offset: harita noktasından yerel koordinata çıkarılır.
-func build(list: Array, height: Callable, offset := Vector2.ZERO) -> void:
+## unit_m: haritanın ölçeği (metre / birim, KURALLAR §117); görünüm 10 m/birimde kurulur ve kökü ölçeklenir.
+func build(source: Array, ground: Callable, origin := Vector2.ZERO, unit_m := Buildings.BUILD_UNIT_M) -> void:
+	_factor = Buildings.factor(unit_m)
+	scale = Vector3.ONE * _factor
+	var by := _factor
+	var list := Buildings.rescaled(source, by)
+	var offset := origin / by
+	var height := func(p: Vector2) -> float: return float(ground.call(p * by)) / by
 	_mats = Buildings.materials()
 	for site: Dictionary in list:
 		var node := Node3D.new()
@@ -58,6 +66,7 @@ func build(list: Array, height: Callable, offset := Vector2.ZERO) -> void:
 			parts["%s/aircraft/%d" % [site.id, i]] = Buildings.fighter(node, aircraft[i], height, offset, _mats)
 		_lights(site, frame, height, offset)
 	_build_halos()
+	bounds = Rect2(bounds.position * _factor, bounds.size * _factor)
 
 
 ## Gece aydınlatması: pist kenarı (beyaz), eşik (yeşil), taksi yolu kenarı (mavi), apron direkleri ve bina lambaları.
@@ -72,7 +81,7 @@ func lamp_count() -> int:
 ## Yerel noktada kaplama, açık tutulan şerit ya da bina var mı (bitki ve kaya dikilmez).
 func blocks(point: Vector2) -> bool:
 	for frame: Dictionary in _frames:
-		var pixel := _to_pixel(frame, point)
+		var pixel := _to_pixel(frame, point / _factor)
 		var mask: Image = frame.mask
 		if pixel.x >= 0 and pixel.y >= 0 and pixel.x < mask.get_width() and pixel.y < mask.get_height() \
 				and mask.get_pixelv(pixel).r > 0.5:
@@ -83,7 +92,7 @@ func blocks(point: Vector2) -> bool:
 ## Yerel noktada kaplama (pist, taksi yolu, apron) var mı.
 func paved(point: Vector2) -> bool:
 	for frame: Dictionary in _frames:
-		var pixel := _to_pixel(frame, point)
+		var pixel := _to_pixel(frame, point / _factor)
 		var paint: Image = frame.paint
 		if pixel.x >= 0 and pixel.y >= 0 and pixel.x < paint.get_width() and pixel.y < paint.get_height() \
 				and paint.get_pixelv(pixel).a > 0.5:

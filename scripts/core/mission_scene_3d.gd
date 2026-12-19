@@ -171,7 +171,8 @@ func _ready() -> void:
 	effects_3d.setup(_clock, int(map_data["seed"]) + 7)
 	effects_3d.ground_height = terrain.get_surface
 	# Üs parçaları gerçek ölçektedir (1 birim = 10 m): patlama, alev ve duman küçültülmüş ikinci katmanda çizilir.
-	_part_scale = float(view_settings.get("base_part_effects_scale", 1.0))
+	# Katmanın bir birimi `base_part_effects_unit_m` metre sayılır; ölçek haritanın `unit_m` değerinden türer (§117).
+	_part_scale = float(view_settings.get("base_part_effects_unit_m", 12.0)) / float(map_data.get("unit_m", 10.0))
 	part_effects = Effects3D.new()
 	add_child(part_effects)
 	part_effects.setup(_clock, int(map_data["seed"]) + 11)
@@ -188,6 +189,7 @@ func _ready() -> void:
 	if _aircraft.free_flight:
 		altitude.altitude = maxf(altitude.altitude, altitude.wanted_height())
 	sight = SightRules.new(_aircraft, terrain, altitude, view_settings)
+	sight.unit_m = _unit_m
 	_defense_system.detector = sight
 	_combat.sight = sight
 	_fog.sight = sight
@@ -924,7 +926,8 @@ func _setup_targets() -> void:
 			world.add_child(view)
 			var part: Node3D = _base_part(object.part)
 			var at: Vector2 = object.position
-			view.setup_part(object, part, Vector3(at.x, terrain.get_surface(at), at.y), object.get_visual_size(), part_effects, _part_scale)
+			view.setup_part(object, part, Vector3(at.x, terrain.get_surface(at), at.y), object.get_visual_size(), part_effects, _part_scale,
+				1.0 / _unit_m if _unit_m > 0.0 else 0.1)
 		elif naval_traffic != null and object.ship_class != "":
 			hull = naval_traffic.register(view, object)
 		else:

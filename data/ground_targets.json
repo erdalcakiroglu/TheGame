@@ -138,7 +138,7 @@
       "id": "base_runway",
       "sprite_id": "",
       "max_hp": 200,
-      "visual": { "shape": "base_part", "size": 6, "color": "6f6d69", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
+      "visual": { "shape": "base_part", "size": 6, "size_m": 60, "color": "6f6d69", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },
@@ -151,7 +151,7 @@
       "id": "base_shelter",
       "sprite_id": "",
       "max_hp": 220,
-      "visual": { "shape": "base_part", "size": 4, "color": "a8a397", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
+      "visual": { "shape": "base_part", "size": 4, "size_m": 40, "color": "a8a397", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },
@@ -164,7 +164,7 @@
       "id": "base_aircraft",
       "sprite_id": "",
       "max_hp": 60,
-      "visual": { "shape": "base_part", "size": 1.5, "color": "8b9299", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
+      "visual": { "shape": "base_part", "size": 1.5, "size_m": 15, "color": "8b9299", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },
@@ -177,7 +177,7 @@
       "id": "base_hangar",
       "sprite_id": "",
       "max_hp": 150,
-      "visual": { "shape": "base_part", "size": 7, "color": "c9c3b4", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
+      "visual": { "shape": "base_part", "size": 7, "size_m": 70, "color": "c9c3b4", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },
@@ -190,7 +190,7 @@
       "id": "base_fuel_tank",
       "sprite_id": "",
       "max_hp": 80,
-      "visual": { "shape": "base_part", "size": 3, "color": "e3e3dc", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
+      "visual": { "shape": "base_part", "size": 3, "size_m": 30, "color": "e3e3dc", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },
@@ -203,7 +203,7 @@
       "id": "base_tower",
       "sprite_id": "",
       "max_hp": 90,
-      "visual": { "shape": "base_part", "size": 2, "color": "d6d1c4", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
+      "visual": { "shape": "base_part", "size": 2, "size_m": 20, "color": "d6d1c4", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },
@@ -216,7 +216,7 @@
       "id": "base_ship",
       "sprite_id": "",
       "max_hp": 120,
-      "visual": { "shape": "base_part", "size": 12, "color": "75808a", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
+      "visual": { "shape": "base_part", "size": 12, "size_m": 120, "color": "75808a", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },
@@ -229,7 +229,7 @@
       "id": "base_pier",
       "sprite_id": "",
       "max_hp": 180,
-      "visual": { "shape": "base_part", "size": 15, "color": "9a978f", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
+      "visual": { "shape": "base_part", "size": 15, "size_m": 150, "color": "9a978f", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },
@@ -242,7 +242,7 @@
       "id": "base_crane",
       "sprite_id": "",
       "max_hp": 70,
-      "visual": { "shape": "base_part", "size": 3, "color": "d8a334", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
+      "visual": { "shape": "base_part", "size": 3, "size_m": 30, "color": "d8a334", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },

@@ -23,7 +23,13 @@ var _halos := MultiMeshInstance3D.new()   # gece ışıkları; gündüz gizli (`
 
 
 ## height: harita noktası → zemin yüksekliği (oyun birimi; deniz 0).
-func build(list: Array, height: Callable, offset := Vector2.ZERO) -> void:
+## unit_m: haritanın ölçeği (metre / birim, KURALLAR §117); görünüm 10 m/birimde kurulur ve kökü ölçeklenir.
+func build(source: Array, ground: Callable, origin := Vector2.ZERO, unit_m := Buildings.BUILD_UNIT_M) -> void:
+	var by := Buildings.factor(unit_m)
+	scale = Vector3.ONE * by
+	var list := Buildings.rescaled(source, by)
+	var offset := origin / by
+	var height := func(p: Vector2) -> float: return float(ground.call(p * by)) / by
 	_mats = Buildings.materials()
 	for site: Dictionary in list:
 		var node := Node3D.new()
@@ -82,7 +88,10 @@ func _build_halos() -> void:
 
 
 ## Bitki ve kaya dikilmeyecek daireler: [merkez, yarıçap] (binaların ve iskele köklerinin çevresi).
-static func clearing(list: Array, offset := Vector2.ZERO) -> Array:
+static func clearing(source: Array, origin := Vector2.ZERO, unit_m := Buildings.BUILD_UNIT_M) -> Array:
+	var by := Buildings.factor(unit_m)
+	var list := Buildings.rescaled(source, by)
+	var offset := origin / by
 	var discs := []
 	for site: Dictionary in list:
 		for item: Dictionary in site.get("buildings", []):
@@ -90,6 +99,9 @@ static func clearing(list: Array, offset := Vector2.ZERO) -> Array:
 			discs.append([_point(item.at) - offset, Vector2(size[0], size[1]).length() * METRE * 0.5 + 2.0])
 		for pier: Dictionary in site.get("piers", []):
 			discs.append([_point(pier.at) - offset, float(pier.width_m) * METRE + 3.0])
+	for disc: Array in discs:   # dünya birimine geri
+		disc[0] *= by
+		disc[1] *= by
 	return discs
 
 

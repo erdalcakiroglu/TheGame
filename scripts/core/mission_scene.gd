@@ -60,6 +60,7 @@ var naval_patrol: RefCounted = null   # NavalPatrol: rıhtımdan çıkıp adayı
 var _defense_system: RefCounted
 var _controller: RefCounted      # MissionController
 var _combat: RefCounted
+var _unit_m := 0.0   # haritanın ölçeği (metre / birim, KURALLAR §117); 0: eski harita
 var _range_convert := Callable()   # gerçek ölçekli haritada menzil çevirici (KURALLAR §116)
 var _clock: RefCounted
 var _return_speed: RefCounted   # üsse dönüşte zaman hızı (KURALLAR §16)
@@ -171,11 +172,12 @@ func _ready() -> void:
 		return
 	var world_size := Vector2(map_data["world_size"][0], map_data["world_size"][1])
 	var spawn: Array = map_data["spawn_points"][0]["position"]
+	# Gerçek ölçekli haritada menziller gerçek uzaklığa çevrilir (KURALLAR §116).
+	_range_convert = RealRange.converter(map_data, preload("res://scripts/view3d/view_settings.gd").read().get("range_scale", {}))
+	_unit_m = float(map_data.get("unit_m", 0.0))
 	_spawn_ground_objects(mission_data)
 	_spawn_air_defenses(mission_data, resume_data.get("state", region).get("targets", {}))
 	_setup_naval_patrol(map_data)
-	# Gerçek ölçekli haritada menziller gerçek uzaklığa çevrilir (KURALLAR §116).
-	_range_convert = RealRange.converter(map_data, preload("res://scripts/view3d/view_settings.gd").read().get("range_scale", {}))
 	_aircraft.range_convert = _range_convert
 	_aircraft.setup(aircraft_data, Vector2(spawn[0], spawn[1]), world_size, float(map_data["base_radius"]))
 	_aircraft.set_endurance_scale(float(map_data.get("endurance_scale", 1.0)))
@@ -456,13 +458,13 @@ func _spawn_air_defenses(mission_data: Dictionary, saved: Dictionary = {}) -> vo
 		var data: Dictionary = catalog.get_air_defense(str(spawn["defense_id"]))
 		var pos: Array = spawn["position"]
 		defense.setup(str(spawn["id"]), data, Vector2(pos[0], pos[1]))
-		var stats := DifficultyRules.defense_stats(data["game_stats"], catalog.get_difficulty(difficulty_id))
+		var stats := _real_defense(DifficultyRules.defense_stats(data["game_stats"], catalog.get_difficulty(difficulty_id)))
 		defense.configure(stats, catalog.settings.get("defense_degrade", {}))
 		if spawn.has("patrol"):
 			var to: Array = spawn["patrol"]["to"]
 			defense.set_patrol(Vector2(to[0], to[1]), float(spawn["patrol"]["speed"]))
 		if spawn.has("activation_range"):
-			defense.set_dormant(float(spawn["activation_range"]))
+			defense.set_dormant(_real_range(float(spawn["activation_range"])))
 		defense.place_deployment(saved.get(defense.instance_id, {}))
 		_air_defenses.append(defense)
 		_ground_objects.append(defense)
@@ -484,7 +486,7 @@ func _spawn_onboard_defense(host: Node2D) -> void:
 	_ground_objects_root.add_child(defense)
 	defense.setup(host.instance_id + "_defense", data, host.position)
 	defense.display_name = Texts.t("defense.onboard", [host.display_name, data["display_name"]])
-	var stats := DifficultyRules.defense_stats(data["game_stats"], catalog.get_difficulty(difficulty_id))
+	var stats := _real_defense(DifficultyRules.defense_stats(data["game_stats"], catalog.get_difficulty(difficulty_id)))
 	defense.configure(stats, catalog.settings.get("defense_degrade", {}))
 	defense.host = host
 	defense.host_min_hp_percent = float(spec["active_min_hp_percent"])
@@ -510,6 +512,15 @@ func _real_range(value: float) -> float:
 	return float(_range_convert.call(value)) if _range_convert.is_valid() else value
 
 
+## Savunmanın menzili de haritanın ölçeğine çevrilir (KURALLAR §117); katalog kaydı değişmez.
+func _real_defense(stats: Dictionary) -> Dictionary:
+	if not _range_convert.is_valid():
+		return stats
+	var converted := stats.duplicate()
+	converted["range"] = _real_range(float(stats["range"]))
+	return converted
+
+
 func _spawn_ground_objects(mission_data: Dictionary) -> void:
 	for spawn in mission_data["object_spawns"]:
 		var obj: Node2D = GroundObjectScene.instantiate()
@@ -518,6 +529,9 @@ func _spawn_ground_objects(mission_data: Dictionary) -> void:
 		obj.setup(str(spawn["id"]), catalog.get_ground_target(str(spawn["target_id"])), Vector2(pos[0], pos[1]))
 		obj.ship_class = str(spawn.get("ship_class", ""))
 		obj.part = str(spawn.get("part", ""))
+		var visual: Dictionary = catalog.get_ground_target(str(spawn["target_id"]))["visual"]
+		if visual.has("size_m") and _unit_m > 0.0:   # gerçek ölçekli parça: boy metreden türer (KURALLAR §117)
+			obj.set_visual_size(float(visual["size_m"]) / _unit_m)
 		if obj.ship_class != "":
 			obj.display_name = Texts.t("navy." + obj.ship_class)
 		obj.set_facing(float(spawn.get("facing_deg", 180.0)))

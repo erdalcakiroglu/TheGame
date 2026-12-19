@@ -4,20 +4,23 @@ extends "res://scripts/view3d/ground_target_view.gd"
 ## ad/can yazısı, duman ve imha görüntüsü. Oyun durumunu değiştirmez.
 
 const BURNT := Color("2b2826")
-const CRATER_RADIUS := 1.2   # oyun birimi (12 m)
+const CRATER_RADIUS_M := 12.0
+const LABEL_GAP_M := 6.0
 
 var _kind := ""       # runways, shelters, buildings, aircraft, piers, ships
 var _span := 1.0
 var _wrecked := false
+var _metre := 0.1          # oyun birimi / metre (haritanın ölçeği, KURALLAR §117)
 var _effects_scale := 1.0   # efekt katmanının ölçeği: konumlar bu sayıya bölünerek verilir
 
 
 ## part: üs görünümündeki düğüm; pist kesme noktasında yoktur (null), krater bu görünümün altına kurulur.
 func setup_part(ground_object: Node2D, part: Node3D, ground_point: Vector3, size: float, effects: Node3D,
-		effects_scale := 1.0) -> void:
+		effects_scale := 1.0, metre := 0.1) -> void:
 	target = ground_object
 	_effects = effects
 	_effects_scale = effects_scale
+	_metre = metre
 	_span = size
 	_kind = str(ground_object.part).get_slice("/", 1)
 	position = ground_point
@@ -26,7 +29,7 @@ func setup_part(ground_object: Node2D, part: Node3D, ground_point: Vector3, size
 		_model = Node3D.new()
 		add_child(_model)
 	_make_label(size)
-	label.position = Vector3(0, size * 0.35 + 0.6, 0)   # gerçek ölçekli parçada yazı modelin hemen üstünde
+	label.position = Vector3(0, size * 0.35 + LABEL_GAP_M * _metre, 0)   # gerçek ölçekli parçada yazı modelin hemen üstünde
 	visible = false
 	show_damage(target.get_state_index(), target.hp)
 
@@ -66,11 +69,12 @@ func _wreck() -> void:
 		mesh.material_override = burnt
 	match _kind:
 		"runways":
-			Models.part(_model, Models.cylinder(CRATER_RADIUS, CRATER_RADIUS * 1.15, 0.04, 14), Vector3(0, 0.03, 0), burnt)
+			var radius := CRATER_RADIUS_M * _metre
+			Models.part(_model, Models.cylinder(radius, radius * 1.15, 0.4 * _metre, 14), Vector3(0, 0.3 * _metre, 0), burnt)
 			for i in 9:   # saçılan beton parçaları: sabit açılarla, rastgelelik yok
 				var angle := i * 2.4
-				var reach := CRATER_RADIUS * (1.1 + 0.12 * (i % 4))
-				Models.part(_model, Models.box(Vector3(0.22, 0.1, 0.16)), Vector3(cos(angle) * reach, 0.06, sin(angle) * reach),
+				var reach := radius * (1.1 + 0.12 * (i % 4))
+				Models.part(_model, Models.box(Vector3(2.2, 1.0, 1.6) * _metre), Vector3(cos(angle) * reach, 0.6 * _metre, sin(angle) * reach),
 					burnt, Vector3(0, angle, 0.3))
 		"aircraft":
 			_model.rotation.z = 0.3

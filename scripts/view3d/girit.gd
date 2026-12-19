@@ -87,10 +87,10 @@ func _ready() -> void:
 	if map.get("has_base", false) and not view.is_empty():
 		base_at = Vector2(map.spawn_points[0].position[0], map.spawn_points[0].position[1]) - HALF
 	var clear := [] if base_at == Vector2.INF else World.base_clearing(base_at, map, view)
-	clear.append_array(World.NavalBaseView.clearing(map.get("naval_bases", []), HALF))
+	clear.append_array(World.NavalBaseView.clearing(map.get("naval_bases", []), HALF, float(map.get("unit_m", 10.0))))
 	var blocked := Callable()
 	if map.has("air_bases"):
-		air_bases = World.build_air_bases(self, map.air_bases, func(p: Vector2) -> float: return elevation(p - HALF), HALF)
+		air_bases = World.build_air_bases(self, map.air_bases, func(p: Vector2) -> float: return elevation(p - HALF), HALF, float(map.get("unit_m", 10.0)))
 		blocked = air_bases.blocks
 		for site: Dictionary in map.air_bases:   # bakış noktası: ilk pistin ortası
 			var runway: Dictionary = site.runways[0]
@@ -99,7 +99,7 @@ func _ready() -> void:
 	if map.has("naval_bases"):
 		naval = World.NavalBaseView.new()
 		add_child(naval)
-		naval.build(map.naval_bases, func(p: Vector2) -> float: return elevation(p - HALF), HALF)
+		naval.build(map.naval_bases, func(p: Vector2) -> float: return elevation(p - HALF), HALF, float(map.get("unit_m", 10.0)))
 		# Bakış noktaları: Suda'da Yunan üssü ile Marathi arası, Kyriamadi'de liman.
 		nature.landmarks["souda"] = Vector2(8560, 3500) - HALF
 		nature.landmarks["kyriamadi"] = Vector2(28000, 5750) - HALF

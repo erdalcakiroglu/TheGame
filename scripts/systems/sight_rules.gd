@@ -10,6 +10,8 @@ var _levels: Array
 var _mast_height := 10.0
 var _range_km := 15.0       # menzil sıkıştırmasının dayanağı (KURALLAR §52): reference_km = reference_units
 var _range_units := 500.0
+## Gerçek ölçekli haritada metre / birim (KURALLAR §117); 0 ise menziller sıkıştırılmıştır (§52).
+var unit_m := 0.0
 var _aim_height := 8.0
 var _min_lift := 0.0        # kalkışta sensörün çalışmaya başladığı yükselme payı (KURALLAR §50)
 
@@ -98,6 +100,9 @@ func effective_range(defense: Node2D, reach: float, meters := -1.0) -> float:
 ## sıkıştırıldığı için (§52) hesap km'de yapılır ve geri sıkıştırılır. `meters` verilmezse uçağın şu anki yüksekliği.
 func horizontal_reach(reach: float, meters := -1.0) -> float:
 	var height_km: float = (meters if meters >= 0.0 else _altitude.get_meters()) / 1000.0
+	if unit_m > 0.0:   # gerçek ölçek: sıkıştırma yok, doğrudan eğik menzil
+		var real_km := reach * unit_m / 1000.0
+		return 0.0 if height_km >= real_km else sqrt(real_km * real_km - height_km * height_km) * 1000.0 / unit_m
 	var reach_km := _range_km * pow(reach / _range_units, 2.0)
 	if height_km >= reach_km:
 		return 0.0

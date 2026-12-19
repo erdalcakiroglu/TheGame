@@ -367,6 +367,7 @@
   "briefing.munition_caption": "%d yuva · %s",
   "briefing.in_depot": "depoda %d",
   "briefing.munition_facts": "Hasar %d · menzil %s · %s",
+  "briefing.range_km": "%.0f km",
   "briefing.guidance_laser": "lazer",
   "briefing.guidance_gps": "GPS",
   "briefing.min_range_tip": "Asgari atış mesafesi: %d birim (daha yakından atılamaz).",

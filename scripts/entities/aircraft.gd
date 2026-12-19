@@ -75,7 +75,7 @@ var _wind_min_factor := 1.0
 var _energy_per_second := 0.0
 ## Haritanın dayanım çarpanı (KURALLAR §111): yakıt bu kat yavaş tükenir. Uçak verisi değişmez; uçak değişse de korunur.
 var endurance_scale := 1.0
-## Gerçek ölçekli haritada kamera menzilini çevirir (KURALLAR §116); `setup`tan önce verilir.
+## Gerçek ölçekli haritada kamera ve tarama menzilini çevirir (KURALLAR §116); `setup`tan önce verilir.
 var range_convert := Callable()
 var _loadout: Dictionary = {}   # hazırlıkta seçilen yükleme; üste ikmal buna tamamlar
 var _used: Dictionary = {}   # mühimmat_id -> görev boyunca harcanan adet
@@ -171,7 +171,8 @@ func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vecto
 	sensors = aircraft_data["sensors"]
 	if range_convert.is_valid():
 		sensors = sensors.duplicate()
-		sensors["camera_range"] = range_convert.call(float(sensors["camera_range"]))
+		for key: String in ["camera_range", "scan_radius"]:
+			sensors[key] = range_convert.call(float(sensors[key]))
 	_world_rect = Rect2(Vector2.ZERO, world_size)
 	position = start_position
 

@@ -7,6 +7,7 @@ extends Control
 ## Taslak seçimler kaydı değiştirmez; ücret, eskisi gibi görev sonunda ve yalnız kullanılan mühimmat için alınır.
 ## Gün saati seçimi eskisi gibi hemen seçeneklere yazılır (görüntü ayarıdır).
 
+const RealRange := preload("res://scripts/systems/real_range.gd")
 const CatalogLoader := preload("res://scripts/data/catalog_loader.gd")
 const Texts := preload("res://scripts/core/texts.gd")
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
@@ -441,11 +442,20 @@ func _add_munition_card(munition_id: String) -> void:
 	# İkinci satır: seçimi belirleyen oyun değerleri (hasar, menzil, güdüm); ipucu güdümü açıklar.
 	var facts := Label.new()
 	facts.theme_type_variation = "KitCaption"
-	facts.text = Texts.t("briefing.munition_facts", [int(stats["damage"]), UiFormat.group_digits(int(stats["range"])),
+	# Gerçek ölçekli haritada (KURALLAR §117) menzil kilometre olarak gösterilir.
+	var unit_m := float(catalog.get_map(str(catalog.get_mission(mission_id).get("map_id", ""))).get("unit_m", 0.0))
+	var reference: Dictionary = preload("res://scripts/view3d/view_settings.gd").read().get("range_scale", {})
+	var reach := UiFormat.group_digits(int(stats["range"]))
+	if unit_m > 0.0 and not reference.is_empty():
+		reach = Texts.t("briefing.range_km", [RealRange.km(RealRange.units(float(stats["range"]), unit_m, reference), unit_m, reference)])
+	facts.text = Texts.t("briefing.munition_facts", [int(stats["damage"]), reach,
 		Texts.t("briefing.guidance_" + str(stats["guidance"]))])
 	facts.tooltip_text = Texts.t("logistics.m_guidance") + ": " + Texts.t("logistics.m_guidance_" + str(stats["guidance"]))
 	if int(stats["min_range"]) > 0:
-		facts.tooltip_text += "\n" + Texts.t("briefing.min_range_tip", [int(stats["min_range"])])
+		var closest := float(stats["min_range"])
+		if unit_m > 0.0 and not reference.is_empty():
+			closest = RealRange.units(closest, unit_m, reference)
+		facts.tooltip_text += "\n" + Texts.t("briefing.min_range_tip", [int(closest)])
 	facts.mouse_filter = Control.MOUSE_FILTER_STOP
 	texts.add_child(facts)
 	# Adet düğmeleri `pressed` kullanır: art arda tıklama kilitlenmez (her tıklama bir adet).

@@ -74,6 +74,10 @@ func get_visual_size() -> float:
 	return _size
 
 
+func set_visual_size(size: float) -> void:
+	_size = size
+
+
 func get_soldier_count() -> int:
 	return _soldiers
 
