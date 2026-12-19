@@ -38,6 +38,7 @@ func _init() -> void:
 	await _settings_and_controls()
 	await _layout()
 	await _routing()
+	await _map_picker()
 	current_scene.queue_free()
 	await process_frame
 	await create_timer(0.2).timeout
@@ -306,6 +307,41 @@ func _routing() -> void:
 	for i in 3:
 		await process_frame
 	_check("eski ayarla da üs Komuta Merkezi", current_scene.scene_file_path == SceneFlow.COMMAND_CENTER_PATH, current_scene.scene_file_path)
+
+
+## Harita seçimi (KURALLAR §119): tek haritada satır doğrudan açar; iki haritada seçim penceresi açılır.
+func _map_picker() -> void:
+	var menu: Control = await _open_menu()
+	_check("tek haritada satırda harita adı", menu.menu_buttons["explore"].text == "Girit · Serbest Uçuş" and not menu.map_picker.visible,
+		menu.menu_buttons["explore"].text)
+	var both := CatalogLoader.new()
+	both.load_all(CatalogLoader.DEFAULT_PATHS, ["res://content", "res://tests/fixtures/content"])
+	menu.catalog = both
+	menu._on_item("explore")
+	await process_frame
+	var picker: Control = menu.map_picker
+	_check("iki haritada seçim penceresi açılır", picker.visible and picker.cards.keys() == ["girit", "meis"], picker.cards.keys())
+	if not picker.cards.has("meis"):
+		return
+	var card: Button = picker.cards["meis"]
+	var texts := card.find_children("", "Label", true, false).map(func(label): return label.text)
+	_check("kartta ad, gerçek boy ve önizleme", texts == ["Meis", "15 × 15 km"]
+		and card.find_children("", "TextureRect", true, false)[0].texture != null, texts)
+	_check("Girit kartı 307 × 123 km", picker.cards["girit"].find_children("", "Label", true, false)[1].text == "307 × 123 km", null)
+	var cancel := InputEventAction.new()
+	cancel.action = &"ui_cancel"
+	cancel.pressed = true
+	picker._unhandled_input(cancel)
+	_check("Esc pencereyi kapatır, menü kalır", not picker.visible and current_scene == menu, null)
+	menu._on_item("explore")
+	await process_frame
+	picker.cards["meis"].pressed.emit()   # pencere her açılışta kartları yeniden kurar
+	for i in 60:
+		await process_frame
+		if current_scene != null and current_scene.name == "MapExplorer":
+			break
+	_check("seçilen harita açılır", current_scene != null and current_scene.name == "MapExplorer" and current_scene.get("map_id") == "meis"
+		and current_scene.regions == 4, current_scene)
 
 
 func _find_button(node: Node, text: String) -> Button:

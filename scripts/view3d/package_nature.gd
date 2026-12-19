@@ -14,6 +14,7 @@ var _blocked_box := Rect2()
 ## Bir birimin metre karşılığı (KURALLAR §117): kuşak ve ağaç sınırı yükseklikleri metreyle karşılaştırılır.
 ## Bitki boyu ve aralığı birimle tanımlıdır (ağaçlar okunabilirlik için abartılıdır); ölçekle değişmez.
 var _unit_m := 10.0
+var _origin := Vector2.ZERO   # haritanın ortası; yer işareti hedefleri buna göre verilir
 
 ## Bitkileri `rules` (KURALLAR §106; `terrain_defaults.json › vegetation` + paketin `vegetation.json`) ile dağıtır.
 ## Tür, yükseklik kuşağından, ağaç sınırından ve nemden (gürültü + batı/kuzey eğimi) seçilir.
@@ -39,6 +40,7 @@ func populate(bounds: Rect2, sample: Callable, rules: Dictionary, clear: Array =
 	var wood: Dictionary = rules.woodland
 	# Her iki oyun görünümünde de aynı yamaçlara aynı türler düşer.
 	var origin := bounds.get_center()
+	_origin = origin
 	var half := bounds.size / 2.0
 	var radius := float(rules.cluster_radius)
 	for i in int(bounds.get_area() * float(rules.density) / float(rules.cluster_area)):
@@ -194,8 +196,10 @@ func _flush(kind: String, mesh: Mesh, reach: float, distant: Mesh = null, middle
 		return
 	var group: Array = _groups[kind]
 	counts[kind] = group[0].size()
+	# Yer işareti (inceleme sahnesinin bakışları): türün, paketin verdiği noktaya en yakın örneği; verilmezse harita ortasına.
 	if kind in ["shore","olive","pine","oak"]:
-		var aim := Vector2(-8600,460) if kind == "shore" else Vector2(-10400,-1800)
+		var offset: Array = _rules.get("landmarks", {}).get(kind, [0, 0])
+		var aim := _origin + Vector2(offset[0], offset[1])
 		var best := INF
 		for pose: Transform3D in group[0]:
 			var point := Vector2(pose.origin.x,pose.origin.z)

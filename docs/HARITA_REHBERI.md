@@ -88,7 +88,7 @@ Koordinatlar oyun birimidir; başlangıç kuzeybatı köşe, x doğuya, y güney
 
 | Dosya | İçerik |
 | --- | --- |
-| `vegetation.json` | `seed`, `density` (0,1–1,5); isteğe bağlı kuşak kuralları `terrain_defaults.json › vegetation` üzerine yazılır (KURALLAR §106). Haritaya özel yerler buraya yazılır: `palm_groves` (hurmalık: `id`, harita ortasına göre `at`, `radius`, `count`, `max_m`). Kuşak yükseklikleri metredir ve her ölçekte doğru uygulanır |
+| `vegetation.json` | `seed`, `density` (0,1–1,5); isteğe bağlı kuşak kuralları `terrain_defaults.json › vegetation` üzerine yazılır (KURALLAR §106). Haritaya özel yerler buraya yazılır: `palm_groves` (hurmalık: `id`, harita ortasına göre `at`, `radius`, `count`, `max_m`). ve `landmarks` (bakış hedefi: `shore`, `olive`, `pine`, `oak` → harita ortasına göre nokta; aynı adlı bakış o noktaya en yakın örneğe odaklanır, verilmezse harita ortasına en yakın olana). Kuşak yükseklikleri metredir ve her ölçekte doğru uygulanır |
 | `locales/tr.json`, `en.json` | `name` (harita adı; menü ve başlıklarda kullanılır), isteğe bağlı `views` |
 | `credits.txt` | Veri kaynağı ve kullanım koşulu (Copernicus metni Girit'teki gibi) |
 
@@ -134,19 +134,19 @@ Gerçekte onlarca olan parçalar (sığınak, uçak) birebir kopyalanmaz; oynan�
 
 Çeviri: `locales/<dil>.json` içinde `name` ve `description`.
 
-Sıra: paket görevleri kimlik sırasıyla dizilir. Eğitim bitince ilk paket görevi önerilir; ana menüdeki serbest uçuş ilk kurulu haritayı açar. Serbest uçuşun önce gelmesi için kimlikler buna göre seçilir (`girit_recon` < `girit_strike`).
+Sıra: paket görevleri kimlik sırasıyla dizilir. Eğitim bitince ilk paket görevi önerilir; ana menüdeki serbest uçuş tek haritayı doğrudan, birden çok haritayı seçim penceresiyle açar. Serbest uçuşun önce gelmesi için kimlikler buna göre seçilir (`girit_recon` < `girit_strike`).
 
 ## 10. Sınama
 
 - `python tools/base/layout.py check tools/maps/<id>.json`
 - `godot --headless --path . --script tests/test_content_packages.gd` (paket kuralları)
 - `godot --headless --path . --script tests/test_trial_map.gd` (farklı ölçekte harita: yükleme, inceleme sahnesi, görev sahnesi). Yeni harita için bu test kopyalanıp beklenen değerler (bölge sayısı, zirve, pist boyu) değiştirilir.
-- Görsel denetim: ana menü › serbest uçuş (ilk kurulu harita) veya Görev Merkezi › haritanın serbest uçuş görevi.
+- Görsel denetim: ana menü › serbest uçuş veya Görev Merkezi › haritanın serbest uçuş görevi.
 
 ## Bilinen sınırlar
 
 - Arazi örnek aralığı 3 birimdir; `unit_m` 10'dan küçükse arazi ayrıntısı artmaz.
 - Ağaç, İHA ve ana üs modeli boyları ile uçuş yükseklik kademeleri ölçeğe bağlı değildir (§117). Ağaçlar birimle tanımlıdır ve abartılıdır; küçük `unit_m` haritasında gerçek yapılara göre daha küçük görünür.
 - Varsayılan nem eğimi (batı ve kuzey daha nemli) Girit'e göre ayarlıdır; başka iklimde paketin `vegetation.json › moisture` alanıyla değiştirilir.
-- Ana menü ve eğitim sonrası öneri yalnız **ilk** haritayı ve görevi açar; birden çok harita kurulunca diğerlerine Görev Merkezi'nden girilir. Harita seçme ekranı yoktur.
+- Ana menüdeki serbest uçuş, tek harita kuruluysa onu doğrudan açar; birden çok harita varsa önizlemeli seçim penceresi açılır (KURALLAR §119). Eğitim sonrası öneri kimlik sırasıyla **ilk** paket görevidir.
 - Deniz üslerinin ölçüm aracı yoktur; `naval_bases` elle yazılır.

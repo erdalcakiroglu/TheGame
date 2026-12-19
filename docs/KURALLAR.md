@@ -1650,4 +1650,12 @@ Genel görünümde bitki çizilmez; 102 ile 90 arasındaki fark ölçüm oynamas
 - **Adlar:** inceleme sahnesi ve paket arazisi dosyaları haritadan bağımsız adlandırıldı (`map_explorer`, `explorer_flight`, `package_terrain`, `package_nature`, `package_trees`, `package_sea`, `package_foliage`); çeviri anahtarları `explore.*`, `menu2.explore`, `error.map_data`; ana menü öğesi `explore`.
 - **Bitki örtüsü ve ölçek:** kuşak, ağaç sınırı, kumul ve kaya yükseklikleri `unit_m` ile metreye çevrilir (önce 10 sabitti; 5 m/birimlik haritada kuşaklar yarı yükseklikte başlıyordu). Bitki boyu ve aralığı birimle kalır: ağaçlar okunabilirlik için abartılıdır, gerçek boya çekilmez. İnceleme sahnesindeki rakım ve irtifa yazıları da `unit_m` kullanır.
 - **Hurmalıklar pakette:** Vai ve Preveli hurmalıkları `terrain_defaults.json › vegetation › palm_groves` içinden `content/girit_v2/vegetation.json` dosyasına taşındı (konum ve sayılar aynı; varsayılan artık boş). Girit bitki sayıları değişmedi (`tests/test_girit.gd`).
-- **Kapsam dışı:** harita seçme ekranı; deniz üssü ölçüm aracı; ağaç, İHA ve üs modeli boylarının ölçeğe bağlanması (§117).
+- **Bakış hedefleri pakette:** "Zeytinlik" ve "Kıyı" bakışlarının aradığı nokta koddaki sabit Girit koordinatıydı; artık `vegetation.json › landmarks` (tür → harita ortasına göre nokta). Girit'te değerler aynı; verilmeyen haritada harita ortasına en yakın örnek seçilir.
+- **Kapsam dışı:** deniz üssü ölçüm aracı; ağaç, İHA ve üs modeli boylarının ölçeğe bağlanması (§117).
+
+## 119. Serbest uçuşta harita seçimi (kullanıcı kararı, 19 Aralık 2026: sıradaki iş sorusuna "Harita seçme ekranı")
+- **Tek harita:** ana menü satırı "<harita adı> · Serbest Uçuş" yazar ve haritayı doğrudan açar (önceki davranış).
+- **Birden çok harita:** satır "Serbest Uçuş" yazar ve seçim penceresi açar. Her kurulu paket haritası bir karttır: paket önizlemesi, ad ve gerçek boy (`world_size × unit_m`, km; Girit 307 × 123 km). Kartlar kimlik sırasıyladır; Esc veya Geri pencereyi kapatır.
+- **Ayrım:** pencere yalnız seçimi bildirir (`chosen` sinyali); sahneyi ana menü açar (`SceneFlow.explore_map`). Bileşen `scripts/ui/screens/map_picker.gd`.
+- **Denetim:** `tests/test_main_menu.gd` (tek haritada doğrudan açılış; Girit + Meis ile pencere, kart metinleri, Esc, seçilen haritanın açılması).
+- **Kapsam dışı:** Görev Merkezi'nde harita süzgeci; eğitim sonrası öneri yine ilk paket görevidir.

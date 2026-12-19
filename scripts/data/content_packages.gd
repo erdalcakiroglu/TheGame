@@ -106,6 +106,11 @@ static func vegetation_valid(v: Dictionary) -> bool:
 				and grove.at.all(func(c): return _number(c, -1e5, 1e5)) and _number(grove.get("radius"), 1, 500)
 				and _integer(grove.get("count")) and grove.count <= 5000 and _number(grove.get("max_m"), 0, 9000)):
 			return false
+	# Yer işareti hedefleri (isteğe bağlı): tür → harita ortasına göre nokta; inceleme bakışı en yakın örneğe odaklanır.
+	var marks: Variant = v.get("landmarks", {})
+	if not (marks is Dictionary and marks.keys().all(func(k): return k in ["shore", "olive", "pine", "oak"])
+			and marks.values().all(func(p): return _numbers(p, 2, -1e5, 1e5))):
+		return false
 	var draw: Variant = v.get("draw")
 	if not (draw is Dictionary and _number(draw.get("tree"), 100, 20000) and _number(draw.get("shrub"), 50, 5000)
 			and _number(draw.get("dune"), 50, 5000) and _number(draw.get("lod_scale"), 0.05, 2)

@@ -24,6 +24,7 @@ const StatusChip := preload("res://scripts/ui/kit/components/status_chip.gd")
 const Toast := preload("res://scripts/ui/kit/components/toast.gd")
 const ConfirmDialog := preload("res://scripts/ui/kit/components/confirm_dialog.gd")
 const OverlayPanel := preload("res://scripts/ui/kit/components/overlay_panel.gd")
+const MapPicker := preload("res://scripts/ui/screens/map_picker.gd")
 const SettingsPanel := preload("res://scripts/ui/screens/settings_panel.gd")
 const OptionsService := preload("res://scripts/core/options_service.gd")
 const SuspendedMission := preload("res://scripts/core/suspended_mission.gd")
@@ -43,6 +44,7 @@ var backdrop: Node3D             # 3D hangar; Düşük kalitede veya kurulamazsa
 var background_holder: Control
 var settings_panel: Control
 var controls_panel: Control
+var map_picker: Control          # serbest uçuş için harita seçimi; birden çok harita kuruluysa açılır
 var new_career_dialog: ConfirmationDialog
 var toast: PanelContainer
 
@@ -225,7 +227,9 @@ func _build_menu() -> void:
 		button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		button.text = Texts.t("save.resume" if id == "resume_mission" else "menu2." + id)
 		if id == "explore":
-			button.text = Texts.t("menu2.explore", [catalog.get_map(catalog.packages.first_map_id()).get("display_name", "")])
+			# Tek harita varsa adı satırda yazar ve doğrudan açılır; birden çoksa seçim penceresi açılır (KURALLAR §119).
+			button.text = Texts.t("menu2.explore", [catalog.get_map(catalog.packages.first_map_id()).get("display_name", "")]) \
+				if catalog.packages.maps.size() == 1 else Texts.t("menu2.explore_many")
 		button.mouse_entered.connect(button.grab_focus)   # fare ve klavye aynı satırı vurgular
 		button.pressed.connect(_on_item.bind(id))
 		items.add_child(button)
@@ -308,6 +312,10 @@ func _build_layers() -> void:
 	controls_panel.body.add_child(help)
 	controls_panel.closed.connect(_restore_focus)
 	add_child(controls_panel)
+	map_picker = MapPicker.new()
+	map_picker.chosen.connect(func(id: String): SceneFlow.explore_map(get_tree(), catalog, "", true, id))
+	map_picker.closed.connect(_restore_focus)
+	add_child(map_picker)
 	new_career_dialog = ConfirmDialog.new()
 	new_career_dialog.confirmed.connect(_on_new_career_confirmed)
 	new_career_dialog.canceled.connect(_restore_focus)
@@ -350,7 +358,13 @@ func _on_item(id: String) -> void:
 	_last_focus = menu_buttons[id]
 	match id:
 		"explore":
-			SceneFlow.explore_map(get_tree(), catalog, "", true)
+			var ids: Array = catalog.packages.maps.keys()
+			ids.sort()
+			if ids.size() > 1:
+				map_picker.fill(ids.map(func(map_id): return catalog.get_map(map_id)))
+				map_picker.open()
+			else:
+				SceneFlow.explore_map(get_tree(), catalog, "", true)
 		"resume_mission":
 			SceneFlow.resume_mission(get_tree(), catalog, suspended["data"])
 		"continue":
