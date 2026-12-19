@@ -507,6 +507,7 @@ func _spawn_ground_objects(mission_data: Dictionary) -> void:
 		var pos: Array = spawn["position"]
 		obj.setup(str(spawn["id"]), catalog.get_ground_target(str(spawn["target_id"])), Vector2(pos[0], pos[1]))
 		obj.ship_class = str(spawn.get("ship_class", ""))
+		obj.part = str(spawn.get("part", ""))
 		if obj.ship_class != "":
 			obj.display_name = Texts.t("navy." + obj.ship_class)
 		obj.set_facing(float(spawn.get("facing_deg", 180.0)))

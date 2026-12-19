@@ -1,0 +1,101 @@
+extends SceneTree
+## Girit Harekâtı (KURALLAR §115): üs parçaları ayrı hedeftir, üs görünümündeki modele bağlanır, vurulunca
+## imha görüntüsü alır ve görev ilerlemesine sayılır.
+const SceneFlow := preload("res://scripts/core/scene_flow.gd")
+const SaveService := preload("res://scripts/core/save_service.gd")
+const OptionsService := preload("res://scripts/core/options_service.gd")
+const MissionSave := preload("res://scripts/core/mission_save_service.gd")
+const Packages := preload("res://scripts/data/content_packages.gd")
+const BasePartView := preload("res://scripts/view3d/base_part_view.gd")
+var failures := 0
+
+
+func _init() -> void:
+	SaveService.path = "user://test_girit_strike_save.json"
+	OptionsService.path = "user://test_girit_strike_options.json"
+	MissionSave.path = "user://test_girit_strike_sortie.json"
+	MissionSave.delete()
+	DirAccess.remove_absolute(SaveService.path)
+	await process_frame
+	var catalog: RefCounted = preload("res://scripts/data/catalog_loader.gd").new()
+	catalog.load_all()
+	SaveService.load_or_create(catalog)
+	var map: Dictionary = catalog.get_map("girit")
+	var mission: Dictionary = catalog.get_mission("girit_strike")
+	_check(not mission.is_empty() and mission.get("objective") == "strike" and not mission.get("free_flight", false)
+		and not mission.get("air_start", true) and mission.get("world_id") == "girit_strike"
+		and int(mission.get("time_limit_seconds", -1)) == 0, "tek harekât: taarruz, üsten kalkış, süresiz, kalıcı")
+	var spawns: Array = mission.get("object_spawns", [])
+	_check(spawns.size() == 50, "50 hedef (%d)" % spawns.size())
+	var kinds := {}
+	for spawn: Dictionary in spawns:
+		kinds[spawn.target_id] = int(kinds.get(spawn.target_id, 0)) + 1
+		_check(not catalog.get_ground_target(spawn.target_id).is_empty(), "hedef türü katalogda: %s" % spawn.target_id)
+	_check(kinds.get("base_runway") == 6 and kinds.get("base_shelter") == 5 and kinds.get("base_aircraft") == 8
+		and kinds.get("base_hangar") == 5 and kinds.get("base_tower") == 2 and kinds.get("base_ship") == 8, "hedef dağılımı %s" % kinds)
+	_check(Packages.part_point(map, "souda_ab/shelters/9") == null and Packages.part_point(map, "souda_ab/clear/0") == null
+		and Packages.part_point(map, "nowhere/ships/0") == null and Packages.part_point(map, "souda/ships/0") != null, "parça yolu denetimi")
+	var runway: Dictionary = map.air_bases[2].runways[0]
+	var middle: Vector2 = Packages.part_point(map, "tympaki/runways/0", 0.5)
+	_check(middle.distance_to((Vector2(runway.from[0], runway.from[1]) + Vector2(runway.to[0], runway.to[1])) * 0.5) < 0.01, "pist kesme noktası eksen üzerinde")
+	SceneFlow.start_mission(self, catalog, {}, "clear", "girit_strike", "ac_1")
+	var scene: Node = null
+	var limit := Time.get_ticks_msec() + 90000
+	while Time.get_ticks_msec() < limit:
+		await process_frame
+		if current_scene != null and current_scene.is_node_ready() and str(current_scene.name).begins_with("MissionScene"):
+			scene = current_scene
+			break
+	_check(scene != null and scene.get("world") != null, "3B görev sahnesi açıldı")
+	if scene == null or scene.get("world") == null:
+		_finish()
+		return
+	for i in 3:
+		await process_frame
+	scene.set_process(false)
+	var objects: Array = scene._ground_objects
+	_check(objects.size() == 50 and objects.all(func(o): return o.visible), "hedefler görev başında görünür (bilinen tesisler)")
+	_check(scene._controller.get_objective_progress() == Vector2i(0, 50) and not scene._controller.free_flight, "ilerleme 0/50")
+	var bound := 0
+	for object: Node2D in objects:
+		var view: Node3D = scene.target_views.get(object.instance_id)
+		if not view is BasePartView:
+			continue
+		var part: Node3D = scene._base_part(object.part)
+		if object.target_id == "base_runway":
+			if part == null and scene.world.air_bases.paved(object.position):
+				bound += 1
+		elif part != null and view._model == part \
+				and Vector2(part.global_position.x, part.global_position.z).distance_to(object.position) < 0.2:
+			bound += 1
+	_check(bound == 50, "her hedef kendi üs parçasına bağlı (%d/50)" % bound)
+	# Uçak vurulur: yana yatar; sığınak çöker; gemi batar; pistte krater açılır.
+	for id in ["souda_ab_aircraft_1", "souda_ab_shelter_1", "souda_nb_ship_1", "tympaki_runway_1"]:
+		var object: Node2D = scene._find_ground_object(id)
+		var view: Node3D = scene.target_views[id]
+		var before: Transform3D = view._model.transform
+		var children: int = view._model.get_child_count()
+		object.apply_damage(object.max_hp)
+		view.show_damage(object.get_state_index(), object.hp)
+		_check(object.is_disabled and view._wrecked and (view._model.transform != before or view._model.get_child_count() > children)
+			and view.label.text.begins_with("✕"), "imha görüntüsü: %s" % id)
+	_check(scene._controller.get_objective_progress() == Vector2i(4, 50), "ilerleme 4/50")
+	# Hasar harekât boyunca kalır: bölge kaydına yazılır (KURALLAR §82).
+	var snapshot: Dictionary = preload("res://scripts/systems/world_state.gd").capture(objects, scene._fog)
+	_check(int(snapshot.targets["souda_nb_ship_1"].hp) == 0 and int(snapshot.targets["kastelli_tower_1"].hp) == 90, "bölge kaydı hedef canlarını tutar")
+	_check(preload("res://scripts/systems/world_state.gd").max_hps(catalog, "girit_strike").is_empty(), "düşman onarmaz: bölge tanımı yok")
+	_finish()
+
+
+func _check(ok: bool, label: String) -> void:
+	if not ok:
+		failures += 1
+		print("FAIL: ", label)
+
+
+func _finish() -> void:
+	DirAccess.remove_absolute(SaveService.path)
+	DirAccess.remove_absolute(OptionsService.path)
+	MissionSave.delete()
+	print("Girit strike ", "FAIL" if failures else "PASS")
+	quit(1 if failures else 0)

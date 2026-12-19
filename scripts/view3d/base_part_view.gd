@@ -1,0 +1,88 @@
+extends "res://scripts/view3d/ground_target_view.gd"
+## Üs parçası hedefi (KURALLAR §115): pist kesme noktası, sığınak, park halindeki uçak, hangar, tank, kule, gemi,
+## iskele, vinç. Model üs görünümündedir (`air_base_view.gd`, `naval_base_view.gd`); bu görünüm ona yalnız bağlanır:
+## ad/can yazısı, duman ve imha görüntüsü. Oyun durumunu değiştirmez.
+
+const BURNT := Color("2b2826")
+const CRATER_RADIUS := 1.2   # oyun birimi (12 m)
+
+var _kind := ""       # runways, shelters, buildings, aircraft, piers, ships
+var _span := 1.0
+var _wrecked := false
+var _effects_scale := 1.0   # efekt katmanının ölçeği: konumlar bu sayıya bölünerek verilir
+
+
+## part: üs görünümündeki düğüm; pist kesme noktasında yoktur (null), krater bu görünümün altına kurulur.
+func setup_part(ground_object: Node2D, part: Node3D, ground_point: Vector3, size: float, effects: Node3D,
+		effects_scale := 1.0) -> void:
+	target = ground_object
+	_effects = effects
+	_effects_scale = effects_scale
+	_span = size
+	_kind = str(ground_object.part).get_slice("/", 1)
+	position = ground_point
+	_model = part
+	if _model == null:
+		_model = Node3D.new()
+		add_child(_model)
+	_make_label(size)
+	label.position = Vector3(0, size * 0.35 + 0.6, 0)   # gerçek ölçekli parçada yazı modelin hemen üstünde
+	visible = false
+	show_damage(target.get_state_index(), target.hp)
+
+
+func _meshes() -> Array:
+	var list: Array = _model.find_children("*", "MeshInstance3D", true, false)
+	if _model is MeshInstance3D:
+		list.append(_model)
+	return list
+
+
+func add_highlight(material: Material, _cold_surfaces: Array = []) -> void:
+	for mesh: MeshInstance3D in _meshes():
+		mesh.material_overlay = material
+
+
+func show_damage(state_index: int, hp: int) -> void:
+	shown_state = state_index
+	shown_hp = hp
+	if hp <= 0:
+		label.text = "✕ %s · %s" % [target.display_name, Texts.t("damage." + target.state_id)]
+		label.modulate = Color(1.0, 0.55, 0.45)
+		if not _wrecked:
+			_wreck()
+	else:
+		label.text = "%s %d/%d" % [target.display_name, hp, target.max_hp]
+		label.modulate = Color.WHITE
+	if state_index >= 2 and is_inside_tree():
+		_effects.set_smoke(target.instance_id, get_aim_point() / _effects_scale, state_index - 1)
+
+
+## İmha görüntüsü: parça kararır; yapı çöker, uçak yana yatar, gemi batar, pistte krater açılır.
+func _wreck() -> void:
+	_wrecked = true
+	var burnt := Models.material(BURNT, 1.0)
+	for mesh: MeshInstance3D in _meshes():
+		mesh.material_override = burnt
+	match _kind:
+		"runways":
+			Models.part(_model, Models.cylinder(CRATER_RADIUS, CRATER_RADIUS * 1.15, 0.04, 14), Vector3(0, 0.03, 0), burnt)
+			for i in 9:   # saçılan beton parçaları: sabit açılarla, rastgelelik yok
+				var angle := i * 2.4
+				var reach := CRATER_RADIUS * (1.1 + 0.12 * (i % 4))
+				Models.part(_model, Models.box(Vector3(0.22, 0.1, 0.16)), Vector3(cos(angle) * reach, 0.06, sin(angle) * reach),
+					burnt, Vector3(0, angle, 0.3))
+		"aircraft":
+			_model.rotation.z = 0.3
+			_model.scale.y *= 0.6
+		"ships":
+			_model.rotation.z = 0.4
+			_model.position.y = -7.0 * _model.scale.y
+		"piers":
+			pass
+		_:
+			_model.scale.y *= 0.4
+
+
+func get_aim_point() -> Vector3:
+	return global_position + Vector3(0, _span * 0.3, 0)

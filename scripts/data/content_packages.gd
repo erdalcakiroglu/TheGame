@@ -193,7 +193,7 @@ static func naval_valid(list: Variant, size: Array) -> bool:
 
 
 const AIR_BUILDINGS := ["warehouse", "office", "hangar", "tank", "tower"]
-const AIR_KEYS := ["runways", "taxiways", "aprons", "shelters", "buildings", "clear"]
+const AIR_KEYS := ["runways", "taxiways", "aprons", "shelters", "buildings", "aircraft", "clear"]
 
 
 ## Hava üsleri (KURALLAR §112): yalnız görüntü. Konumlar harita içinde (0,1 birim = 1 m hassasiyet), boyutlar metre.
@@ -226,6 +226,11 @@ static func air_valid(list: Variant, size: Array) -> bool:
 			return false
 		for item: Variant in site.get("shelters", []):
 			if not (item is Dictionary and _place(item.get("at"), size) and _number(item.get("heading_deg"), 0, 360)):
+				return false
+		# Park halindeki uçaklar (KURALLAR §115): yer ve burun yönü.
+		for item: Variant in site.get("aircraft", []):
+			if not (item is Dictionary and item.keys().size() == 2 and _place(item.get("at"), size)
+					and _number(item.get("heading_deg"), 0, 360)):
 				return false
 		for item: Variant in site.get("buildings", []):
 			if not (item is Dictionary and _place(item.get("at"), size) and _number(item.get("heading_deg", 0), 0, 360)
@@ -461,7 +466,67 @@ func _mission(pack: Dictionary) -> Dictionary:
 				seen[str(point)] = true
 			m.grade = "easy"
 			m.route = [{"need":points.size(), "ordered":true, "points":points}]
+		"strike":
+			# Taarruz harekâtı (KURALLAR §115): hedefler haritadaki üs parçalarına bağlanır; hasar harekât boyunca kalır.
+			var spawns := _targets(spec.get("targets"), map)
+			if spawns.is_empty() or not _number(spec.get("reward_multiplier", 1.0), 0.1, 10.0):
+				return {}
+			m.objective = "strike"
+			m.object_spawns = spawns
+			m.world_id = pack.id
+			m.grade = "hard"
+			m.reward_multiplier = float(spec.get("reward_multiplier", 1.0))
 		_:
 			return {}
 	m.fingerprint = ("%s/%s/%s/%s" % [map.fingerprint, map.package_version, int(pack.version), pack.files["mission.json"]]).sha256_text()
 	return m
+
+
+
+const PART_LISTS := {"naval_bases": ["piers", "ships", "buildings"], "air_bases": ["runways", "shelters", "buildings", "aircraft"]}
+
+
+## Üs parçasının harita konumu; yol "<üs>/<liste>/<sıra>" biçimindedir. Pistte `along` (0–1) eksen üzerindeki
+## kesme noktasını verir; iskelede orta nokta alınır. Parça yoksa null.
+static func part_point(map: Dictionary, path: String, along: float = 0.5) -> Variant:
+	var keys := path.split("/")
+	if keys.size() != 3 or not keys[2].is_valid_int():
+		return null
+	for group: String in PART_LISTS:
+		for site: Dictionary in map.get(group, []):
+			if site.id != keys[0] or keys[1] not in PART_LISTS[group]:
+				continue
+			var list: Array = site.get(keys[1], [])
+			var index := int(keys[2])
+			if index < 0 or index >= list.size() or str(index) != keys[2]:
+				return null
+			var item: Dictionary = list[index]
+			if keys[1] == "runways":
+				return Vector2(item.from[0], item.from[1]).lerp(Vector2(item.to[0], item.to[1]), along)
+			var at := Vector2(item.at[0], item.at[1])
+			if keys[1] == "piers":
+				at += Vector2.UP.rotated(deg_to_rad(float(item.heading_deg))) * float(item.length_m) * 0.05
+			return at
+	return null
+
+
+## Görev hedefleri: [{id, target_id, part, along?}] → `object_spawns`. Geçersizse boş.
+func _targets(list: Variant, map: Dictionary) -> Array:
+	if not list is Array or list.is_empty() or list.size() > 96:
+		return []
+	var seen := {}
+	var spawns := []
+	for item: Variant in list:
+		if not item is Dictionary or not _id(item.get("id")) or not _id(item.get("target_id")) or seen.has(item.id) \
+				or not item.get("part") is String or not _number(item.get("along", 0.5), 0.0, 1.0):
+			return []
+		for key: String in item.keys():
+			if key not in ["id", "target_id", "part", "along"]:
+				return []
+		var at: Variant = part_point(map, item.part, float(item.get("along", 0.5)))
+		if at == null or seen.has("%s@%s" % [item.part, at]):
+			return []
+		seen[item.id] = true
+		seen["%s@%s" % [item.part, at]] = true
+		spawns.append({"id": item.id, "target_id": item.target_id, "part": item.part, "position": [at.x, at.y]})
+	return spawns

@@ -32,7 +32,8 @@ func _init() -> void:
 		var mission_id := str(mission["id"])
 		# Rota görevleri (Turna Havzası, test_basin_scene.gd) ve serbest uçuş (Girit, test_girit.gd) yerleştirilmiş
 		# hedef içermez; yerleşim denetimi yalnız hedefli görevlere uygulanır.
-		if mission.has("route") or mission.get("free_flight", false):
+		# Paket görevinin hedefleri gerçek ölçekli üs parçalarıdır (KURALLAR §115): yerleşim boşluğu kuralı uygulanmaz.
+		if mission.has("route") or mission.get("free_flight", false) or mission.has("package_version"):
 			continue
 		var scene: Node = await _open(catalog, mission_id)
 		if scene == null:

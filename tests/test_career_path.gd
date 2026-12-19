@@ -26,7 +26,8 @@ func _init() -> void:
 		print(catalog.errors)
 		quit(1)
 		return
-	var missions := catalog.get_scored_missions()
+	# Paket görevi (Girit Harekâtı) kariyer zincirinin dışındadır.
+	var missions := catalog.get_scored_missions().filter(func(m): return not m.has("package_version"))
 	_check(missions.size() == 30, "kariyer uzunluğu")
 	for difficulty in ["easy", "normal", "hard"]:
 		_play(missions, difficulty)

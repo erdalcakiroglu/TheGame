@@ -81,7 +81,7 @@ func _init() -> void:
 		and not Packages.naval_valid(bad_key, size) and not Packages.naval_valid({}, size), "Bozuk deniz üssü reddedilir")
 	# Hava üssü (KURALLAR §112): Suda; bozuk kayıt haritayı reddettirir.
 	var air: Array = catalog.get_map("girit").get("air_bases", [])
-	verify(air.map(func(s): return s.id) == ["souda_ab", "kastelli", "tympaki"] and air[0].shelters.size() == 28 and Packages.air_valid(air, size), "Girit hava üsleri")
+	verify(air.map(func(s): return s.id) == ["souda_ab", "kastelli", "tympaki"] and air[0].shelters.size() == 5 and air[0].aircraft.size() == 4 and Packages.air_valid(air, size), "Girit hava üsleri")
 	var bad_kind := air.duplicate(true)
 	bad_kind[0].buildings[0].kind = "terminal"
 	var bad_place := air.duplicate(true)
@@ -90,7 +90,9 @@ func _init() -> void:
 	no_runway[0].runways = []
 	var bad_apron := air.duplicate(true)
 	bad_apron[0].aprons[0].points = [[8400, 3000], [8410, 3000]]
-	verify(not Packages.air_valid(bad_kind, size) and not Packages.air_valid(bad_place, size) and not Packages.air_valid(no_runway, size)
+	var bad_aircraft := air.duplicate(true)
+	bad_aircraft[0].aircraft[0].type = "f16"
+	verify(not Packages.air_valid(bad_aircraft, size) and not Packages.air_valid(bad_kind, size) and not Packages.air_valid(bad_place, size) and not Packages.air_valid(no_runway, size)
 		and not Packages.air_valid(bad_apron, size) and not Packages.air_valid({}, size), "Bozuk hava üssü reddedilir")
 	# Menzil (KURALLAR §62, §111): her uçak üsten haritanın en uzak köşesine gidip yakıt uyarısına düşmeden döner.
 	var girit: Dictionary = catalog.get_map("girit")

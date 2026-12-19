@@ -124,7 +124,7 @@ func _regions() -> void:
 	SaveService.save(state)
 	var center := await _open()
 	var groups: Dictionary = center.section_grids
-	_check("eğitim ve bölge sıralı", groups.keys() == ["training", "free_flight", "border_level_1", "harbor_level_2", "basin_level_3"], groups.keys())
+	_check("eğitim ve bölge sıralı", groups.keys() == ["training", "free_flight", "package_girit", "border_level_1", "harbor_level_2", "basin_level_3"], groups.keys())
 	if groups.has("border_level_1") and groups.has("training"):
 		var region: GridContainer = groups["border_level_1"]
 		_check("altı eğitim ve sekiz harekât", groups["training"].get_child_count() == 6 and region.get_child_count() == 8, null)

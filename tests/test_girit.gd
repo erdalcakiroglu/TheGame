@@ -83,7 +83,7 @@ func _init() -> void:
 		if root.get_texture().get_image().save_png("res://content/girit_v2/preview.png") != OK:
 			failed = true
 	# Deniz üsleri (KURALLAR §110): üç yer, rıhtımda gemiler, binalar yerde.
-	if scene.naval == null or scene.naval.sites.size() != 3 or scene.naval.sites.souda.find_children("Frigate*", "", false, false).size() != 4 \
+	if scene.naval == null or scene.naval.sites.size() != 3 or scene.naval.sites.souda.find_children("Frigate*", "", false, false).size() != 2 \
 			or scene.naval.sites.marathi.find_children("Destroyer*", "", false, false).size() != 1 \
 			or scene.naval.sites.souda.find_children("Supply*", "", false, false).size() != 1 \
 			or not scene.nature.landmarks.has("souda") or not scene.nature.landmarks.has("kyriamadi"):
@@ -101,7 +101,9 @@ func _init() -> void:
 				failed = true
 	# Hava üssü (KURALLAR §112): Suda; kaplama yalnız araziye düşer, pistte bitki yok, gece ışıkları.
 	var air = scene.air_bases
-	if air == null or air.sites.size() != 3 or air.sites.souda_ab.find_children("Shelter*", "", false, false).size() != 28 \
+	if air == null or air.sites.size() != 3 or air.sites.souda_ab.find_children("Shelter*", "", false, false).size() != 5 \
+			or air.sites.souda_ab.find_children("Aircraft*", "", false, false).size() != 4 \
+			or air.sites.kastelli.find_children("Aircraft*", "", false, false).size() != 4 \
 			or air.sites.kastelli.find_children("Hangar*", "", false, false).size() != 2 \
 			or not scene.nature.landmarks.has("souda_ab") or not scene.nature.landmarks.has("kastelli") or not scene.nature.landmarks.has("tympaki"):
 		failed = true

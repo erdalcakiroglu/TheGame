@@ -9,8 +9,10 @@ var _failed := 0
 func _init() -> void:
 	var catalog := CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)
-	var missions := catalog.get_scored_missions()
-	_check("altı eğitim ve yirmi dört harekât", missions.size() == 30 and catalog.get_all_missions().size() == 31, missions.size())
+	# Paket görevleri (Girit serbest uçuşu ve harekâtı) kariyer zincirinin dışındadır.
+	_check("puanlı paket görevi: Girit Harekâtı", catalog.get_scored_missions().filter(func(m): return m.has("package_version")).map(func(m): return m.id) == ["girit_strike"], null)
+	var missions := catalog.get_scored_missions().filter(func(m): return not m.has("package_version"))
+	_check("altı eğitim ve yirmi dört harekât", missions.size() == 30 and catalog.get_all_missions().size() == 32, missions.size())
 	_check("başlangıç ilk eğitimdir", catalog.settings["start_mission_id"] == "training_flight", null)
 	var scores := {}
 	for i in missions.size():

@@ -23,7 +23,8 @@ const TAXI_LINE := Color("c9b77a")
 const OVERRUN_MARK := Color("d9b84a")
 const STAIN_TILE := 256          # leke deseni karosu (piksel; dikişsiz döşenir)
 
-var sites := {}       # id → Node3D
+var sites := {}
+var parts := {}   # "<üs>/<liste>/<sıra>" → Node3D: görev hedefleri bu parçalara bağlanır (KURALLAR §115)       # id → Node3D
 var bounds := Rect2() # tüm çizim çerçevelerinin kapsadığı alan (yerel koordinat)
 var _frames: Array = []   # [{origin, axis, side, u0, v0, pixel, paint: Image, mask: Image}]
 var _mats := {}
@@ -43,12 +44,18 @@ func build(list: Array, height: Callable, offset := Vector2.ZERO) -> void:
 		var frame := _frame(site, offset)
 		_paint(site, frame, offset)
 		_decal(node, frame, height, offset)
-		for item: Dictionary in site.get("shelters", []):
-			var shelter := Buildings.shelter(node, item, site.shelter_size_m, height, offset, _mats)
+		var shelters: Array = site.get("shelters", [])
+		for i in shelters.size():
+			var shelter := Buildings.shelter(node, shelters[i], site.shelter_size_m, height, offset, _mats)
+			parts["%s/shelters/%d" % [site.id, i]] = shelter
 			_lamp(shelter.transform * Vector3(0, float(site.shelter_size_m[2]) * METRE * 0.9,
 				-float(site.shelter_size_m[1]) * METRE * 0.5 - 0.1), Buildings.LAMP_WARM, 1.2)
-		for item: Dictionary in site.get("buildings", []):
-			Buildings.building(node, item, height, offset, _mats, _lamp)
+		var buildings: Array = site.get("buildings", [])
+		for i in buildings.size():
+			parts["%s/buildings/%d" % [site.id, i]] = Buildings.building(node, buildings[i], height, offset, _mats, _lamp)
+		var aircraft: Array = site.get("aircraft", [])
+		for i in aircraft.size():
+			parts["%s/aircraft/%d" % [site.id, i]] = Buildings.fighter(node, aircraft[i], height, offset, _mats)
 		_lights(site, frame, height, offset)
 	_build_halos()
 
@@ -106,7 +113,7 @@ func _frame(site: Dictionary, offset: Vector2) -> Dictionary:
 		for item: Dictionary in site.get(key, []):
 			for p: Array in item.points:
 				points.append(Buildings.point(p))
-	for key in ["shelters", "buildings"]:
+	for key in ["shelters", "buildings", "aircraft"]:
 		for item: Dictionary in site.get(key, []):
 			points.append(Buildings.point(item.at))
 	var lo := Vector2.INF

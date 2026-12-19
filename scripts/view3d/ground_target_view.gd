@@ -38,6 +38,12 @@ func setup(ground_object: Node2D, ground_point: Vector3, size: float, effects: N
 	_dish = _model.find_child("Dish*", true, false)   # direğin içinde (HİSAR A+) ya da etiketli ("DishR", HİSAR O+)
 	if _dish != null:
 		_dish_rest = _dish.transform.basis
+	label = _make_label(size)
+	visible = false
+	show_damage(target.get_state_index(), target.hp)
+
+
+func _make_label(size: float) -> Label3D:
 	label = Label3D.new()
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.fixed_size = true         # uzaktan da okunur
@@ -47,8 +53,7 @@ func setup(ground_object: Node2D, ground_point: Vector3, size: float, effects: N
 	label.outline_size = 7
 	label.position = Vector3(0, size * 1.45, 0)
 	add_child(label)
-	visible = false
-	show_damage(target.get_state_index(), target.hp)
+	return label
 
 
 ## Modelin bütün parçalarına hedef vurgusu (KURALLAR §66): yalnızca görünüm, biçim değişmez.

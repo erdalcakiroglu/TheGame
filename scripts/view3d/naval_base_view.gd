@@ -15,6 +15,7 @@ const LAMP_WHITE := Color("eef4ff")
 const LAMP_SPACING := 5.0                  # iskele kenarında lamba aralığı (50 m)
 
 var sites := {}   # id → Node3D
+var parts := {}   # "<üs>/<liste>/<sıra>" → Node3D: görev hedefleri bu parçalara bağlanır (KURALLAR §115)
 var _mats := {}
 var _lamp_points := PackedVector3Array()
 var _lamp_colors := PackedColorArray()
@@ -29,12 +30,18 @@ func build(list: Array, height: Callable, offset := Vector2.ZERO) -> void:
 		node.name = str(site.id).capitalize().replace(" ", "")
 		add_child(node)
 		sites[str(site.id)] = node
-		for pier: Dictionary in site.get("piers", []):
-			_pier(node, pier, offset)
-		for ship: Dictionary in site.get("ships", []):
-			_ship(node, ship, offset)
-		for item: Dictionary in site.get("buildings", []):
-			_building(node, item, height, offset)
+		for key: String in ["piers", "ships", "buildings"]:
+			var items: Array = site.get(key, [])
+			for i in items.size():
+				var part: Node3D
+				match key:
+					"piers":
+						part = _pier(node, items[i], offset)
+					"ships":
+						part = _ship(node, items[i], offset)
+					_:
+						part = _building(node, items[i], height, offset)
+				parts["%s/%s/%d" % [site.id, key, i]] = part
 	_build_halos()
 
 
@@ -95,7 +102,7 @@ static func _forward(heading_deg: float) -> Vector2:
 
 
 ## İskele / dalgakıran: kökü `at` (kıyıda), `heading_deg` yönünde `length_m` uzanır.
-func _pier(parent: Node3D, pier: Dictionary, offset: Vector2) -> void:
+func _pier(parent: Node3D, pier: Dictionary, offset: Vector2) -> Node3D:
 	var length := float(pier.length_m) * METRE
 	var width := float(pier.width_m) * METRE
 	var forward := _forward(float(pier.heading_deg))
@@ -111,16 +118,17 @@ func _pier(parent: Node3D, pier: Dictionary, offset: Vector2) -> void:
 	if breakwater:
 		var tip := root + forward * length
 		_lamp(Vector3(tip.x, top + 0.8, tip.y), Color("8cff9a"), 1.8)
-		return
+		return body
 	var along := LAMP_SPACING * 0.5
 	while along < length:
 		for edge in [-1.0, 1.0]:
 			var p: Vector2 = root + forward * along + side * edge
 			_lamp(Vector3(p.x, DECK + 1.0, p.y), LAMP_WARM, 2.2)
 		along += LAMP_SPACING
+	return body
 
 
-func _ship(parent: Node3D, spec: Dictionary, offset: Vector2) -> void:
+func _ship(parent: Node3D, spec: Dictionary, offset: Vector2) -> Node3D:
 	var kind := str(spec["class"])
 	var big := kind in ["frigate", "destroyer", "supply"]
 	var ship := Node3D.new()
@@ -139,8 +147,9 @@ func _ship(parent: Node3D, spec: Dictionary, offset: Vector2) -> void:
 	# Gece: direk tepesinde beyaz, kıçta sarı ışık.
 	_lamp(ship.transform * Vector3(0, 36 if kind == "supply" else 33, 37 if kind == "supply" else -10), LAMP_WHITE, 1.6)
 	_lamp(ship.transform * Vector3(0, 8, 52), LAMP_WARM, 1.2)
+	return ship
 
 
-func _building(parent: Node3D, item: Dictionary, height: Callable, offset: Vector2) -> void:
+func _building(parent: Node3D, item: Dictionary, height: Callable, offset: Vector2) -> Node3D:
 	# Vinç iskele üstünde durur.
-	Buildings.building(parent, item, height, offset, _mats, _lamp, DECK if str(item.kind) == "crane" else -INF)
+	return Buildings.building(parent, item, height, offset, _mats, _lamp, DECK if str(item.kind) == "crane" else -INF)

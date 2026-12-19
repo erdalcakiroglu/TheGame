@@ -32,7 +32,7 @@ const WEATHER_EFFECTS := ["none", "clouds", "rain", "fog"]
 const SOUND_WAVEFORMS := ["sine", "square", "triangle", "noise"]
 const SOUND_FADES := ["linear", "none"]
 const LOCALE_PATH_FORMAT := "res://data/locales/%s.json"
-const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "naval", "air_defense", "bridge", "airfield", "ship", "convoy", "thaad", "tunnel"]
+const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "naval", "air_defense", "bridge", "airfield", "ship", "convoy", "thaad", "tunnel", "base_part"]
 const SCENERY_KINDS := ["tank_battery", "artillery_battery"]   # yalnız görüntü olan birlikler (KURALLAR §93)
 const CAMP_BUILDINGS := ["barracks", "dormitory"]
 const DEFENSE_MODELS := ["gun", "manpads", "tracked", "vls", "long_range", "samp_t"]
@@ -115,6 +115,11 @@ func load_all(paths: Dictionary = DEFAULT_PATHS, content_roots: Array = Packages
 			for issue in packages.issues:
 				push_warning(issue)
 			_maps.merge(packages.maps)
+			# Paket görevinin hedef türleri çekirdek katalogda olmalı (KURALLAR §115).
+			for id: String in packages.missions.keys():
+				if packages.missions[id].object_spawns.any(func(spawn): return not _ground_targets.has(spawn.target_id)):
+					push_warning("%s: unknown target type" % id)
+					packages.missions.erase(id)
 			var ordered := {}
 			for id in _missions:
 				ordered[id] = _missions[id]

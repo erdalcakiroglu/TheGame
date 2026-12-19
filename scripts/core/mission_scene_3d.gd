@@ -17,6 +17,7 @@ const AltitudeSystem := preload("res://scripts/systems/altitude_system.gd")
 const Models := preload("res://scripts/view3d/models.gd")
 const TargetModels := preload("res://scripts/view3d/target_models.gd")
 const GroundTargetView := preload("res://scripts/view3d/ground_target_view.gd")
+const BasePartView := preload("res://scripts/view3d/base_part_view.gd")
 const OnboardDefenseView := preload("res://scripts/view3d/onboard_defense_view.gd")
 const CampLayout := preload("res://scripts/view3d/camp_layout.gd")
 const Effects3D := preload("res://scripts/view3d/effects_3d.gd")
@@ -72,6 +73,8 @@ var effects_3d: Node3D
 var sight: RefCounted         # SightRules
 var coverage: Node3D
 var overlay_clearing := OverlayClearing.new()   # örtüler hedeflerin çevresinde saydamlaşır (KURALLAR §66)
+var part_effects: Effects3D    # üs parçalarının küçültülmüş efekt katmanı (KURALLAR §115)
+var _part_scale := 1.0
 var target_views := {}        # instance_id -> GroundTargetView
 var onboard_views := {}       # gemideki savunmanın instance_id -> OnboardDefenseView (KURALLAR §67)
 var camp_spots: Array = []    # hedeflerin çevresindeki kışla ve yatakhaneler (CampLayout)
@@ -166,6 +169,13 @@ func _ready() -> void:
 	add_child(effects_3d)
 	effects_3d.setup(_clock, int(map_data["seed"]) + 7)
 	effects_3d.ground_height = terrain.get_surface
+	# Üs parçaları gerçek ölçektedir (1 birim = 10 m): patlama, alev ve duman küçültülmüş ikinci katmanda çizilir.
+	_part_scale = float(view_settings.get("base_part_effects_scale", 1.0))
+	part_effects = Effects3D.new()
+	add_child(part_effects)
+	part_effects.setup(_clock, int(map_data["seed"]) + 11)
+	part_effects.scale = Vector3.ONE * _part_scale
+	part_effects.ground_height = func(point: Vector2) -> float: return terrain.get_surface(point * _part_scale) / _part_scale
 	aircraft_view = AircraftView.new()
 	aircraft_view.motion = view_settings["aircraft_motion"]
 	aircraft_view.ground_height = terrain.get_surface
@@ -392,6 +402,7 @@ func _setup_weather_3d(map_seed: int) -> void:
 	recovery_zone.set_wind(_wind_to)
 	var look: Dictionary = (_view_settings.get("weather", {}) as Dictionary).get(weather_id, {})
 	effects_3d.drift = Vector3(_wind_to.x, 0, _wind_to.y) * float(catalog.get_weather(weather_id)["wind"]["speed"]) * 0.4
+	part_effects.drift = effects_3d.drift
 	if look.is_empty():
 		return
 	weather_3d = Weather3D.new()
@@ -408,6 +419,7 @@ func _setup_weather_3d(map_seed: int) -> void:
 	if world.air_bases != null:
 		world.air_bases.set_night(daytime_id == "night")
 	effects_3d.night = daytime_id == "night"
+	part_effects.night = effects_3d.night
 	aircraft_view.night = daytime_id == "night"
 
 
@@ -672,6 +684,7 @@ func refresh_view() -> void:
 	_update_hangar_visit()
 	_update_aircraft_effects(game_delta)
 	effects_3d.advance_game(game_delta)
+	part_effects.advance_game(game_delta)
 	_view_elapsed = _clock.elapsed
 	_target_marker.visible = _aircraft.state == _aircraft.State.MOVING and _aircraft.phase != _aircraft.Phase.MANUAL
 	for view in target_views.values():
@@ -894,14 +907,22 @@ func _setup_targets() -> void:
 	var thermal_look: Dictionary = _view_settings["target_window"]["thermal"]
 	for object in _ground_objects:
 		var defense := _air_defenses.has(object)
-		var view: Node3D = DefenseView.new() if defense else GroundTargetView.new()
+		var view: Node3D = DefenseView.new() if defense else (BasePartView.new() if object.part != "" else GroundTargetView.new())
 		var hull: Node3D = null
-		if naval_traffic != null and object.ship_class != "":
+		if object.part != "":   # üs parçası (KURALLAR §115): model üs görünümündedir, görünüm yalnız bağlanır
+			world.add_child(view)
+			var part: Node3D = _base_part(object.part)
+			var at: Vector2 = object.position
+			view.setup_part(object, part, Vector3(at.x, terrain.get_surface(at), at.y), object.get_visual_size(), part_effects, _part_scale)
+		elif naval_traffic != null and object.ship_class != "":
 			hull = naval_traffic.register(view, object)
 		else:
 			world.add_child(view)
-		view.setup(object, _target_ground(object), object.get_visual_size(), effects_3d, hull)
-		if defense:
+		if object.part == "":
+			view.setup(object, _target_ground(object), object.get_visual_size(), effects_3d, hull)
+		if object.part != "":
+			pass
+		elif defense:
 			view.setup_defense(terrain, sight, aircraft_view)
 		else:
 			view.face_sea(terrain, object.get_visual_size())
@@ -932,6 +953,13 @@ func _setup_targets() -> void:
 	if naval_traffic != null:
 		naval_patrol.update(_clock.elapsed)
 		naval_traffic.update(_clock.elapsed)
+
+
+func _base_part(path: String) -> Node3D:
+	for bases in [world.air_bases, world.naval_bases]:
+		if bases != null and bases.parts.has(path):
+			return bases.parts[path]
+	return null
 
 
 ## Modelin oturduğu nokta. Deniz üssünün rıhtımı kıyıdaki noktaya, dağ deposu tesviye edilmiş avluya oturur; diğer
@@ -1073,16 +1101,24 @@ func _on_attack_effect(result: Dictionary) -> void:
 			break
 	if to == Vector3.INF or (view.target.is_moving() and bool(result["hit"])):
 		to = _impact_point(view, bool(result["hit"]))
+	var effects := effects_3d
+	var at: Vector3 = view.global_position
+	if view is BasePartView:   # gerçek ölçekli parça: küçültülmüş katman, koordinat o katmanın ölçeğinde
+		effects = part_effects
+		to = view.get_aim_point() / _part_scale if bool(result["hit"]) else to / _part_scale
+		at /= _part_scale
 	if not result["hit"]:
-		effects_3d.miss(to)
+		effects.miss(to)
 		return
 	view.show_damage(view.target.get_state_index(), view.target.hp)
 	if result["target_disabled"]:
-		effects_3d.explosion(view.global_position)
+		effects.explosion(at)
 		if view.target.target_id in ["depot", "mountain_depot"]:
-			effects_3d.depot_blast(view.target.instance_id)
+			effects.depot_blast(view.target.instance_id)
+		elif view.target.target_id == "base_fuel_tank":
+			effects.fuel_blast(at)
 	else:
-		effects_3d.impact(to)
+		effects.impact(to)
 
 
 func _impact_point(view: Node3D, hit: bool) -> Vector3:

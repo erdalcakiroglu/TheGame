@@ -15,6 +15,8 @@ static func materials() -> Dictionary:
 		"pad": Models.material(Color("4c4f52"), 0.9), "paint": Models.material(Color("efeee4")),
 		"crane": Models.material(Color("d8a334"), 0.6, 0.2),
 		"shelter": Models.material(Color("a8a397"), 0.95), "door": Models.material(Color("5b6066"), 0.6, 0.4),
+		"jet": Models.material(Color("8b9299"), 0.55, 0.25), "canopy": Models.material(Color("1c2730"), 0.15, 0.6),
+		"tyre": Models.material(Color("1d1d1f"), 0.9),
 	}
 
 
@@ -133,3 +135,66 @@ static func shelter(parent: Node3D, item: Dictionary, size: Array, height: Calla
 	door.name = "Door"
 	Models.part(node, Models.box(Vector3(w * 0.4, h * 0.55, 0.3)), Vector3(0, h * 0.27, d * 0.5 + 0.1), mats.shelter)
 	return node
+
+
+## Park halindeki F-16 (KURALLAR §115): yalnız görüntü, işaret ve bayrak taşımaz. Burun `heading_deg` yönünde (−Z).
+## Ölçüler metre: boy 15, kanat açıklığı 10, dikey kuyruk ucu 5.
+static func fighter(parent: Node3D, item: Dictionary, height: Callable, offset: Vector2, mats: Dictionary) -> Node3D:
+	var at := point(item.at)
+	var node := Node3D.new()
+	node.name = "Aircraft"
+	parent.add_child(node, true)
+	var local := at - offset
+	node.position = Vector3(local.x, height.call(at), local.y)
+	node.rotation.y = -deg_to_rad(float(item.heading_deg))
+	var m := METRE
+	var axis := 1.85 * m   # gövde ekseni yerden yüksekliği
+	Models.part(node, Models.cylinder(0.7 * m, 0.75 * m, 9.5 * m, 12), Vector3(0, axis, 1.2 * m), mats.jet, Vector3(PI / 2, 0, 0))
+	Models.part(node, Models.cylinder(0.08 * m, 0.7 * m, 3.6 * m, 12), Vector3(0, axis, -5.35 * m), mats.jet, Vector3(-PI / 2, 0, 0))
+	Models.part(node, Models.cylinder(0.5 * m, 0.62 * m, 1.2 * m, 12), Vector3(0, axis, 6.5 * m), mats.door, Vector3(PI / 2, 0, 0))
+	var canopy := SphereMesh.new()
+	canopy.radius = 0.55 * m
+	canopy.height = 1.1 * m
+	canopy.radial_segments = 10
+	canopy.rings = 5
+	Models.part(node, canopy, Vector3(0, axis + 0.55 * m, -2.9 * m), mats.canopy).scale = Vector3(0.9, 0.9, 2.6)
+	Models.part(node, Models.box(Vector3(1.3 * m, 0.8 * m, 4.0 * m)), Vector3(0, axis - 0.75 * m, -0.6 * m), mats.jet)   # hava alığı
+	var wing := PackedVector2Array([Vector2(0.6, -1.6), Vector2(5.0, 2.3), Vector2(5.0, 3.4), Vector2(0.6, 3.6)])
+	var tail := PackedVector2Array([Vector2(0.6, 4.6), Vector2(2.8, 6.3), Vector2(2.8, 7.2), Vector2(0.6, 6.9)])
+	for side in [-1.0, 1.0]:
+		Models.part(node, _plate(wing, side, 0.12), Vector3(0, axis, 0), mats.jet)
+		Models.part(node, _plate(tail, side, 0.1), Vector3(0, axis, 0), mats.jet)
+	# Dikey kuyruk: aynı levha yan yatırılır (x → yukarı).
+	var fin := PackedVector2Array([Vector2(0.5, 3.4), Vector2(3.1, 6.2), Vector2(3.1, 7.2), Vector2(0.5, 7.0)])
+	Models.part(node, _plate(fin, 1.0, 0.12), Vector3(0, axis, 0), mats.jet, Vector3(0, 0, PI / 2))
+	for leg in [Vector3(0, 0, -3.2), Vector3(-1.2, 0, 1.4), Vector3(1.2, 0, 1.4)]:
+		Models.part(node, Models.box(Vector3(0.12 * m, axis - 0.6 * m, 0.12 * m)), Vector3(leg.x * m, (axis - 0.6 * m) * 0.5 + 0.3 * m, leg.z * m), mats.steel)
+		Models.part(node, Models.cylinder(0.35 * m, 0.35 * m, 0.22 * m, 10), Vector3(leg.x * m, 0.35 * m, leg.z * m), mats.tyre, Vector3(0, 0, PI / 2))
+	return node
+
+
+## İnce levha (kanat, kuyruk): metre cinsinden çokgen (x: yana, y: geriye), `side` ile aynalanır.
+static func _plate(shape: PackedVector2Array, side: float, thickness_m: float) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var half := thickness_m * METRE * 0.5
+	var ring: Array[Vector3] = []
+	for p in shape:
+		ring.append(Vector3(p.x * side * METRE, 0, p.y * METRE))
+	var count := ring.size()
+	for i in range(1, count - 1):
+		for y: float in [half, -half]:
+			var tri := [ring[0], ring[i], ring[i + 1]]
+			if (y > 0.0) == (side > 0.0):
+				tri.reverse()
+			for v: Vector3 in tri:
+				tool.add_vertex(v + Vector3(0, y, 0))
+	for i in count:
+		var a := ring[i]
+		var b := ring[(i + 1) % count]
+		var quad := [a + Vector3(0, half, 0), b + Vector3(0, half, 0), b - Vector3(0, half, 0), a - Vector3(0, half, 0)]
+		var order := [0, 1, 2, 0, 2, 3] if side > 0.0 else [0, 2, 1, 0, 3, 2]
+		for index: int in order:
+			tool.add_vertex(quad[index])
+	tool.generate_normals()
+	return tool.commit()

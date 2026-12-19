@@ -1552,7 +1552,7 @@ Genel görünümde bitki çizilmez; 102 ile 90 arasındaki fark ölçüm oynamas
 ## 110. Girit deniz üsleri (kullanıcı kararı, 18 Aralık 2026: "Adadaki askeri yapıyı oluşturmak için deniz üslerinden başlayalım"; ölçek: "Gerçek ölçek", rol: "Şimdilik yalnız görüntü")
 - **Yerler:** Suda Körfezi'nin kuzey kıyısında Yunan deniz üssü (Souda) ve doğusunda Marathi NATO iskele tesisi; adanın kuzeydoğu ucunda, Sideros Burnu'nun orta yarımadasındaki Kyriamadi ileri deniz üssü. Konumlar kamuya açık koordinatlardan (Wikipedia: Crete Naval Base 35,4963 K 24,1476 D; Palaiosouda/Marathi 35,499 K 24,179 D; Kyriamadi 35,295 K 26,293 D) arazi projeksiyonuyla oyun birimine çevrildi. İskele, bina ve gemilerin dizilişi gerçek planın kopyası değildir; ölçülmüş kıyı şekline oturtulmuş temsili bir yerleşimdir.
 - **Ölçek:** gerçek boyut, bir oyun birimi 10 m (arazi gibi). Fırkateyn 117–130 m, muhrip 155 m, korvet 62 m, devriye botu 50–56 m; iskeleler 150–300 m. Uçak ve İHA ana üssü eski haritaların görsel ölçeğinde kaldığı için deniz üsleri onlara göre küçük görünür.
-- **Suda:** kıyıdan güneye uzanan üç iskele (biri ölçülmüş mendirek üstünde, 90 m eninde), 4 fırkateyn, 1 korvet, 1 devriye botu, 1 ikmal (akaryakıt) gemisi (146 m), iki depo, yönetim binası, kule ve iki rıhtım vinci.
+- **Suda:** kıyıdan güneye uzanan üç iskele (biri ölçülmüş mendirek üstünde, 90 m eninde), 2 fırkateyn, 1 korvet, 1 ikmal (akaryakıt) gemisi (146 m; §115 ile 7 gemiden 4'e indirildi), iki depo, yönetim binası, kule ve iki rıhtım vinci.
 - **Marathi:** derin su rıhtımı (250 m + 200 m, L biçimli), yanında bir muhrip ve bir fırkateyn; kuzeydeki düzlükte iki lojistik deposu, yönetim binası ve üç yakıt tankı.
 - **Kyriamadi:** kıstağın batısındaki Kyriamadi koyunda 150 m iskele ve 140 m dalgakıran, iki devriye botu, iki helikopter pisti, depo, yönetim binası, iki yakıt tankı.
 - **Rol:** yalnız görüntü. Yapılar ve gemiler vurulamaz, ateş etmez, görev hedefi değildir. Bayrak ve ulusal işaret yoktur.
@@ -1578,7 +1578,7 @@ Genel görünümde bitki çizilmez; 102 ile 90 arasındaki fark ölçüm oynamas
 - **Gece:** pist kenarında 60 m arayla beyaz, eşiklerde yeşil, taksi yolu kenarında 80 m arayla mavi ışıklar (kavşak içinde yok), apron köşelerinde ışık direkleri, bina köşelerinde ve sığınak kapılarının üstünde sarı lambalar. Gündüz görünmez.
 - **Veri:** `content/girit_v2/map.json › air_bases` (en çok 4 yer; `runways` [`from`, `to` eşikler, `width_m`, `overrun_m`], `taxiways` [`width_m`, `points`], `aprons` ve `clear` [`points` çokgen], `shelter_size_m`, `shelters` [`at`, `heading_deg` kapı yönü], `buildings` [warehouse, office, hangar, tank, tower]). Açılışta denetlenir; bozuk kayıt haritayı yükletmez.
 - **İnceleme sahnesi:** 12. bakış "Suda Hava Üssü" (yalnız düğme).
-- **Denetim:** `tests/test_content_packages.gd` (veri ve bozuk kayıtlar), `tests/test_girit.gd` (28 sığınak, decal katmanı, kaplama ve maske, gece ışıkları), `tests/test_girit_base.gd` (görevde kurulur).
+- **Denetim:** `tests/test_content_packages.gd` (veri ve bozuk kayıtlar), `tests/test_girit.gd` (5 sığınak; §115 öncesi 28, decal katmanı, kaplama ve maske, gece ışıkları), `tests/test_girit_base.gd` (görevde kurulur).
 
 ## 113. Girit hava üssü: Kastelli (kullanıcı kararı, 19 Aralık 2026: "devam et")
 - **Yer:** Heraklion'un ~39 km güneydoğusundaki Kastelli Hava Üssü (Yunan Hava Kuvvetleri 133. Muharebe Grubu). Pist 02/20: eşikler 35,1818 K 25,3225 D ve 35,2022 K 25,3315 D (SkyVector) arazi projeksiyonuyla çevrildi; eşikler arası oyunda 2.401 m (kaynak 2.406 m), genişlik 50 m, yön 20°; uçlarda 300/312 m uzatma.
@@ -1593,3 +1593,30 @@ Genel görünümde bitki çizilmez; 102 ile 90 arasındaki fark ölçüm oynamas
 - **Bina yok:** askeri tesisler görüntüden kesin seçilemedi; pistin hemen kuzeyindeki Tympaki kasabası ve güneydeki seralar sivildir (§105, AGENTS.md), çizilmedi.
 - **Kurallar:** §112 ile aynı. Veri: `map.json › air_bases › tympaki`. İnceleme sahnesi: 14. bakış "Tympaki Hava Üssü" (yalnız düğme).
 
+## 115. Girit Harekâtı: üs parçaları ayrı hedef (kullanıcı kararı, 19 Aralık 2026: "Havaalanındaki pist, uçaklar, hangarlar, yakıt depoları ve kule ayrı ayrı hedef olmalı"; "tek bir operasyon ve çoklu UAV saldırısı yapılacak. Oyuncu oyunu tamamlayana kadar saldırabilecek")
+- **Tek harekât:** `content/girit_strike_v1` paketi (`mode: strike`). Üç hava üssü ve üç deniz üssündeki 50 parça ayrı hedeftir; hepsi devre dışı kalınca ve uçak üsse dönünce harekât biter. Süre sınırı yok. Serbest uçuş (`girit_recon`) hedefsiz kalır.
+- **Kalıcılık:** harekâtın kendi bölge kaydı vardır (§82, `world_id` = paket kimliği): vurulan hedef, görev bırakılsa ya da uçak düşse de sonraki denemede vurulmuş kalır. Bölge tanımı olmadığı için düşman onarmaz (§83 uygulanmaz).
+- **Çoklu İHA:** görev içindeki hangar kuralı (§51) geçerlidir: uçak üste yeniden silahlanır, hangardaki diğer İHA'larla sortiye devam edilir.
+- **Hedef türleri** (`data/ground_targets.json`, `shape: base_part`; karşılaştırma: havaalanı 150, karakol gemisi 120):
+
+| Tür | Can | Görünüm boyu (birim) | İmha görüntüsü |
+|---|---|---|---|
+| `base_runway` pist kesme noktası | 200 | 6 | krater ve beton parçaları |
+| `base_shelter` uçak sığınağı | 220 | 4 | çöker, kararır |
+| `base_aircraft` park halindeki F-16 | 60 | 1,5 | yana yatar, kararır |
+| `base_hangar` hangar | 150 | 7 | çöker |
+| `base_fuel_tank` yakıt tankı | 80 | 3 | çöker, yakıt patlaması |
+| `base_tower` kule | 90 | 2 | çöker |
+| `base_ship` demirli gemi | 120 | 12 | yana yatıp batar |
+| `base_pier` iskele | 180 | 15 | kararır |
+| `base_crane` liman vinci | 70 | 3 | çöker |
+
+- **Pist:** her pistte eksen üzerinde iki kesme noktası (`along` 0,3 ve 0,7); ikisi de vurulunca pist kapanmış sayılır.
+- **Sayılar** (kullanıcı: "Suda hava üssünde 5 sığınak yeterli olur... çoklu sayıları uygun şekilde azaltalım, birebir olması gerekmez"): Suda Hava Üssü 5 sığınak (28 idi), 11 bina (26 idi), silahlandırma alanında 4 F-16; Kastelli'ye kule, 2 yakıt tankı ve apronunda 4 F-16 eklendi; Suda Deniz Üssü 4 gemi (7 idi). Hedef dağılımı: 6 pist noktası, 5 sığınak, 8 F-16, 5 hangar, 9 yakıt tankı, 2 kule, 8 gemi, 5 iskele, 2 vinç. Tympaki'de yalnız pist hedeftir (§114: bina yok).
+- **F-16:** yalnız görüntü modeli (`base_buildings.gd › fighter`): boy 15 m, kanat 10 m; bayrak ve işaret taşımaz. Veri: `map.json › air_bases › aircraft` (`at`, `heading_deg`).
+- **Savunma yok** (kullanıcı: "Şimdilik savunmasız"): üsler ateş etmez; gemilerde gemi savunması yoktur.
+- **Görünürlük:** üsler bilinen sabit tesislerdir; haritada sis alanı olmadığı için hedefler görev başında görünür.
+- **Hasar:** alan hasarı yoktur (§4): her atış yalnız seçilen parçaya işler. Sığınak zırhı uygulanmadı (can yüksek tutuldu).
+- **Ödül:** görev çarpanı 3 (`mission.json › reward_multiplier`), derece "zor".
+- **Efekt ölçeği:** parçalar gerçek ölçekte (1 birim = 10 m) olduğundan patlama, alev ve duman `view3d.json › base_part_effects_scale` (0,12) ile küçültülmüş ayrı katmanda çizilir.
+- **Paket biçimi:** `targets: [{id, target_id, part, along?}]`; `part` = `<üs>/<liste>/<sıra>` (hava: `runways`, `shelters`, `buildings`, `aircraft`; deniz: `piers`, `ships`, `buildings`). Konum haritadan türetilir; en çok 96 hedef. Hedef türü çekirdek katalogda yoksa görev yüklenmez.
