@@ -1748,3 +1748,9 @@ Süzülme oranları ve hızlar **oyun varsayımıdır**: üreticiler azami menzi
 - Paket boyu, fiyat, teslim süresi ve uçağın yuva kapasitesi değişmez.
 - Mevcut kayıtlardaki adetler değişmez; yalnız üst sınır yükselir, fark satın alınarak doldurulur.
 - Depoyu üst sınıra dolduran ücretsiz acil mühimmat (§87) de artık 4 kat verir.
+
+## 126. Ani hareketlerin yumuşatılması (kullanıcı kararı, 19 Aralık 2026: "hareket için yumuşatmayı yap"; bulgu: atışla birlikte uçak 1,5 saniyede 67° dönüyor, hızı bir anda 38'den 23'e düşüyordu)
+- **Hız:** yolda, beklemede, atak dairesinde, elle uçuşta ve paraşütsüz yaklaşmada hız saniyede en çok `speed_change` (6 birim/s²) değişir. Kalkış ve iniş hızları eskisi gibi kendi kurallarıyla hesaplanır.
+- **Daireye giriş:** atak dairesine yönelirken dönüş hızı `orbit_entry_turn_share` (0,5) ile çarpılır; uçak daire yönüne oturunca (fark 5°'nin altı) normal dönüşe geçer.
+- **Değerler:** `data/game_settings.json › flight_feel`. Atışın kendisi, menzil ve mühimmat ağırlığı etkilenmez (oyunda ağırlık hesabı yoktur). Bütün haritalarda geçerlidir.
+- **Denetim:** `tests/test_flight_feel.gd`.

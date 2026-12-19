@@ -26,6 +26,7 @@
     { "level": 2, "aircraft_ids": ["uav_anka3", "uav_agri", "uav_aladag"], "gift_aircraft_id": "uav_anka3", "final_mission_id": "harbor_final" },
     { "level": 3, "aircraft_ids": ["uav_kizilelma", "uav_hasandag", "uav_honaz"], "gift_aircraft_id": "uav_kizilelma" }
   ],
+  "flight_feel": { "speed_change": 6.0, "orbit_entry_turn_share": 0.5 },
   "enemy_repair": { "percent_per_day": 15, "damage_slowdown": 0.6 },
   "economy_settings": { "starting_credits": 10000, "daily_credits": 100, "credits_per_score_point": 1, "repair_cost_per_hp": 2 },
   "wind_settings": { "speed_effect_per_unit": 0.005, "min_speed_factor": 0.5 },

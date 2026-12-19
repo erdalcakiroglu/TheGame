@@ -94,6 +94,11 @@ var phase: Phase = Phase.PARKED
 var manual_turn := 0.0         # elle yönlendirme: -1 tam sola … 1 tam sağa
 var _turn_rate := 0.0          # radyan/sn
 var _loiter_speed := 0.0
+var _speed_change := 0.0      # seyirde hız değişimi sınırı (birim/s²); 0: sınırsız
+var _entry_turn_share := 1.0   # atak dairesine girerken dönüş hızının payı
+var _cruise_speed := -1.0      # yumuşatılmış seyir hızı; -1: yok
+var _orbit_entry := false      # daireye henüz oturmadı: geniş dönüş
+const ORBIT_ENTRY_DONE := 0.09   # yön farkı bunun altına inince daireye girilmiş sayılır (radyan, ~5°)
 var _takeoff_distance := 0.0
 var _approach_distance := 0.0   # yaklaşma noktası (dış dönüş hizası) üs noktasının bu kadar gerisinde
 var _final_length := 0.0        # pist başına bu kadar kala uçak eksende ve pist yönünde olmalı
@@ -139,6 +144,13 @@ var _recovery_outbound := false         # paraşüt açılamadı: dışarı uçu
 var radar_signature := 1.0   # radarlı savunmaların bu uçağı fark etme menzili çarpanı
 
 
+## Ani hareketleri yumuşatan ayarlar (KURALLAR §126, `game_settings.json › flight_feel`). Verilmezse (0 ve 1) hız ve
+## dönüş anında değişir.
+func set_flight_feel(settings: Dictionary) -> void:
+	_speed_change = float(settings.get("speed_change", 0.0))
+	_entry_turn_share = float(settings.get("orbit_entry_turn_share", 1.0))
+
+
 func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vector2, base_radius := 1.0) -> void:
 	aircraft_id = str(aircraft_data["id"])
 	display_name = str(aircraft_data["display_name"])
@@ -166,6 +178,8 @@ func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vecto
 	_recovery = aircraft_data.get("recovery", {})
 	_base_position = start_position
 	phase = Phase.PARKED
+	_cruise_speed = -1.0
+	_orbit_entry = false
 	rotation = _runway_angle
 	_base_radius = base_radius
 	sensors = aircraft_data["sensors"]
@@ -327,6 +341,19 @@ func get_ground_speed(direction: Vector2, airspeed := -1.0) -> float:
 ## birimde kalan yola orantılı olarak seyir hızından iniş hızına düşer; pistte sabit yavaşlamayla
 ## (hız² kalan yola orantılı) üs noktasında durur; diğer hallerde seyir hızı.
 func get_airspeed() -> float:
+	if _speed_change > 0.0 and _cruise_speed >= 0.0 and _cruising():
+		return _cruise_speed
+	return _wanted_airspeed()
+
+
+## Hızın yumuşatıldığı evreler: yolda, beklemede, dairede, elle uçuşta ve paraşütsüz yaklaşmada. Kalkış ve iniş
+## hızları kendi kurallarıyla hesaplanır.
+func _cruising() -> bool:
+	return phase == Phase.ENROUTE or phase == Phase.LOITER or phase == Phase.ORBIT or phase == Phase.MANUAL \
+		or (phase == Phase.APPROACH and not uses_recovery())
+
+
+func _wanted_airspeed() -> float:
 	if phase == Phase.LOITER or (phase == Phase.ORBIT and _on_orbit()):
 		return _loiter_speed
 	if phase == Phase.TAKEOFF and uses_launcher():   # roket: durgun hâlden seyir hızına (KURALLAR §70)
@@ -584,6 +611,7 @@ func command_orbit(center: Vector2, radius: float) -> bool:
 		return false
 	_orbit_center = center
 	_orbit_radius = radius
+	_orbit_entry = true
 	if phase != Phase.TAKEOFF:
 		phase = Phase.ORBIT
 	return true
@@ -708,6 +736,9 @@ func _fly(dt: float) -> void:
 	if phase == Phase.DESCENT:   # paraşütte motor durmuştur: enerji harcanmaz
 		_descend(dt)
 		return
+	if _speed_change > 0.0:
+		var wanted := _wanted_airspeed()
+		_cruise_speed = wanted if not _cruising() or _cruise_speed < 0.0 else move_toward(_cruise_speed, wanted, _speed_change * dt)
 	var speed := get_ground_speed(get_forward(), get_airspeed())
 	var needed := dt * _energy_per_second
 	if needed >= energy - 0.000001:   # enerji yetmiyor: yettiği yere kadar gider, düşer
@@ -721,7 +752,10 @@ func _fly(dt: float) -> void:
 		Phase.LOITER:
 			rotation = wrapf(rotation + _turn_rate * dt, -PI, PI)
 		Phase.ORBIT:
-			_steer(_orbit_aim(), speed, dt)
+			var aim := _orbit_aim()
+			if _orbit_entry and absf(_aim_offset(aim)) < ORBIT_ENTRY_DONE:
+				_orbit_entry = false
+			_steer(aim, speed, dt, _entry_turn_share if _orbit_entry else 1.0)
 		Phase.MANUAL:
 			_fly_manual(speed, dt)
 		Phase.APPROACH when uses_recovery():
@@ -784,13 +818,18 @@ func _fly_manual(speed: float, dt: float) -> void:
 
 
 ## Sınırlı dönüş hızıyla noktaya yönelir. Nokta dönüş dairesinin içinde kalıyorsa önce düz uzaklaşır.
-func _steer(point: Vector2, speed: float, dt: float) -> void:
-	var difference := wrapf((point - position).angle() + PI / 2.0 - rotation, -PI, PI)
-	var radius := speed / _turn_rate
+func _aim_offset(point: Vector2) -> float:
+	return wrapf((point - position).angle() + PI / 2.0 - rotation, -PI, PI)
+
+
+func _steer(point: Vector2, speed: float, dt: float, share := 1.0) -> void:
+	var difference := _aim_offset(point)
+	var rate := _turn_rate * share
+	var radius := speed / rate
 	var turn_center := position + get_forward().rotated(signf(difference) * PI / 2.0) * radius
 	if point.distance_to(turn_center) < radius * 0.98:
 		return
-	rotation = wrapf(rotation + clampf(difference, -_turn_rate * dt, _turn_rate * dt), -PI, PI)
+	rotation = wrapf(rotation + clampf(difference, -rate * dt, rate * dt), -PI, PI)
 
 
 func _runway_direction() -> Vector2:
@@ -1194,6 +1233,7 @@ func to_save() -> Dictionary:
 		"phase_time": _phase_time, "collect_left": _collect_left, "descent_from": [_descent_from.x, _descent_from.y],
 		"descent_velocity": [_descent_velocity.x, _descent_velocity.y], "descent_fix": [_descent_fix.x, _descent_fix.y],
 		"recovery_outbound": _recovery_outbound,
+		"cruise_speed": _cruise_speed, "orbit_entry": _orbit_entry,
 	}
 
 
@@ -1231,6 +1271,8 @@ func from_save(data: Dictionary) -> void:
 	# Paraşüt ve toplama (2.0 HONAZ): eski kayıtlarda yoktur.
 	_phase_time = float(data.get("phase_time", 0.0))
 	_collect_left = float(data.get("collect_left", 0.0))
+	_cruise_speed = float(data.get("cruise_speed", -1.0))   # §126; eski kayıtlarda yoktur
+	_orbit_entry = bool(data.get("orbit_entry", false))
 	_descent_from = _vector(data.get("descent_from", [0.0, 0.0]))
 	_descent_velocity = _vector(data.get("descent_velocity", [0.0, 0.0]))
 	_descent_fix = _vector(data.get("descent_fix", [0.0, 0.0]))

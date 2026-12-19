@@ -181,6 +181,7 @@ func _ready() -> void:
 	_aircraft.range_convert = _range_convert
 	_aircraft.setup(aircraft_data, Vector2(spawn[0], spawn[1]), world_size, float(map_data["base_radius"]))
 	_aircraft.set_endurance_scale(float(map_data.get("endurance_scale", 1.0)))
+	_aircraft.set_flight_feel(catalog.settings.get("flight_feel", {}))
 	if aircraft_name != "":
 		_aircraft.display_name = aircraft_name
 	_aircraft.set_runway(float(map_data["runway_heading_deg"]), float(map_data["runway_length"]), float(map_data["runway_click_width"]))
