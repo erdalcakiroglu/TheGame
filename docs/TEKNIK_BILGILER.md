@@ -307,3 +307,16 @@ Düzey: A = üretici ya da resmi belge, B = güvenilir basın / kurum, C = ikinc
 | XQ-58A | iç istasyon en az iki, belki dört GBU-39; atış testi yalnız ALTIUS-600 ile | https://www.twz.com/40068/xq-58a-valkyrie-uses-weapons-bay-for-first-time-to-launch-smaller-drone | B |
 | RQ-4B | silahsız | — | A |
 | SOM-J | 200 km, 3,9 m, 540 kg, 140 kg yüksek patlayıcı harp başlığı; INS + GPS + arazi referanslı seyrüsefer + kızılötesi görüntüleyici arayıcı; iç yuva ya da kanat altı | Roketsan SOM-J föyü (kullanıcının verdiği PDF, 14 Aralık 2026; KURALLAR §75) | A |
+
+## 9. Tor-M1, S-300 PMU1 ve Patriot PAC-3, 19 Aralık 2026 (KURALLAR §120)
+Kaynak: kullanıcının derleyip sağladığı teknik notlar ve resimler (sistem başına bir not dosyası; notlar Yunan Hava Kuvvetleri sayfalarına, CSIS'e ve derlemelere dayanır, bağlantı içermez). Düzey bu yüzden C sayılır; notların kendi içinde çelişen değerleri aşağıda belirtilir.
+
+| Sistem | Menzil | İrtifa | Güdüm / radar | Notlardaki diğer veriler |
+|---|---|---|---|---|
+| Tor-M1 (9K331, SA-15) | 1–12 km (Yunan kaynağı); CSIS 15 km | 6 km | radyo komut; arama radarı 25 km, iki hedef kanalı | araç başına 8 füze, dikey fırlatma; batarya 4 muharebe aracı; hedef hızı 700 m/s'ye kadar |
+| S-300 PMU1 (SA-20A), 48N6E | 150 km (uçak), 40 km (balistik); asgari 3–5 km | ~30 km | yarı aktif radar; 64N6E arama (260–300 km), 76N6 alçak irtifa (90–120 km), 30N6E1 angajman (6 hedef) | fırlatıcı başına 4 füze; sistem: 1 komuta, 2 atış birimi, 8 fırlatıcı |
+| Patriot PAC-3 | Yunan HvK: azami angajman 150 km, sistem azami 160 km; füze için 20–60 km; notların oyun önerisi uçağa karşı ~100 km | notlarda yok (oyunda 24 km, varsayım) | doğrudan çarpma; AN/MPQ-65 C-bant faz dizili radar (arama 170 km) | fırlatıcı başına 4–16 füze; Yunanistan'da 6 batarya |
+
+- Oyun menzilleri §52 sıkıştırmasıyla: 12 km → 447, 150 km → 1581, 100 km → 1291 birim. Can, atış aralığı, isabet, hasar ve kilit oyun denge değeridir.
+- Patriot için notların "oyun için basit değerler" bölümündeki 100 km kullanıldı; 150–160 km sistem azami menzilidir.
+- S-300 tavanı notlardaki ~30 km'dir (48N6E için başka kaynaklar 27 km verir).

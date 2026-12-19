@@ -13,7 +13,8 @@ const TargetModels := preload("res://scripts/view3d/target_models.gd")
 const SHAPES := [["depot", 36, ""], ["command", 40, ""], ["radar", 30, ""], ["naval", 44, ""], ["bridge", 40, ""],
 	["airfield", 60, ""], ["ship", 40, ""], ["convoy", 30, ""], ["air_defense", 28, "gun"], ["air_defense", 26, "manpads"],
 	["air_defense", 34, "tracked"], ["air_defense", 38, "vls"], ["air_defense", 44, "long_range"], ["air_defense", 30, ""],
-	["air_defense", 44, "samp_t"], ["thaad", 46, ""]]
+	["air_defense", 44, "samp_t"], ["thaad", 46, ""],
+	["air_defense", 34, "tor_m1"], ["air_defense", 46, "s300"], ["air_defense", 44, "patriot"]]
 
 var _total := 0
 var _failed := 0

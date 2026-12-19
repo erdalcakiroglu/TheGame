@@ -680,6 +680,9 @@ Değerler `data/air_defense.json`, `data/aircraft.json` (`radar_signature`) ve `
 | HİSAR O+ | 40+ km / 15+ km | 820 | 15.000 m | radar | 100 | 12 sn | %70 | 40 | 4 sn |
 | SİPER | 100+ km / ~20 km | 1300 | 20.000 m | radar | 120 | 16 sn | %75 | 60 | 6 sn |
 | SAMP/T (2.0, §71) | ~120 km / ~20 km | 1410 | 20.000 m | radar | 120 | 14 sn | %75 | 60 | 5 sn |
+| Tor-M1 (2.0, §120) | 12 km / 6 km | 447 | 6.000 m | radar | 70 | 6 sn | %70 | 30 | 2,5 sn |
+| S-300 PMU1 (2.0, §120) | 150 km / ~30 km | 1581 | 30.000 m | radar | 130 | 16 sn | %70 | 70 | 6 sn |
+| Patriot PAC-3 (2.0, §120) | ~100 km / ~24 km | 1291 | 24.000 m | radar | 120 | 12 sn | %80 | 60 | 5 sn |
 
 - **Menzil sıkıştırması:** mühimmatla aynı (§52): gerçek km'nin karekökü, 15 km = 500 birim. Kaynaklar `docs/TEKNIK_BILGILER.md` §6.
 - Can, atış aralığı, isabet, hasar ve kilit **oyun denge değeridir**; yayımlanmış verilerden türetilmez. Zorluk (§30) isabeti ve atış aralığını her katmana aynı biçimde uygular (§30 tablosundaki mutlak sayılar HİSAR A+ örneğidir).
@@ -1659,3 +1662,13 @@ Genel görünümde bitki çizilmez; 102 ile 90 arasındaki fark ölçüm oynamas
 - **Ayrım:** pencere yalnız seçimi bildirir (`chosen` sinyali); sahneyi ana menü açar (`SceneFlow.explore_map`). Bileşen `scripts/ui/screens/map_picker.gd`.
 - **Denetim:** `tests/test_main_menu.gd` (tek haritada doğrudan açılış; Girit + Meis ile pencere, kart metinleri, Esc, seçilen haritanın açılması).
 - **Kapsam dışı:** Görev Merkezi'nde harita süzgeci; eğitim sonrası öneri yine ilk paket görevidir.
+
+## 120. Tor-M1, S-300 PMU1 ve Patriot PAC-3 (kullanıcı kararı, 19 Aralık 2026: "S-300, TOR-M1, Patriot ekleyelim. Harita üzerine henüz yerleştirmeyelim.")
+Değerler `data/air_defense.json` (`tor_m1`, `s300`, `patriot`) içindedir; kaynak kullanıcının sağladığı teknik notlardır (`docs/TEKNIK_BILGILER.md` §9). Üçü de Girit'te gerçekte bulunan sistemlerdir (S-300 ve Tor-M1: 11. Güdümlü Füze Filosu; Patriot: 350. Güdümlü Füze Kanadı). Oyunda gerçek adlarıyla görünürler (§69). Kuralları öteki radarlı savunmalarla aynıdır (§55).
+- **Yerleşim yok:** hiçbir görevde, bölgede ve pakette kullanılmazlar; yalnız katalogda ve model olarak vardır. Girit'e yerleşim ayrı karardır.
+- **Tor-M1** (kısa menzil, paletli tek araç): gerçek angajman 1–12 km (Yunan kaynağı; başka kaynak 15 km), irtifa 6 km. Oyun menzili 500 × √(12 / 15) ≈ **447**, tavan **6.000 m**. Can 70, atış aralığı 6 sn, isabet %70, hasar 30, kilit 2,5 sn: HİSAR A+ kadar isabetli ama daha kısa menzilli ve çabuk atan yakın koruma (oyun değeri).
+- **S-300 PMU1** (uzun menzil, 48N6E füzesi): gerçek menzil 150 km (uçağa karşı), tavan ~30 km. Oyun menzili 500 × √(150 / 15) ≈ **1581** (oyundaki en uzun), tavan **30.000 m**. Can 130, atış aralığı 16 sn, isabet %70, hasar 70, kilit 6 sn: en uzun menzil ve en ağır harp başlığı; isabet SİPER ve SAMP/T'den düşük (yarı aktif güdüm, notlardaki "manevra yapan hedefe karşı etkili menzil daha düşük" ve düşük güvenilirlik değerlendirmesi).
+- **Patriot PAC-3** (uzun menzil): notlar uçağa karşı oyun değeri olarak ~100 km verir (Yunan Hava Kuvvetleri azami angajmanı 150–160 km, füze için kaynaklar 20–60 km arasında çelişir). Oyun menzili 500 × √(100 / 15) ≈ **1291**, tavan **24.000 m** (notlarda yok; yaygın yayımlanan değer, varsayım). Can 120, atış aralığı 12 sn, isabet %80 (doğrudan çarpma, tek füzeyle yüksek öldürme olasılığı; oyundaki en yüksek), hasar 60, kilit 5 sn.
+- **Uygulanmayanlar:** asgari menzil (S-300 ölü bölgesi 3–5 km; §55 hiçbir sistemde uygulamaz), eşzamanlı hedef sınırı (Tor 2, S-300 6–12), fırlatıcı başına füze sayısı ve doygunluk, ayrı radar katmanları (64N6E arama, 76N6 alçak irtifa) ve "radar vurulursa fırlatıcılar kör kalır" kuralı. Bunlar notlarda önerilir; mevcut savunma kurallarında karşılığı yoktur ve ayrı iş paketidir.
+- **Görünüm:** üçünün de Blender modeli henüz yoktur; kod çizimi gerçek ölçektedir (model birimi 2,5 / m). Tor-M1: paletli şasi, uçağa dönen kule, önde yuvarlak izleme radarı, tavanda sekiz fırlatma kapağı, arkada dönen arama radarı. S-300: dört akslı fırlatma aracında dikilmiş dört kanister ve yanında dönen panelli 30N6E1 radar aracı. Patriot: çekici ve yarı römorkta ~38° kalkık dört kutu kanister, yanında sabit panelli AN/MPQ-65 radar römorku. Renkler: Tor ve S-300 koyu yeşil, Patriot kum rengi.
+- **Denetim:** `tests/test_air_defense.gd` (değerler ve menzil sıkıştırması, görevlerde bulunmadıkları), `tests/test_ground_kit.gd` (modeller ortak malzemeyi kullanır).

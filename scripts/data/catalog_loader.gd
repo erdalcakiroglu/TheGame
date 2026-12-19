@@ -35,7 +35,7 @@ const LOCALE_PATH_FORMAT := "res://data/locales/%s.json"
 const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "naval", "air_defense", "bridge", "airfield", "ship", "convoy", "thaad", "tunnel", "base_part"]
 const SCENERY_KINDS := ["tank_battery", "artillery_battery"]   # yalnız görüntü olan birlikler (KURALLAR §93)
 const CAMP_BUILDINGS := ["barracks", "dormitory"]
-const DEFENSE_MODELS := ["gun", "manpads", "tracked", "vls", "long_range", "samp_t"]
+const DEFENSE_MODELS := ["gun", "manpads", "tracked", "vls", "long_range", "samp_t", "tor_m1", "s300", "patriot"]
 const MUNITION_CLASSES := ["light", "standard", "heavy", "bomb", "standoff"]
 const MISSION_GRADES := ["easy", "medium", "hard"]
 

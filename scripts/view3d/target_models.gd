@@ -60,6 +60,12 @@ static func build(shape: String, size: float, model := "") -> Node3D:
 					_siper(root, s)
 				"samp_t":
 					_samp_t(root, s)
+				"tor_m1":
+					_tor_m1(root, s)
+				"s300":
+					_s300(root, s)
+				"patriot":
+					_patriot(root, s)
 				_:
 					_air_defense(root, s)
 		"command":
@@ -1371,6 +1377,119 @@ static func _samp_t_code(root: Node3D, s: float) -> void:
 	var panel := _piece(dish, Models.box(Vector3(8, 8, 1.2) * s), Vector3(0, 3.0, 0) * s, Models.material(Color(0.42, 0.45, 0.38), 0.5, 0.3),
 		0, Vector3(-0.35, 0, 0))
 	_trim(panel, Vector3(7, 7, 0.3) * s, Vector3(0, 0, -0.7) * s, Color(0.2, 0.22, 0.2), 0.5, 0.3)
+
+
+const RUSSIAN_GREEN := Color(0.25, 0.3, 0.19)
+const DESERT_TAN := Color(0.5, 0.46, 0.33)
+# Bu üç sistemin Blender modeli henüz yoktur; kod çizimi gerçek ölçektedir (görsel `size` yalnız seçim halkası içindir).
+
+
+## Tor-M1 muharebe aracı (9A331, KURALLAR §120; kod çizimi): paletli şaside tek kule ("Turret", uçağa döner). Kulenin
+## önünde izleme radarının yuvarlak yüzü, tavanda sekiz füzelik dikey fırlatma kapakları, arkada dönen arama radarı
+## ("Dish"). Hasarda arama radarı kopar (2), kule yıkılır (3), araç yanar (4).
+static func _tor_m1(root: Node3D, _size: float) -> void:
+	var s := UNIT * 7.5 / 28.0   # gerçek ölçek (Blender modelleri gibi): gövde 7,5 m
+	_tracked_hull(root, s, RUSSIAN_GREEN)
+	var turret := Node3D.new()
+	turret.name = "Turret"
+	turret.position = Vector3(0, 7.5, 2) * s
+	turret.set_meta("fall", 3)
+	root.add_child(turret)
+	var body := _piece(turret, Models.box(Vector3(10.5, 5.6, 15) * s), Vector3(0, 2.8, 0) * s, Models.material(RUSSIAN_GREEN.lightened(0.05), 0.7, 0.2))
+	for x in [-2.0, 2.0]:   # dikey fırlatma kapakları: iki sıra dörder
+		for z in [-2.4, -0.8, 0.8, 2.4]:
+			_trim(body, Vector3(3.2, 0.3, 1.3) * s, Vector3(x, 2.9, z) * s, RUSSIAN_GREEN.darkened(0.3), 0.6, 0.3)
+	# İzleme radarı: kulenin önünde, hafif yukarı bakan yuvarlak faz dizili yüz.
+	_piece(turret, Models.box(Vector3(7.5, 6.4, 2.4) * s), Vector3(0, 4.2, -8.4) * s, Models.material(RUSSIAN_GREEN, 0.7, 0.2), 0, Vector3(0.2, 0, 0))
+	_piece(turret, Models.cylinder(3.0 * s, 3.0 * s, 0.6 * s, 18), Vector3(0, 4.4, -9.8) * s,
+		Models.material(Color(0.62, 0.64, 0.58), 0.4, 0.4), 0, Vector3(PI / 2.0 + 0.2, 0, 0))
+	_piece(turret, Models.cylinder(0.7 * s, 0.9 * s, 4.0 * s, 8), Vector3(0, 7.6, 5.5) * s, Models.material(STEEL, 0.6, 0.4), 2)   # arama radarı direği
+	var dish := Node3D.new()
+	dish.name = "Dish"
+	dish.position = Vector3(0, 17.6, 7.5) * s
+	dish.set_meta("fall", 2)
+	root.add_child(dish)
+	var grid := _piece(dish, Models.box(Vector3(9, 3.6, 0.6) * s), Vector3.ZERO, Models.material(Color(0.36, 0.4, 0.3), 0.5, 0.4), 0, Vector3(-0.25, 0, 0))
+	_trim(grid, Vector3(8.2, 0.9, 0.5) * s, Vector3(0, 2.6, 0) * s, Color(0.3, 0.33, 0.26), 0.5, 0.4)   # üstteki IFF anteni
+
+
+## S-300 PMU1 bataryası (KURALLAR §120; kod çizimi): 5P85 fırlatma aracı (dört akslı kamyon; arkada dikilmiş dört
+## büyük füze kanisteri "Launcher") ve yanında 30N6E1 angajman radarı aracı (kabin üstünde geriye yatık düz panel,
+## kendi ekseninde dönen "Dish"). Hasarda panel kopar (2), kanisterler devrilir (3), araçlar yanar (4).
+static func _s300(root: Node3D, _size: float) -> void:
+	var s := UNIT * 13.0 / 46.0   # gerçek ölçek: MAZ-543 fırlatma aracı 13 m
+	_truck(root, s, 12.0, 46.0, [-17.0, -10.5, 8.5, 15.0], RUSSIAN_GREEN)
+	_piece(root, Models.box(Vector3(11, 5, 9) * s), Vector3(0, 8.2, -9.5) * s, Models.material(RUSSIAN_GREEN.darkened(0.08), 0.7, 0.2), 3)   # ekipman kabini
+	var block := Node3D.new()
+	block.name = "Launcher"
+	block.position = Vector3(0, 5.6, 19.0) * s
+	block.set_meta("fall", 3)
+	root.add_child(block)
+	_piece(block, Models.box(Vector3(11.5, 1.6, 7.5) * s), Vector3(0, 0.2, 0) * s, Models.material(STEEL, 0.6, 0.4))
+	for x in [-2.9, 2.9]:
+		for z in [-1.9, 1.9]:
+			var can := _piece(block, Models.cylinder(2.3 * s, 2.3 * s, 28.0 * s, 14), Vector3(x, 15.0, z) * s, Models.material(RUSSIAN_GREEN.lightened(0.06), 0.6, 0.25))
+			for y in [-9.0, 0.0, 9.0]:   # kanister kuşakları
+				Models.part(can, Models.cylinder(2.45 * s, 2.45 * s, 0.7 * s, 14), Vector3(0, y, 0) * s, Models.material(RUSSIAN_GREEN.darkened(0.25), 0.6, 0.3))
+	# 30N6E1 angajman radarı: fırlatıcının sağında ayrı araç.
+	var radar := Node3D.new()
+	radar.name = "RadarVehicle"
+	radar.position = Vector3(23, 0, -2) * s
+	radar.set_meta("fall", 4)
+	root.add_child(radar)
+	_truck(radar, s, 11.0, 38.0, [-13.0, -7.0, 7.5, 13.5], RUSSIAN_GREEN)
+	_piece(radar, Models.box(Vector3(10.5, 7.5, 16) * s), Vector3(0, 9.4, 7) * s, Models.material(RUSSIAN_GREEN, 0.75, 0.15))
+	var dish := Node3D.new()
+	dish.name = "Dish"
+	dish.position = Vector3(23, 18.5, 5) * s
+	dish.set_meta("fall", 2)
+	root.add_child(dish)
+	_piece(dish, Models.cylinder(1.8 * s, 2.2 * s, 2.6 * s, 12), Vector3(0, -4.2, 0) * s, Models.material(STEEL, 0.6, 0.4))
+	var panel := _piece(dish, Models.box(Vector3(9.5, 9.5, 1.4) * s), Vector3(0, 1.6, 0) * s, Models.material(Color(0.4, 0.44, 0.34), 0.5, 0.3),
+		0, Vector3(-0.5, 0, 0))
+	_trim(panel, Vector3(8.4, 8.4, 0.3) * s, Vector3(0, 0, -0.8) * s, Color(0.22, 0.25, 0.2), 0.5, 0.3)
+
+
+## Patriot PAC-3 bataryası (KURALLAR §120; kod çizimi): M901 fırlatma istasyonu (çekici ve yarı römork; römorkta
+## yukarı kalkık dört kutu kanister "Launcher") ve yanında AN/MPQ-65 radar seti (römorkta geriye yatık büyük sabit
+## panel "Antenna"; faz dizili olduğu için dönmez). Hasarda panel devrilir (2), kanisterler çöker (3), araçlar yanar (4).
+static func _patriot(root: Node3D, _size: float) -> void:
+	var s := UNIT * 17.0 / 46.0   # gerçek ölçek: çekici ve M901 yarı römork birlikte 17 m
+	_truck(root, s, 11.0, 46.0, [-17.5, -9.0, 10.0, 16.0], DESERT_TAN)
+	_piece(root, Models.box(Vector3(11.5, 1.8, 26) * s), Vector3(0, 6.4, 9) * s, Models.material(DESERT_TAN.darkened(0.15), 0.75, 0.2), 4)   # römork tablası
+	for x in [-6.6, 6.6]:   # açılmış dengeleme ayakları
+		for z in [2.0, 18.0]:
+			_piece(root, Models.box(Vector3(1.4, 6.0, 1.4) * s), Vector3(x, 3.2, z) * s, Models.material(STEEL, 0.6, 0.4))
+	var block := Node3D.new()
+	block.name = "Launcher"
+	block.position = Vector3(0, 8.2, 14.0) * s
+	block.rotation.x = 0.66   # ~38° yükseliş
+	block.set_meta("fall", 3)
+	root.add_child(block)
+	_piece(block, Models.box(Vector3(10.6, 1.2, 20) * s), Vector3(0, 0.2, -6) * s, Models.material(STEEL, 0.6, 0.4))
+	for x in [-2.6, 2.6]:
+		for y in [2.6, 7.4]:
+			var can := _piece(block, Models.box(Vector3(4.8, 4.4, 21) * s), Vector3(x, y, -6) * s, Models.material(DESERT_TAN.lightened(0.05), 0.65, 0.2))
+			_trim(can, Vector3(4.2, 3.8, 0.4) * s, Vector3(0, 0, -10.6) * s, DESERT_TAN.darkened(0.3), 0.6, 0.3)   # ön kapak
+	# AN/MPQ-65 radar seti: fırlatıcının sağında römork.
+	var radar := Node3D.new()
+	radar.name = "RadarVehicle"
+	radar.position = Vector3(22, 0, 0) * s
+	radar.set_meta("fall", 4)
+	root.add_child(radar)
+	_piece(radar, Models.box(Vector3(11, 2.4, 26) * s), Vector3(0, 4.4, 0) * s, Models.material(STEEL, 0.8, 0.3))
+	_wheels(radar, s, 5.8, [6.0, 11.5], 2.8)
+	_piece(radar, Models.box(Vector3(10.5, 7.0, 13) * s), Vector3(0, 9.0, 6) * s, Models.material(DESERT_TAN, 0.75, 0.15))   # cihaz kabini
+	var antenna := Node3D.new()
+	antenna.name = "Antenna"
+	antenna.position = Vector3(22, 6.0, -4) * s
+	antenna.set_meta("fall", 2)
+	root.add_child(antenna)
+	var face := _piece(antenna, Models.box(Vector3(10.5, 13, 1.6) * s), Vector3(0, 6.6, 0) * s, Models.material(DESERT_TAN.lightened(0.04), 0.5, 0.3),
+		0, Vector3(-0.42, 0, 0))
+	_trim(face, Vector3(8.6, 8.6, 0.3) * s, Vector3(0, 1.0, -0.9) * s, Color(0.3, 0.29, 0.22), 0.5, 0.3)   # ana dizi
+	_trim(face, Vector3(2.2, 2.2, 0.3) * s, Vector3(-3.6, -4.6, -0.9) * s, Color(0.3, 0.29, 0.22), 0.5, 0.3)   # yardımcı diziler
+	_trim(face, Vector3(2.2, 2.2, 0.3) * s, Vector3(3.6, -4.6, -0.9) * s, Color(0.3, 0.29, 0.22), 0.5, 0.3)
 
 
 ## THAAD bataryası (Blender modeli, 2.0 THAAD-1; KURALLAR §71): ateş etmeyen kara hedefi. İki fırlatma aracı (HEMTT

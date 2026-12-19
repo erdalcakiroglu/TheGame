@@ -76,6 +76,23 @@ func _test_catalog_values() -> void:
 		int(samp["max_hp"]) == 120 and int(ss["range"]) == 1410 and int(ss["ceiling_m"]) == 20000 and ss["sensor"] == "radar"
 		and float(ss["fire_interval"]) == 14.0 and float(ss["hit_chance"]) == 75.0 and int(ss["damage_to_aircraft"]) == 60
 		and float(ss["lock_seconds"]) == 5.0, ss)
+	# KURALLAR §120: Girit'teki gerçek sistemler. Menzil §52 sıkıştırmasıyla: 500 × √(km / 15).
+	var expected := {"tor_m1": [70, 447, 6000, 6.0, 70.0, 30, 2.5], "s300": [130, 1581, 30000, 16.0, 70.0, 70, 6.0],
+		"patriot": [120, 1291, 24000, 12.0, 80.0, 60, 5.0]}
+	var km := {"tor_m1": 12.0, "s300": 150.0, "patriot": 100.0}
+	for id: String in expected:
+		var entry: Dictionary = _catalog.get_air_defense(id)
+		var es: Dictionary = entry.get("game_stats", {})
+		var want: Array = expected[id]
+		_check("%s (§120): can, menzil, tavan, aralık, isabet, hasar, kilit" % id, not entry.is_empty() and int(entry["max_hp"]) == want[0]
+			and int(es["range"]) == want[1] and int(es["ceiling_m"]) == want[2] and float(es["fire_interval"]) == want[3]
+			and float(es["hit_chance"]) == want[4] and int(es["damage_to_aircraft"]) == want[5] and float(es["lock_seconds"]) == want[6]
+			and es["sensor"] == "radar" and entry["visual"]["model"] == id, es)
+		_check("%s menzili gerçek %d km'nin sıkıştırması" % [id, km[id]], not es.is_empty()
+			and absf(float(es["range"]) - 500.0 * sqrt(km[id] / 15.0)) < 0.6, es.get("range"))
+	_check("yeni sistemler henüz hiçbir görevde ve bölgede yok", not FileAccess.get_file_as_string("res://data/missions.json").contains("\"tor_m1\"")
+		and not FileAccess.get_file_as_string("res://data/missions.json").contains("\"s300\"")
+		and not FileAccess.get_file_as_string("res://data/missions.json").contains("\"patriot\""), null)
 	_check("yalnız SUNGUR kızılötesi", _catalog.get_air_defense("sungur")["game_stats"]["sensor"] == "infrared"
 		and s["sensor"] == "radar", s["sensor"])
 	_check("atış aralığı 10 sn", float(s["fire_interval"]) == 10.0, s["fire_interval"])
