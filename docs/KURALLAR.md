@@ -1805,3 +1805,9 @@ Yalnız gerçek ölçekli haritada.
 - **Arazi:** `tools/maps/girit.json › pads` alanları üsleri düzler, limanların önünü denize açar (`python tools/map/level.py tools/maps/girit.json`; `terrain.py` sonunda da uygulanır).
 - **Hedef büyütmesi (§124, §129 yerine):** `target_visual_scale`: üs parçaları üssün ölçeğindedir (`factor` 1), pist krateri `runways` 10, devriye gemileri `ships` 10 (uçak gemisi 330 birim), `tor_m1` ve `patriot` 25.
 - **Kayıt:** harita ve görev paketi değiştiği için eski askıdaki görev kaydı açılmaz.
+
+## 133. Hedef hava üslerinin görünümü (kullanıcı kararı, 19 Aralık 2026: "UAV üslerinden de esinlenerek hedef üslerin görsel kalitesini arttıralım; önce havaalanı")
+- **Modeller** (`base_kit.gd`): hangar, kule, ofis, depo, itfaiye, radar, gözetleme kulesi ve projektör direği ana üssün modelinden (`airbase.glb`); sığınak, savaş uçağı ve yakıt tankı `airfield.glb`'den. Hangarlar kapalı sürgülü kapılıdır. Model yoksa eski kutu çizimi.
+- **Zemin:** koyu asfalt pist, derzli beton apron, sarı taksi çizgileri, çit içinde sıkıştırılmış toprak.
+- **Süsler** (`map.json › air_bases › props`, `fence`; `tools/base/layouts`): çevre çiti, dört gözetleme kulesi, projektör direkleri (gece ışıklı), radar, itfaiye, kamyon, tanker, zırhlı araç ve sandıklar. Vurulmazlar, hedef sayılmazlar.
+- Yalnız görünümdür: hedef sayısı, can, konum ve kurallar değişmez. Deniz üsleri sonraki iştir.

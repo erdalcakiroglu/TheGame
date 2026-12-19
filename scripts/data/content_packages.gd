@@ -231,7 +231,8 @@ static func naval_valid(list: Variant, size: Array) -> bool:
 
 
 const AIR_BUILDINGS := ["warehouse", "office", "hangar", "tank", "tower"]
-const AIR_KEYS := ["runways", "taxiways", "aprons", "shelters", "buildings", "aircraft", "clear"]
+const AIR_KEYS := ["runways", "taxiways", "aprons", "shelters", "buildings", "aircraft", "clear", "fence", "props"]
+const AIR_PROPS := ["firestation", "radar", "watchtower", "floodlight", "truck", "tanker", "armored", "crates"]
 
 
 ## Hava üsleri (KURALLAR §112): yalnız görüntü. Konumlar harita içinde (0,1 birim = 1 m hassasiyet), boyutlar metre.
@@ -275,6 +276,13 @@ static func air_valid(list: Variant, size: Array) -> bool:
 		for item: Variant in site.get("buildings", []):
 			if not (item is Dictionary and _place(item.get("at"), size) and _number(item.get("heading_deg", 0), 0, 360)
 					and AIR_BUILDINGS.has(item.get("kind")) and _numbers(item.get("size_m"), 3, 1, 400)):
+				return false
+		for item: Variant in site.get("fence", []):
+			if not (item is Dictionary and item.keys() == ["points"] and _places(item.points, size, 2)):
+				return false
+		for item: Variant in site.get("props", []):
+			if not (item is Dictionary and _place(item.get("at"), size) and _number(item.get("heading_deg", 0), 0, 360)
+					and AIR_PROPS.has(item.get("kind"))):
 				return false
 		var total := 0
 		for key in AIR_KEYS:

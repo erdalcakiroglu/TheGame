@@ -5,6 +5,9 @@ extends Node3D
 ## Kaplama tek bir dokuya çizilir ve Decal ile yalnız araziye izdüşürülür (eğimli zemine birebir oturur).
 ## Aynı çizimden bitki/kaya dikilmeyecek alanların maskesi çıkar (`blocks`).
 const Buildings := preload("res://scripts/view3d/base_buildings.gd")
+const BaseKit := preload("res://scripts/view3d/base_kit.gd")
+const UnitMeshes := preload("res://scripts/view3d/unit_meshes.gd")
+const Models := preload("res://scripts/view3d/models.gd")
 const METRE := 0.1
 const GROUND_LAYER := preload("res://scripts/view3d/terrain_builder.gd").GROUND_LAYER   # kaplama yalnız araziye düşer
 const PIXEL := 0.15              # kaplama dokusunda bir piksel (oyun birimi) = 1,5 m
@@ -21,6 +24,15 @@ const APRON := Color("aaa69c")
 const PAINT := Color("f2f1ea")
 const TAXI_LINE := Color("c9b77a")
 const OVERRUN_MARK := Color("d9b84a")
+# Büyütülmüş hedef üs (KURALLAR §133): ana üsteki gibi koyu asfalt, derzli beton, sıkıştırılmış zemin ve çit.
+const DARK_RUNWAY := Color("45464a")
+const DARK_SHOULDER := Color("6f6c64")
+const DARK_TAXIWAY := Color("5c5b57")
+const DARK_APRON := Color("8f8c84")
+const JOINT := Color("747169")
+const TAXI_YELLOW := Color("c9a227")
+const EARTH_TINT := Color(0.33, 0.29, 0.21, 0.45)   # 0,5 altı: "kaplamalı" sayılmaz
+const FENCE_COLOR := Color("4a4f52")
 const STAIN_TILE := 256          # leke deseni karosu (piksel; dikişsiz döşenir)
 
 var sites := {}
@@ -58,21 +70,119 @@ func build(source: Array, ground: Callable, origin := Vector2.ZERO, unit_m := Bu
 		var shelters: Array = site.get("shelters", [])
 		for i in shelters.size():
 			var shelter_size: Array = (site.shelter_size_m as Array).map(func(v): return float(v) * _size)
-			var shelter := Buildings.shelter(node, shelters[i], shelter_size, height, offset, _mats)
+			var shelter: Node3D = _detailed(node, "shelter", "Shelter", shelters[i], shelter_size, height, offset) if _size > 1.0 else null
+			if shelter == null:
+				shelter = Buildings.shelter(node, shelters[i], shelter_size, height, offset, _mats)
 			parts["%s/shelters/%d" % [site.id, i]] = shelter
 			_lamp(shelter.transform * Vector3(0, float(shelter_size[2]) * METRE * 0.9,
 				-float(shelter_size[1]) * METRE * 0.5 - 0.1), Buildings.LAMP_WARM, 1.2)
 		var buildings: Array = site.get("buildings", [])
 		for i in buildings.size():
-			parts["%s/buildings/%d" % [site.id, i]] = Buildings.building(node, Buildings.enlarged(buildings[i], _size), height, offset, _mats, _lamp)
+			var item := Buildings.enlarged(buildings[i], _size)
+			var built: Node3D = null
+			if _size > 1.0:
+				built = _detailed(node, str(item.kind), str(item.kind).capitalize(), item, item.size_m, height, offset)
+			if built == null:
+				built = Buildings.building(node, item, height, offset, _mats, _lamp)
+			parts["%s/buildings/%d" % [site.id, i]] = built
 		var aircraft: Array = site.get("aircraft", [])
 		for i in aircraft.size():
-			var jet := Buildings.fighter(node, aircraft[i], height, offset, _mats)
-			jet.scale = Vector3.ONE * _size
+			var jet: Node3D = null
+			if _size > 1.0:   # 15 m boyunda avcı, üssün ölçeğinde
+				jet = _detailed(node, "jet", "Aircraft", aircraft[i], [15.0 * _size, 15.0 * _size, 15.0 * _size], height, offset, 2)
+			if jet == null:
+				jet = Buildings.fighter(node, aircraft[i], height, offset, _mats)
+				jet.scale = Vector3.ONE * _size
 			parts["%s/aircraft/%d" % [site.id, i]] = jet
+		if _size > 1.0:
+			_fence(node, site, height, offset)
+			_props(node, site, height, offset)
 		_lights(site, frame, height, offset)
 	_build_halos()
 	bounds = Rect2(bounds.position * _factor, bounds.size * _factor)
+
+
+## Ayrıntılı model (`base_kit.gd`): konum, yön, taban ve gece lambaları eski yapılarla aynıdır. Model yoksa null.
+func _detailed(parent: Node3D, kind: String, label: String, item: Dictionary, size_m: Array, height: Callable,
+		offset: Vector2, uniform := -1) -> Node3D:
+	var size := Vector3(float(size_m[0]), float(size_m[2]), float(size_m[1])) * METRE
+	if kind == "tower":
+		uniform = 1   # oran korunur, yükseklik belirler
+	var node := BaseKit.piece(kind, size, uniform)
+	if node == null:
+		return null
+	node.name = label
+	parent.add_child(node, true)
+	var at := Buildings.point(item.at)
+	var heading := float(item.get("heading_deg", 0.0))
+	var ground := Buildings.footing(at, heading, size.x, size.z, height)
+	var local := at - offset
+	node.position = Vector3(local.x, ground.y if uniform != 2 else float(height.call(at)), local.y)
+	node.rotation.y = -deg_to_rad(heading)
+	if kind in ["warehouse", "office", "hangar", "tower"]:
+		for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			_lamp(node.transform * Vector3(corner.x * size.x * 0.5, minf(size.y, 6.0), corner.y * size.z * 0.5), Buildings.LAMP_WARM, 2.4)
+	return node
+
+
+## Vurulmayan süsler (`props`): kule, direk, radar, itfaiye ve araçlar; ana üssün ölçeğinde.
+func _props(parent: Node3D, site: Dictionary, height: Callable, offset: Vector2) -> void:
+	for item: Dictionary in site.get("props", []):
+		var kind := str(item.kind)
+		var node: Node3D = null
+		if UnitMeshes.KINDS.has(kind):
+			var mesh := UnitMeshes.mesh(kind)
+			if mesh != null:
+				var body := MeshInstance3D.new()
+				body.mesh = mesh
+				node = Node3D.new()
+				node.add_child(body)
+		else:
+			node = BaseKit.piece(kind)
+		if node == null:
+			continue
+		node.name = "Prop" + kind.capitalize()
+		parent.add_child(node, true)
+		var at := Buildings.point(item.at)
+		var local := at - offset
+		node.position = Vector3(local.x, float(height.call(at)), local.y)
+		node.rotation.y = -deg_to_rad(float(item.get("heading_deg", 0.0)))
+		if kind == "floodlight":
+			_lamp(node.position + Vector3.UP * 28.0, Buildings.LAMP_WARM, 5.0)
+
+
+## Çevre çiti (`fence`): 8 birimde bir direk ve iki sıra tel; tek MultiMesh.
+func _fence(parent: Node3D, site: Dictionary, height: Callable, offset: Vector2) -> void:
+	var poses: Array[Transform3D] = []
+	for line: Dictionary in site.get("fence", []):
+		var points: Array = line.points
+		for i in points.size() - 1:
+			var a := Buildings.point(points[i])
+			var b := Buildings.point(points[i + 1])
+			var count := maxi(1, roundi(a.distance_to(b) / 8.0))
+			var turn := Basis(Vector3.UP, -(b - a).angle())
+			for k in count:
+				var from := a.lerp(b, float(k) / count)
+				var to := a.lerp(b, float(k + 1) / count)
+				var mid := (from + to) * 0.5 - offset
+				var ground := float(height.call((from + to) * 0.5))
+				var post := from - offset
+				poses.append(Transform3D(Basis.from_scale(Vector3(0.6, 4.0, 0.6)), Vector3(post.x, float(height.call(from)) + 2.0, post.y)))
+				for lift in [1.8, 3.6]:
+					poses.append(Transform3D(turn * Basis.from_scale(Vector3(from.distance_to(to), 0.25, 0.25)), Vector3(mid.x, ground + lift, mid.y)))
+	if poses.is_empty():
+		return
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = Models.box(Vector3.ONE)
+	batch.instance_count = poses.size()
+	for i in poses.size():
+		batch.set_instance_transform(i, poses[i])
+	var fence := MultiMeshInstance3D.new()
+	fence.name = "Fence"
+	fence.multimesh = batch
+	fence.material_override = Models.material(FENCE_COLOR, 0.6, 0.4)
+	parent.add_child(fence)
 
 
 ## Gece aydınlatması: pist kenarı (beyaz), eşik (yeşil), taksi yolu kenarı (mavi), apron direkleri ve bina lambaları.
@@ -159,15 +269,21 @@ func _paint(site: Dictionary, frame: Dictionary, offset: Vector2, clearance: flo
 	var scale := 1.0 / float(frame.pixel)
 	for item: Dictionary in site.get("clear", []):
 		_fill(mask, _poly(item.points, px), Color.WHITE)
+	var big := _size > 1.0
+	if big:   # çitin içi sıkıştırılmış toprak
+		for item: Dictionary in site.get("clear", []):
+			_fill(paint, _poly(item.points, px), EARTH_TINT)
 	for item: Dictionary in site.get("aprons", []):
 		var poly := _poly(item.points, px)
-		_fill(paint, poly, APRON)
+		_fill(paint, poly, DARK_APRON if big else APRON)
 		_fill(mask, poly, Color.WHITE)
+		if big:
+			_joints(paint, poly, 12.0 * scale)
 	for item: Dictionary in site.get("taxiways", []):
 		var line := _poly(item.points, px)
 		var width := float(item.width_m) * METRE * _size * scale
 		for i in line.size() - 1:
-			_stroke(paint, line[i], line[i + 1], width, TAXIWAY)
+			_stroke(paint, line[i], line[i + 1], width, DARK_TAXIWAY if big else TAXIWAY)
 			_stroke(mask, line[i], line[i + 1], width, Color.WHITE)
 	# Sığınak önü dönüş alanı: kapının önünde sığınak genişliğinin iki katı çapında beton.
 	for item: Dictionary in site.get("shelters", []):
@@ -176,12 +292,12 @@ func _paint(site: Dictionary, frame: Dictionary, offset: Vector2, clearance: flo
 		var circle := PackedVector2Array()
 		for i in 20:
 			circle.append(_pixel_point(frame, front) + Vector2.from_angle(TAU * i / 20.0) * float(size[0]) * METRE * _size * scale)
-		_fill(paint, circle, TAXIWAY)
+		_fill(paint, circle, DARK_TAXIWAY if big else TAXIWAY)
 		_fill(mask, circle, Color.WHITE)
 	for item: Dictionary in site.get("taxiways", []):   # orta çizgi kaplamaların üstünde kalır
 		var line := _poly(item.points, px)
 		for i in line.size() - 1:
-			_stroke(paint, line[i], line[i + 1], 1.0, TAXI_LINE, false)
+			_stroke(paint, line[i], line[i + 1], 0.8 * scale if big else 1.0, TAXI_YELLOW if big else TAXI_LINE, false)
 	for item: Dictionary in site.runways:
 		_runway(paint, mask, item, px, scale)
 	_stain(paint)
@@ -198,6 +314,19 @@ func _paint(site: Dictionary, frame: Dictionary, offset: Vector2, clearance: flo
 				at + right * hw + ahead * hd, at - right * hw + ahead * hd]), Color.WHITE)
 
 
+## Beton plak derzleri: çokgenin içinde `step` piksel aralıklı ızgara.
+func _joints(image: Image, poly: PackedVector2Array, step: float) -> void:
+	var box := Rect2(poly[0], Vector2.ZERO)
+	for p in poly:
+		box = box.expand(p)
+	var pixel := Vector2i.ZERO
+	for y in range(maxi(0, int(box.position.y)), mini(image.get_height(), int(box.end.y))):
+		for x in range(maxi(0, int(box.position.x)), mini(image.get_width(), int(box.end.x))):
+			pixel = Vector2i(x, y)
+			if (fposmod(x, step) < 1.5 or fposmod(y, step) < 1.5) and image.get_pixelv(pixel).is_equal_approx(DARK_APRON):
+				image.set_pixelv(pixel, JOINT)
+
+
 ## Pist: omuz, kaplama (eşikler arası + uç uzatmaları), eşik çizgileri, orta çizgi, nişan ve temas bölgesi işaretleri,
 ## kenar çizgileri, uzatmada sarı oklar (ICAO Ek 14 ölçüleri).
 func _runway(paint: Image, mask: Image, item: Dictionary, px: Callable, scale: float) -> void:
@@ -210,9 +339,9 @@ func _runway(paint: Image, mask: Image, item: Dictionary, px: Callable, scale: f
 	var over: Array = item.get("overrun_m", [0, 0])
 	var start := a - dir * float(over[0]) * m
 	var finish := b + dir * float(over[1]) * m
-	_stroke(paint, start, finish, width + SHOULDER_M * 2.0 * m, SHOULDER, false)
+	_stroke(paint, start, finish, width + SHOULDER_M * 2.0 * m, DARK_SHOULDER if _size > 1.0 else SHOULDER, false)
 	_stroke(mask, start, finish, width + SHOULDER_M * 2.0 * m, Color.WHITE, false)
-	_stroke(paint, start, finish, width, RUNWAY, false)
+	_stroke(paint, start, finish, width, DARK_RUNWAY if _size > 1.0 else RUNWAY, false)
 	var length := a.distance_to(b)
 	# Büyütülmüş üste pist kısadır: boyuna işaretler pisti 1200 m sayan ölçüyle dizilir.
 	var l := minf(m, length / 1200.0) if _size > 1.0 else m

@@ -196,11 +196,11 @@
     1720
    ],
    "size_m": [
-    17.6,
     35.2,
+    17.6,
     10.4
    ],
-   "turn_deg": 90
+   "turn_deg": -90
   },
   {
    "kind": "office",
@@ -274,11 +274,11 @@
     1720
    ],
    "size_m": [
-    17.6,
     35.2,
+    17.6,
     10.4
    ],
-   "turn_deg": 90
+   "turn_deg": -90
   },
   {
    "kind": "hangar",
@@ -287,11 +287,11 @@
     1720
    ],
    "size_m": [
-    17.6,
     35.2,
+    17.6,
     10.4
    ],
-   "turn_deg": 90
+   "turn_deg": -90
   },
   {
    "kind": "warehouse",
@@ -368,5 +368,195 @@
     2050
    ]
   ]
+ ],
+ "fence": [
+  [
+   [
+    1200,
+    -2020
+   ],
+   [
+    -270,
+    -2020
+   ],
+   [
+    -270,
+    2000
+   ],
+   [
+    3870,
+    2000
+   ],
+   [
+    3870,
+    -2020
+   ],
+   [
+    1500,
+    -2020
+   ]
+  ]
+ ],
+ "props": [
+  {
+   "kind": "watchtower",
+   "at_m": [
+    -160,
+    -1900
+   ],
+   "turn_deg": 0
+  },
+  {
+   "kind": "watchtower",
+   "at_m": [
+    -160,
+    1880
+   ],
+   "turn_deg": 0
+  },
+  {
+   "kind": "watchtower",
+   "at_m": [
+    3760,
+    -1900
+   ],
+   "turn_deg": 0
+  },
+  {
+   "kind": "watchtower",
+   "at_m": [
+    3760,
+    1880
+   ],
+   "turn_deg": 0
+  },
+  {
+   "kind": "floodlight",
+   "at_m": [
+    -20,
+    600
+   ],
+   "turn_deg": 0
+  },
+  {
+   "kind": "floodlight",
+   "at_m": [
+    -20,
+    1400
+   ],
+   "turn_deg": 0
+  },
+  {
+   "kind": "floodlight",
+   "at_m": [
+    3620,
+    600
+   ],
+   "turn_deg": 0
+  },
+  {
+   "kind": "floodlight",
+   "at_m": [
+    3620,
+    1400
+   ],
+   "turn_deg": 0
+  },
+  {
+   "kind": "floodlight",
+   "at_m": [
+    -150,
+    -600
+   ],
+   "turn_deg": 0
+  },
+  {
+   "kind": "floodlight",
+   "at_m": [
+    3750,
+    -400
+   ],
+   "turn_deg": 0
+  },
+  {
+   "kind": "radar",
+   "at_m": [
+    -80,
+    1150
+   ],
+   "turn_deg": 0
+  },
+  {
+   "kind": "firestation",
+   "at_m": [
+    3600,
+    -950
+   ],
+   "turn_deg": 90
+  },
+  {
+   "kind": "truck",
+   "at_m": [
+    300,
+    -660
+   ],
+   "turn_deg": 0
+  },
+  {
+   "kind": "truck",
+   "at_m": [
+    480,
+    -660
+   ],
+   "turn_deg": 0
+  },
+  {
+   "kind": "tanker",
+   "at_m": [
+    850,
+    -660
+   ],
+   "turn_deg": 90
+  },
+  {
+   "kind": "armored",
+   "at_m": [
+    1350,
+    -1900
+   ],
+   "turn_deg": 90
+  },
+  {
+   "kind": "tanker",
+   "at_m": [
+    3220,
+    880
+   ],
+   "turn_deg": 0
+  },
+  {
+   "kind": "truck",
+   "at_m": [
+    380,
+    900
+   ],
+   "turn_deg": 180
+  },
+  {
+   "kind": "truck",
+   "at_m": [
+    380,
+    1080
+   ],
+   "turn_deg": 180
+  },
+  {
+   "kind": "crates",
+   "at_m": [
+    3200,
+    1200
+   ],
+   "turn_deg": 0
+  }
  ]
 }

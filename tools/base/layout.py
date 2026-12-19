@@ -86,6 +86,9 @@ def build(layout, unit_m):
     if layout.get("aircraft"):
         site["aircraft"] = [{"at": place(a["at_m"]), "heading_deg": heading(*a["facing"])} for a in layout["aircraft"]]
     site["clear"] = [{"points": [place(p) for p in poly]} for poly in layout.get("clear", [])]
+    site["fence"] = [{"points": [place(p) for p in line]} for line in layout.get("fence", [])]
+    site["props"] = [{"kind": p["kind"], "at": place(p["at_m"]), "heading_deg": round((runway_heading + p.get("turn_deg", 0)) % 360, 1)}
+                     for p in layout.get("props", [])]
     return {key: value for key, value in site.items() if value or key == "id"}
 
 

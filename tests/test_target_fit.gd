@@ -59,6 +59,15 @@ func _init() -> void:
 	_check("en küçük sınırın üstündeki hiçbir yapı komşusuna girmez", touching.is_empty(), touching)
 	_check("katsayılar fit_min ile tam katsayı arasında", views.all(func(v): return v._enlarge >= minf(smallest, full) and v._enlarge <= full), shrunk)
 	_check("yeri olan yapıların çoğu tam katsayıda", shrunk.size() * 2 < views.size(), shrunk)
+	# Ayrıntılı hedef üsler (§133): vurulan yapı ve uçaklar Blender modelinden, her üste çit ve süsler var.
+	var air: Node3D = scene.world.air_bases
+	var plain: Array = []
+	for path: String in air.parts:
+		if not air.parts[path].has_node("Model"):
+			plain.append(path)
+	_check("hava üssü parçaları ayrıntılı modelden", plain.is_empty(), plain)
+	var bare: Array = air.sites.keys().filter(func(id): return not air.sites[id].has_node("Fence") or air.sites[id].find_children("Prop*", "", false, false).size() < 10)
+	_check("her hava üssünde çit ve süsler", bare.is_empty(), bare)
 	_finish()
 
 
