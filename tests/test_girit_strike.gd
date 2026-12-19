@@ -56,7 +56,7 @@ func _init() -> void:
 		await process_frame
 	scene.set_process(false)
 	var objects: Array = scene._ground_objects
-	_check(objects.size() == 38 and objects.all(func(o): return o.visible), "hedefler görev başında görünür (bilinen tesisler)")
+	_check(objects.size() == 44 and objects.all(func(o): return o.visible), "38 hedef ve 6 savunma görev başında görünür (bilinen tesisler)")
 	_check(scene._controller.get_objective_progress() == Vector2i(0, 38) and not scene._controller.free_flight, "ilerleme 0/38")
 	var bound := 0
 	for object: Node2D in objects:
@@ -123,7 +123,7 @@ func _init() -> void:
 	# Sabit hedefler onarılır, imha edilen geri gelmez (KURALLAR §83, §123).
 	var World := preload("res://scripts/systems/world_state.gd")
 	var limits: Dictionary = World.max_hps(catalog, "girit_strike")
-	_check(limits.size() == 38 and int(limits["carrier_1"]) == 600, "onarım sınırları görevden okunur")
+	_check(limits.size() == 44 and int(limits["patriot_souda"]) == 120 and int(limits["carrier_1"]) == 600, "onarım sınırları görevden okunur")
 	snapshot.targets["kastelli_tower_1"].hp = 40
 	World.repair_day(snapshot, limits, catalog.settings["enemy_repair"])
 	_check(int(snapshot.targets["kastelli_tower_1"].hp) > 40 and int(snapshot.targets["souda_nb_supply"].hp) == 0, "hasarlı onarılır, imha edilen kalır")

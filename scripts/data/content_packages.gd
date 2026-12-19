@@ -511,10 +511,12 @@ func _mission(pack: Dictionary) -> Dictionary:
 			# Taarruz harekâtı (KURALLAR §115): hedefler haritadaki üs parçalarına bağlanır; hasar harekât boyunca kalır.
 			var spawns := _targets(spec.get("targets"), map)
 			var ships: Variant = _ships(spec.get("ships", []), map)
-			if spawns.is_empty() or ships == null or not _number(spec.get("reward_multiplier", 1.0), 0.1, 10.0):
+			var defenses: Variant = _defenses(spec.get("defenses", []), map)
+			if spawns.is_empty() or ships == null or defenses == null or not _number(spec.get("reward_multiplier", 1.0), 0.1, 10.0):
 				return {}
 			m.objective = "strike"
 			m.object_spawns = spawns + ships
+			m.air_defense_spawns = defenses
 			m.world_id = pack.id
 			m.grade = "hard"
 			m.reward_multiplier = float(spec.get("reward_multiplier", 1.0))
@@ -584,6 +586,25 @@ func _targets(list: Variant, map: Dictionary) -> Array:
 		if parts.size() > 1:
 			spawn["parts"] = parts.duplicate()
 		spawns.append(spawn)
+	return spawns
+
+
+## Karadaki hava savunmaları (KURALLAR §127): [{id, defense_id, position: [x, y]}]. Geçersizse null. Savunma kimliğinin
+## katalogda olduğunu görev yükleyicisi denetler.
+func _defenses(list: Variant, map: Dictionary) -> Variant:
+	if not list is Array or list.size() > 32:
+		return null
+	var seen := {}
+	var spawns := []
+	for item: Variant in list:
+		if not item is Dictionary or not _id(item.get("id")) or not _id(item.get("defense_id")) or seen.has(item.id) \
+				or not _point(item.get("position"), map.world_size):
+			return null
+		for key: String in item.keys():
+			if key not in ["id", "defense_id", "position"]:
+				return null
+		seen[item.id] = true
+		spawns.append({"id": item.id, "defense_id": item.defense_id, "position": item.position.duplicate()})
 	return spawns
 
 

@@ -45,5 +45,13 @@
     {"id": "frigate_2", "target_id": "escort_frigate", "class": "frigate", "speed": 7, "route": [[7800, 2100], [8400, 2050], [8450, 2180], [7850, 2230]]},
     {"id": "corvette_1", "target_id": "escort_corvette", "class": "corvette", "speed": 8, "route": [[8800, 3600], [9200, 3650], [9100, 3780], [8600, 3700]]},
     {"id": "corvette_2", "target_id": "escort_corvette", "class": "corvette", "speed": 8, "route": [[27300, 4900], [28100, 4700], [28200, 5200], [27400, 5400]]}
+  ],
+  "defenses": [
+    {"id": "patriot_souda", "defense_id": "patriot", "position": [8450, 2750]},
+    {"id": "tor_souda_ab", "defense_id": "tor_m1", "position": [8580, 2970]},
+    {"id": "tor_souda_nb", "defense_id": "tor_m1", "position": [8630, 3350]},
+    {"id": "tor_kastelli", "defense_id": "tor_m1", "position": [19330, 6880]},
+    {"id": "tor_tympaki", "defense_id": "tor_m1", "position": [14150, 8220]},
+    {"id": "tor_kyriamadi", "defense_id": "tor_m1", "position": [27040, 5290]}
   ]
 }

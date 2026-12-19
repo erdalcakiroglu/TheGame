@@ -459,6 +459,8 @@ func _spawn_air_defenses(mission_data: Dictionary, saved: Dictionary = {}) -> vo
 		var data: Dictionary = catalog.get_air_defense(str(spawn["defense_id"]))
 		var pos: Array = spawn["position"]
 		defense.setup(str(spawn["id"]), data, Vector2(pos[0], pos[1]))
+		if data["visual"].has("size_m") and _unit_m > 0.0:   # gerçek ölçekli haritada araç boyu (§127)
+			defense.set_visual_size(float(data["visual"]["size_m"]) / _unit_m)
 		var stats := _real_defense(DifficultyRules.defense_stats(data["game_stats"], catalog.get_difficulty(difficulty_id)))
 		defense.configure(stats, catalog.settings.get("defense_degrade", {}))
 		if spawn.has("patrol"):

@@ -146,7 +146,7 @@
         "damage_to_aircraft": 30,
         "lock_seconds": 2.5
       },
-      "visual": { "shape": "air_defense", "model": "tor_m1", "size": 34, "color": "6b7a4a", "outline_color": "1b1b1b" },
+      "visual": { "shape": "air_defense", "model": "tor_m1", "size": 34, "size_m": 8, "color": "6b7a4a", "outline_color": "1b1b1b" },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },
@@ -190,7 +190,7 @@
         "damage_to_aircraft": 60,
         "lock_seconds": 5.0
       },
-      "visual": { "shape": "air_defense", "model": "patriot", "size": 44, "color": "7a7250", "outline_color": "1b1b1b" },
+      "visual": { "shape": "air_defense", "model": "patriot", "size": 44, "size_m": 30, "color": "7a7250", "outline_color": "1b1b1b" },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },

@@ -14,6 +14,9 @@ const CONVOY_HALF_WIDTH := 1.0     # m: teker izi yarı genişliği
 
 var target: Node2D        # GroundObject
 var shown_state := 0
+var real_scale := 0.0     # gerçek ölçekli savunma (§127): model katsayısı; 0: eski ölçek
+var real_enlarge := 1.0   # görsel büyütme (§124)
+var effects_scale := 1.0  # efekt katmanının ölçeği: konumlar bu sayıya bölünerek verilir
 var shown_hp := 0
 var label: Label3D
 
@@ -34,11 +37,13 @@ func setup(ground_object: Node2D, ground_point: Vector3, size: float, effects: N
 	_model = hull if hull != null else TargetModels.build(target.get_shape(), size, target.get_model())
 	if target.get_shape() == "tunnel":   # modelin ağzı +Z yönündedir
 		_model.rotation.y = atan2(target.facing.x, target.facing.y)
+	if real_scale > 0.0:
+		_model.scale = Vector3.ONE * real_scale
 	add_child(_model)
 	_dish = _model.find_child("Dish*", true, false)   # direğin içinde (HİSAR A+) ya da etiketli ("DishR", HİSAR O+)
 	if _dish != null:
 		_dish_rest = _dish.transform.basis
-	label = _make_label(size)
+	label = _make_label(get_view_size())
 	visible = false
 	show_damage(target.get_state_index(), target.hp)
 
@@ -158,7 +163,7 @@ func show_damage(state_index: int, hp: int) -> void:
 		label.modulate = Color.WHITE
 	# Orta hasardan itibaren tüter; yıkılınca yoğun kara duman ve alev.
 	if state_index >= 2:
-		_effects.set_smoke(target.instance_id, global_position + Vector3(0, 8, 0), state_index - 1)
+		_effects.set_smoke(target.instance_id, get_aim_point() / effects_scale if real_scale > 0.0 else global_position + Vector3(0, 8, 0), state_index - 1)
 
 
 
@@ -248,10 +253,12 @@ static func bridge_span(terrain: RefCounted, at: Vector2, size: float) -> Dictio
 ## Kameranın hedefi seçerken baktığı nokta.
 ## Ekrandaki boy (kamera çerçevesi ve işaretler için); üs parçasında görsel büyütme dahildir (§124).
 func get_view_size() -> float:
-	return target.get_visual_size()
+	return target.get_visual_size() * real_enlarge
 
 
 func get_aim_point() -> Vector3:
+	if real_scale > 0.0:
+		return global_position + Vector3(0, get_view_size() * 0.3, 0)
 	if target.get_shape() == "tunnel":   # kapı: modelin ortası kayanın içindedir
 		return global_position + Vector3(target.facing.x * 6.0, 8.0, target.facing.y * 6.0)
 	return global_position + Vector3(0, 8, 0)

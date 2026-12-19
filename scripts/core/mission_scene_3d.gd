@@ -791,7 +791,7 @@ func _update_reticle() -> void:
 	for view in target_views.values():
 		var object: Node2D = view.target
 		var attacked: bool = object == attack_target
-		if not view.visible or object.is_disabled or (_air_defenses.has(object) and not attacked):
+		if not view.visible or object.is_disabled or (_air_defenses.has(object) and not attacked and not _is_real_defense(object)):
 			continue
 		var item := {"point": view.get_aim_point(), "attack": attacked, "size": view.get_view_size()}
 		if marks.has(object.instance_id):
@@ -814,7 +814,7 @@ func mark_layout() -> Dictionary:
 	var anchors: Array = []
 	for view in target_views.values():
 		var object: Node2D = view.target
-		if not view.visible or object.is_disabled or object == attack_target or _air_defenses.has(object):
+		if not view.visible or object.is_disabled or object == attack_target or (_air_defenses.has(object) and not _is_real_defense(object)):
 			continue
 		var aim: Vector3 = view.get_aim_point()
 		if camera.is_position_behind(aim):
@@ -1014,7 +1014,13 @@ func _setup_targets() -> void:
 		else:
 			world.add_child(view)
 		if object.part == "" and not looping:
-			view.setup(object, _target_ground(object), object.get_visual_size(), effects_3d, hull)
+			var effects := effects_3d
+			if defense and _is_real_defense(object):   # gerçek ölçekli araç ve küçültülmüş efekt katmanı (§127)
+				view.real_enlarge = _target_enlarge("defenses")
+				view.real_scale = view.real_enlarge / (TargetModels.UNIT * _unit_m)
+				view.effects_scale = _part_scale
+				effects = part_effects
+			view.setup(object, _target_ground(object), object.get_visual_size(), effects, hull)
 		if object.part != "" or looping:
 			pass
 		elif defense:
@@ -1048,6 +1054,11 @@ func _setup_targets() -> void:
 	if naval_traffic != null:
 		naval_patrol.update(_clock.elapsed)
 		naval_traffic.update(_clock.elapsed)
+
+
+## Kataloğunda gerçek boyu olan bağımsız savunma, gerçek ölçekli haritada (§127).
+func _is_real_defense(object: Node2D) -> bool:
+	return _unit_m > 0.0 and not object.is_onboard() and catalog.get_air_defense(object.target_id).get("visual", {}).has("size_m")
 
 
 ## Gerçek ölçekli hedeflerin görsel büyütmesi (§124, `view3d.json › target_visual_scale`); kurallar etkilenmez.
@@ -1204,7 +1215,7 @@ func _on_attack_effect(result: Dictionary) -> void:
 		to = _impact_point(view, bool(result["hit"]))
 	var effects := effects_3d
 	var at: Vector3 = view.global_position
-	if view is BasePartView:   # gerçek ölçekli parça: küçültülmüş katman, koordinat o katmanın ölçeğinde
+	if view is BasePartView or view.real_scale > 0.0:   # gerçek ölçekli hedef: küçültülmüş katman, koordinat o katmanın ölçeğinde
 		effects = part_effects
 		to = view.get_aim_point() / _part_scale if bool(result["hit"]) else to / _part_scale
 		at /= _part_scale
@@ -1242,7 +1253,7 @@ func _secondary_blasts(view: Node3D, effects: Effects3D, at: Vector3) -> void:
 
 func _impact_point(view: Node3D, hit: bool) -> Vector3:
 	if hit:   # gerçek ölçekli üs parçasında mühimmat parçanın kendisine iner
-		return view.get_aim_point() if view is BasePartView else view.global_position + Vector3(0, 6, 0)
+		return view.get_aim_point() if view is BasePartView or view.real_scale > 0.0 else view.global_position + Vector3(0, 6, 0)
 	var object: Node2D = view.target
 	return world.ground(object.position + _miss_offset().normalized() * (object.get_visual_size() * 1.9))
 

@@ -119,7 +119,8 @@ func load_all(paths: Dictionary = DEFAULT_PATHS, content_roots: Array = Packages
 			_maps.merge(packages.maps)
 			# Paket görevinin hedef türleri çekirdek katalogda olmalı (KURALLAR §115).
 			for id: String in packages.missions.keys():
-				if packages.missions[id].object_spawns.any(func(spawn): return not _ground_targets.has(spawn.target_id)):
+				if packages.missions[id].object_spawns.any(func(spawn): return not _ground_targets.has(spawn.target_id)) \
+					or packages.missions[id].air_defense_spawns.any(func(spawn): return get_air_defense(spawn.defense_id).is_empty()):
 					push_warning("%s: unknown target type" % id)
 					packages.missions.erase(id)
 			var ordered := {}
