@@ -1163,6 +1163,10 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 		_check_number(defense_hit, "falloff_start", dctx, 0.0, 0.99)
 		_check_number(defense_hit, "range_penalty", dctx, 0.0, 100.0)
 		_check_number(defense_hit, "signature_penalty", dctx, 0.0, 100.0)
+		if defense_hit.has("slow_penalty"):
+			_check_number(defense_hit, "slow_penalty", dctx, 0.0, 100.0)
+			_check_number(defense_hit, "slow_speed", dctx, 0.0, INF)
+			_check_number(defense_hit, "fast_speed", dctx, float(defense_hit.get("slow_speed", 0.0)) + 1.0, INF)
 		_check_number(defense_hit, "min_chance", dctx, 0.0, 100.0)
 	var fog := _get_dict(s, "fog_settings", ctx)
 	if not fog.is_empty():

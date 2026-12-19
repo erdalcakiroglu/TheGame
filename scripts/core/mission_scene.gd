@@ -673,6 +673,7 @@ func _setup_sfx(combat: RefCounted, hud: Node) -> void:
 	add_child(sfx)
 	sfx.attach_buttons(hud)
 	_defense_system.lock_started.connect(func(_id: String): sfx.play("lock_on"))
+	_defense_system.lock_started.connect(_reveal_locker)
 	_defense_system.activated.connect(func(_id: String): sfx.play("warning"))
 	_aircraft.selected_changed.connect(func(is_selected: bool):
 		if is_selected:
@@ -732,6 +733,15 @@ func _defense_flight_time() -> float:
 func _miss_offset() -> Vector2:
 	_shot_count += 1
 	return Vector2(42.0, 0.0).rotated(_shot_count * 2.4)
+
+
+## Uçağa kilitlenen savunma keşfedilmemiş olsa da hemen görünür (radar uyarısı yerini verir, KURALLAR §131).
+## Gemideki savunmada gemi görünür.
+func _reveal_locker(defense_id: String) -> void:
+	for defense in _air_defenses:
+		if defense.instance_id == defense_id:
+			var seen: Node2D = defense.host if defense.is_onboard() else defense
+			seen.visible = true
 
 
 func _onboard_defenses() -> Array:

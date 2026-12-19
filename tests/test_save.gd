@@ -518,7 +518,7 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	prep.aircraft_info_button.pressed.emit()
 	var text: String = prep._info_card.get_body_text()
 	_check("araç bilgi kartı: teknik bilgi, oyun değeri, kilit, not", prep._info_card.visible and prep._info_card.title == "TUSAŞ ANKA-3"
-		and text.contains("Azami kalkış ağırlığı: 7.250 kg") and text.contains("Gövde 90 · seyir hızı %d km/s" % roundi(63.0 * float(catalog.get_aircraft("uav_anka3")["instrument_display"]["speed_scale"]))) and text.contains("bu uçağa menzili %50") and text.contains("doğrulanmamıştır"), text)
+		and text.contains("Azami kalkış ağırlığı: 7.250 kg") and text.contains("Gövde 90 · seyir hızı %d km/s" % roundi(63.0 * float(catalog.get_aircraft("uav_anka3")["instrument_display"]["speed_scale"]))) and text.contains("bu uçağa menzili %35") and text.contains("doğrulanmamıştır"), text)
 	prep._info_card.hide()
 	prep.munition_rows["tolun"]["info"].pressed.emit()
 	text = prep._info_card.get_body_text()
@@ -532,9 +532,9 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	var ranges := [current_scene.sight.effective_range(defense, defense.weapon_range, 1000.0),
 		current_scene.sight.effective_range(radar, radar.weapon_range, 1000.0),
 		current_scene.sight.effective_range(radar, radar.weapon_range, 11000.0)]
-	# 1.000 m'de eğik menzil payı küçüktür: SUNGUR 358,5, HİSAR A+ 499,4 x 0,5 (KURALLAR §55)
-	_check("ANKA-3: kızılötesi tam, radarlı yarı menzil, tavan üstü 0", absf(ranges[0] - 358.5) < 0.5
-		and absf(ranges[1] - 249.7) < 0.5 and ranges[2] == 0.0, ranges)
+	# 1.000 m'de eğik menzil payı küçüktür: SUNGUR 358,5, HİSAR A+ 499,4 x 0,35 (KURALLAR §55, §131)
+	_check("ANKA-3: kızılötesi tam, radarlı %35 menzil, tavan üstü 0", absf(ranges[0] - 358.5) < 0.5
+		and absf(ranges[1] - 174.8) < 0.5 and ranges[2] == 0.0, ranges)
 	var high: float = current_scene.sight.horizontal_reach(500.0, 9100.0)
 	_check("eğik menzil: 15 km'lik savunmanın 9.100 m'deki uçağa yerdeki erişimi √(15² − 9,1²) = 11,9 km → 446",
 		absf(high - 445.8) < 0.5 and current_scene.sight.horizontal_reach(500.0, 0.0) == 500.0

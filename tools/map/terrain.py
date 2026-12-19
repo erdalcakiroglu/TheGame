@@ -153,6 +153,11 @@ with dest.open("wb") as f:
     f.write(zlib.compress(distance.astype("uint8").tobytes()))
     f.seek(16)
     f.write(struct.pack("<I",blocks))
+import level  # noqa: E402  (üs alanları, KURALLAR §132)
+
+field = level.Terrain(dest)
+print(level.level(field, config.get("pads", []), config), "samples levelled")
+field.save(dest)
 print(blocks,"regions",dest.stat().st_size,"bytes")
 row, col = np.unravel_index(heights.argmax(), heights.shape)
 print("peak at map", int(col) * common.STEP, int(row) * common.STEP, heights.max() / common.HEIGHT_SCALE, "m")

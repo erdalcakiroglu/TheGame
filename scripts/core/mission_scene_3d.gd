@@ -1021,14 +1021,14 @@ func _setup_targets() -> void:
 			view.setup_part(object, part, Vector3(at.x, terrain.get_surface(at), at.y), object.get_visual_size(), part_effects, _part_scale,
 				1.0 / _unit_m if _unit_m > 0.0 else 0.1,
 				object.parts.slice(1).map(_base_part).filter(func(node): return node != null),
-				_target_enlarge(object.part.get_slice("/", 1)))
+				_target_enlarge("runways") if object.part.get_slice("/", 1) == "runways" else 1.0)   # öteki parçalar üssün ölçeğinde (§132)
 			if object.part.get_slice("/", 1) == "ships":
 				view.lighten(_scale_setting("ship_lighten", 0.0))
 		elif looping:   # gerçek ölçekli devriye gemisi (§123)
 			var length: float = object.get_visual_size() * 2.0 if _unit_m <= 0.0 else float(catalog.get_ground_target(object.target_id)["visual"]["size_m"]) / _unit_m
 			var enlarge := _target_enlarge("ships")
 			var ship_hull: Node3D = naval_traffic.register(view, object, length * enlarge, _scale_setting("wake_length", 1.0))
-			view.setup_ship(object, ship_hull, object.get_visual_size() * enlarge, part_effects, _part_scale, 1.0 / _unit_m)
+			view.setup_ship(object, ship_hull, minf(object.get_visual_size(), length) * enlarge, part_effects, _part_scale, 1.0 / _unit_m)
 			view.lighten(_scale_setting("ship_lighten", 0.0))
 		elif naval_traffic != null and object.ship_class != "":
 			hull = naval_traffic.register(view, object)
@@ -1093,7 +1093,10 @@ func _fit_base_parts() -> void:
 ## Hedef işareti ve adı yalnız radar alanındayken gösterilir (§130): radar dairesi ile kamera erişiminden büyüğü.
 ## Eski haritalarda (gerçek ölçek yok) sınır yoktur.
 func within_radar(object: Node2D) -> bool:
-	if _unit_m <= 0.0:
+	if _unit_m <= 0.0 or object.get("is_tracking") == true:   # kilitleyen savunma her uzaklıkta (§131)
+		return true
+	var onboard: Variant = object.get("onboard_defense")
+	if onboard != null and onboard.is_tracking and not onboard.is_disabled:
 		return true
 	var sensors: Dictionary = _aircraft.sensors
 	var reach: float = maxf(float(sensors["scan_radius"]), float(sensors["camera_range"])) * sight.sensor_factor() \

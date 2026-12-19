@@ -59,6 +59,8 @@ def build(layout, unit_m):
     place, heading = frame(layout, unit_m)
     runway_heading = heading(1, 0)
     site = {"id": layout["id"]}
+    if layout.get("scale"):
+        site["scale"] = layout["scale"]
     site["runways"] = [{"from": place(r["from_m"]), "to": place(r["to_m"]), "width_m": r["width_m"], "overrun_m": r["overrun_m"]}
                        for r in layout["runways"]]
     taxiways = [{"width_m": t["width_m"], "points": [place(p) for p in t["points_m"]]} for t in layout.get("taxiways", [])]
@@ -96,7 +98,7 @@ def text(sites):
         keys = [key for key in site if key != "id"]
         for j, key in enumerate(keys):
             end = "" if j == len(keys) - 1 else ","
-            if key == "shelter_size_m":
+            if key in ("shelter_size_m", "scale"):
                 out.append('     "%s": %s%s' % (key, dump(site[key]), end))
                 continue
             out.append('     "%s": [' % key)

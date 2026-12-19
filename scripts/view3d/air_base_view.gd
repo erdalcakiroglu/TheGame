@@ -24,6 +24,7 @@ const OVERRUN_MARK := Color("d9b84a")
 const STAIN_TILE := 256          # leke deseni karosu (piksel; dikişsiz döşenir)
 
 var sites := {}
+var _size := 1.0   # üssün görsel ölçeği (`scale`, KURALLAR §132): genişlik, boyut ve işaretler; konumlar değişmez
 var _factor := 1.0   # kök ölçeği; `blocks`, `paved` ve `bounds` dünya biriminde çalışır
 var parts := {}   # "<üs>/<liste>/<sıra>" → Node3D: görev hedefleri bu parçalara bağlanır (KURALLAR §115)       # id → Node3D
 var bounds := Rect2() # tüm çizim çerçevelerinin kapsadığı alan (yerel koordinat)
@@ -50,21 +51,25 @@ func build(source: Array, ground: Callable, origin := Vector2.ZERO, unit_m := Bu
 		node.name = str(site.id).capitalize().replace(" ", "")
 		add_child(node)
 		sites[str(site.id)] = node
+		_size = float(site.get("scale", 1.0))
 		var frame := _frame(site, offset)
 		_paint(site, frame, offset, clearance)
 		_decal(node, frame, height, offset)
 		var shelters: Array = site.get("shelters", [])
 		for i in shelters.size():
-			var shelter := Buildings.shelter(node, shelters[i], site.shelter_size_m, height, offset, _mats)
+			var shelter_size: Array = (site.shelter_size_m as Array).map(func(v): return float(v) * _size)
+			var shelter := Buildings.shelter(node, shelters[i], shelter_size, height, offset, _mats)
 			parts["%s/shelters/%d" % [site.id, i]] = shelter
-			_lamp(shelter.transform * Vector3(0, float(site.shelter_size_m[2]) * METRE * 0.9,
-				-float(site.shelter_size_m[1]) * METRE * 0.5 - 0.1), Buildings.LAMP_WARM, 1.2)
+			_lamp(shelter.transform * Vector3(0, float(shelter_size[2]) * METRE * 0.9,
+				-float(shelter_size[1]) * METRE * 0.5 - 0.1), Buildings.LAMP_WARM, 1.2)
 		var buildings: Array = site.get("buildings", [])
 		for i in buildings.size():
-			parts["%s/buildings/%d" % [site.id, i]] = Buildings.building(node, buildings[i], height, offset, _mats, _lamp)
+			parts["%s/buildings/%d" % [site.id, i]] = Buildings.building(node, Buildings.enlarged(buildings[i], _size), height, offset, _mats, _lamp)
 		var aircraft: Array = site.get("aircraft", [])
 		for i in aircraft.size():
-			parts["%s/aircraft/%d" % [site.id, i]] = Buildings.fighter(node, aircraft[i], height, offset, _mats)
+			var jet := Buildings.fighter(node, aircraft[i], height, offset, _mats)
+			jet.scale = Vector3.ONE * _size
+			parts["%s/aircraft/%d" % [site.id, i]] = jet
 		_lights(site, frame, height, offset)
 	_build_halos()
 	bounds = Rect2(bounds.position * _factor, bounds.size * _factor)
@@ -118,7 +123,7 @@ func _frame(site: Dictionary, offset: Vector2) -> Dictionary:
 		var b := Buildings.point(item.to)
 		var dir := (b - a).normalized()
 		var over: Array = item.get("overrun_m", [0, 0])
-		points.append_array([a - dir * float(over[0]) * METRE, b + dir * float(over[1]) * METRE])
+		points.append_array([a - dir * float(over[0]) * METRE * _size, b + dir * float(over[1]) * METRE * _size])
 	for key in ["taxiways", "aprons", "clear"]:
 		for item: Dictionary in site.get(key, []):
 			for p: Array in item.points:
@@ -160,17 +165,17 @@ func _paint(site: Dictionary, frame: Dictionary, offset: Vector2, clearance: flo
 		_fill(mask, poly, Color.WHITE)
 	for item: Dictionary in site.get("taxiways", []):
 		var line := _poly(item.points, px)
-		var width := float(item.width_m) * METRE * scale
+		var width := float(item.width_m) * METRE * _size * scale
 		for i in line.size() - 1:
 			_stroke(paint, line[i], line[i + 1], width, TAXIWAY)
 			_stroke(mask, line[i], line[i + 1], width, Color.WHITE)
 	# Sığınak önü dönüş alanı: kapının önünde sığınak genişliğinin iki katı çapında beton.
 	for item: Dictionary in site.get("shelters", []):
 		var size: Array = site.shelter_size_m
-		var front := Buildings.point(item.at) - offset + Buildings.forward(float(item.heading_deg)) * float(size[1]) * METRE * 0.75
+		var front := Buildings.point(item.at) - offset + Buildings.forward(float(item.heading_deg)) * float(size[1]) * METRE * _size * 0.75
 		var circle := PackedVector2Array()
 		for i in 20:
-			circle.append(_pixel_point(frame, front) + Vector2.from_angle(TAU * i / 20.0) * float(size[0]) * METRE * scale)
+			circle.append(_pixel_point(frame, front) + Vector2.from_angle(TAU * i / 20.0) * float(size[0]) * METRE * _size * scale)
 		_fill(paint, circle, TAXIWAY)
 		_fill(mask, circle, Color.WHITE)
 	for item: Dictionary in site.get("taxiways", []):   # orta çizgi kaplamaların üstünde kalır
@@ -187,8 +192,8 @@ func _paint(site: Dictionary, frame: Dictionary, offset: Vector2, clearance: flo
 			var at := _pixel_point(frame, Buildings.point(item.at) - offset)
 			var ahead := _rotate(frame, Buildings.forward(float(item.get("heading_deg", 0.0))))
 			var right := Vector2(-ahead.y, ahead.x)
-			var hw := (float(size[0]) * 0.5 * clearance + 5.0) * METRE * scale
-			var hd := (float(size[1]) * 0.5 * clearance + 5.0) * METRE * scale
+			var hw := (float(size[0]) * _size * 0.5 * clearance + 5.0) * METRE * scale
+			var hd := (float(size[1]) * _size * 0.5 * clearance + 5.0) * METRE * scale
 			_fill(mask, PackedVector2Array([at - right * hw - ahead * hd, at + right * hw - ahead * hd,
 				at + right * hw + ahead * hd, at - right * hw + ahead * hd]), Color.WHITE)
 
@@ -200,7 +205,7 @@ func _runway(paint: Image, mask: Image, item: Dictionary, px: Callable, scale: f
 	var b: Vector2 = px.call(item.to)
 	var dir := (b - a).normalized()
 	var across := Vector2(-dir.y, dir.x)
-	var m := METRE * scale   # piksel / metre
+	var m := METRE * _size * scale   # piksel / metre (enine ölçüler ve uzatma)
 	var width := float(item.width_m) * m
 	var over: Array = item.get("overrun_m", [0, 0])
 	var start := a - dir * float(over[0]) * m
@@ -209,14 +214,16 @@ func _runway(paint: Image, mask: Image, item: Dictionary, px: Callable, scale: f
 	_stroke(mask, start, finish, width + SHOULDER_M * 2.0 * m, Color.WHITE, false)
 	_stroke(paint, start, finish, width, RUNWAY, false)
 	var length := a.distance_to(b)
+	# Büyütülmüş üste pist kısadır: boyuna işaretler pisti 1200 m sayan ölçüyle dizilir.
+	var l := minf(m, length / 1200.0) if _size > 1.0 else m
 	# Kenar çizgileri (0,9 m) ve orta çizgi kesikleri (30 m çizgi, 20 m boşluk).
 	for edge in [-1.0, 1.0]:
 		var off: Vector2 = across * edge * (width * 0.5 - 0.6 * m)
 		_stroke(paint, a + off, b + off, maxf(0.9 * m, 1.0), PAINT, false)
-	var along := 60.0 * m
-	while along + 30.0 * m < length - 60.0 * m:
-		_stroke(paint, a + dir * along, a + dir * (along + 30.0 * m), maxf(0.9 * m, 1.0), PAINT, false)
-		along += 50.0 * m
+	var along := 60.0 * l
+	while along + 30.0 * l < length - 60.0 * l:
+		_stroke(paint, a + dir * along, a + dir * (along + 30.0 * l), maxf(0.9 * m, 1.0), PAINT, false)
+		along += 50.0 * l
 	for end: Array in [[a, dir, float(over[0])], [b, -dir, float(over[1])]]:
 		var t: Vector2 = end[0]
 		var d: Vector2 = end[1]
@@ -224,15 +231,15 @@ func _runway(paint: Image, mask: Image, item: Dictionary, px: Callable, scale: f
 		for side in [-1.0, 1.0]:
 			for i in 6:
 				var off: Vector2 = across * side * (2.4 + i * 3.4) * m
-				_stroke(paint, t + d * 6.0 * m + off, t + d * 36.0 * m + off, 1.8 * m, PAINT, false)
+				_stroke(paint, t + d * 6.0 * l + off, t + d * 36.0 * l + off, 1.8 * m, PAINT, false)
 		# Nişan noktası (300 m'de 45x9 m çift blok) ve temas bölgesi (150, 450, 600 m'de üçlü/ikili şerit).
 		for side in [-1.0, 1.0]:
 			var lane: Vector2 = across * side * 11.0 * m
-			_stroke(paint, t + d * 300.0 * m + lane, t + d * 345.0 * m + lane, 9.0 * m, PAINT, false)
+			_stroke(paint, t + d * 300.0 * l + lane, t + d * 345.0 * l + lane, 9.0 * m, PAINT, false)
 			for mark: Array in [[150.0, 3], [450.0, 2], [600.0, 2]]:
 				for k in int(mark[1]):
 					var stripe: Vector2 = across * side * (6.5 + k * 3.0) * m
-					_stroke(paint, t + d * float(mark[0]) * m + stripe, t + d * (float(mark[0]) + 22.5) * m + stripe, 1.8 * m, PAINT, false)
+					_stroke(paint, t + d * float(mark[0]) * l + stripe, t + d * (float(mark[0]) + 22.5) * l + stripe, 1.8 * m, PAINT, false)
 		# Uzatma (kalkışa açık değil): sarı ok başları.
 		var beyond: float = end[2]
 		var step := 30.0
@@ -311,7 +318,7 @@ func _lights(site: Dictionary, frame: Dictionary, height: Callable, offset: Vect
 		var a := Buildings.point(item.from) - offset
 		var b := Buildings.point(item.to) - offset
 		var dir := (b - a).normalized()
-		var across := Vector2(-dir.y, dir.x) * (float(item.width_m) * METRE * 0.5 + 0.1)
+		var across := Vector2(-dir.y, dir.x) * (float(item.width_m) * METRE * _size * 0.5 + 0.1)
 		var along := 0.0
 		while along <= a.distance_to(b):
 			for s in [-1.0, 1.0]:
@@ -322,7 +329,7 @@ func _lights(site: Dictionary, frame: Dictionary, height: Callable, offset: Vect
 				_lamp(at.call(t + across * (k / 4.0 - 1.0), 0.15), Color("6dff8a"), 1.4)
 	for item: Dictionary in site.get("taxiways", []):
 		var line: Array = item.points
-		var half := float(item.width_m) * METRE * 0.5 + 0.1
+		var half := float(item.width_m) * METRE * _size * 0.5 + 0.1
 		for i in line.size() - 1:
 			var a := Buildings.point(line[i]) - offset
 			var b := Buildings.point(line[i + 1]) - offset

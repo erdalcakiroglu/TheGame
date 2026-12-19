@@ -62,6 +62,21 @@ func _init() -> void:
 	plane.selected_munition_id = "somj"
 	var long_radius: float = scene._standoff_radius(tank, 100.0)
 	_check("uzun menzilli mühimmatla daire Tor'un dışında", long_radius - tor.position.distance_to(tank.position) > reach, [long_radius, reach])
+	# Kilitleyen savunma keşfedilmemiş ve uzakta olsa da görünür (§131).
+	var lurker: Node2D = scene._find_ground_object("tor_tympaki")
+	lurker.visible = false
+	lurker.is_tracking = true
+	scene._reveal_locker(lurker.instance_id)
+	await process_frame
+	await process_frame
+	lurker.is_tracking = true
+	_check("kilitleyen savunma görünür ve işaretlenebilir", lurker.visible and scene.within_radar(lurker), [lurker.visible, scene.within_radar(lurker)])
+	var rules: Dictionary = catalog.settings["defense_hit"]
+	var Defense = load("res://scripts/systems/air_defense_system.gd")
+	var slow: float = Defense.hit_chance(45, "radar", 100, 1200, 1.0, {}, rules, 40.0)
+	var fast: float = Defense.hit_chance(45, "radar", 100, 1200, 1.0, {}, rules, 70.0)
+	var stealth: float = Defense.hit_chance(45, "radar", 100, 1200, 0.35, {}, rules, 63.0)
+	_check("Tor: yavaş %25, hızlı %45, ANKA-3 %16", is_equal_approx(slow, 25.0) and is_equal_approx(fast, 45.0) and absf(stealth - 15.75) < 0.01, [slow, fast, stealth])
 	_finish()
 
 

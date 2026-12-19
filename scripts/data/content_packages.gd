@@ -207,6 +207,8 @@ static func naval_valid(list: Variant, size: Array) -> bool:
 			return false
 		seen[site.id] = true
 		for key in site.keys():
+			if key == "scale" and _number(site[key], 1, 40):
+				continue
 			if key != "id" and not (key in ["piers", "ships", "buildings"] and site[key] is Array):
 				return false
 		for item: Variant in site.get("piers", []):
@@ -242,6 +244,8 @@ static func air_valid(list: Variant, size: Array) -> bool:
 			return false
 		seen[site.id] = true
 		for key in site.keys():
+			if key == "scale" and _number(site[key], 1, 40):
+				continue
 			if not (key == "id" or (key in AIR_KEYS and site[key] is Array) or key == "shelter_size_m"):
 				return false
 		var runways: Variant = site.get("runways")
@@ -549,7 +553,7 @@ static func part_point(map: Dictionary, path: String, along: float = 0.5) -> Var
 				return Vector2(item.from[0], item.from[1]).lerp(Vector2(item.to[0], item.to[1]), along)
 			var at := Vector2(item.at[0], item.at[1])
 			if keys[1] == "piers":
-				at += Vector2.UP.rotated(deg_to_rad(float(item.heading_deg))) * float(item.length_m) * 0.5 / float(map.get("unit_m", 10.0))
+				at += Vector2.UP.rotated(deg_to_rad(float(item.heading_deg))) * float(item.length_m) * float(site.get("scale", 1.0)) * 0.5 / float(map.get("unit_m", 10.0))
 			return at
 	return null
 

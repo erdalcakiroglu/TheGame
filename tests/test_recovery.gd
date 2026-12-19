@@ -63,9 +63,9 @@ func _run(a: Node2D, until: Callable, seconds: float) -> float:
 func _test_values() -> void:
 	var data: Dictionary = _catalog.get_aircraft("uav_honaz")
 	var stats: Dictionary = data["game_stats"]
-	_check("HONAZ: hız 87, 715 sn uçuş, can 70, 6 yuva, radar izi 0,6, fiyat 1000",
+	_check("HONAZ: hız 87, 715 sn uçuş, can 70, 6 yuva, radar izi 0,4, fiyat 1000",
 		float(stats["move_speed"]) == 87.0 and absf(100.0 / float(stats["energy_per_second"]) - 715.0) < 1.0
-		and int(stats["hp"]) == 70 and int(stats["equipment_slots"]) == 6 and float(stats["radar_signature"]) == 0.6
+		and int(stats["hp"]) == 70 and int(stats["equipment_slots"]) == 6 and float(stats["radar_signature"]) == 0.4
 		and int(data["price"]) == 1000, stats)
 	_check("HONAZ: tavan 13.700 m, mühimmat GBU-39, tarama 260 / kamera 600",
 		int(data["altitude"]["ceiling_m"]) == 13700 and data["equipment_ids"] == ["gbu39"]

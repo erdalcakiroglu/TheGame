@@ -77,7 +77,7 @@ func _test_catalog_values() -> void:
 		and float(ss["fire_interval"]) == 14.0 and float(ss["hit_chance"]) == 75.0 and int(ss["damage_to_aircraft"]) == 60
 		and float(ss["lock_seconds"]) == 5.0, ss)
 	# KURALLAR §120: Girit'teki gerçek sistemler. Menzil §52 sıkıştırmasıyla: 500 × √(km / 15).
-	var expected := {"tor_m1": [70, 447, 6000, 6.0, 70.0, 30, 2.5], "s300": [130, 1581, 30000, 16.0, 70.0, 70, 6.0],
+	var expected := {"tor_m1": [70, 447, 6000, 8.0, 45.0, 30, 3.5], "s300": [130, 1581, 30000, 16.0, 70.0, 70, 6.0],
 		"patriot": [120, 1291, 24000, 12.0, 80.0, 60, 5.0]}
 	var km := {"tor_m1": 12.0, "s300": 150.0, "patriot": 100.0}
 	for id: String in expected:

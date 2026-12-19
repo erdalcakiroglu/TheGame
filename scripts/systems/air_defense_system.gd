@@ -88,16 +88,17 @@ func current_hit_chance(defense: Node2D, distance: float) -> float:
 	if detector != null:
 		reach = detector.horizontal_reach(reach)
 	return hit_chance(float(defense.hit_chance), str(defense.sensor), distance, reach,
-		float(_aircraft.radar_signature), weather_modifiers, hit_rules)
+		float(_aircraft.radar_signature), weather_modifiers, hit_rules, _aircraft.get_move_speed())
 
 
 ## İsabet şansı (KURALLAR §55). base: savunmanın oranı (zorluk eklenmiş); reach: savunmanın menzili.
 ## - Menzil: uzaklık menzilin `falloff_start` payını aşınca şans menzilin ucuna dek `range_penalty` puan düşer.
 ## - Radar izi: radarlı savunmada (1 − iz) × `signature_penalty` puan düşer (iz 0,5 → 15 puan).
+## - Yavaş uçak: radarlı savunmada `slow_speed` ve altında `slow_penalty` puan düşer, `fast_speed` üstünde düşmez.
 ## - Hava: sensöre göre puan (yağmur kızılötesini en çok bozar).
 ## - Sonuç `min_chance` ile 100 arasındadır; savunmanın oranı zaten daha düşükse o alt sınırdır.
 static func hit_chance(base: float, sensor: String, distance: float, reach: float, signature: float,
-		weather: Dictionary, rules: Dictionary) -> float:
+		weather: Dictionary, rules: Dictionary, speed := INF) -> float:
 	if rules.is_empty():
 		return base
 	var chance := base + float(weather.get(sensor, 0.0))
@@ -106,4 +107,7 @@ static func hit_chance(base: float, sensor: String, distance: float, reach: floa
 	chance -= float(rules["range_penalty"]) * share
 	if sensor == "radar":
 		chance -= float(rules["signature_penalty"]) * clampf(1.0 - signature, 0.0, 1.0)
+		if rules.has("slow_penalty"):   # yavaş uçağa karşı radarlı savunma daha az isabetli (§131)
+			var slow := float(rules["slow_speed"])
+			chance -= float(rules["slow_penalty"]) * clampf((float(rules["fast_speed"]) - speed) / (float(rules["fast_speed"]) - slow), 0.0, 1.0)
 	return clampf(chance, minf(base, float(rules["min_chance"])), 100.0)

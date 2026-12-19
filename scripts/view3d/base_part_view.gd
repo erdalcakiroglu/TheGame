@@ -14,6 +14,7 @@ var _wrecked := false
 var _nodes: Array = []   # hedefin parçaları; tek parçalı hedefte yalnız `_model`
 var _ruined := 0        # yıkılmış parça sayısı (parça kümesi hasar aldıkça tek tek yıkılır, §123)
 var _enlarge := 1.0      # şu anki görsel büyütme (§124)
+var _top := 0.0          # parçanın yerden yüksekliği; yazı ve nişan noktası buna göre (§132)
 var _metre := 0.1          # oyun birimi / metre (haritanın ölçeği, KURALLAR §117)
 var _effects_scale := 1.0   # efekt katmanının ölçeği: konumlar bu sayıya bölünerek verilir
 
@@ -39,8 +40,12 @@ func setup_part(ground_object: Node2D, part: Node3D, ground_point: Vector3, size
 		node.scale *= enlarge
 	_enlarge = enlarge
 	_span *= enlarge
+	if part != null:   # boyut ve yükseklik çizilen modelden (§132)
+		for node: Node3D in _nodes:
+			_span = maxf(_span, _footprint(node))
+			_top = maxf(_top, _local_box(node).end.y * node.scale.y)
 	_make_label(_span)
-	label.position = Vector3(0, _span * 0.35 + LABEL_GAP_M * _metre, 0)   # yazı modelin hemen üstünde
+	_place_label()
 	visible = false
 	show_damage(target.get_state_index(), target.hp)
 
@@ -108,7 +113,13 @@ func set_enlarge(value: float) -> void:
 		node.scale *= ratio
 	_enlarge = value
 	_span *= ratio
-	label.position = Vector3(0, _span * 0.35 + LABEL_GAP_M * _metre, 0)
+	_top *= ratio
+	_place_label()
+
+
+## Yazı modelin hemen üstünde.
+func _place_label() -> void:
+	label.position = Vector3(0, (_top if _top > 0.0 else _span * 0.35) + LABEL_GAP_M * _metre, 0)
 
 
 ## Düğümün kendi ekseninde (ölçeksiz) kapladığı kutu.
@@ -229,4 +240,4 @@ func get_view_size() -> float:
 
 
 func get_aim_point() -> Vector3:
-	return global_position + Vector3(0, _span * 0.3, 0)
+	return global_position + Vector3(0, _top * 0.6 if _top > 0.0 else _span * 0.3, 0)

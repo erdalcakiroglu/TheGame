@@ -57,7 +57,7 @@ func _init() -> void:
 				break
 	print("küçülen: ", shrunk, " / ", views.size(), " yapı")
 	_check("en küçük sınırın üstündeki hiçbir yapı komşusuna girmez", touching.is_empty(), touching)
-	_check("katsayılar fit_min ile tam katsayı arasında", views.all(func(v): return v._enlarge >= smallest and v._enlarge <= full), shrunk)
+	_check("katsayılar fit_min ile tam katsayı arasında", views.all(func(v): return v._enlarge >= minf(smallest, full) and v._enlarge <= full), shrunk)
 	_check("yeri olan yapıların çoğu tam katsayıda", shrunk.size() * 2 < views.size(), shrunk)
 	_finish()
 

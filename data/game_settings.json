@@ -31,7 +31,7 @@
   "economy_settings": { "starting_credits": 10000, "daily_credits": 100, "credits_per_score_point": 1, "repair_cost_per_hp": 2 },
   "wind_settings": { "speed_effect_per_unit": 0.005, "min_speed_factor": 0.5 },
   "defense_degrade": { "sensor_share": 0.5, "part_hp_share": 0.5, "range_loss": 0.5, "interval_gain": 1.0, "lock_gain": 1.0 },
-  "defense_hit": { "falloff_start": 0.5, "range_penalty": 20, "signature_penalty": 30, "min_chance": 5 },
+  "defense_hit": { "falloff_start": 0.5, "range_penalty": 20, "signature_penalty": 45, "slow_penalty": 20, "slow_speed": 40, "fast_speed": 60, "min_chance": 5 },
   "fog_settings": { "cell_size": 24, "color": "aeb8c2f5" },
   "scoring": { "points_per_target": 100, "survival_bonus": 50, "points_per_energy": 1 },
   "time_modes": [0, 1, 2, 5],

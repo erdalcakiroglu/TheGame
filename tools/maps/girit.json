@@ -15,5 +15,16 @@
     "tone": [[222, 214, 190], [246, 230, 198], [244, 224, 190], [232, 222, 192], [216, 215, 194],
              [230, 222, 196], [246, 236, 214], [247, 241, 228], [255, 255, 253]]
   },
-  "base_layouts": ["tools/base/layouts/girit/souda_ab.json", "tools/base/layouts/girit/kastelli.json", "tools/base/layouts/girit/tympaki.json"]
+  "base_layouts": ["tools/base/layouts/girit/souda_ab.json", "tools/base/layouts/girit/kastelli.json", "tools/base/layouts/girit/tympaki.json"],
+  "pads": [
+    {"at": [8480, 3020], "heading_deg": 112, "half": [235, 215], "height": 14, "blend": 120},
+    {"at": [19249, 6890], "heading_deg": 20, "half": [235, 225], "height": 38, "blend": 160},
+    {"at": [14250, 8322], "heading_deg": 89, "half": [235, 215], "height": 5, "blend": 90},
+    {"at": [8545, 3590], "heading_deg": 90, "half": [175, 140], "height": 0, "blend": 30},
+    {"at": [8975, 3320], "heading_deg": 90, "half": [145, 160], "height": 0, "blend": 30},
+    {"at": [27770, 5800], "heading_deg": 90, "half": [140, 150], "height": 0, "blend": 30},
+    {"at": [8540, 3380], "heading_deg": 90, "half": [190, 70], "height": 2.5, "blend": 24},
+    {"at": [8765, 3320], "heading_deg": 90, "half": [65, 140], "height": 2.5, "blend": 24},
+    {"at": [27990, 5805], "heading_deg": 90, "half": [85, 130], "height": 2.5, "blend": 30}
+  ]
 }

@@ -51,7 +51,7 @@ func _init() -> void:
 		var a: Node3D = full_view.parts[path]
 		var b: Node3D = half_view.parts.get(path)
 		if b == null or a.global_position.distance_to(b.global_position * 2.0) > 0.01 \
-				or absf(b.global_transform.basis.get_scale().x - 0.5) > 0.001:
+				or absf(b.global_transform.basis.get_scale().x - a.global_transform.basis.get_scale().x * 0.5) > 0.001:
 			same = false
 	_check("20 m/birimde her parça yarı konumda ve yarı boyda", same, half_view.parts.size())
 	var runway: Dictionary = site.runways[0]

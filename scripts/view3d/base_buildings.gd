@@ -61,6 +61,13 @@ static func forward(heading_deg: float) -> Vector2:
 	return Vector2.UP.rotated(deg_to_rad(heading_deg))
 
 
+## Boyutları `by` katına çıkarılmış yapı kaydı (büyütülmüş üs, KURALLAR §132).
+static func enlarged(item: Dictionary, by: float) -> Dictionary:
+	var copy := item.duplicate()
+	copy["size_m"] = (item.size_m as Array).map(func(v): return float(v) * by)
+	return copy
+
+
 ## Ayak izinin köşelerinde en alçak ve en yüksek zemin: [alçak, yüksek].
 static func footing(at: Vector2, heading_deg: float, w: float, d: float, height: Callable) -> Vector2:
 	var ahead := forward(heading_deg)
@@ -107,9 +114,9 @@ static func building(parent: Node3D, item: Dictionary, height: Callable, offset:
 			Models.part(node, Models.box(Vector3(w * 1.02, h * 0.12, d * 1.02)), Vector3(0, h, 0), mats.roof)
 		"office":
 			Models.part(node, Models.box(Vector3(w, h + base, d)), Vector3(0, (h - base) * 0.5, 0), mats.office)
-			var floors := maxi(1, int(h / 0.35))
+			var floors := clampi(int(h / 0.35), 1, 5)   # büyütülmüş binada ince çizgiler titremesin
 			for f in floors:
-				Models.part(node, Models.box(Vector3(w * 1.01, 0.09, d * 1.01)), Vector3(0, (f + 0.55) * h / floors, 0), mats.glass)
+				Models.part(node, Models.box(Vector3(w * 1.01, maxf(0.09, h / floors * 0.25), d * 1.01)), Vector3(0, (f + 0.55) * h / floors, 0), mats.glass)
 			Models.part(node, Models.box(Vector3(w * 0.96, 0.05, d * 0.96)), Vector3(0, h + 0.02, 0), mats.roof)
 		"hangar":
 			Models.part(node, Models.box(Vector3(w, h * 0.55 + base, d)), Vector3(0, (h * 0.55 - base) * 0.5, 0), mats.wall)
@@ -137,9 +144,9 @@ static func building(parent: Node3D, item: Dictionary, height: Callable, offset:
 			# Rıhtım vinci: dört bacak, makine dairesi, denize uzanan bom (bom +forward yönünde).
 			for x in [-1, 1]:
 				for z in [-1, 1]:
-					Models.part(node, Models.box(Vector3(0.08, h * 0.6 + base, 0.08)), Vector3(x * w * 0.4, (h * 0.6 - base) * 0.5, z * w * 0.4), mats.crane)
+					Models.part(node, Models.box(Vector3(w * 0.08, h * 0.6 + base, w * 0.08)), Vector3(x * w * 0.4, (h * 0.6 - base) * 0.5, z * w * 0.4), mats.crane)
 			Models.part(node, Models.box(Vector3(w * 0.9, h * 0.15, w * 0.9)), Vector3(0, h * 0.67, 0), mats.crane)
-			Models.part(node, Models.box(Vector3(0.1, 0.1, d)), Vector3(0, h * 0.8, -d * 0.4), mats.crane, Vector3(-0.25, 0, 0))
+			Models.part(node, Models.box(Vector3(w * 0.1, w * 0.1, d)), Vector3(0, h * 0.8, -d * 0.4), mats.crane, Vector3(-0.25, 0, 0))
 	return node
 
 

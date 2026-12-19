@@ -15,6 +15,7 @@ const LAMP_WHITE := Color("eef4ff")
 const LAMP_SPACING := 5.0                  # iskele kenarında lamba aralığı (50 m)
 
 var sites := {}   # id → Node3D
+var _size := 1.0   # üssün görsel ölçeği (`scale`, KURALLAR §132)
 var parts := {}   # "<üs>/<liste>/<sıra>" → Node3D: görev hedefleri bu parçalara bağlanır (KURALLAR §115)
 var _mats := {}
 var _lamp_points := PackedVector3Array()
@@ -36,6 +37,7 @@ func build(source: Array, ground: Callable, origin := Vector2.ZERO, unit_m := Bu
 		node.name = str(site.id).capitalize().replace(" ", "")
 		add_child(node)
 		sites[str(site.id)] = node
+		_size = float(site.get("scale", 1.0))
 		for key: String in ["piers", "ships", "buildings"]:
 			var items: Array = site.get(key, [])
 			for i in items.size():
@@ -97,9 +99,9 @@ static func clearing(source: Array, origin := Vector2.ZERO, unit_m := Buildings.
 	for site: Dictionary in list:
 		for item: Dictionary in site.get("buildings", []):
 			var size: Array = item.size_m
-			discs.append([_point(item.at) - offset, Vector2(size[0], size[1]).length() * METRE * 0.5 * clearance + 2.0])
+			discs.append([_point(item.at) - offset, Vector2(size[0], size[1]).length() * float(site.get("scale", 1.0)) * METRE * 0.5 * clearance + 2.0])
 		for pier: Dictionary in site.get("piers", []):
-			discs.append([_point(pier.at) - offset, float(pier.width_m) * METRE + 3.0])
+			discs.append([_point(pier.at) - offset, float(pier.width_m) * float(site.get("scale", 1.0)) * METRE + 3.0])
 	for disc: Array in discs:   # dünya birimine geri
 		disc[0] *= by
 		disc[1] *= by
@@ -116,12 +118,13 @@ static func _forward(heading_deg: float) -> Vector2:
 
 ## İskele / dalgakıran: kökü `at` (kıyıda), `heading_deg` yönünde `length_m` uzanır.
 func _pier(parent: Node3D, pier: Dictionary, offset: Vector2) -> Node3D:
-	var length := float(pier.length_m) * METRE
-	var width := float(pier.width_m) * METRE
+	var length := float(pier.length_m) * METRE * _size
+	var width := float(pier.width_m) * METRE * _size
+	var spacing := LAMP_SPACING * maxf(_size * 0.4, 1.0)
 	var forward := _forward(float(pier.heading_deg))
 	var center := _point(pier.at) - offset + forward * length * 0.5
 	var breakwater: bool = pier.get("kind", "pier") == "breakwater"
-	var top := 0.25 if breakwater else DECK
+	var top := 0.25 if breakwater else _deck()
 	var body := Models.part(parent, Models.box(Vector3(width, top + 2.0, length)), Vector3(center.x, top * 0.5 - 1.0, center.y),
 		_mats.rock if breakwater else _mats.concrete, Vector3(0, -deg_to_rad(float(pier.heading_deg)), 0))
 	body.name = "Breakwater" if breakwater else "Pier"
@@ -132,12 +135,12 @@ func _pier(parent: Node3D, pier: Dictionary, offset: Vector2) -> Node3D:
 		var tip := root + forward * length
 		_lamp(Vector3(tip.x, top + 0.8, tip.y), Color("8cff9a"), 1.8)
 		return body
-	var along := LAMP_SPACING * 0.5
+	var along := spacing * 0.5
 	while along < length:
 		for edge in [-1.0, 1.0]:
 			var p: Vector2 = root + forward * along + side * edge
-			_lamp(Vector3(p.x, DECK + 1.0, p.y), LAMP_WARM, 2.2)
-		along += LAMP_SPACING
+			_lamp(Vector3(p.x, top + 1.0, p.y), LAMP_WARM, 2.2)
+		along += spacing
 	return body
 
 
@@ -151,7 +154,7 @@ func _ship(parent: Node3D, spec: Dictionary, offset: Vector2) -> Node3D:
 		ShipModels.build_supply(ship)
 	else:
 		ShipModels.build(ship, big)
-	var s := float(spec.length_m) * METRE / ShipModels.LENGTH
+	var s := float(spec.length_m) * METRE * _size / ShipModels.LENGTH
 	# Korvet ve devriye botu devriye gemisindeki gibi daha dolgun ve alçak oranlıdır.
 	ship.scale = Vector3(s, s, s) if big else Vector3(s * 1.11, s * 1.11, s)
 	var at := _point(spec.at) - offset
@@ -165,4 +168,9 @@ func _ship(parent: Node3D, spec: Dictionary, offset: Vector2) -> Node3D:
 
 func _building(parent: Node3D, item: Dictionary, height: Callable, offset: Vector2) -> Node3D:
 	# Vinç iskele üstünde durur.
-	return Buildings.building(parent, item, height, offset, _mats, _lamp, DECK if str(item.kind) == "crane" else -INF)
+	return Buildings.building(parent, Buildings.enlarged(item, _size), height, offset, _mats, _lamp, _deck() if str(item.kind) == "crane" else -INF)
+
+
+## Rıhtım yüksekliği; büyütülmüş üste iskele de yüksektir.
+func _deck() -> float:
+	return DECK * minf(_size, 4.0)

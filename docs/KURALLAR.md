@@ -360,7 +360,7 @@ ALADAĞ (2.0 ALADAĞ-0, kullanıcı kararı, 11 Aralık 2026; değerler onayland
 
 HASANDAĞ (2.0 HASANDAĞ-0, kullanıcı kararı, 11 Aralık 2026; değerler onaylandı): gerçek örneği çok yüksekten uçan, tek jet motorlu, silahsız keşif İHA'sıdır (HALE; ölçü ve kaynaklar `docs/TEKNIK_BILGILER.md` › HASANDAĞ). **Silahsızdır** (0 yuva, mühimmat listesi boş): yalnız keşif görevine çıkar. Üstünlüğü: en geniş tarama (1200, kamera 1000, 65°), en yüksek tavan (18.300 m: KORKUT, SUNGUR, HİSAR A+ ve HİSAR O+ Yüksek kademede yetişemez; yalnız SİPER, tavanı 20.000 m, tehdittir) ve uzun uçuş (1600 sn). Can 120 ve fiyat 1600 soyut değerlerdir. Hesapta seyir 310 knot ve havada kalış 32 saat (oyun süresi 1200 × √(32 / 18) = 1600 sn). Orta / Yüksek kademe 220 / 560 (öteki uçakların tavan–yükseklik çizgisi uzatıldı). Dönüş 48°/sn (yarıçap ~84 birim: geniş kanatlı, ağır dönen uçak), bekleme 42, iniş 30, kalkış 160, yavaşlama 450, radar izi 1,0, `engine_jet`. Denge ölçümü: otomatik oyuncu (3 keşif görevi, yüksek irtifa) 3 kazanma, 0 uçak kaybı; görevler 58–83 sn sürdü (Akıncı 130–156 sn, Kızılelma 70–116 sn): keşif görevleri bu uçakla çok kısalıyor. Geniş üs arazisi öteki uçakların sonuçlarını değiştirmedi (TB2 ve Akıncı 14 görevde öncekiyle aynı).
 
-HONAZ (2.0 HONAZ-0, kullanıcı kararı, 11 Aralık 2026; değerler onaylandı, kalkış ve iniş kuralı "devam et"): gerçek örneği jet motorlu, gizlilik için biçimlendirilmiş, ucuz "sadık kanat" İHA'sıdır (ölçü ve kaynaklar `docs/TEKNIK_BILGILER.md` › HONAZ). **En hızlı uçaktır** (87; panelde 876 km/sa) ama canı en düşüktür (70) ve kısa uçar (715 sn). Yuva 6 (iç yuva ve kanat altı: bir TOLUN ile iki MAM-C), tarama/kamera 260 / 600 (55°), fiyat 1000 ve radar izi 0,6 (§55; SÜPHAN 0,7, MUNZUR-3 0,5) soyut değerlerdir. Hesapta seyir 0,72 Mach (473 knot) ve havada kalış 3.000 deniz mili menzilin seyir hızına bölümü (6,4 sa). Tavan 13.700 m (Kızılelma ile aynı, 190 / 500). Dönüş 50°/sn (seyirde yarıçap ~100 birim), bekleme 52, paraşüt açma hızı 34 (`landing_speed`), `engine_jet`. **Pist kullanmaz:** rampadan roketle kalkar, paraşütle toplama alanına iner (§70).
+HONAZ (2.0 HONAZ-0, kullanıcı kararı, 11 Aralık 2026; değerler onaylandı, kalkış ve iniş kuralı "devam et"): gerçek örneği jet motorlu, gizlilik için biçimlendirilmiş, ucuz "sadık kanat" İHA'sıdır (ölçü ve kaynaklar `docs/TEKNIK_BILGILER.md` › HONAZ). **En hızlı uçaktır** (87; panelde 876 km/sa) ama canı en düşüktür (70) ve kısa uçar (715 sn). Yuva 6 (iç yuva ve kanat altı: bir TOLUN ile iki MAM-C), tarama/kamera 260 / 600 (55°), fiyat 1000 ve radar izi 0,4 (§55, §131; SÜPHAN 0,7, MUNZUR-3 0,5) soyut değerlerdir. Hesapta seyir 0,72 Mach (473 knot) ve havada kalış 3.000 deniz mili menzilin seyir hızına bölümü (6,4 sa). Tavan 13.700 m (Kızılelma ile aynı, 190 / 500). Dönüş 50°/sn (seyirde yarıçap ~100 birim), bekleme 52, paraşüt açma hızı 34 (`landing_speed`), `engine_jet`. **Pist kullanmaz:** rampadan roketle kalkar, paraşütle toplama alanına iner (§70).
 
 Kaynaklar ve üretici sayfalarıyla farklar: `docs/TEKNIK_BILGILER.md` §4.
 
@@ -680,7 +680,7 @@ Değerler `data/air_defense.json`, `data/aircraft.json` (`radar_signature`) ve `
 | HİSAR O+ | 40+ km / 15+ km | 820 | 15.000 m | radar | 100 | 12 sn | %70 | 40 | 4 sn |
 | SİPER | 100+ km / ~20 km | 1300 | 20.000 m | radar | 120 | 16 sn | %75 | 60 | 6 sn |
 | SAMP/T (2.0, §71) | ~120 km / ~20 km | 1410 | 20.000 m | radar | 120 | 14 sn | %75 | 60 | 5 sn |
-| Tor-M1 (2.0, §120) | 12 km / 6 km | 447 | 6.000 m | radar | 70 | 6 sn | %70 | 30 | 2,5 sn |
+| Tor-M1 (2.0, §120) | 12 km / 6 km | 447 | 6.000 m | radar | 70 | 8 sn | %45 | 30 | 3,5 sn |
 | S-300 PMU1 (2.0, §120) | 150 km / ~30 km | 1581 | 30.000 m | radar | 130 | 16 sn | %70 | 70 | 6 sn |
 | Patriot PAC-3 (2.0, §120) | ~100 km / ~24 km | 1291 | 24.000 m | radar | 120 | 12 sn | %80 | 60 | 5 sn |
 
@@ -697,7 +697,7 @@ Değerler `data/air_defense.json`, `data/aircraft.json` (`radar_signature`) ve `
 | HİSAR A+ | Alçak, Orta; TB2 ve ANKA'nın Yüksek seviyesi |
 | HİSAR O+, SİPER, SAMP/T | hepsi |
 
-- **Görünmezlik:** radarlı savunmanın bu uçağa karşı menzili `radar_signature` ile çarpılır: ANKA-3 **0,5**, Kızılelma **0,7**, diğerleri 1. SUNGUR (kızılötesi) etkilenmez. Katsayılar oyun varsayımıdır; üreticiler sayısal radar izi yayımlamaz. §34'teki `lock_multiplier` (ANKA-3'e 2 kat kilit süresi) **kaldırıldı**.
+- **Görünmezlik:** radarlı savunmanın bu uçağa karşı menzili `radar_signature` ile çarpılır: ANKA-3 **0,35**, Kızılelma **0,45**, HONAZ **0,4**, diğerleri 1 (§131). SUNGUR (kızılötesi) etkilenmez. Katsayılar oyun varsayımıdır; üreticiler sayısal radar izi yayımlamaz. §34'teki `lock_multiplier` (ANKA-3'e 2 kat kilit süresi) **kaldırıldı**.
 - Yükseklik çarpanı ve arazi gölgesi (§42) tavan ve radar iziyle birlikte uygulanır.
 
 | Görev | Savunmalar (2D koordinatı) |
@@ -716,7 +716,7 @@ Değerler `data/air_defense.json`, `data/aircraft.json` (`radar_signature`) ve `
   - **Başlangıç:** savunmanın oranı (tablodaki) + zorluk payı (§30).
   - **Hava (sensöre göre puan):** Açık 0 / 0; Bulutlu radar 0, kızılötesi −10; Yağmurlu radar −5, kızılötesi −20; Sisli radar 0, kızılötesi −15. (Oyuncunun atışındaki hava payı ayrıdır: §16.)
   - **Menzilin ucu:** uzaklık savunmanın menzilinin yarısını (`falloff_start` 0,5) aşınca şans menzilin ucuna dek doğrusal olarak `range_penalty` (20) puan düşer. Yarı menzilde 0, 3/4'te 10, uçta 20.
-  - **Radar izi:** yalnızca radarlı savunmada (1 − iz) × `signature_penalty` (30) puan düşer: ANKA-3 (0,5) −15, KIZILELMA (0,7) −9, diğerleri (1,0) 0. Kızılötesi SUNGUR'u etkilemez. Radar izi ayrıca fark etme menzilini kısaltmaya devam eder.
+  - **Radar izi:** yalnızca radarlı savunmada (1 − iz) × `signature_penalty` (45) puan düşer: ANKA-3 (0,35) −29, HONAZ (0,4) −27, KIZILELMA (0,45) −25, diğerleri (1,0) 0. Yavaş uçağa ayrıca §131 indirimi uygulanır. Kızılötesi SUNGUR'u etkilemez. Radar izi ayrıca fark etme menzilini kısaltmaya devam eder.
   - **Sınır:** sonuç en az `min_chance` (%5), en çok %100'dür. Savunmanın kendi oranı %5'ten düşükse alt sınır odur.
   - Örnek: Yağmurda menzilin ucundaki ANKA-3'e HİSAR-O (%70): 70 − 5 − 20 − 15 = %30. Açık havada yakındaki TB2'ye SUNGUR: %55.
   - Iska mesajı o atıştaki şansı yazar. Hedef bilgisindeki isabet, savunmanın temel oranıdır.
@@ -1666,7 +1666,7 @@ Genel görünümde bitki çizilmez; 102 ile 90 arasındaki fark ölçüm oynamas
 ## 120. Tor-M1, S-300 PMU1 ve Patriot PAC-3 (kullanıcı kararı, 19 Aralık 2026: "S-300, TOR-M1, Patriot ekleyelim. Harita üzerine henüz yerleştirmeyelim.")
 Değerler `data/air_defense.json` (`tor_m1`, `s300`, `patriot`) içindedir; kaynak kullanıcının sağladığı teknik notlardır (`docs/TEKNIK_BILGILER.md` §9). Üçü de Girit'te gerçekte bulunan sistemlerdir (S-300 ve Tor-M1: 11. Güdümlü Füze Filosu; Patriot: 350. Güdümlü Füze Kanadı). Oyunda gerçek adlarıyla görünürler (§69). Kuralları öteki radarlı savunmalarla aynıdır (§55).
 - **Yerleşim:** Patriot ve Tor-M1 Girit Harekâtı'ndadır (§127); S-300 hiçbir yerde kullanılmaz. Çekirdek görevlerde ve bölgelerde yokturlar.
-- **Tor-M1** (kısa menzil, paletli tek araç): gerçek angajman 1–12 km (Yunan kaynağı; başka kaynak 15 km), irtifa 6 km. Oyun menzili 500 × √(12 / 15) ≈ **447**, tavan **6.000 m**. Can 70, atış aralığı 6 sn, isabet %70, hasar 30, kilit 2,5 sn: HİSAR A+ kadar isabetli ama daha kısa menzilli ve çabuk atan yakın koruma (oyun değeri).
+- **Tor-M1** (kısa menzil, paletli tek araç): gerçek angajman 1–12 km (Yunan kaynağı; başka kaynak 15 km), irtifa 6 km. Oyun menzili 500 × √(12 / 15) ≈ **447**, tavan **6.000 m**. Can 70, atış aralığı 8 sn, isabet %45, hasar 30, kilit 3,5 sn (§131): kısa menzilli yakın koruma (oyun değeri).
 - **S-300 PMU1** (uzun menzil, 48N6E füzesi): gerçek menzil 150 km (uçağa karşı), tavan ~30 km. Oyun menzili 500 × √(150 / 15) ≈ **1581** (oyundaki en uzun), tavan **30.000 m**. Can 130, atış aralığı 16 sn, isabet %70, hasar 70, kilit 6 sn: en uzun menzil ve en ağır harp başlığı; isabet SİPER ve SAMP/T'den düşük (yarı aktif güdüm, notlardaki "manevra yapan hedefe karşı etkili menzil daha düşük" ve düşük güvenilirlik değerlendirmesi).
 - **Patriot PAC-3** (uzun menzil): notlar uçağa karşı oyun değeri olarak ~100 km verir (Yunan Hava Kuvvetleri azami angajmanı 150–160 km, füze için kaynaklar 20–60 km arasında çelişir). Oyun menzili 500 × √(100 / 15) ≈ **1291**, tavan **24.000 m** (notlarda yok; yaygın yayımlanan değer, varsayım). Can 120, atış aralığı 12 sn, isabet %80 (doğrudan çarpma, tek füzeyle yüksek öldürme olasılığı; oyundaki en yüksek), hasar 60, kilit 5 sn.
 - **Uygulanmayanlar:** asgari menzil (S-300 ölü bölgesi 3–5 km; §55 hiçbir sistemde uygulamaz), eşzamanlı hedef sınırı (Tor 2, S-300 6–12), fırlatıcı başına füze sayısı ve doygunluk, ayrı radar katmanları (64N6E arama, 76N6 alçak irtifa) ve "radar vurulursa fırlatıcılar kör kalır" kuralı. Bunlar notlarda önerilir; mevcut savunma kurallarında karşılığı yoktur ve ayrı iş paketidir.
@@ -1791,3 +1791,17 @@ Yalnız gerçek ölçekli haritada.
 - **Büyük harita (J):** tıklanan yere rota verilir. Keşfedilmiş hedefler ve savunma menzilleri görünür.
 - **Üsse dön (U):** uçak üsse gider ve iner.
 - **Savunma:** mühimmat menzili yetiyorsa atak dairesi keşfedilmiş savunmanın menzili dışında kalacak kadar büyür (`attack.standoff_margin` 1,08, menzilin en çok `standoff_reach_share` 0,97 katı); yetmiyorsa uyarı yazılır. Yol üstündeki savunmalardan kaçılmaz.
+
+## 131. Kilitleyen hedef görünür; yavaş ve görünmez uçak avantajı (kullanıcı kararı, 19 Aralık 2026: "locklayan yer hedefi direkt belirsin", "yavaş uçan UAV lerin ve görünmezlik özelliği olan uçakların avantajlarını yükseltelim. TOR mevcut durumda çok isabetli")
+- **Kilit:** bir savunma uçağa kilitlenmeye başlayınca keşfedilmemiş olsa da görünür; kilit sürdükçe §130 radar alanı şartı aranmaz. Gemideki savunmada gemi görünür.
+- **Tor-M1:** isabet %70 → **%45**, atış aralığı 6 → **8 sn**, kilitlenme 2,5 → **3,5 sn** (§6, §55).
+- **Yavaş uçak:** radarlı savunmada hız (`move_speed`) 40 ve altında **20 puan** düşer, 60 ve üstünde düşmez (`defense_hit.slow_penalty`, `slow_speed`, `fast_speed`). Gerçekte yavaş hedef genelde daha kolaydır; oyun dengesi için kabul edildi. Kızılötesi etkilenmez.
+- **Görünmezlik:** `signature_penalty` 30 → **45**; radar izi ANKA-3 0,5 → **0,35**, KIZILELMA 0,7 → **0,45**, HONAZ 0,6 → **0,4** (fark edilme menzili de bu oranda kısalır, §55).
+
+## 132. Hedef üsler ana üs ölçeğinde (kullanıcı kararı, 19 Aralık 2026: "hedef üsleri benim üssüm ile aynı boyutta kuralım; arazi veya harita değişebilir; deniz üslerini de değiştirelim")
+- **Ölçek:** üs kaydındaki `scale` (`map.json`) genişlik, boyut ve pist işaretlerini büyütür; konumlar ve kurallardaki uzaklıklar değişmez. Hava üsleri **25** (pist 360 × 110 birim, F-16 kanadı 25 birim; TB2 30), deniz üsleri **10** (rıhtımlar 150–300 birim, lojistik gemisi 146 birim).
+- **Hava üssü şablonu** (`tools/base/layouts/girit`): pist, paralel ve bağlantı yolları, apron, 4 F-16, hangarlar, kule, ofisler, depo, yakıt tankları; Suda'da ayrıca 5 sığınak. Tympaki'de sığınak ve depo yoktur. Gerçek yerleşim planlarının yerini alır (§112–§114).
+- **Yerler:** Suda Hava Üssü liman için biraz kuzeye, Tympaki pisti denize taşmasın diye yaklaşık 1 km doğuya alındı. Patriot ve Tor-M1'ler üs alanlarının dışına taşındı (§127).
+- **Arazi:** `tools/maps/girit.json › pads` alanları üsleri düzler, limanların önünü denize açar (`python tools/map/level.py tools/maps/girit.json`; `terrain.py` sonunda da uygulanır).
+- **Hedef büyütmesi (§124, §129 yerine):** `target_visual_scale`: üs parçaları üssün ölçeğindedir (`factor` 1), pist krateri `runways` 10, devriye gemileri `ships` 10 (uçak gemisi 330 birim), `tor_m1` ve `patriot` 25.
+- **Kayıt:** harita ve görev paketi değiştiği için eski askıdaki görev kaydı açılmaz.
