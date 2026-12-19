@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "kind": "mission",
+  "id": "meis_recon",
+  "version": 1,
+  "files": {
+    "locales/en.json": "311db165e523bb6cc123ee86fcbdcb0514239d52a8e06dab6124f588508868be",
+    "locales/tr.json": "6692a72991bd2b7dd92da9738e0cf20394947d6bf96555746d6b65f0e351ee13",
+    "mission.json": "b7c69adaae0ce6063532f4fb42219554fb18be76205ab4583c0abe903372ac07"
+  }
+}

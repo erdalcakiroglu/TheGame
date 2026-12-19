@@ -53,7 +53,7 @@ Her eksende bir oyun birimi 10 metredir. 512 × 512 örnekli kara içeren 76 bö
 Depo kökünde aşağıdaki komutları kullanın. İlk satır mevcut 16 bit PNG'den `content/girit_v2/terrain.bin` dosyasını üretir ve NumPy ile Rasterio gerektirir. Üretici, `content/girit_v2/map.json › base` tanımındaki kurgusal İHA üssü adasını (KURALLAR §109) denize ekler; ölçülmüş karaya dokunmaz. Arazi değişince görev paketi de yeniden mühürlenir (`seal content/girit_recon_v2`). Hazır dosyayla sahneyi açmak için Python gerekmez.
 
 ~~~sh
-python tools/girit_terrain.py
+python tools/map/terrain.py tools/maps/girit.json
 python tools/content_pack.py seal content/girit_v2
 python tools/content_pack.py seal content/girit_recon_v2
 godot --path . res://scenes/mission/girit.tscn
@@ -82,7 +82,7 @@ Paket sürümleme ve dağıtım işlemleri için [içerik paketi rehberine](../i
 - Yükseklik alanı 10.240 × 4.096 piksel. Her piksel 30 × 30 metre. Ham 16 bit değeri 20'ye bölerek metreye çevirin. Normalleştirilmiş doku değerini 3.276,75 ile çarpın. Renk düzeltmesi uygulamayın.
 - PNG'de sıfır altındaki değerler sıfıra çekildi. Deniz tabanı derinliği bulunmuyor. Model yüzey yüksekliğini gösterdiğinden bitki ve yapı etkileri görülebilir. Rölyef renkleri arazi örtüsü ölçümü değildir.
 - Kaynak karolarda Lefka Ori bölgesi 2.449,55 m, İda 2.452,65 m, Dikti 2.143,22 m. Bunlar üç bölgedeki örnek maksimumlarıdır. Bilineer yeniden örnekleme sonrası ızgaranın en yüksek noktası 2.449,70 m.
-- Kaynak karolar ve coğrafi referanslı birleşik `build/girit-dem/girit-30m.tif` yerel üretim çıktılarıdır. Git'e dahil edilmez. Python 3, NumPy ve Rasterio kurulu ortamda `python tools/girit_dem.py` ile yeniden oluşturulabilir. Eksik karolar otomatik indirilir.
+- Kaynak karolar ve coğrafi referanslı birleşik `build/girit-dem/girit-30m.tif` yerel üretim çıktılarıdır. Git'e dahil edilmez. Python 3, NumPy ve Rasterio kurulu ortamda `python tools/map/dem.py tools/maps/girit.json` ile yeniden oluşturulabilir. Eksik karolar otomatik indirilir.
 
 ## Kaynak ve lisans
 

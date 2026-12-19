@@ -1,0 +1,18 @@
+{
+  "id": "meis",
+  "package": "tests/fixtures/content/meis_v1",
+  "unit_m": 5,
+  "projection": {"proj": "tmerc", "lat_0": 36.14, "lon_0": 29.58},
+  "origin_m": [-7680, 7680],
+  "size_units": [3072, 3072],
+  "docs": "build/maps/meis",
+  "peak_m": [600, 1400],
+  "surface": {
+    "sand_below_m": 4,
+    "rock_slope": [0.3, 1.7],
+    "rock_height_m": [830, 1020],
+    "ramp_m": [0, 8, 100, 300, 800, 1300],
+    "tone": [[222, 214, 190], [246, 230, 198], [244, 224, 190], [232, 222, 192], [216, 215, 194], [230, 222, 196]]
+  },
+  "base_layouts": ["tools/base/layouts/meis/meis_airfield.json"]
+}

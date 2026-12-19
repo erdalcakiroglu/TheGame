@@ -1,3 +1,19 @@
 {
-  "name": "Crete"
+  "name": "Crete",
+  "views": {
+    "overview": "Crete",
+    "lefka_ori": "Lefka Ori",
+    "ida": "Mount Ida",
+    "dikti": "Dikti",
+    "samaria": "Samaria",
+    "olive": "Olive grove",
+    "shore": "Coast",
+    "vai": "Vai palm grove",
+    "base": "UAV base",
+    "souda": "Souda Bay",
+    "kyriamadi": "Kyriamadi",
+    "souda_ab": "Souda Air Base",
+    "kastelli": "Kastelli Air Base",
+    "tympaki": "Tympaki Air Base"
+  }
 }

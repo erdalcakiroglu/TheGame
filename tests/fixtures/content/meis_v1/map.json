@@ -1,0 +1,22 @@
+{
+  "entry": [600, 2400],
+  "seed": 4107,
+  "unit_m": 5,
+  "views": [
+    {"id": "overview", "at": [1536, 1536], "distance": 1800, "pitch_deg": 80, "yaw_deg": 0},
+    {"id": "meis_airfield", "distance": 160, "pitch_deg": 24, "yaw_deg": 40}
+  ],
+  "air_bases": [
+    {"id": "meis_airfield",
+     "runways": [
+       {"from": [1409.9, 1432.5], "to": [1530.8, 1563.9], "width_m": 30, "overrun_m": [0, 0]}
+     ],
+     "taxiways": [
+       {"width_m": 15, "points": [[1477.6, 1506.1], [1482, 1502]]}
+     ],
+     "aprons": [
+       {"points": [[1486.2, 1487.3], [1496.3, 1498.4], [1486.5, 1507.4], [1476.3, 1496.4]]}
+     ]
+    }
+  ]
+}

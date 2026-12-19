@@ -1,0 +1,19 @@
+{
+  "id": "girit",
+  "package": "content/girit_v2",
+  "unit_m": 10,
+  "projection": {"proj": "tmerc", "lat_0": 35.26, "lon_0": 24.90},
+  "origin_m": [-153600, 61440],
+  "size_units": [30720, 12288],
+  "docs": "docs/girit",
+  "peak_m": [2440, 2460],
+  "surface": {
+    "sand_below_m": 8,
+    "rock_slope": [0.3, 1.7],
+    "rock_height_m": [830, 1020],
+    "ramp_m": [0, 8, 100, 300, 800, 1300, 1800, 2200, 2500],
+    "tone": [[222, 214, 190], [246, 230, 198], [244, 224, 190], [232, 222, 192], [216, 215, 194],
+             [230, 222, 196], [246, 236, 214], [247, 241, 228], [255, 255, 253]]
+  },
+  "base_layouts": ["tools/base/layouts/girit/souda_ab.json", "tools/base/layouts/girit/kastelli.json", "tools/base/layouts/girit/tympaki.json"]
+}

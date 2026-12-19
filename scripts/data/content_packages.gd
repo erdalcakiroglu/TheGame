@@ -162,6 +162,37 @@ const NAVAL_BUILDINGS := ["warehouse", "office", "hangar", "tank", "helipad", "t
 
 
 ## Deniz üsleri (KURALLAR §110): yalnız görüntü. Konumlar harita içinde tam sayı, boyutlar metre.
+## İnceleme sahnesinin hazır bakışları: `at` verilmezse odak, kimliği aynı olan yer işaretidir (üs, hava üssü, koru).
+static func views_valid(list: Variant, size: Array) -> bool:
+	if not list is Array or list.is_empty() or list.size() > 20:
+		return false
+	var seen := {}
+	for view: Variant in list:
+		if not view is Dictionary or not _id(view.get("id")) or seen.has(view.id):
+			return false
+		if view.has("at") and not _point(view.at, size):
+			return false
+		if not _number(view.get("distance"), 35.0, 60000.0) or not _number(view.get("pitch_deg"), 5.0, 88.0) \
+				or not _number(view.get("yaw_deg"), -360.0, 360.0):
+			return false
+		seen[view.id] = true
+	return true
+
+
+## İnceleme sahnesinin ve ana menüdeki serbest uçuşun açacağı harita: kimlik sırasına göre ilk kurulu paket haritası.
+func first_map_id() -> String:
+	var ids := maps.keys()
+	ids.sort()
+	return "" if ids.is_empty() else str(ids[0])
+
+
+## Eğitim bitince önerilen görev: kimlik sırasına göre ilk paket görevi.
+func first_mission_id() -> String:
+	var ids := missions.keys()
+	ids.sort()
+	return "" if ids.is_empty() else str(ids[0])
+
+
 static func naval_valid(list: Variant, size: Array) -> bool:
 	if not list is Array or list.size() > 8:
 		return false
@@ -370,8 +401,6 @@ func _map(pack: Dictionary) -> Dictionary:
 	if w < 1024 or h < 1024 or w % 1024 or h % 1024 or w > 16384 or h > 16384 or w*h > 50331648:
 		return {}
 	var size := [w * STEP, h * STEP]
-	if pack.id == "girit" and size != [30720,12288]:
-		return {}
 	if side != 512 or count < 1 or count > 160 or not _point(info.get("entry"), size):
 		return {}
 	var seen := {}
@@ -419,6 +448,10 @@ func _map(pack: Dictionary) -> Dictionary:
 		if not _number(info.unit_m, 1.0, 100.0):
 			return {}
 		map.unit_m = float(info.unit_m)
+	if info.has("views"):   # inceleme sahnesinin hazır bakışları (docs/HARITA_REHBERI.md)
+		if not views_valid(info.views, size):
+			return {}
+		map.views = info.views
 	if info.has("naval_bases"):
 		if not naval_valid(info.naval_bases, size):
 			return {}
@@ -437,8 +470,6 @@ func _map(pack: Dictionary) -> Dictionary:
 
 func _mission(pack: Dictionary) -> Dictionary:
 	var spec := _json(pack.path.path_join("mission.json"))
-	if pack.id == "girit_recon" and (spec.get("map_id") != "girit" or spec.get("mode") != "free_flight"):
-		return {}
 	if not _id(spec.get("map_id")) or not maps.has(spec.map_id):
 		return {}
 	var map: Dictionary = maps[spec.map_id]

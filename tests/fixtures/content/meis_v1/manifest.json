@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "kind": "map",
+  "id": "meis",
+  "version": 1,
+  "files": {
+    "credits.txt": "4a23db04480079be5c3fb3c6856f9973e2e03dd41db5e2fa98489ebb58747fdd",
+    "locales/en.json": "84166662d9c921c47d443ae8e00c365c4d9a14112cdba2e376671dee84222ba1",
+    "locales/tr.json": "3962c3a17c5d342f2b912b9f91a0d2e396d9934a5d59b646c7be5dd5508053b7",
+    "map.json": "357c073ce8849f8e162e3c3dbf7bcbe3be5d549ac5c93d113359714a20f25cad",
+    "preview.png": "883d87666ef92c4a2c9df121a9b3032275fcd0d3817a4fefc0a051fe9fac8109",
+    "terrain.bin": "9427c8f1e78a62d15f0d58a652d2b39f9679ca6c34e04972f7ee30367c78922e",
+    "vegetation.json": "60846645260de9c52bc5e22f300a43af8e9f97a4c7c9ee3949a08c4bb080abe1"
+  }
+}

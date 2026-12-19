@@ -6,23 +6,13 @@ const Texts := preload("res://scripts/core/texts.gd")
 const Flow := preload("res://scripts/core/scene_flow.gd")
 const Source := preload("res://scripts/view3d/girit_terrain.gd")
 const AirBaseView := preload("res://scripts/view3d/air_base_view.gd")
-const HALF := Source.HALF
-const VIEWS := [
-	[Vector2.ZERO, 17700.0, 82.0, 0.0],
-	[Vector2(-7896,-390), 1650.0, 17.0, -29.0],
-	[Vector2(-1176,372), 1370.0, 16.0, 42.0],
-	[Vector2(5445,1557), 1780.0, 18.0, 138.0],
-	[Vector2(-8590,35), 695.0, 21.0, -8.0],
-	["olive", 95.0, 22.0, 142.0],
-	["shore", 134.0, 18.0, -40.0],
-	["vai", 60.0, 14.0, 200.0],
-	["base", 1150.0, 27.0, 75.0],
-	["souda", 95.0, 20.0, -25.0],
-	["kyriamadi", 60.0, 22.0, -100.0],
-	["souda_ab", 330.0, 24.0, 200.0],
-	["kastelli", 260.0, 24.0, 110.0],
-	["tympaki", 280.0, 24.0, 20.0],
-]
+## Harita yarı boyutu (oyun birimi); sahne merkezli koordinat kullanır, paket verisi sol üstten ölçülür.
+var half := Vector2.ZERO
+## Açılacak paket haritası; boşsa ilk kurulu harita.
+var map_id := ""
+var map_name := ""
+## Hazır bakışlar: [odak (Vector2 veya yer işareti adı), uzaklık, eğim, yön, etiket]. Paketin map.json › views listesinden.
+var views: Array = []
 var catalog: RefCounted
 var return_selection := ""
 const Flight := preload("res://scripts/view3d/girit_flight.gd")
@@ -66,17 +56,25 @@ func _ready() -> void:
 		library = preload("res://scripts/data/catalog_loader.gd").new()
 		if not library.load_all():
 			return
-	var map: Dictionary = library.get_map("girit")
+	if map_id.is_empty():
+		map_id = library.packages.first_map_id()
+	var map: Dictionary = library.get_map(map_id)
+	if not map.has("terrain_path"):
+		map = {}
 	if map.is_empty():
 		push_error(Texts.t("error.girit_data"))
 		return
+	half = Vector2(map.world_size[0], map.world_size[1]) / 2.0
+	map_name = str(map.get("display_name", map_id))
+	source.half_extent = half
+	_read_views(map)
 	terrain = Builder.create_terrain(self, Source.STEP, 512, false, map.ground)
 	terrain.mesh_lods = 9
 	terrain.mesh_size = 64
 	terrain.set_camera(camera)
 	source.data_path = map.terrain_path
 	if not source.load_regions(terrain):
-		push_error("Girit arazi verisi yüklenemedi: " + source.data_path)
+		push_error("Harita arazi verisi yüklenemedi: " + source.data_path)
 		return
 	regions = source.regions
 	shore = source.shore
@@ -85,24 +83,21 @@ func _ready() -> void:
 	var view := preload("res://scripts/view3d/view_settings.gd").read()
 	var base_at := Vector2.INF
 	if map.get("has_base", false) and not view.is_empty():
-		base_at = Vector2(map.spawn_points[0].position[0], map.spawn_points[0].position[1]) - HALF
+		base_at = Vector2(map.spawn_points[0].position[0], map.spawn_points[0].position[1]) - half
 	var clear := [] if base_at == Vector2.INF else World.base_clearing(base_at, map, view)
-	clear.append_array(World.NavalBaseView.clearing(map.get("naval_bases", []), HALF, float(map.get("unit_m", 10.0))))
+	clear.append_array(World.NavalBaseView.clearing(map.get("naval_bases", []), half, float(map.get("unit_m", 10.0))))
 	var blocked := Callable()
 	if map.has("air_bases"):
-		air_bases = World.build_air_bases(self, map.air_bases, func(p: Vector2) -> float: return elevation(p - HALF), HALF, float(map.get("unit_m", 10.0)))
+		air_bases = World.build_air_bases(self, map.air_bases, func(p: Vector2) -> float: return elevation(p - half), half, float(map.get("unit_m", 10.0)))
 		blocked = air_bases.blocks
 		for site: Dictionary in map.air_bases:   # bakış noktası: ilk pistin ortası
 			var runway: Dictionary = site.runways[0]
-			nature.landmarks[site.id] = (Vector2(runway.from[0], runway.from[1]) + Vector2(runway.to[0], runway.to[1])) / 2.0 - HALF
-	nature.populate(Rect2(-HALF,HALF*2),elevation, map.vegetation, clear, blocked, air_bases.bounds if air_bases != null else Rect2())
+			nature.landmarks[site.id] = (Vector2(runway.from[0], runway.from[1]) + Vector2(runway.to[0], runway.to[1])) / 2.0 - half
+	nature.populate(Rect2(-half,half*2),elevation, map.vegetation, clear, blocked, air_bases.bounds if air_bases != null else Rect2())
 	if map.has("naval_bases"):
 		naval = World.NavalBaseView.new()
 		add_child(naval)
-		naval.build(map.naval_bases, func(p: Vector2) -> float: return elevation(p - HALF), HALF, float(map.get("unit_m", 10.0)))
-		# Bakış noktaları: Suda'da Yunan üssü ile Marathi arası, Kyriamadi'de liman.
-		nature.landmarks["souda"] = Vector2(8560, 3500) - HALF
-		nature.landmarks["kyriamadi"] = Vector2(28000, 5750) - HALF
+		naval.build(map.naval_bases, func(p: Vector2) -> float: return elevation(p - half), half, float(map.get("unit_m", 10.0)))
 	if base_at != Vector2.INF:
 		_build_base(base_at, map, view)
 		nature.landmarks["base"] = base_at
@@ -114,6 +109,19 @@ func _ready() -> void:
 	select_view(0)
 	if catalog != null:
 		_toggle_flight()
+
+## Paketin hazır bakışları; yoksa haritanın tamamını gösteren tek bakış. Konumu verilen bakış yer işareti de olur.
+func _read_views(map: Dictionary) -> void:
+	var names: Dictionary = map.get("translations", {}).get(Texts.current(), map.get("translations", {}).get("en", {})).get("views", {})
+	for view: Dictionary in map.get("views", []):
+		var at: Variant = view.id
+		if view.has("at"):
+			at = Vector2(view.at[0], view.at[1]) - half
+			nature.landmarks[view.id] = at
+		views.append([at, float(view.distance), float(view.pitch_deg), float(view.yaw_deg), str(names.get(view.id, view.id))])
+	if views.is_empty():
+		views.append([Vector2.ZERO, maxf(half.x, half.y) * 1.15, 82.0, 0.0, map_name])
+
 
 ## İHA ana üssü (KURALLAR §109): görevdeki üs modelinin aynısı; inceleme görünümünde merkezli koordinatta.
 func _build_base(at: Vector2, map: Dictionary, view: Dictionary) -> void:
@@ -155,9 +163,9 @@ func _build_controls() -> void:
 	row.position = Vector2(22,18)
 	row.add_theme_constant_override("separation",6)
 	hud.add_child(row)
-	for i in VIEWS.size():
+	for i in views.size():
 		var button := Button.new()
-		var label: String = Texts.t("girit.views").get_slice("|",i)
+		var label: String = views[i][4]
 		button.text = ("%d  %s" % [(i + 1) % 10,label]) if i < 10 else label   # 1–9 ve 0 tuşları
 		button.custom_minimum_size.y = 36
 		button.focus_mode = Control.FOCUS_NONE
@@ -213,7 +221,7 @@ func _toggle_flight() -> void:
 		flight = Flight.new()
 		add_child(flight)
 		var runway := [] if base == null else [Vector2(base.position.x,base.position.z),-base.rotation.y]
-		flight.setup(source,Rect2(-HALF,HALF*2),elevation,camera,readout,runway)
+		flight.setup(source,Rect2(-half,half*2),elevation,camera,readout,runway)
 	elif flight.active:
 		select_view(0)
 		return
@@ -223,7 +231,7 @@ func _toggle_flight() -> void:
 
 
 func select_view(index: int) -> void:
-	var view: Array = VIEWS[index]
+	var view: Array = views[index]
 	focus = nature.landmarks.get(view[0],Vector2.ZERO) if view[0] is String else view[0]
 	distance = view[1]
 	pitch = deg_to_rad(view[2])
@@ -242,7 +250,7 @@ func elevation(point: Vector2) -> float:
 	return maxf(h,0) if is_finite(h) else 0.0
 
 func _update_camera() -> void:
-	focus = focus.clamp(-HALF,HALF)
+	focus = focus.clamp(-half,half)
 	var at := Vector3(focus.x,elevation(focus),focus.y)
 	var offset := Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,yaw)
 	var eye := at + offset * distance
@@ -251,7 +259,7 @@ func _update_camera() -> void:
 	camera.look_at_from_position(eye,at)
 	world.environment.fog_density = minf([0.000055,0.00021,0.000022][climate],0.35 / distance)
 	world.environment.fog_height_density = [0.000032,0.00052,0.000005][climate] * clampf(2200/distance,0.0,1.0)
-	readout.text = Texts.t("girit.help", [Texts.t("girit.height",[at.y*10]) if at.y > 0 else Texts.t("girit.sea"),eye.y*10])
+	readout.text = Texts.t("girit.help", [map_name.to_upper(), Texts.t("girit.height",[at.y*10]) if at.y > 0 else Texts.t("girit.sea"),eye.y*10])
 
 func _process(delta: float) -> void:
 	if flight != null and flight.active:
@@ -271,7 +279,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode >= KEY_1 and event.keycode <= KEY_9:
 			select_view(event.keycode - KEY_1)
-		elif event.keycode == KEY_0 and VIEWS.size() > 9:
+		elif event.keycode == KEY_0 and views.size() > 9:
 			select_view(9)
 		elif event.keycode == KEY_H:
 			hud.visible = not hud.visible

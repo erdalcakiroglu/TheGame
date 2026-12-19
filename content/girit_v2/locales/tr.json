@@ -1,3 +1,19 @@
 {
-  "name": "Girit"
+  "name": "Girit",
+  "views": {
+    "overview": "Girit",
+    "lefka_ori": "Lefka Ori",
+    "ida": "İda Dağı",
+    "dikti": "Dikti",
+    "samaria": "Samarya",
+    "olive": "Zeytinlik",
+    "shore": "Kıyı",
+    "vai": "Vai hurmalığı",
+    "base": "İHA üssü",
+    "souda": "Suda Körfezi",
+    "kyriamadi": "Kyriamadi",
+    "souda_ab": "Suda Hava Üssü",
+    "kastelli": "Kastelli Hava Üssü",
+    "tympaki": "Tympaki Hava Üssü"
+  }
 }

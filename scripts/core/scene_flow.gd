@@ -75,12 +75,14 @@ static func go_to_hangar(tree: SceneTree, catalog: RefCounted = null, aircraft_u
 
 
 ## Görev Merkezi (2.0, UI-05): görev kartları; mission_id seçili gelir. Seçim yalnız hazırlığı açar.
-static func explore_girit(tree: SceneTree, catalog: RefCounted, selected := "", from_menu := false) -> void:
+## Harita inceleme ve serbest uçuş sahnesi; map_id boşsa ilk kurulu paket haritası açılır.
+static func explore_map(tree: SceneTree, catalog: RefCounted, selected := "", from_menu := false, map_id := "") -> void:
 	var island: Node = load("res://scenes/mission/girit.tscn").instantiate()
 	island.catalog = catalog
+	island.map_id = map_id if not map_id.is_empty() else catalog.packages.first_map_id()
 	island.from_menu = from_menu
 	island.return_selection = selected
-	switch_with_loading(tree, island, Texts.t("girit.explore"))
+	switch_with_loading(tree, island, Texts.t("girit.explore", [catalog.get_map(island.map_id).get("display_name", "")]))
 
 
 static func go_to_mission_center(tree: SceneTree, catalog: RefCounted = null, mission_id := "") -> void:

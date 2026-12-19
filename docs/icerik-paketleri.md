@@ -48,7 +48,7 @@ Kimlik küçük İngilizce harfle başlar. Küçük harf, rakam ve alt çizgi ku
 | `preview.png` | En fazla 4096 × 4096 ve 8 MiB önizleme |
 | `credits.txt` | Kaynak ve kullanım koşulları |
 
-GRT2 biçiminde örnek aralığı 3 oyun birimidir. Boyutlar 1024’ün katı, en çok 16384 örnek ve toplam 50.331.648 örnektir. 512 × 512 boyutunda en fazla 160 veri bölgesi desteklenir. Koordinat başlangıcı kuzeybatıdır. X doğuya, ikinci bileşen güneye artar. Kaynak Girit verisi ve üretici [arazi rehberinde](girit/README.md) anlatılır. Ana menüdeki özel Girit görünümü kendi sabit coğrafi boyutlarını kullanır. Diğer haritalara Görev Merkezi üzerinden erişilir.
+GRT2 biçiminde örnek aralığı 3 oyun birimidir. Boyutlar 1024’ün katı, en çok 16384 örnek ve toplam 50.331.648 örnektir. 512 × 512 boyutunda en fazla 160 veri bölgesi desteklenir. Koordinat başlangıcı kuzeybatıdır. X doğuya, ikinci bileşen güneye artar. Kaynak Girit verisi ve üretici [arazi rehberinde](girit/README.md) anlatılır. Ana menüdeki serbest uçuş, kimlik sırasına göre ilk kurulu paket haritasını açar; boyut ve hazır bakışlar paketten okunur. Diğer haritalara Görev Merkezi üzerinden erişilir. Gerçek bir yerden yeni harita üretmenin adımları ve bütün alanlar [Harita Rehberi](HARITA_REHBERI.md) içindedir.
 
 **Görev paketi** aynı arazi dosyasını tekrar içermez. [Girit serbest uçuşu](../content/girit_recon_v2/mission.json) bu biçimi kullanır. Aşağıdaki örnek yalnızca biçimi gösterir, oyuna kurulmaz.
 
@@ -56,7 +56,7 @@ GRT2 biçiminde örnek aralığı 3 oyun birimidir. Boyutlar 1024’ün katı, e
 {"map_id": "example_map", "map_version": 1, "mode": "route", "points": [[300, 600], [900, 800]]}
 ~~~
 
-Harita paketinde isteğe bağlı `unit_m` (1–100; bir oyun biriminin metre karşılığı) haritanın ölçeğidir: menziller, üs yapılarının boyu, hedef boyu ve efektler bundan türer (KURALLAR §117). Üssü olan haritada `endurance_scale` verilmezse dayanım çarpanı haritanın boyundan türetilir.
+Harita paketinde isteğe bağlı `views` inceleme sahnesinin hazır bakışlarıdır (en çok 20; `id`, isteğe bağlı `at`, `distance`, `pitch_deg`, `yaw_deg`; adları `locales › views`). Harita paketinde isteğe bağlı `unit_m` (1–100; bir oyun biriminin metre karşılığı) haritanın ölçeğidir: menziller, üs yapılarının boyu, hedef boyu ve efektler bundan türer (KURALLAR §117). Üssü olan haritada `endurance_scale` verilmezse dayanım çarpanı haritanın boyundan türetilir.
 
 `strike` taarruz harekâtıdır ([Girit Harekâtı](../content/girit_strike_v1/mission.json), KURALLAR §115): `targets` listesindeki her öğe `{"id", "target_id", "part"}` ile haritadaki bir üs parçasına bağlanır (`part` = `<üs>/<liste>/<sıra>`, pistte isteğe bağlı `along` 0–1); `target_id` çekirdek oyundaki bir hedef türü olmalıdır. İsteğe bağlı `reward_multiplier` (0,1–10). Hasar, paket kimliğiyle tutulan bölge kaydında kalır.
 
