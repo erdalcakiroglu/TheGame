@@ -88,6 +88,11 @@ static func apply(settings: Dictionary, id: String, viewport: Viewport, world: N
 		if world.terrain_node.mesh_size != int(level["terrain_mesh"]):
 			world.terrain_node.mesh_size = int(level["terrain_mesh"])
 		viewport.scaling_3d_scale = float(level["render_scale"])
+		# Düşük çözünürlükte çizilen görüntü keskinleştirilerek büyütülür (KURALLAR §149); tam çözünürlükte gerekmez.
+		var upscale: Dictionary = settings.get("upscale", {})
+		var sharpen: bool = str(upscale.get("mode", "")) == "fsr" and float(level["render_scale"]) < 1.0
+		viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if sharpen else Viewport.SCALING_3D_MODE_BILINEAR
+		viewport.fsr_sharpness = float(upscale.get("sharpness", 0.2))
 		viewport.msaa_3d = msaa_mode(int(level.get("msaa", 0)))
 		viewport.screen_space_aa = screen_aa_mode(str(level.get("screen_aa", "none")))
 		sun.shadow_enabled = bool(level["shadows"])

@@ -17,6 +17,9 @@ const FAR := {
 }
 var _rng := RandomNumberGenerator.new()
 var _surface := SurfaceTool.new()
+## Tacın ortası: verilirse yaprak öbeklerinin ışığı tek bir taç gibi hesaplanır (öbekler ayrı toplar gibi parlamaz).
+var _crown := Vector3.INF
+const CROWN_PULL := 0.7
 
 
 static func foliage_material() -> ShaderMaterial:
@@ -36,6 +39,7 @@ static func foliage_material() -> ShaderMaterial:
 ## far: uzak görünüm (tek taç, ışıksız malzeme); middle: ara uzaklık (gövde ve altı taç parçası, en çok 158 üçgen).
 func build(kind: String, material: Material, far := false, middle := false) -> ArrayMesh:
 	_rng.seed = kind.hash()
+	_crown = Vector3.INF
 	_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_surface.set_uv(Vector2.ZERO)
 	var leaf := Color(LEAVES[kind]).srgb_to_linear()
@@ -53,6 +57,7 @@ func build(kind: String, material: Material, far := false, middle := false) -> A
 			_tuft(Vector3.UP * top, radii, leaf * 0.9, 8, 4)
 		elif kind == "pine":
 			# Kızılçam: tepede yayvan, basık şemsiye; altı boş.
+			_crown = Vector3.UP * (top - radii.y * 0.4)
 			for i in 6:
 				var p := Vector3.RIGHT.rotated(Vector3.UP, i * 1.05 + _rng.randf_range(-0.2, 0.2)) * radii.x * (0.3 if i == 0 else 0.55)
 				p.y = top + radii.y * _rng.randf_range(0.0, 0.3)
@@ -60,12 +65,14 @@ func build(kind: String, material: Material, far := false, middle := false) -> A
 					leaf * _rng.randf_range(0.8, 1.12), 6, 3)
 		else:
 			# Düzensiz bulut taç: alttaki parçalar koyu, üsttekiler açık; dış çizgisi top gibi düz değil.
-			for i in 6:
-				var height := float(i) / 5.0
+			_crown = Vector3.UP * (top - radii.y * 0.25)
+			_tuft(Vector3.UP * top, radii * 0.78, leaf * 0.86, 7, 4)   # dolu çekirdek: parçalar arasından gökyüzü görünmez
+			for i in 7:
+				var height := float(i) / 6.0
 				var p := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4 + _rng.randf_range(-0.3, 0.3)) \
-					* radii.x * _rng.randf_range(0.3, 0.6) * (1.0 - height * 0.5)
-				p.y = top + radii.y * (height - 0.4) * 0.9
-				_tuft(p, radii * _rng.randf_range(0.42, 0.56), leaf * (0.78 + height * 0.32), 6, 3)
+					* radii.x * _rng.randf_range(0.5, 0.72) * (1.0 - height * 0.55)
+				p.y = top + radii.y * (height - 0.35) * 0.8
+				_tuft(p, radii * Vector3(1.0, 0.75, 1.0) * _rng.randf_range(0.3, 0.42), leaf * (0.8 + height * 0.28), 6, 3)
 	elif kind == "phrygana":
 		# Frigana: diz boyu, yuvarlak, gri-yeşil yastıklar.
 		for i in 4:
@@ -86,6 +93,7 @@ func build(kind: String, material: Material, far := false, middle := false) -> A
 		# Keçiboynuzu: kısa kalın gövde, yere yakın, sık ve koyu geniş taç.
 		var top := Vector3(0.1, 1.4, -0.05)
 		_limb(Vector3.DOWN, top, 0.72, 0.5, bark)
+		_crown = top + Vector3.UP * 0.9
 		for i in 7:
 			var axis := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
 			var p := top + axis * 1.5 + Vector3.UP * _rng.randf_range(0.9, 1.5)
@@ -95,6 +103,7 @@ func build(kind: String, material: Material, far := false, middle := false) -> A
 		# Girit akçaağacı: dağ yamacında küçük, yuvarlak taçlı ağaç.
 		var fork := Vector3(0.1, 2.8, 0.05)
 		_limb(Vector3.DOWN, fork, 0.45, 0.3, bark)
+		_crown = fork + Vector3.UP * 1.2
 		for i in 5:
 			var axis := Vector3.RIGHT.rotated(Vector3.UP, i * 2.5)
 			var tip := fork + axis * 1.4 + Vector3.UP * (1.0 + i * 0.2)
@@ -133,6 +142,7 @@ func build(kind: String, material: Material, far := false, middle := false) -> A
 		var fork := Vector3(-0.08, height, 0.17)
 		_limb(Vector3.DOWN, bend, width, width * 0.72, bark)
 		_limb(bend, fork, width * 0.76, width * 0.51, bark)
+		_crown = fork + Vector3.UP * (1.1 if olive else 1.9)
 		for i in 6:
 			var axis := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
 			var spread := (1.45 if olive else 2.55) * _rng.randf_range(0.72, 1.06)
@@ -183,9 +193,13 @@ func _tuft(center: Vector3, radii: Vector3, color: Color, sides: int, rows: int,
 			var axis := Vector3.RIGHT.rotated(Vector3.UP, -TAU * (i + 0.37 * row) / sides)
 			var unit := axis * cos(angle) + Vector3.UP * sin(angle)
 			var jitter := _rng.randf_range(0.74, 1.2) if row > 0 and row < rows else 1.0
-			points.append(center + turn * (radii * unit * jitter))
-			normals.append(turn * (unit / radii).normalized())
-			colors.append(color * (0.87 + 0.45 * unit.y) * jitter)
+			var point := center + turn * (radii * unit * jitter)
+			var normal := turn * (unit / radii).normalized()
+			if _crown != Vector3.INF:
+				normal = normal.lerp((point - _crown).normalized(), CROWN_PULL).normalized()
+			points.append(point)
+			normals.append(normal)
+			colors.append(color * (0.87 + 0.45 * normal.y) * lerpf(1.0, jitter, 0.5))
 	for row in rows:
 		for i in sides:
 			var a := row * sides + i

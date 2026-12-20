@@ -1900,3 +1900,15 @@ Sonuç: zirveleri yükseltmek oynanışı pratikte değiştirmiyor. Tor bataryal
 
 - Tıklanan noktaya varan uçağın bekleme dairesi 3 kat geniştir (`game_settings.json › flight_feel.loiter_radius_factor`): hız aynı, dönüş hızı üçte bir. Saldırı çemberi (mühimmat menziline bağlı) ve iniş dönüşleri değişmez.
 - Jet motorlu uçakların kanatları çevresinde, havadayken ve oyun hızı 5x iken çok hafif bir buhar bulutu belirir (`view3d.json › jet_vapor`; saydamlık 0,22, kanat açıklığının %95'i, gövde boyunun %45'i). Kanat açıklığı gövde boyunun `max_span_ratio` (2,2) katını aşan uçakta (RQ-4B Global Hawk) bulut oluşmaz. Bulut ışık yaymaz: gün saatine (`daytime_light`; gece 0,3) ve havaya (`weather_light`; yağmur 0,55) göre soluklaşır. Amaç yalnız hız hissi vermektir (kullanıcı kararı: kanat ucu çizgileri yerine; İHA'lar ses üstü uçmuyor). Yalnız görüntüdür.
+
+## 149. Görev görüntüsü serbest uçuş netliğinde (kullanıcı kararı, 21 Aralık 2026)
+
+Serbest uçuş ekranı görevden daha net görünüyordu; farklar ölçüldü ve görev görüntüsü ona yaklaştırıldı. Hepsi yalnız görünümdür.
+
+- **Sis:** açık havada `weather.clear.fog_density` 0,00016 → **0,000055** (serbest uçuşla aynı). 50 km uzaktaki arazi %45 yerine %76 görünür.
+- **Görüş uzaklığı:** `chase_camera.far` 20.000 → **70.000** birim (700 km); Girit'in (307 km) uzak ucu da çizilir. Ölçülen kare hızı farkı yok.
+- **Açık havada hafif bulut:** `weather.clear.cloud_cover` 0 → **0,2**. Bedeli yaklaşık 2 FPS (29,4 → 27,4).
+- **Uçak ölçeği:** görevdeki uçak `aircraft_scale` **2,0** ile çizilir (önce `model_scale` 2,5). Hedefler, askerler, araçlar ve menü önizlemeleri `model_scale` 2,5 ile kalır.
+- **Keskinleştirerek büyütme:** 3D çözünürlüğü %100'ün altındaki kademelerde görüntü FSR 1 ile büyütülür (`quality.upscale`: `mode` "fsr", `sharpness` 0,2). Orta kademe %75'te kalır: %100'e çıkarmak ölçümde kare hızını düşürdü (iki ölçüm: 29,5 → 22,2 ve 26,1 → 24,9 FPS), FSR ise ölçülebilir bedel getirmeden (26,1 → 26,3) tam çözünürlüğe yakın netlik verdi.
+- Ölçüm: 21 Aralık 2026, Intel Iris Xe, 1920×1080 tam ekran, Girit taarruz görevi, açık hava, öğle, takip kamerası, oyun duraklatılmış, Godot editörü açık. Ölçümler arası sapma yaklaşık ±3 FPS.
+- Değişmeyenler: gün saati rastgeleliği ve sensör konisi (oynanışa bağlı).

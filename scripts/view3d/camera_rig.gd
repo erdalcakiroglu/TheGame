@@ -54,7 +54,7 @@ func setup(aircraft: Node2D, view: Node3D, terrain: RefCounted, chase_settings: 
 	_terrain = terrain
 	_settings = chase_settings
 	camera = Camera3D.new()
-	camera.far = 20000.0
+	camera.far = float(chase_settings.get("far", 20000.0))   # uzak adalar da çizilsin (KURALLAR §149)
 	camera.near = 2.0
 	add_child(camera)
 	camera.make_current()

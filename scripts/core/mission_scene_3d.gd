@@ -197,7 +197,7 @@ func _ready() -> void:
 	add_child(aircraft_view)
 	var type_id: String = _aircraft.aircraft_id
 	aircraft_view.setup(_aircraft, type_id, str(catalog.get_aircraft(type_id)["display_name"]),
-		float(view_settings["model_scale"]), view_settings.get("store_scale", {}), view_settings.get("store_shape", {}))
+		float(view_settings.get("aircraft_scale", view_settings["model_scale"])), view_settings.get("store_scale", {}), view_settings.get("store_shape", {}))
 	altitude = AltitudeSystem.new(_aircraft, terrain, view_settings, aircraft_view.rest)
 	if _aircraft.free_flight:
 		altitude.altitude = maxf(altitude.altitude, altitude.wanted_height())
@@ -375,7 +375,8 @@ func _setup_scenery(mission_data: Dictionary, map_seed: int) -> void:
 func _on_aircraft_changed(aircraft_data: Dictionary) -> void:
 	_end_steering()
 	_view_settings = AltitudeSystem.for_aircraft(_base_view_settings, aircraft_data["altitude"], _unit_m)
-	aircraft_view.rebuild(str(aircraft_data["id"]), str(aircraft_data["display_name"]), float(_view_settings["model_scale"]))
+	aircraft_view.rebuild(str(aircraft_data["id"]), str(aircraft_data["display_name"]),
+		float(_view_settings.get("aircraft_scale", _view_settings["model_scale"])))
 	aircraft_view.visible = true
 	aircraft_view.set_body_visible(not camera_rig.inside)
 	recovery_zone.visible = _aircraft.uses_recovery()

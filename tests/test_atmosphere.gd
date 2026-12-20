@@ -40,7 +40,7 @@ func _init() -> void:
 			_check(weather + " sun alignment", twilight != null and twilight.get_shader_parameter("sun_dir").is_equal_approx(current_scene.world.sun.global_basis.z))
 			_check(weather + " dawn palette", twilight != null and twilight.get_shader_parameter("dawn") == (weather == "cloudy"))
 		if weather == "clear":
-			_check("sunset", sky.cloud_material == null and env.fog_sun_scatter > 0.32
+			_check("sunset", env.fog_sun_scatter > 0.32
 				and current_scene.world.sky_material.sun_angle_max > 8.0)
 		else:
 			var before: Vector2 = sky._drift

@@ -2,6 +2,7 @@
   "schema_version": 1,
   "quality": {
     "default": "medium",
+    "upscale": { "mode": "fsr", "sharpness": 0.2 },
     "levels": [
       { "id": "low", "glow": false, "render_scale": 0.67, "msaa": 0, "screen_aa": "none", "vegetation": 0.25, "shadows": false, "shadow_splits": 2, "shadow_distance": 400, "shadow_size": 1024, "ssao": false, "terrain_mesh": 32, "tree_lod": 650 },
       { "id": "medium", "glow": true, "render_scale": 0.75, "msaa": 0, "screen_aa": "smaa", "vegetation": 0.6, "shadows": true, "shadow_splits": 2, "shadow_distance": 500, "shadow_size": 2048, "ssao": false, "terrain_mesh": 32, "tree_lod": 900 },
@@ -98,6 +99,7 @@
   "crash": { "fall_seconds": 3.0, "min_gravity": 15, "forward_share": 0.8, "drag": 0.35, "max_pitch": 1.1, "pitch_rate": 0.7, "roll_rate": 1.6 },
   "effects": { "shake_offset": 1.8, "shake_range": 360, "shake_decay": 2.0, "dust_height": 8 },
   "model_scale": 2.5,
+  "aircraft_scale": 2.0,
   "base_part_effects_unit_m": 1.2,
   "target_visual_scale": { "factor": 1.0, "ships": 10.0, "tor_m1": 25.0, "patriot": 25.0, "runways": 10.0, "fit_min": 2.0, "fit_step": 0.25, "skip": ["piers"], "ship_lighten": 0.0, "wake_length": 1.6 },
   "cell_size": 4,
@@ -122,7 +124,7 @@
   "store_scale": { "light": 0.75, "standard": 1.0, "heavy": 1.35, "teber": 1.55, "tolun": 1.15, "somj": 2.0, "cirit": 0.8, "lumtas": 1.0, "hellfire": 1.0, "brimstone": 1.05, "paveway4": 1.5, "gbu39": 1.15, "ba7": 1.0, "ft9": 1.0, "ft7": 1.2 },
   "store_shape": { "light": "mamc", "standard": "maml", "heavy": "mamt", "cirit": "rocket", "lumtas": "missile", "hellfire": "missile", "brimstone": "missile", "ba7": "missile", "teber": "teber", "paveway4": "bomb", "ft9": "bomb", "tolun": "glide", "somj": "som", "gbu39": "glide", "ft7": "glide" },
   "weather": {
-    "clear": { "sky_top": "2b5ca8", "sky_horizon": "a8c2db", "cloud_color": "ffffff", "cloud_cover": 0.0, "sun_color": "fff0d6", "sun_energy": 1.35, "ambient_energy": 0.75, "fog_color": "9eb8d6", "fog_density": 0.00016, "fog_sky_affect": 0.15, "sea": { "wave_height": 0.7, "wave_length": 160, "whitecaps": 0.0, "choppiness": 0.55, "deep_color": "031729", "shallow_color": "0d5c66" }, "rain_drops": 0 },
+    "clear": { "sky_top": "2b5ca8", "sky_horizon": "a8c2db", "cloud_color": "ffffff", "cloud_cover": 0.2, "sun_color": "fff0d6", "sun_energy": 1.35, "ambient_energy": 0.75, "fog_color": "9eb8d6", "fog_density": 0.000055, "fog_sky_affect": 0.15, "sea": { "wave_height": 0.7, "wave_length": 160, "whitecaps": 0.0, "choppiness": 0.55, "deep_color": "031729", "shallow_color": "0d5c66" }, "rain_drops": 0 },
     "cloudy": { "sky_top": "66788f", "sky_horizon": "aab5c2", "cloud_color": "e6ebf0", "cloud_cover": 0.6, "sun_color": "eef0f4", "sun_energy": 0.7, "ambient_energy": 0.8, "fog_color": "a7b2bf", "fog_density": 0.00028, "fog_sky_affect": 0.2, "sea": { "wave_height": 3.2, "wave_length": 135, "whitecaps": 0.35, "choppiness": 0.85, "deep_color": "0a1a28", "shallow_color": "1c545c" }, "rain_drops": 0 },
     "rain": { "sky_top": "3f4754", "sky_horizon": "737d87", "cloud_color": "9aa3ad", "cloud_cover": 0.85, "sun_color": "c8d0da", "sun_energy": 0.35, "ambient_energy": 0.75, "fog_color": "6f7985", "fog_density": 0.0007, "fog_sky_affect": 0.4, "sea": { "wave_height": 6.0, "wave_length": 125, "whitecaps": 0.9, "choppiness": 1.15, "deep_color": "111c24", "shallow_color": "2a4a4e" }, "lightning": { "min_interval": 8, "max_interval": 20 }, "rain_drops": 2500, "rain_length": 2.2, "rain_opacity": 0.32 },
     "fog": { "sky_top": "93a0ab", "sky_horizon": "c0c7cd", "cloud_color": "dfe3e7", "cloud_cover": 0.4, "sun_color": "f0ede4", "sun_energy": 0.45, "ambient_energy": 0.85, "fog_color": "b9c0c6", "fog_density": 0.0012, "fog_sky_affect": 0.85, "sea": { "wave_height": 0.25, "wave_length": 170, "whitecaps": 0.0, "choppiness": 0.3, "deep_color": "22343f", "shallow_color": "3f6a70" }, "rain_drops": 0 }
@@ -165,7 +167,7 @@
       ]
     }
   },
-  "chase_camera": { "distance": 72, "pitch_deg": 21, "min_pitch_deg": -40, "look_ahead": 18, "turn_follow": 2.5, "fov": 62,
+  "chase_camera": { "far": 70000, "distance": 72, "pitch_deg": 21, "min_pitch_deg": -40, "look_ahead": 18, "turn_follow": 2.5, "fov": 62,
     "height_view": { "from": 70, "to": 380, "pitch_deg": 42, "fov": 52, "aim_ahead": 1.1, "aim_share": 0.7, "smooth": 1.2 },
     "attack": { "distance_scale": 1.3, "lift": 0.45, "side_deg": 30, "focus_share": 0.15, "min_fov": 26, "target_frame": 70, "aircraft_frame": 16, "frame_margin": 1.15 } },
   "inside_camera": { "forward": 6, "up": 3, "pitch_deg": 10, "fov": 68, "min_fov": 35, "max_fov": 85 }

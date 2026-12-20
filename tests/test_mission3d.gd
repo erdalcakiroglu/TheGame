@@ -425,7 +425,7 @@ func _init() -> void:
 	# Görüntü kalitesi
 	var sun: DirectionalLight3D = scene.world.sun
 	_check("varsayılan görüntü Orta, kenar yumuşatma SMAA", scene.quality_control.buttons["medium"].button_pressed
-		and is_equal_approx(root.scaling_3d_scale, 0.75) and sun.shadow_enabled and root.screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA and root.msaa_3d == Viewport.MSAA_DISABLED, root.scaling_3d_scale)
+		and is_equal_approx(root.scaling_3d_scale, 0.75) and root.scaling_3d_mode == Viewport.SCALING_3D_MODE_FSR and sun.shadow_enabled and root.screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA and root.msaa_3d == Viewport.MSAA_DISABLED, root.scaling_3d_scale)
 	scene.quality_control.buttons["low"].pressed.emit()
 	_check("Düşük: gölge yok, 3D çözünürlük azalır, kenar yumuşatma yok", is_equal_approx(root.scaling_3d_scale, 0.67) and not sun.shadow_enabled
 		and root.msaa_3d == Viewport.MSAA_DISABLED and root.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED,
@@ -437,7 +437,7 @@ func _init() -> void:
 	_check("Yüksek: %90, gölge açık, kenar yumuşatma SMAA", is_equal_approx(root.scaling_3d_scale, 0.9) and sun.shadow_enabled
 		and root.screen_space_aa == Viewport.SCREEN_SPACE_AA_SMAA, root.screen_space_aa)
 	scene.quality_control.buttons["ultra"].pressed.emit()
-	_check("Ultra: tam çözünürlük ve SSAO", is_equal_approx(root.scaling_3d_scale, 1.0)
+	_check("Ultra: tam çözünürlük (keskinleştirme yok) ve SSAO", is_equal_approx(root.scaling_3d_scale, 1.0) and root.scaling_3d_mode == Viewport.SCALING_3D_MODE_BILINEAR
 		and scene.world.environment.ssao_enabled, root.scaling_3d_scale)
 	scene.quality_control.buttons["auto"].pressed.emit()
 	_check("otomatik seçim orta ile başlar", scene._quality.automatic and scene._quality.active == "medium"
@@ -568,7 +568,7 @@ func _strike(catalog: RefCounted) -> void:
 	_fly(scene, 90.0, func(): return aircraft.position.distance_to(far) < 40.0)
 	var sensor: Vector3 = scene.aircraft_view.get_sensor_point()
 	_check("sensör ışınları burundan çıkar", scene.sensor_rays.visible
-		and (Vector2(sensor.x, sensor.z) - aircraft.position).dot(aircraft.get_forward()) > 5.0
+		and (Vector2(sensor.x, sensor.z) - aircraft.position).dot(aircraft.get_forward()) > 4.0
 		and is_equal_approx(scene.camera_cone.center.x, sensor.x), [sensor, aircraft.position])
 	var before: int = aircraft.get_ammo("light")
 	scene.begin_attack(radar)
@@ -1201,7 +1201,8 @@ func _content(catalog: RefCounted) -> void:
 		var water: ShaderMaterial = scene.world.sea.material
 		sea_states[weather] = [water.get_shader_parameter("wave_height"), water.get_shader_parameter("whitecaps")]
 		_check("bulut katmanı hava durumuna uyar: %s" % weather,
-			(scene.weather_3d.cloud_material != null) == (weather != "clear"), weather)
+			scene.weather_3d.cloud_material != null and is_equal_approx(scene.weather_3d.cloud_material.get_shader_parameter("cover"),
+				float(scene._view_settings["weather"][weather]["cloud_cover"])), weather)
 		energy[weather] = [scene.world.sun.light_energy, environment.fog_density, scene.weather_3d.rain != null,
 			scene._combat.hit_modifier]
 		if weather == "rain":

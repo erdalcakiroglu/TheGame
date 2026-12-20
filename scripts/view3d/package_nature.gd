@@ -96,7 +96,7 @@ func populate(bounds: Rect2, sample: Callable, rules: Dictionary, clear: Array =
 	silhouette.vertex_color_use_as_albedo = true
 	# Çizim uzaklıkları ve ayrıntılı/basit model geçişi `rules.draw` (KURALLAR §108).
 	for kind in Trees.TREES:
-		_flush(kind, Trees.new().build(kind, bark_leaves), float(rules.draw.tree), Trees.new().build(kind, silhouette, true),
+		_flush(kind, Trees.new().build(kind, bark_leaves), float(rules.draw.tree), Trees.new().build(kind, bark_leaves, true),
 			Trees.new().build(kind, bark_leaves, false, true))
 	for kind in Trees.SHRUBS:
 		_flush(kind, Trees.new().build(kind, bark_leaves), float(rules.draw.dune if kind == "dune" else rules.draw.shrub))

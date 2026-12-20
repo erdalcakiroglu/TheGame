@@ -5,6 +5,7 @@ uniform sampler2D foliage : repeat_enable, filter_linear_mipmap;
 varying vec3 local;
 varying float detail;
 varying vec3 weights;
+varying float up;
 
 float sample_leaves(vec3 point) {
 	return dot(weights, vec3(texture(foliage, point.yz).r,
@@ -15,6 +16,7 @@ void vertex() {
 	local = VERTEX;
 	vec3 n = NORMAL * NORMAL;
 	weights = n * n / max(dot(n, n), 0.001);
+	up = NORMAL.y;
 	detail = 1.0 - smoothstep(70.0, 350.0, distance(CAMERA_POSITION_WORLD, MODEL_MATRIX[3].xyz));
 }
 
@@ -32,9 +34,15 @@ void fragment() {
 				discard;
 			}
 			float lit = smoothstep(0.35, 0.68, cover);
-			tint *= mix(vec3(1.0), mix(vec3(0.36,0.42,0.34), vec3(1.62,1.52,1.3), lit), detail);
+			tint *= mix(vec3(1.0), mix(vec3(0.36,0.42,0.34), vec3(1.18,1.14,0.96), lit), detail);
 			NORMAL = normalize(NORMAL + vec3(leaf - 0.5, cluster - 0.5, 0.0) * (1.6 * detail));
 		}
+	}
+	if (UV.x >= 0.5) {
+		// Uzakta da taç düz renk kalmaz: iri yaprak kümeleri açık/koyu lekeler verir, tacın altı gölgede kalır.
+		float patch = sample_leaves(local * 0.11);
+		float far_shade = mix(0.5, 1.08, smoothstep(0.3, 0.66, patch)) * mix(0.55, 1.0, smoothstep(-0.7, 0.45, up));
+		tint *= mix(far_shade, mix(0.72, 1.0, smoothstep(-0.7, 0.45, up)), detail) * 0.82;
 	}
 	ALBEDO = tint;
 	ROUGHNESS = 0.94;
