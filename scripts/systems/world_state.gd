@@ -9,11 +9,17 @@ const MapLayout := preload("res://scripts/view3d/map_layout.gd")
 const MapVariant := preload("res://scripts/view3d/map_variant.gd")
 const MapScale := preload("res://scripts/data/map_scale.gd")
 const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
+const PackageHeights := preload("res://scripts/data/package_heights.gd")
+# Paket haritasında yeni mevzi (KURALLAR §137), oyun birimi.
+const SITE_RADIUS := 18.0         # mevzinin çevresi karada ve düz olmalı
+const SITE_SLOPE := 4.0           # bu çevrede en büyük yükseklik farkı
+const RUNWAY_CLEARANCE := 60.0
+const BASE_CLEARANCE := 600.0     # oyuncunun ana üssüne en az uzaklık
 
 
 ## Yalnız bağımsız savunmalar geri döner. Arazi sadece dönüş günü hazırlanır.
 static func redeploy_day(snapshot: Dictionary, catalog: RefCounted, world_id: String, rules: Dictionary) -> void:
-	var world: Dictionary = catalog.get_world(world_id)
+	var world := _region(catalog, world_id)
 	var targets: Dictionary = snapshot.get("targets", {})
 	var due := []
 	for spawn in world.get("air_defense_spawns", []):
@@ -29,8 +35,15 @@ static func redeploy_day(snapshot: Dictionary, catalog: RefCounted, world_id: St
 		return
 	var settings := ViewSettings.read()
 	var map: Dictionary = catalog.get_map(world.map_id)
-	var layout := MapLayout.new()
-	layout.setup(MapVariant.map_data(map, settings))
+	var layout: MapLayout = null
+	var heights: RefCounted = null
+	if map.has("terrain_path"):
+		heights = PackageHeights.open(map.terrain_path)
+		if heights == null:
+			return
+	else:
+		layout = MapLayout.new()
+		layout.setup(MapVariant.map_data(map, settings))
 	var sites := world.duplicate(true)
 	MapScale.apply_mission(sites, MapScale.of(map))
 	sites = MapVariant.mission_data(sites, settings)
@@ -50,7 +63,9 @@ static func redeploy_day(snapshot: Dictionary, catalog: RefCounted, world_id: St
 		var phase := float(hash([spawn.id, previous, item.deployment.days]) % 360) * PI / 180.0
 		for i in 48:
 			var candidate := previous + Vector2.from_angle(phase + i * 2.4) * (120 + i % 4 * 40)
-			if not _clear_route(layout, candidate, route, occupied, spawn.id):
+			var clear := _clear_route(layout, candidate, route, occupied, spawn.id) if layout != null \
+					else _clear_site(heights, map, candidate, occupied, spawn.id)
+			if not clear:
 				continue
 			var offset := candidate - origin
 			item["deployment"] = {"offset": [offset.x, offset.y]}
@@ -60,6 +75,40 @@ static func redeploy_day(snapshot: Dictionary, catalog: RefCounted, world_id: St
 			item["launcher_damage"] = 0
 			occupied[spawn.id] = candidate
 			break
+
+
+## Bölgenin doğuş listeleri: çekirdek bölge kaydı ya da paket harekâtının görevi (§115, §123).
+static func _region(catalog: RefCounted, world_id: String) -> Dictionary:
+	var world: Dictionary = catalog.get_world(world_id)
+	if not world.is_empty():
+		return world
+	for mission in catalog.get_all_missions():
+		if str(mission.get("world_id", "")) == world_id:
+			return mission
+	return {}
+
+
+## Paket haritasında savunma mevzisi: düz kara, pistlerden, ana üsten ve diğer hedeflerden uzak.
+static func _clear_site(heights: RefCounted, map: Dictionary, at: Vector2, occupied: Dictionary, id: String) -> bool:
+	var low := INF
+	var high := -INF
+	for x in [-1, 0, 1]:
+		for y in [-1, 0, 1]:
+			var level: float = heights.height(at + Vector2(x, y) * SITE_RADIUS)
+			low = minf(low, level)
+			high = maxf(high, level)
+	if low <= 0.5 or high - low > SITE_SLOPE:
+		return false
+	if map.get("has_base", false) and at.distance_to(_point(map.spawn_points[0].position)) < BASE_CLEARANCE:
+		return false
+	for site: Dictionary in map.get("air_bases", []):
+		for runway: Dictionary in site.runways:
+			if Geometry2D.get_closest_point_to_segment(at, _point(runway.from), _point(runway.to)).distance_to(at) < RUNWAY_CLEARANCE:
+				return false
+	for other in occupied:
+		if other != id and at.distance_to(occupied[other]) < 90:
+			return false
+	return true
 
 
 static func _point(pair: Array) -> Vector2:

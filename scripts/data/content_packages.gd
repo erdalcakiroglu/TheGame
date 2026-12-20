@@ -654,7 +654,9 @@ func _ships(list: Variant, map: Dictionary) -> Variant:
 		for point: Variant in item.route:
 			if not _point(point, map.world_size):
 				return null
+		if not _number(item.get("dock_seconds", 0), 0, 1800):
+			return null
 		seen[item.id] = true
 		spawns.append({"id": item.id, "target_id": item.target_id, "ship_class": item["class"], "position": item.route[0],
-			"route": item.route.duplicate(true), "speed": float(item.speed)})
+			"route": item.route.duplicate(true), "speed": float(item.speed), "dock_seconds": float(item.get("dock_seconds", 0))})
 	return spawns

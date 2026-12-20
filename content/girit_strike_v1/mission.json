@@ -41,8 +41,8 @@
   ],
   "ships": [
     {"id": "carrier_1", "target_id": "carrier", "class": "carrier", "speed": 6, "route": [[8600, 2050], [9500, 2050], [9600, 2250], [8600, 2250]]},
-    {"id": "frigate_1", "target_id": "escort_frigate", "class": "frigate", "speed": 7, "route": [[9300, 2500], [9500, 3000], [9350, 3450], [9150, 3550], [9250, 2950]]},
-    {"id": "frigate_2", "target_id": "escort_frigate", "class": "frigate", "speed": 7, "route": [[7800, 2100], [8400, 2050], [8450, 2180], [7850, 2230]]},
+    {"id": "frigate_1", "target_id": "escort_frigate", "class": "frigate", "speed": 8, "route": [[8915, 3220], [9150, 3220], [9600, 3150], [9900, 3800], [10800, 4500], [12200, 4200], [13200, 3700], [13000, 3200], [11500, 3300], [10200, 2900], [9500, 2700], [9200, 3220]], "dock_seconds": 180},
+    {"id": "frigate_2", "target_id": "escort_frigate", "class": "frigate", "speed": 9, "route": [[8612, 3560], [8612, 3730], [9150, 3690], [9450, 3000], [9300, 2200], [8300, 1850], [6800, 2400], [5700, 2300], [5300, 900], [6500, 1300], [8500, 1500], [9600, 2400], [9600, 3300], [9150, 3700], [8612, 3735]], "dock_seconds": 180},
     {"id": "corvette_1", "target_id": "escort_corvette", "class": "corvette", "speed": 8, "route": [[8800, 3600], [9200, 3650], [9100, 3780], [8600, 3700]]},
     {"id": "corvette_2", "target_id": "escort_corvette", "class": "corvette", "speed": 8, "route": [[27300, 4900], [28100, 4700], [28200, 5200], [27400, 5400]]}
   ],

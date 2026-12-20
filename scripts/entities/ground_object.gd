@@ -30,6 +30,7 @@ var ship_class := ""
 var parts: Array = []      # tek hedef sayılan üs parçaları (KURALLAR §123); tek parçada boş
 var route: Array = []      # kendi devriye rotası olan gemi (§123)
 var route_speed := 0.0     # birim/sn
+var route_dock := 0.0          # rotanın ilk noktasında bekleme (sn); 0: rıhtıma uğramaz (§137)
 var part := ""   # bağlı üs parçası ("<üs>/<liste>/<sıra>", KURALLAR §115); yoksa boş
 var sailing := false
 ## Korunaklı hedef (dağ deposu, KURALLAR §92): {front_arc_deg, armor, hit_penalty}; korumasızsa boş.

@@ -12,6 +12,7 @@ var _points := PackedVector2Array()
 var _routes: Array[Curve2D] = []
 var _periods: Array[float] = []
 var _docks: Array[float] = []
+var _own: Array[bool] = []   # kendi rotasındaki gemi yarım tur kaydırılmaz
 
 
 ## route: harita verisindeki ortak rota; kendi rotasıyla dolaşan gemiler için boş olabilir.
@@ -37,22 +38,25 @@ func add_ship(ship: Node2D) -> void:
 	_routes.append(path)
 	_periods.append(period)
 	_docks.append(dock_seconds)
+	_own.append(false)
 
 
 ## Kendi kapalı rotasında rıhtıma uğramadan sabit hızla dolaşan gemi (§123).
-func add_looping_ship(ship: Node2D, points: Array, speed: float) -> void:
+## `dock` > 0 ise ilk nokta rıhtımdır (§137): gemi her turda oraya yanaşıp `dock` saniye bekler.
+func add_looping_ship(ship: Node2D, points: Array, speed: float, dock := 0.0) -> void:
 	var path := Curve2D.new()
 	var count := points.size()
 	for i in count + 1:
 		var here := Vector2(points[i % count][0], points[i % count][1])
 		var before := Vector2(points[(i + count - 1) % count][0], points[(i + count - 1) % count][1])
 		var after := Vector2(points[(i + 1) % count][0], points[(i + 1) % count][1])
-		var tangent := (after - before) / 6.0
+		var tangent := (after - before) / 6.0 if dock <= 0.0 or i % count != 0 else Vector2.ZERO
 		path.add_point(here, -tangent, tangent)
 	ships.append(ship)
 	_routes.append(path)
-	_periods.append(path.get_baked_length() / speed)
-	_docks.append(-1.0)   # rıhtım yok
+	_periods.append(path.get_baked_length() / speed + dock)
+	_docks.append(dock if dock > 0.0 else -1.0)   # -1: rıhtım yok
+	_own.append(true)
 
 
 ## Geminin kapalı rotası (denetim için).
@@ -62,7 +66,7 @@ func route_of(index: int) -> Curve2D:
 
 ## Geminin turdaki zamanı. Ortak rotadaki gemiler yarım tur arayla dolaşır.
 func _time(index: int, elapsed: float) -> float:
-	var shift := 0.0 if _docks[index] < 0.0 else _periods[index] * 0.5 * index
+	var shift := 0.0 if _docks[index] < 0.0 or _own[index] else _periods[index] * 0.5 * index
 	return fposmod(elapsed + shift, _periods[index])
 
 

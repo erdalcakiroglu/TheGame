@@ -1769,7 +1769,7 @@ Süzülme oranları ve hızlar **oyun varsayımıdır**: üreticiler azami menzi
 | `tor_tympaki` | Tor-M1 | Tympaki Hava Üssü |
 | `tor_kyriamadi` | Tor-M1 | Kyriamadi Deniz Üssü (10 km batısında: ana üs ve kalkış hattı menzil dışında kalsın diye) |
 
-- **Paket biçimi:** `mission.json › defenses: [{id, defense_id, position}]`. Savunmalar görev hedefi değildir (sayaç 38 kalır); vurulunca kalıcı olarak yok olur, hasarlı olan §83'e göre onarılır. Yıkılanın birkaç gün sonra başka yerde dönmesi (§83) paket harekâtında henüz yoktur.
+- **Paket biçimi:** `mission.json › defenses: [{id, defense_id, position}]`. Savunmalar görev hedefi değildir (sayaç 38 kalır); vurulunca kalıcı olarak yok olur, hasarlı olan §83'e göre onarılır. Yıkılanın birkaç gün sonra başka yerde dönmesi §137'de tanımlıdır.
 - **Boy:** `air_defense.json › visual › size_m` (Tor 8 m, Patriot 30 m) gerçek ölçekli haritada kullanılır ve §124'teki büyütme uygulanır (Patriot 4 kat, Tor-M1 10 kat). Sağlam savunmalar da hedef işareti alır.
 - **HMARS yerleştirilmedi:** hava savunması değil, karadan karaya roket topçusudur.
 - **Denge:** oynanarak denenmedi. Patriot menzilinde TB2 iki isabette düşer; menzil dışından yalnız SOM-J (200 km) Patriot'a ulaşır.
@@ -1823,3 +1823,9 @@ Büyütülmüş deniz üssünde (`scale` > 1, §132) kutu çizimler yerine §133
 - Ambar ve liman ofisi (`naval.glb`) denize döner; geniş cephe yan yana birkaç yapıya bölünür. Vinç, yakıt tankı ve kule de modeldendir; helikopter pisti eski çizimdir.
 - İskelelerde sarı şerit, babalar, usturmaçalar ve lamba direkleri.
 - `map.json › naval_bases`: `yards` ([x0, y0, x1, y1] derzli beton saha; sahada bitki olmaz), `fence` (çit), `props` (gözetleme kulesi, ışık direği, radar, konteyner, araç, sandık). Süsler vurulamaz.
+
+## 137. Savunmaların dönüşü ve fırkateyn devriyesi (kullanıcı kararı, 20 Aralık 2026: "görev sırasında üsse dönmek bir gün sayılmasın; mevcut iyileşme kalsın")
+- **Gün:** üs günü yalnız görev bitince ya da "Sonraki Gün" ile geçer. Görev sırasında üsse dönüp ikmal almak gün saymaz.
+- **İyileşme:** değişmedi; yıkılmamış hasarlı hedef §83 hızıyla onarılır (§123).
+- **Savunma dönüşü:** Girit Harekâtı'nda da §83 geçerlidir: imha edilen kara savunması 3. üs gününde tam canlı ve açık olarak geri gelir. Yeni mevzi enkazdan 1,2–2,4 km uzakta, düz karada (180 m çevresi), pistlerden 600 m, ana üsten 6 km ve diğer hedeflerden 900 m uzaktadır; yeniden keşfedilir. Uygun yer yoksa ertesi gün denenir.
+- **Fırkateynler:** `mission.json › ships` kaydında `dock_seconds` varsa rotanın ilk noktası rıhtımdır; gemi her turda yanaşıp bekler (180 sn). `frigate_1` Marathi'den çıkıp kuzey kıyısında doğuya (tur ~25 dk), `frigate_2` Suda'dan çıkıp kuzeybatı kıyısında (tur ~30 dk) dolaşır. Radar ve hava savunma füzeleri §67'deki gibidir. Korvetler ve uçak gemisi değişmedi.

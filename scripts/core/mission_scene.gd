@@ -512,7 +512,7 @@ func _setup_naval_patrol(map_data: Dictionary) -> void:
 		if ship.route.is_empty():
 			naval_patrol.add_ship(ship)
 		else:
-			naval_patrol.add_looping_ship(ship, ship.route, ship.route_speed)
+			naval_patrol.add_looping_ship(ship, ship.route, ship.route_speed, ship.route_dock)
 	naval_patrol.update(0.0)
 
 
@@ -540,6 +540,7 @@ func _spawn_ground_objects(mission_data: Dictionary) -> void:
 		obj.parts = spawn.get("parts", [])
 		obj.route = spawn.get("route", [])
 		obj.route_speed = float(spawn.get("speed", 0.0))
+		obj.route_dock = float(spawn.get("dock_seconds", 0.0))
 		var visual: Dictionary = catalog.get_ground_target(str(spawn["target_id"]))["visual"]
 		if visual.has("size_m") and _unit_m > 0.0:   # gerçek ölçekli parça: boy metreden türer (KURALLAR §117)
 			obj.set_visual_size(float(visual["size_m"]) / _unit_m)
