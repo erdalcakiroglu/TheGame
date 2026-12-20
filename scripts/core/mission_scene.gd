@@ -743,6 +743,12 @@ func _reveal_locker(defense_id: String) -> void:
 		if defense.instance_id == defense_id:
 			var seen: Node2D = defense.host if defense.is_onboard() else defense
 			seen.visible = true
+			_warn_lock(defense)
+
+
+## Kilit uyarısına ek öğüt (KURALLAR §138); arazisi olan 3D görevde verilir.
+func _warn_lock(_defense: Node2D) -> void:
+	pass
 
 
 func _onboard_defenses() -> Array:

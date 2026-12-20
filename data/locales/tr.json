@@ -626,6 +626,8 @@
   "map.return": "Üsse Dön (U)",
   "map.hint": "Gitmek istediğin yere tıkla · J / Esc: kapat",
   "attack.approach": "%s: atış menziline gidiliyor, uygun olunca atış yapılacak.",
+  "attack.inbound": "%s: mühimmat yolda, yeterli olmalı. Yine de atmak için tekrar tıkla.",
+  "defense.masking_hint": "%s kilitlendi. Alçal: dağlar seni gizleyebilir.",
   "steer.parked": "Yönlendirmek için önce kalk: sağ tıkla bir yer seç.",
   "steer.blocked": "Şu an yönlendirilemez (kalkış, dönüş veya ikmal).",
   "altitude.level": "Yükseklik kademesi: %s",

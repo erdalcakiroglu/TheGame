@@ -97,6 +97,8 @@ var attack_target: Node2D = null   # atak dairesindeki hedef (KURALLAR §57)
 var attack_pending := false        # atış, menzil ve görüş uygun olunca kendiliğinden yapılacak
 var _attack_wait := 0.0
 const ATTACK_CHECK_SECONDS := 0.25
+var _confirm_target: Node2D        # ikinci tıklaması beklenen hedef (§138)
+var _confirm_until := 0
 const ATTACK_WAIT_REASONS := ["out_of_range", "too_low", "too_close", "wrong_side", "beyond_camera", "no_line_of_sight"]
 var weather_3d: Node3D
 var quality_control: HBoxContainer
@@ -900,6 +902,8 @@ func command_at(screen: Vector2) -> void:
 ## Atak: menzildeyse hemen atış yapılır; değilse uçak hedefin çevresindeki atak dairesine gider ve atış,
 ## menzil ve görüş uygun olunca kendiliğinden yapılır. Her iki durumda uçak dairede kalır, kamera hedefi izler.
 func begin_attack(object: Node2D) -> void:
+	if _hold_extra_shot(object):
+		return
 	var reason: String = _combat.block_reason(_aircraft, object)
 	if reason != "" and not ATTACK_WAIT_REASONS.has(reason):
 		_combat.request_attack(_aircraft, object)   # nedeni bildirir (mühimmat yok, duraklatıldı...)
@@ -915,6 +919,28 @@ func begin_attack(object: Node2D) -> void:
 	else:
 		_combat.request_attack(_aircraft, object)
 	_warn_threat(object)
+
+
+## Yoldaki mühimmat hedefi imha etmeye yetiyorsa ilk tıklama atış yapmaz, uyarır (KURALLAR §138);
+## `confirm_shot_seconds` içinde aynı hedefe yeniden tıklanırsa atılır.
+func _hold_extra_shot(object: Node2D) -> bool:
+	if object.is_disabled or _combat.inbound_damage(object) < object.hp:
+		return false
+	var now := Time.get_ticks_msec()
+	if object == _confirm_target and now < _confirm_until:
+		_confirm_target = null
+		return false
+	_confirm_target = object
+	_confirm_until = now + int(float(catalog.settings["ui_settings"]["confirm_shot_seconds"]) * 1000.0)
+	_hud.show_message(Texts.t("attack.inbound", [object.display_name]))
+	return true
+
+
+## Uzun menzilli savunma kilitlendiyse ve uçak alçakta değilse: dağların arkasına inmek görüşü keser.
+func _warn_lock(defense: Node2D) -> void:
+	if altitude != null and altitude.level > 0 and not defense.is_onboard() \
+			and defense.weapon_range >= float(catalog.settings["ui_settings"]["terrain_hint_range"]):
+		_hud.show_message(Texts.t("defense.masking_hint", [defense.display_name]))
 
 
 ## Uçağın hedeften yüksekliği (metre); hedef verilmemişse altındaki zeminden.

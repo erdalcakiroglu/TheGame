@@ -204,6 +204,15 @@ func in_flight() -> int:
 	return _in_flight.size()
 
 
+## Bu hedefe yoldaki mühimmatın toplam hasarı (hepsi isabet ederse). İsabet zarını açığa vurmaz.
+func inbound_damage(target: Node2D) -> int:
+	var total := 0
+	for shot in _in_flight:
+		if shot["target"] == target:
+			total += int(shot["damage"])
+	return total
+
+
 func _arrive(shot: Dictionary) -> void:
 	var result: Dictionary = shot["result"]
 	var target: Node2D = shot["target"]

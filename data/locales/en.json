@@ -626,6 +626,8 @@
   "map.return": "Return to base (U)",
   "map.hint": "Click where you want to go · J / Esc: close",
   "attack.approach": "%s: moving into firing range; will fire when possible.",
+  "attack.inbound": "%s: munitions already on the way should be enough. Click again to fire anyway.",
+  "defense.masking_hint": "%s has locked on. Descend: the mountains may hide you.",
   "steer.parked": "Take off first to steer: right-click a destination.",
   "steer.blocked": "Cannot steer right now (takeoff, return or servicing).",
   "altitude.level": "Altitude level: %s",

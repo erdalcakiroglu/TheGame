@@ -1829,3 +1829,8 @@ Büyütülmüş deniz üssünde (`scale` > 1, §132) kutu çizimler yerine §133
 - **İyileşme:** değişmedi; yıkılmamış hasarlı hedef §83 hızıyla onarılır (§123).
 - **Savunma dönüşü:** Girit Harekâtı'nda da §83 geçerlidir: imha edilen kara savunması 3. üs gününde tam canlı ve açık olarak geri gelir. Yeni mevzi enkazdan 1,2–2,4 km uzakta, düz karada (180 m çevresi), üs çiti ve beton sahalarının dışında, pistlerden 600 m, ana üsten 6 km ve diğer hedeflerden 900 m uzaktadır; yeniden keşfedilir. Uygun yer yoksa ertesi gün denenir.
 - **Fırkateynler:** `mission.json › ships` kaydında `dock_seconds` varsa rotanın ilk noktası rıhtımdır; gemi her turda yanaşıp bekler (180 sn). `frigate_1` Marathi'den çıkıp kuzey kıyısında doğuya (tur ~25 dk), `frigate_2` Suda'dan çıkıp kuzeybatı kıyısında (tur ~30 dk) dolaşır. Radar ve hava savunma füzeleri §67'deki gibidir. Korvetler ve uçak gemisi değişmedi.
+
+## 138. Oyuncuya Patriot ve boşa atış uyarıları (kullanıcı onayı, 20 Aralık 2026: oynanış testi sonrası "uygula")
+- **Kilit öğüdü:** uzun menzilli kara savunması (menzil ≥ `ui_settings.terrain_hint_range` = 3000 birim; Girit'te yalnız Patriot) kilitlendiğinde uçak alçak kademede değilse "Alçal: dağlar seni gizleyebilir" yazar.
+- **Boşa atış:** hedefe yoldaki mühimmatın toplam hasarı kalan cana yetiyorsa tıklama atış yapmaz, "mühimmat yolda" yazar; `ui_settings.confirm_shot_seconds` = 6 sn içinde yeniden tıklanırsa atılır. İsabet zarı açığa vurulmaz: mühimmat ıskalarsa uyarı varışta kalkar.
+- **Brifing:** Girit Harekâtı açıklamasında alçaktan sızma ve SOM-J anlatılır.
