@@ -1175,7 +1175,9 @@ func attack_threat(target: Node2D) -> Node2D:
 func _warn_threat(object: Node2D) -> void:
 	var threat := attack_threat(object)
 	if threat != null:
-		_hud.show_message(Texts.t("attack.threat", [threat.display_name,
+		# Alçak kademede bırakma zarfı menzili kısaltır (§122): uyarı yükselmeyi de söyler (§147'den sonraki oynanış bulgusu).
+		var low: bool = altitude != null and altitude.level == 0 and not _combat.release_rules.is_empty()
+		_hud.show_message(Texts.t("attack.threat_low" if low else "attack.threat", [threat.display_name,
 			int(round(sight.effective_range(threat, threat.weapon_range) * _unit_m / 1000.0))]))
 
 

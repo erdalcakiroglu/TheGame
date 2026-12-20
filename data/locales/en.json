@@ -626,6 +626,7 @@
   "attack.wrong_side": "Shielded by rock: the depot can only be hit from in front of its door.",
   "attack.no_line_of_sight": "No line of sight: terrain is in the way.",
   "attack.beyond_camera": "Beyond camera range (%d / %d): laser guidance and moving targets need the camera on the target.",
+  "attack.threat_low": "Warning: the attack enters %s range (%d km). Munitions reach less from low altitude: climb (E) or pick a longer-range one.",
   "attack.threat": "Warning: the attack enters %s range (%d km). Pick a longer-range munition.",
   "map.open": "Map (J)",
   "map.return": "Return to base (U)",

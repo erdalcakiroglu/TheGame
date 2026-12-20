@@ -1894,3 +1894,4 @@ Sonuç: zirveleri yükseltmek oynanışı pratikte değiştirmiyor. Tor bataryal
 - Yollar `tools/map/roads.py` ile araziye göre hesaplanır (denizden, dik yamaçtan ve üs alanlarından kaçınır; üs kapısında biter) ve paketin `vegetation.json › service_roads` listesine yazılır. Uçlar ve ayarlar `tools/maps/girit.json › roads`.
 - Görünüm `terrain_defaults.json › vegetation.service_road`: genişlik 1,6 birim (16 m), yolun altında ve yanında bitki dikilmez.
 - Yalnız görüntüdür: görüş, savunma, hedef ve puan kuralları değişmez; trafik ve sivil yapı yoktur.
+- Saldırı çemberi bir savunmanın menzilinden geçiyorsa uyarı, en alçak kademede yükselmeyi de önerir (yalnız bırakma zarfı olan haritada, §122); menzil ve atış kuralları değişmez.

@@ -626,6 +626,7 @@
   "attack.wrong_side": "Kaya koruyor: depo yalnız kapısının önünden vurulur.",
   "attack.no_line_of_sight": "Görüş hattı yok: arada arazi var.",
   "attack.beyond_camera": "Kamera menzili dışında (%d / %d): lazer güdüm ve hareketli hedef için kameranın hedefi görmesi gerekir.",
+  "attack.threat_low": "Dikkat: atış için %s menziline giriliyor (%d km). Alçakta mühimmat menzili kısalır: yüksel (E) ya da daha uzun menzilli mühimmat seç.",
   "attack.threat": "Dikkat: atış için %s menziline giriliyor (%d km). Daha uzun menzilli mühimmat seç.",
   "map.open": "Harita (J)",
   "map.return": "Üsse Dön (U)",
