@@ -1862,3 +1862,8 @@ Yalnız görünümdür.
 
 ## 143. Arayüz düzeni, 2. adım: ortak yan menü (kullanıcı onayı, 20 Aralık 2026: "commit et, devam et")
 Yalnız gezinmedir. Hangar, Görev Merkezi, Tedarik ve Bakım ile Görev Kayıtları ekranları da Komuta Merkezi'nin yan menüsünü gösterir (`scripts/ui/kit/main_nav.gd`); seçili girdi ekrana (ve sekmeye) uyar. Aynı ekranın sekmeleri (Tedarik/Bakım, Geçmiş/İstatistik) sahneyi yeniden kurmaz. Ayarlar girdisi Komuta Merkezi'nde ayar katmanını açar. Görev Hazırlığı menüsüzdür: seçimler yarıda kalmasın diye tek akış olarak kalır. Geri düğmesi ve Esc eskisi gibidir.
+
+## 144. Arayüz düzeni, 4. adım: Genel Bakış ve Geçmiş (kullanıcı onayı, 20 Aralık 2026: "commit et, devam et")
+- **Sıradaki görev:** Genel Bakış'ın üstünde, açık olan ve henüz puanı olmayan ilk görev (katalog sırası) tek satır açıklama ve **Göreve Hazırla** düğmesiyle gösterilir. Askıda görev varken gizlidir (yeni görev başlatılamaz).
+- **Tekrar:** üst şeritteki filo sayısı kaldırıldı (hangar göstergesi aynı sayıyı veriyor).
+- **En iyi puanlar:** yalnız puanı olan görevler listelenir; kalanlar "Henüz puanı olmayan görev: N" satırında sayılır. §UI-08'deki "puanı yoksa —" listesi geçersizdir.

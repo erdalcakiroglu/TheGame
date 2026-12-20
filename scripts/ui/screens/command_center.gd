@@ -36,6 +36,11 @@ const NAV := MainNav.NAV
 var catalog: RefCounted = null
 var state: RefCounted
 var shell: Control
+var next_card: PanelContainer
+var next_title: Label
+var next_detail: Label
+var next_prepare: Button
+var next_mission_id := ""
 var open_panel := ""   # açılışta gösterilecek katman ("settings")
 var next_day_button: Button
 var kpis := {}                 # ready / maintenance / supply / hangar -> KpiCard
@@ -133,6 +138,7 @@ func _build_overview() -> void:
 	column.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_XL))
 	scroll.add_child(column)
 	_build_suspended_card(column)
+	_build_next_card(column)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_L))
 	column.add_child(row)
@@ -200,6 +206,52 @@ func _build_suspended_card(parent: Control) -> void:
 	row.add_child(resume_button)
 
 
+## Sıradaki görev kartı (§144): açık olan, henüz puanı olmayan ilk görev; tek düğmeyle hazırlığa geçilir.
+func _build_next_card(parent: Control) -> void:
+	next_card = PanelContainer.new()
+	next_card.theme_type_variation = "KitSurface"
+	parent.add_child(next_card)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_L))
+	next_card.add_child(row)
+	var texts := VBoxContainer.new()
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texts.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_XS))
+	row.add_child(texts)
+	var caption := Label.new()
+	caption.theme_type_variation = "KitCaption"
+	caption.add_theme_color_override("font_color", UiTokens.ACCENT)
+	caption.text = Texts.t("cc.next_title")
+	texts.add_child(caption)
+	next_title = Label.new()
+	next_title.theme_type_variation = "KitPanelTitle"
+	texts.add_child(next_title)
+	next_detail = Label.new()
+	next_detail.theme_type_variation = "KitMuted"
+	next_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	texts.add_child(next_detail)
+	next_prepare = ActionButton.make(Texts.t("mission_center.prepare"), ActionButton.Kind.PRIMARY, "play")
+	next_prepare.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	next_prepare.activated.connect(func(): SceneFlow.go_to_preparation(get_tree(), catalog, next_mission_id))
+	row.add_child(next_prepare)
+
+
+## Askıda görev varken yeni görev başlatılamaz; kart o zaman gösterilmez.
+func _fill_next(suspended_now: bool) -> void:
+	next_mission_id = ""
+	for mission in catalog.get_scored_missions():
+		var id := str(mission["id"])
+		if not state.best_scores.has(id) and catalog.mission_requirement(id, state.best_scores, state) == "":
+			next_mission_id = id
+			break
+	next_card.visible = next_mission_id != "" and not suspended_now
+	if next_mission_id == "":
+		return
+	var next: Dictionary = catalog.get_mission(next_mission_id)
+	next_title.text = str(next["display_name"])
+	next_detail.text = str(next.get("description", "")).get_slice("\n", 0)
+
+
 ## Görev içindeki "Görevi Bırak" ile aynı kural; sonuç ekranı açılır.
 func _on_abandon_confirmed() -> void:
 	var outcome: Dictionary = SuspendedMission.abandon(catalog)
@@ -253,15 +305,13 @@ func refresh() -> void:
 		suspended_title.text = card["title"]
 		suspended_detail.text = card["detail"]
 	next_day_button.set_blocked(SuspendedMission.block_reason())
+	_fill_next(resumable)
 	var limit := int(catalog.settings["fleet_settings"]["max_aircraft"])
 	var ready: Array = state.aircraft.filter(func(e): return int(e["repair_days"]) <= 0)
 	var repairing: Array = state.aircraft.filter(func(e): return int(e["repair_days"]) > 0)
-	var owned: int = state.aircraft.size()
-	var used: int = owned + state.deliveries.size()
+	var used: int = state.aircraft.size() + state.deliveries.size()
 	shell.set_status("day", Texts.t("cc.day"), str(state.day))
 	shell.set_status("credits", Texts.t("cc.credits"), UiFormat.group_digits(state.credits), UiTokens.WARNING)
-	shell.set_status("fleet", Texts.t("cc.fleet"), "%d/%d" % [owned, limit],
-		UiTokens.WARNING if used >= limit else UiTokens.TEXT_PRIMARY)
 	kpis["ready"].set_value(str(ready.size()), Texts.t("cc.kpi_ready_sub" if not ready.is_empty() else "cc.kpi_none_ready"))
 	var soonest_repair := _min_value(repairing, "repair_days")
 	kpis["maintenance"].set_value(str(repairing.size()), Texts.t("cc.kpi_maintenance_sub", [soonest_repair])

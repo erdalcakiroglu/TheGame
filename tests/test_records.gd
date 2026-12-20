@@ -307,9 +307,10 @@ func _history_screen() -> void:
 		and screen.filtered_history().all(func(i): return i["mission_id"] == _missions[1]), screen.filtered_history().size())
 	_check("görev seçicide yalnız uçulan görevler", screen.mission_picker.item_count == 3, screen.mission_picker.item_count)
 	var best_rows: Array = screen.best_list.get_children()
-	_check("en iyi puan listesinde bütün görevler", best_rows.size() == _missions.size(), best_rows.size())
-	_check("en iyi puan kayıttan", best_rows[0].get_child(1).text == "320" and best_rows[1].get_child(1).text == "—",
-		[best_rows[0].get_child(1).text, best_rows[1].get_child(1).text])
+	var scored: Array = best_rows.filter(func(r): return r.has_meta("mission_id"))
+	_check("en iyi puan listesinde yalnız puanlı görevler", scored.size() < _missions.size() and best_rows.size() == scored.size() + 1
+		and best_rows[-1].text == Texts.t("records.best_untried", [_missions.size() - scored.size()]), [scored.size(), best_rows.size()])
+	_check("en iyi puan kayıttan", scored[0].get_child(1).text == "320", scored[0].get_child(1).text)
 	_check("geçmiş ekranı kaydı değiştirmez", SaveService.load_or_create(_catalog)["state"].history.size() == 23, null)
 	screen._unhandled_input(_escape())
 	var base: Node = await _wait_new(screen)
@@ -323,7 +324,8 @@ func _history_empty() -> void:
 	_check("boş geçmiş: boş durum", screen.table_rows.get_child_count() == 1 and empty.has_method("get_title")
 		and empty.get_title() == Texts.t("cc.history_empty_title"), null)
 	_check("boş geçmiş: sayfalama ve sayaç gizli", not screen.pager.visible and not screen.count_label.visible, null)
-	_check("boş geçmiş: en iyi puanlar —", screen.best_list.get_children().all(func(r): return r.get_child(1).text == "—"), null)
+	_check("boş geçmiş: en iyi puan listesinde yalnız sayaç", screen.best_list.get_child_count() == 1
+		and screen.best_list.get_child(0).text == Texts.t("records.best_untried", [_missions.size()]), screen.best_list.get_child_count())
 	screen.set_tab("stats")
 	var stats_empty: Node = screen.pages["stats"].get_child(0)
 	_check("boş istatistik: boş durum", stats_empty.has_method("get_title")

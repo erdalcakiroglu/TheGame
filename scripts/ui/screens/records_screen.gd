@@ -266,14 +266,23 @@ func _build_history_page(parent: Control) -> Control:
 	return row
 
 
-## Görev başına en iyi puan: katalog sırasıyla; puanı olmayan görev "—".
+## Görev başına en iyi puan: yalnız puanı olan görevler, katalog sırasıyla; kalanı tek satırda sayılır (§144).
 func _fill_best() -> void:
+	var untried := 0
 	for mission in catalog.get_scored_missions():
 		var best: Variant = state.best_scores.get(str(mission["id"]))
-		var line := _pair(best_list, str(mission["display_name"]), UiFormat.group_digits(int(best)) if best != null else "—")
+		if best == null:
+			untried += 1
+			continue
+		var line := _pair(best_list, str(mission["display_name"]), UiFormat.group_digits(int(best)))
 		line.set_meta("mission_id", str(mission["id"]))
-		if best != null:
-			line.get_child(1).add_theme_color_override("font_color", UiTokens.ACCENT)
+		line.get_child(1).add_theme_color_override("font_color", UiTokens.ACCENT)
+	if untried > 0:
+		var note := Label.new()
+		note.theme_type_variation = "KitMuted"
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.text = Texts.t("records.best_untried", [untried])
+		best_list.add_child(note)
 
 
 func _build_stats_page(parent: Control) -> Control:

@@ -85,8 +85,13 @@ func _numbers() -> void:
 	var before := FileAccess.get_file_as_string(SAVE)
 	var cc: Node = await _open_base()
 	_check("Komuta Merkezi açılır", cc.scene_file_path == SceneFlow.COMMAND_CENTER_PATH, cc.scene_file_path)
-	_check("üst şerit: gün, kredi, filo", cc.shell.get_status("day") == "12" and cc.shell.get_status("credits") == "4.321"
-		and cc.shell.get_status("fleet") == "4/12", [cc.shell.get_status("day"), cc.shell.get_status("credits"), cc.shell.get_status("fleet")])
+	_check("üst şerit: gün ve kredi; filo yalnız göstergede (§144)", cc.shell.get_status("day") == "12"
+		and cc.shell.get_status("credits") == "4.321" and cc.shell.get_status("fleet") == "",
+		[cc.shell.get_status("day"), cc.shell.get_status("credits"), cc.shell.get_status("fleet")])
+	_check("sıradaki görev kartı: açık ve puansız ilk görev", cc.next_card.visible and cc.next_mission_id != ""
+		and cc.next_title.text == str(cc.catalog.get_mission(cc.next_mission_id)["display_name"])
+		and cc.catalog.mission_requirement(cc.next_mission_id, cc.state.best_scores, cc.state) == ""
+		and not cc.state.best_scores.has(cc.next_mission_id), cc.next_mission_id)
 	_check("göstergeler: hazır 3, bakımda 1, tedarikte 2, hangar 6/12", cc.kpis["ready"].get_value() == "3"
 		and cc.kpis["maintenance"].get_value() == "1" and cc.kpis["supply"].get_value() == "2" and cc.kpis["hangar"].get_value() == "6/12",
 		[cc.kpis["ready"].get_value(), cc.kpis["maintenance"].get_value(), cc.kpis["supply"].get_value(), cc.kpis["hangar"].get_value()])
@@ -144,9 +149,9 @@ func _next_day() -> void:
 		[cc.last_report, expected_report])
 	var owned: int = saved.aircraft.size()
 	_check("yeni gün sonrası üst şerit ve göstergeler tutarlı", cc.shell.get_status("day") == "13"
-		and cc.shell.get_status("fleet") == "%d/12" % owned and cc.kpis["supply"].get_value() == str(saved.deliveries.size())
+		and cc.kpis["supply"].get_value() == str(saved.deliveries.size())
 		and cc.kpis["hangar"].get_value() == "%d/12" % (owned + saved.deliveries.size()),
-		[cc.shell.get_status("fleet"), cc.kpis["supply"].get_value()])
+		[cc.kpis["hangar"].get_value(), cc.kpis["supply"].get_value()])
 	_check("bakım günü azalır", cc.kpis["maintenance"].get_sub() == Texts.t("cc.kpi_maintenance_sub", [1]), cc.kpis["maintenance"].get_sub())
 	await create_timer(0.5).timeout
 	cc.next_day_button.pressed.emit()
