@@ -7,11 +7,16 @@ signal crashed(at: Vector3)   # düşen uçak yere çarptı
 const AircraftModels := preload("res://scripts/view3d/aircraft/catalog.gd")
 const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 const SKIN_SHADER := preload("res://scripts/view3d/aircraft/skin.gdshader")
+const WingtipTrails := preload("res://scripts/view3d/wingtip_trails.gd")
 const MAX_HITS := 6   # boyadaki iz sayısı (skin.gdshader › hits)
 
 var rest := 3.0   # yerdeyken gövde merkezinin zeminden yüksekliği
 var motion := {}  # data/view3d.json › aircraft_motion; boşsa yumuşak hareket, kumanda yüzeyi ve çakar çalışmaz
 
+var trail_settings := {}   # data/view3d.json › jet_trail; boşsa iz yok
+var game_speed := 1.0      # oyun saatinin hızı (sahne her karede verir)
+var trails: Node3D         # jet kanat ucu izleri (KURALLAR §148)
+var wingtips: Array = []   # sol ve sağ kanat ucu, gövde ölçeğinde
 var _aircraft: Node2D
 var _stations: Array[Node] = []     # kanat altı istasyonları, içten dışa
 var _store_scale: Dictionary = {}
@@ -152,6 +157,12 @@ func _load_body(type_id: String, title: String, scale_factor: float) -> void:
 	_damage_local = Vector3(bounds.size.x * 0.2, middle.y, middle.z + bounds.size.z * 0.12)
 	_body_length = bounds.size.z
 	_span = bounds.size.x
+	wingtips = _wingtips(body)
+	if trails == null:
+		trails = WingtipTrails.new()
+		add_child(trails)
+	trails.settings = trail_settings
+	trails.clear()
 	_collect_skins(body)
 	_gear_state = 1.0 if not _retract.is_empty() and _gear_up_wanted() else 0.0
 	_apply_gear()
@@ -270,6 +281,11 @@ func update(altitude: float, game_delta: float) -> void:
 	if _aircraft.is_airborne():
 		sway = _wobble * (sin(_wobble_time * 2.3) * 0.7 + sin(_wobble_time * 5.1) * 0.3)
 	rotation = Vector3(_pitch, -_aircraft.rotation, _bank + sway)
+	if _exhaust != null and not trail_settings.is_empty():
+		var flying: bool = _aircraft.is_airborne() and not _aircraft.is_disabled and _aircraft.phase != _aircraft.Phase.DESCENT
+		var pose := Transform3D(Basis.from_euler(rotation).scaled(Vector3.ONE * _scale_factor), position)
+		trails.advance([pose * wingtips[0], pose * wingtips[1]],
+			flying and game_speed >= float(trail_settings["min_speed"]), game_delta)
 	if _retract.is_empty():
 		_gear.visible = _fixed_gear or _aircraft.get_visual_lift() < 0.6
 	elif game_delta > 0.0 and not _aircraft.is_disabled:
@@ -699,6 +715,24 @@ func _body_bounds(body: Node3D) -> AABB:
 		bounds = box if first else bounds.merge(box)
 		first = false
 	return bounds
+
+
+## Gövdenin en sol ve en sağ köşe noktası: kanat uçları (mühimmat istasyonları ve ışık haleleri sayılmaz).
+func _wingtips(body: Node3D) -> Array:
+	var left := Vector3.ZERO
+	var right := Vector3.ZERO
+	for mesh in body.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh == null or mesh.get_parent().name.begins_with("Station") or mesh.name.begins_with("Propeller") \
+				or mesh.name.begins_with("NavHalo"):
+			continue
+		var pose := _to_body(body, mesh)
+		for corner in mesh.mesh.get_faces():
+			var point: Vector3 = pose * corner
+			if point.x < left.x:
+				left = point
+			if point.x > right.x:
+				right = point
+	return [left, right]
 
 
 ## Sensörün dünyadaki yeri (ışınların çıktığı nokta).

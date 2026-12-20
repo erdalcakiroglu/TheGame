@@ -1895,3 +1895,8 @@ Sonuç: zirveleri yükseltmek oynanışı pratikte değiştirmiyor. Tor bataryal
 - Görünüm `terrain_defaults.json › vegetation.service_road`: genişlik 1,6 birim (16 m), yolun altında ve yanında bitki dikilmez.
 - Yalnız görüntüdür: görüş, savunma, hedef ve puan kuralları değişmez; trafik ve sivil yapı yoktur.
 - Saldırı çemberi bir savunmanın menzilinden geçiyorsa uyarı, en alçak kademede yükselmeyi de önerir (yalnız bırakma zarfı olan haritada, §122); menzil ve atış kuralları değişmez.
+
+## 148. Geniş bekleme dairesi ve jet kanat ucu izi (kullanıcı kararı, 20 Aralık 2026)
+
+- Tıklanan noktaya varan uçağın bekleme dairesi 3 kat geniştir (`game_settings.json › flight_feel.loiter_radius_factor`): hız aynı, dönüş hızı üçte bir. Saldırı çemberi (mühimmat menziline bağlı) ve iniş dönüşleri değişmez.
+- Jet motorlu uçaklar havadayken ve oyun hızı 5x iken iki kanat ucundan geriye solan bir iz bırakır (`view3d.json › jet_trail`). Yalnız görüntüdür.

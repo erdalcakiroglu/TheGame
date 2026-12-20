@@ -96,6 +96,7 @@ var _turn_rate := 0.0          # radyan/sn
 var _loiter_speed := 0.0
 var _speed_change := 0.0      # seyirde hız değişimi sınırı (birim/s²); 0: sınırsız
 var _entry_turn_share := 1.0   # atak dairesine girerken dönüş hızının payı
+var _loiter_widen := 1.0       # tıklanan noktadaki bekleme dairesinin genişleme katı (KURALLAR §148)
 var _cruise_speed := -1.0      # yumuşatılmış seyir hızı; -1: yok
 var _orbit_entry := false      # daireye henüz oturmadı: geniş dönüş
 const ORBIT_ENTRY_DONE := 0.09   # yön farkı bunun altına inince daireye girilmiş sayılır (radyan, ~5°)
@@ -149,6 +150,7 @@ var radar_signature := 1.0   # radarlı savunmaların bu uçağı fark etme menz
 func set_flight_feel(settings: Dictionary) -> void:
 	_speed_change = float(settings.get("speed_change", 0.0))
 	_entry_turn_share = float(settings.get("orbit_entry_turn_share", 1.0))
+	_loiter_widen = maxf(1.0, float(settings.get("loiter_radius_factor", 1.0)))
 
 
 func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vector2, base_radius := 1.0) -> void:
@@ -750,7 +752,7 @@ func _fly(dt: float) -> void:
 		Phase.ENROUTE:
 			_steer(_target, speed, dt)
 		Phase.LOITER:
-			rotation = wrapf(rotation + _turn_rate * dt, -PI, PI)
+			rotation = wrapf(rotation + _turn_rate / _loiter_widen * dt, -PI, PI)
 		Phase.ORBIT:
 			var aim := _orbit_aim()
 			if _orbit_entry and absf(_aim_offset(aim)) < ORBIT_ENTRY_DONE:

@@ -192,6 +192,7 @@ func _ready() -> void:
 	part_effects.ground_height = func(point: Vector2) -> float: return terrain.get_surface(point * _part_scale) / _part_scale
 	aircraft_view = AircraftView.new()
 	aircraft_view.motion = view_settings["aircraft_motion"]
+	aircraft_view.trail_settings = view_settings.get("jet_trail", {})
 	aircraft_view.ground_height = terrain.get_surface
 	add_child(aircraft_view)
 	var type_id: String = _aircraft.aircraft_id
@@ -717,6 +718,7 @@ func refresh_view() -> void:
 	if world.base != null:
 		world.base.update_service(_clock.elapsed)
 		world.base.update_marshaller(_clock.elapsed, _aircraft.get_hangar_progress(), _aircraft.can_visit_hangar())
+	aircraft_view.game_speed = _clock.multiplier
 	aircraft_view.update(altitude.altitude, game_delta)
 	_update_hangar_visit()
 	_update_aircraft_effects(game_delta)

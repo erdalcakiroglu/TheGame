@@ -278,8 +278,10 @@ func _init() -> void:
 		and label_rects.size() + hud.hidden_labels == labels_total, [label_rects.size(), hud.hidden_labels, labels_total])
 	# Başka hedefin yazısı saldırılan hedefin modelinin üstüne düşerse o karede gizlenir (KURALLAR §66).
 	var shown_views: Array = scene.target_views.values().filter(func(v): return v.visible)
-	var focus_view: Node3D = shown_views[0]
-	var other_view: Node3D = shown_views[1]
+	# Saldırılan hedef kameranın önünde seçilir (arkadaki yazı zaten gizlenir); öteki yanına taşınır.
+	var in_front: Array = shown_views.filter(func(v): return WorldLabels.screen_rect(camera, v.label).has_area())
+	var focus_view: Node3D = in_front[0]
+	var other_view: Node3D = shown_views[1] if shown_views[0] == focus_view else shown_views[0]
 	var other_at: Vector3 = other_view.position
 	other_view.position = focus_view.position + Vector3(0, -other_view.label.position.y, 0)   # yazısı hedefin ortasında
 	WorldLabels.arrange(camera, scene.target_views.values(), focus_view.target, scene._aircraft.position, false)

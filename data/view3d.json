@@ -89,6 +89,7 @@
   "aircraft_damage": { "smoke_below": 0.75, "dark_below": 0.5, "fire_below": 0.35, "puff_seconds": 0.07,
     "hit_radius": 0.045, "pit_below": 0.5, "wobble": 0.015 },
   "airbase": { "radar_rpm": 12, "strobe_step": 0.09, "strobe_pause": 5, "blink_seconds": 1.4 },
+  "jet_trail": { "min_speed": 5, "seconds": 1.4, "width": 0.25, "alpha": 0.35, "color": "eef4fb" },
   "aircraft_motion": { "max_bank_deg": 34, "bank_per_turn": 1.6, "bank_rate_deg": 40, "max_pitch_deg": 11.5, "pitch_per_climb": 0.004,
     "rotate_pitch_deg": 7, "rotate_height": 30, "flare_pitch_deg": 4, "flare_height": 5, "settle_rate": 2.5,
     "aileron_deg": 18, "tail_deg": 14, "vtail_deg": 14, "elevon_deg": 16, "elevator_deg": 15, "rudder_deg": 15, "canard_deg": 12, "surface_rate_deg": 70, "roll_gain": 2.5, "steady_roll": 0.2, "pitch_gain": 5.0,
