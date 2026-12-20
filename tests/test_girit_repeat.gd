@@ -47,7 +47,7 @@ func _init() -> void:
 		var at := Vector2(spawn.position[0], spawn.position[1]) + offset
 		_check("%s 3. günde yakında, karada döner" % spawn.id,
 			int(item.hp) > 0 and not item.visible and offset.length() >= 119.0 and offset.length() <= 241.0
-			and heights.height(at) > 0.5, [item.hp, offset.length(), heights.height(at)])
+			and heights.height(at) > 0.5 and not WorldState.inside_base(map, at), [item.hp, offset.length(), heights.height(at), at])
 
 	var docking: Array = mission.object_spawns.filter(func(s): return float(s.get("dock_seconds", 0.0)) > 0.0)
 	_check("iki fırkateyn rıhtıma döner", docking.size() == 2, docking.size())

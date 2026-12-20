@@ -88,7 +88,7 @@ static func _region(catalog: RefCounted, world_id: String) -> Dictionary:
 	return {}
 
 
-## Paket haritasında savunma mevzisi: düz kara, pistlerden, ana üsten ve diğer hedeflerden uzak.
+## Paket haritasında savunma mevzisi: düz kara; üs sahalarının dışında, pistlerden, ana üsten ve diğer hedeflerden uzak.
 static func _clear_site(heights: RefCounted, map: Dictionary, at: Vector2, occupied: Dictionary, id: String) -> bool:
 	var low := INF
 	var high := -INF
@@ -105,10 +105,27 @@ static func _clear_site(heights: RefCounted, map: Dictionary, at: Vector2, occup
 		for runway: Dictionary in site.runways:
 			if Geometry2D.get_closest_point_to_segment(at, _point(runway.from), _point(runway.to)).distance_to(at) < RUNWAY_CLEARANCE:
 				return false
+	if inside_base(map, at):
+		return false
 	for other in occupied:
 		if other != id and at.distance_to(occupied[other]) < 90:
 			return false
 	return true
+
+
+## Nokta (mevzi yarıçapıyla) bir hava üssünün çit içinde ya da deniz üssünün beton sahasında mı.
+static func inside_base(map: Dictionary, at: Vector2) -> bool:
+	for site: Dictionary in map.get("air_bases", []):
+		for area: Dictionary in site.get("clear", []):
+			var polygon := PackedVector2Array(area.points.map(func(p: Array) -> Vector2: return _point(p)))
+			for side in [Vector2.ZERO, Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+				if Geometry2D.is_point_in_polygon(at + side * SITE_RADIUS, polygon):
+					return true
+	for site: Dictionary in map.get("naval_bases", []):
+		for yard: Array in site.get("yards", []):
+			if Rect2(yard[0], yard[1], yard[2] - yard[0], yard[3] - yard[1]).grow(SITE_RADIUS).has_point(at):
+				return true
+	return false
 
 
 static func _point(pair: Array) -> Vector2:
