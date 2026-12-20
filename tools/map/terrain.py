@@ -157,9 +157,11 @@ import level  # noqa: E402  (üs alanları, KURALLAR §132)
 
 field = level.Terrain(dest)
 print(level.level(field, config.get("pads", []), config), "samples levelled")
-import paint  # noqa: E402  (zemin rengi, KURALLAR §139)
+import paint  # noqa: E402  (zemin rengi ve kar, KURALLAR §139–§140)
+import peaks  # noqa: E402
 
 if __name__ == "__main__":
+    print(peaks.peaks(field, config), "samples raised")
     print(paint.paint(field, config), "regions painted")
 field.save(dest)
 print(blocks,"regions",dest.stat().st_size,"bytes")

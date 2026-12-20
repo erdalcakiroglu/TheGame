@@ -1841,3 +1841,8 @@ Büyütülmüş deniz üssünde (`scale` > 1, §132) kutu çizimler yerine §133
 - **Kaya:** eğim eşiği 0,3 (×1,7) → **0,45 (×1,2)**, yükseklik 830–1850 m → **1500–2100 m**.
 - **Doku** (`data/terrain_defaults.json › ground`): çim kendi rengiyle, döşeme 0,09, kabartma 0,6; kaya tonu [1,45 1,38 1,25], kabartma 0,8. §107 tablosu ve §134 değerleri geçersizdir.
 - Paket yeniden mühürlendiği için eski yarım Girit görev kaydı açılmaz.
+
+## 140. Orman kümeleri, yüksek zirveler ve kar (GİRİT-3, kullanıcı kararı, 20 Aralık 2026: "orman kümeleri ve dağ zirvelerinde kar ile devam et, zirveleri biraz daha yükseltebilirsin")
+- **Zirveler** (`surface.peaks`, `tools/map/peaks.py`): 1000 m üstü yumuşak eğriyle yükselir; 2450 m'lik nokta 362 m kazanır. Oyundaki zirveler: Lefka Ori ve İda **≈2.810 m** (gerçek 2.453 / 2.456), Dikti ≈2.365 m (gerçek 2.141). Bu, "gerçeğe uygunluk" tercihinden bilinçli bir sapmadır. Yükseklik görüş hattını da etkiler: dağ arkası biraz daha iyi gizler.
+- **Kar:** 1700 m'de başlar, 2050 m'de tam örter (±150 m leke); eğim 0,95–1,7 arasında kar tutunmaz (ilk değerler 2000–2400 m ve 0,6–1,2 idi; kullanıcı: "karları daha da yoğunlaştıralım"). Kaya 1700 m'de tamdır.
+- **Orman kümeleri** (`tools/maps/girit.json › forests`, `tools/map/forests.py` → `vegetation.json › forests`): 130 orman, her biri 60–125 birim yarıçaplı 4 daire; 40–1200 m, eğim ≤ 0,45, üs alanlarından ≥ 7 km. Ağaç aralığı 8,5 birim (`terrain_defaults.json › vegetation.forest_spacing`), altındaki zemin %42'ye kadar koyulaşır. Yalnız görünümdür.

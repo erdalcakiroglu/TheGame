@@ -87,7 +87,7 @@ func _graduation_trip() -> void:
 	# Girit uçuşu İHA ana üssünde, yerde başlar (KURALLAR §109).
 	_check("Uçuş üste, yerde başladı", not scene._aircraft.is_airborne() and scene.terrain.dem != null, scene)
 	_check("Üs var, savunma yok", scene.world.base != null and scene._air_defenses.is_empty(), null)
-	_check("Lefka Ori gerçek yüksekliği", absf(scene.terrain.get_height(Vector2(7464,5754)) - 244.89) < 0.02, null)
+	_check("Lefka Ori yükseltilmiş yüksekliği (§140)", absf(scene.terrain.get_height(Vector2(7464,5754)) - 281.085) < 0.02, null)
 	_check("Sınır eğitimin ardından açık", _catalog.is_mission_open("border_watch", state.best_scores), null)
 	_check("Rota ve görev sayacı yok", scene._controller.route == null and not scene._hud._objectives_label.visible, null)
 	scene._advance(0.1)

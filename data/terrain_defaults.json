@@ -153,6 +153,8 @@
     },
     "response_floor": 0.1,
     "palm_groves": [],
+    "forests": [],
+    "forest_spacing": 8.5,
     "dunes": {"sample_area": 3000, "max_m": 6, "max_slope": 0.12, "patch": 7, "radius": 6},
     "draw": {"tree": 2350, "shrub": 600, "dune": 350, "lod_scale": 0.4, "detail_reach": 120},
     "rocks": {"seed": 37112, "sample_area": 9600, "min_m": 3, "shore_m": 75, "shore_slope": 0.08, "cliff_slope": 0.56,

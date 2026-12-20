@@ -82,6 +82,7 @@ func populate(bounds: Rect2, sample: Callable, rules: Dictionary, clear: Array =
 			var scale_factor := _rng.randf_range(0.62, 1.25)
 			var tint := Color("d2dcc8").lerp(Color("ece4c6"), _rng.randf())
 			_plant_at(kind, p, Vector3(1, _rng.randf_range(0.84,1.22), 1) * scale_factor, tint)
+	_forest_discs(origin)
 	_palms(origin)
 	_dunes(bounds)
 	var bark_leaves := Trees.foliage_material()
@@ -95,6 +96,22 @@ func populate(bounds: Rect2, sample: Callable, rules: Dictionary, clear: Array =
 		_flush(kind, Trees.new().build(kind, bark_leaves), float(rules.draw.dune if kind == "dune" else rules.draw.shrub))
 	_cliffs(bounds)
 	_height = Callable()
+
+
+## Orman kümeleri (KURALLAR §140): paketin verdiği daireler sık ağaçla dolar; tür yükseklik kuşağından gelir.
+func _forest_discs(origin: Vector2) -> void:
+	var area := pow(float(_rules.get("forest_spacing", 11.0)), 2.0)
+	for disc: Array in _rules.get("forests", []):
+		var center := origin + Vector2(disc[0], disc[1])
+		var radius := float(disc[2])
+		for i in int(PI * radius * radius / area):
+			var p := center + Vector2.from_angle(_rng.randf() * TAU) * sqrt(_rng.randf()) * radius
+			var belt := _belt(_height.call(p) * _unit_m)
+			if belt.is_empty() or belt.trees.is_empty():
+				continue
+			var kind := _pick(belt.trees, 0.0)
+			_plant_at(kind, p, Vector3(1, _rng.randf_range(0.9, 1.3), 1) * _rng.randf_range(0.8, 1.3),
+				Color("8aa07e").lerp(Color("a8b088"), _rng.randf()))
 
 
 ## Hurmalıklar (Phoenix theophrasti): verideki gerçek yerlerinde, kıyı düzlüğünde ve vadi tabanında.

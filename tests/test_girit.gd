@@ -6,7 +6,7 @@ func _init() -> void:
 	root.add_child(scene)
 	await process_frame
 	var failed: bool = scene.regions != 77 or scene.elevation(Vector2(-12000,4800)) != 0
-	var peaks := [2448.9,2449.7,2141.0]
+	var peaks := [2810.9,2812.1,2365.5]
 	for i in peaks.size():
 		scene.select_view(i+1)
 		var h: float = scene.elevation(scene.focus)*10

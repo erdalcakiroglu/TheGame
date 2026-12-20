@@ -64,6 +64,10 @@ func _init() -> void:
 	var ground: Dictionary = catalog.get_map("girit").ground
 	verify(Packages.ground_valid(ground) and not ground.grass.has("saturation") and ground.rock.tint[0] > 1.0,
 		"Zemin kuralı geçerli: çim kendi rengiyle")
+	var plants: Dictionary = catalog.get_map("girit").vegetation.duplicate(true)
+	verify(plants.forests.size() == 520 and Packages.vegetation_valid(plants), "Orman kümeleri geçerli")
+	plants.forests = [[0, 0, 9000]]
+	verify(not Packages.vegetation_valid(plants), "Bozuk orman dairesi reddedilir")
 	var wrong := ground.duplicate(true)
 	wrong.grass["tint"] = [1, 1]
 	verify(not Packages.ground_valid(wrong) and not Packages.ground_valid({"lava": {}}) and not Packages.ground_valid([]), "Bozuk zemin kuralı reddedilir")

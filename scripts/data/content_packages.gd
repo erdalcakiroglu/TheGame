@@ -56,6 +56,11 @@ static func _weights(value: Variant, kinds: Array) -> bool:
 		and value.values().all(func(w): return _number(w, 0, 100))
 
 
+## Orman dairesi [x, y, yarıçap] (KURALLAR §140).
+static func _disc_valid(d: Variant) -> bool:
+	return d is Array and d.size() == 3 and _number(d[0], -100000, 100000) and _number(d[1], -100000, 100000) and _number(d[2], 5, 500)
+
+
 static func vegetation_valid(v: Dictionary) -> bool:
 	if not _integer(v.get("seed")) or not _number(v.get("density"), 0.1, 1.5):
 		return false
@@ -125,6 +130,10 @@ static func vegetation_valid(v: Dictionary) -> bool:
 			and _number(rocks.radius[1], rocks.radius[0], 50) and _number(rocks.get("inland_scale"), 0.1, 10)
 			and rocks.get("draw") is Dictionary and _number(rocks.draw.get("shore"), 50, 20000)
 			and _number(rocks.draw.get("limestone"), 50, 20000)):
+		return false
+	var forests: Variant = v.get("forests", [])
+	if not (forests is Array and forests.size() <= 2000 and _number(v.get("forest_spacing", 11), 5, 100)
+			and forests.all(_disc_valid)):
 		return false
 	var dunes: Variant = v.get("dunes")
 	return dunes is Dictionary and _number(dunes.get("sample_area"), 500, 1e6) and _number(dunes.get("max_m"), 0, 50) \

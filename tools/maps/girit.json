@@ -10,13 +10,16 @@
   "surface": {
     "sand_below_m": 8,
     "rock_slope": [0.45, 1.2],
-    "rock_height_m": [1500, 600],
+    "rock_height_m": [1300, 400],
+    "peaks": {"from_m": 1000, "top_m": 2450, "gain": 0.25},
     "paint": {"seed": 7, "patch_units": 100, "moisture_units": 400, "shade": [0.92, 0.22], "shade_blue": 0.96,
-      "dry": [1.04, 0.83, 0.69], "damp": [0.64, 0.91, 0.84], "valley_m": [80, 380]},
+      "dry": [1.04, 0.83, 0.69], "damp": [0.64, 0.91, 0.84], "valley_m": [80, 380],
+      "snow_m": [1700, 2050], "snow_slope": [0.95, 1.7], "forest_dark": 0.42},
     "ramp_m": [0, 8, 100, 300, 800, 1300, 1800, 2200, 2500],
     "tone": [[222, 214, 190], [246, 230, 198], [244, 224, 190], [232, 222, 192], [216, 215, 194],
              [230, 222, 196], [246, 236, 214], [247, 241, 228], [255, 255, 253]]
   },
+  "forests": {"seed": 5, "count": 130, "discs": 4, "radius": [60, 125], "height_m": [40, 1200], "max_slope": 0.45, "keep": 700},
   "base_layouts": ["tools/base/layouts/girit/souda_ab.json", "tools/base/layouts/girit/kastelli.json", "tools/base/layouts/girit/tympaki.json"],
   "pads": [
     {"at": [8480, 3020], "heading_deg": 112, "half": [235, 215], "height": 14, "blend": 120},
