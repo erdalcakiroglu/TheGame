@@ -217,7 +217,7 @@ func _munitions() -> void:
 		and screen.toast.get_message() == Texts.t("logistics.pack_ordered", ["MAM-L", 2, 1]), screen.toast.get_message())
 	screen.select_munition("tolun")
 	# BİLGİ-1c: menzil birimli, güdüm açıklamalı, taşıyan uçaklar listeli.
-	_check("mühimmat özellikleri birimli ve açıklamalı", screen._grid_value(screen.munition_stats_grid, Texts.t("logistics.m_range")) == Texts.t("hangar_v2.camera_value", [_digits(1300)])
+	_check("mühimmat özellikleri birimli ve açıklamalı", screen._grid_value(screen.munition_stats_grid, Texts.t("logistics.m_range")) == Texts.t("distance.km", ["101"])
 		and screen._grid_value(screen.munition_stats_grid, Texts.t("logistics.m_guidance")) == Texts.t("logistics.m_guidance_gps")
 		and screen._grid_value(screen.munition_stats_grid, Texts.t("logistics.m_slots")) == Texts.t("hangar_v2.slots_value", [4]),
 		screen._grid_value(screen.munition_stats_grid, Texts.t("logistics.m_range")))

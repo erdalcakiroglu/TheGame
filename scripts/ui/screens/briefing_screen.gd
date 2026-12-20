@@ -457,10 +457,7 @@ func _add_munition_card(munition_id: String) -> void:
 		Texts.t("briefing.guidance_" + str(stats["guidance"]))])
 	facts.tooltip_text = Texts.t("logistics.m_guidance") + ": " + Texts.t("logistics.m_guidance_" + str(stats["guidance"]))
 	if int(stats["min_range"]) > 0:
-		var closest := float(stats["min_range"])
-		if unit_m > 0.0 and not reference.is_empty():
-			closest = RealRange.units(closest, unit_m, reference)
-		facts.tooltip_text += "\n" + Texts.t("briefing.min_range_tip", [int(closest)])
+		facts.tooltip_text += "\n" + Texts.t("briefing.min_range_tip", [UiFormat.reference_distance(float(stats["min_range"]))])
 	if not tiers.is_empty():
 		facts.tooltip_text += "\n" + Texts.t("briefing.range_tiers_tip", [UiFormat.group_digits(int(tiers["low_m"])),
 			_km_text(tiers["low"]), UiFormat.group_digits(int(tiers["high_m"])), _km_text(tiers["high"])])

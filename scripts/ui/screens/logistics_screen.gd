@@ -501,7 +501,7 @@ func select(id: String) -> void:
 		[Texts.t("hangar_v2.endurance"), Texts.t("hangar_v2.endurance_value",
 			[roundi(float(stats["energy"]) / float(stats["energy_per_second"]) / 60.0)])],
 		[Texts.t("hangar_v2.slots"), Texts.t("hangar_v2.slots_value", [int(stats["equipment_slots"])]) if int(stats["equipment_slots"]) > 0 else Texts.t("hangar_v2.slots_none")],
-		[Texts.t("hangar_v2.camera"), Texts.t("hangar_v2.camera_value", [UiFormat.group_digits(int(type["sensors"]["camera_range"]))])],
+		[Texts.t("hangar_v2.camera"), UiFormat.reference_distance(float(type["sensors"]["camera_range"]))],
 	]
 	if float(stats.get("radar_signature", 1.0)) < 1.0:
 		stat_rows.append([Texts.t("hangar_v2.signature"), Texts.t("hangar_v2.signature_value", [roundi(float(stats["radar_signature"]) * 100.0)])])
@@ -555,8 +555,8 @@ func select_munition(id: String) -> void:
 	_fill_grid(munition_stats_grid, [
 		[Texts.t("logistics.m_damage"), str(int(stats["damage"]))],
 		[Texts.t("logistics.m_hit"), Texts.t("logistics.percent_value", [int(stats["base_hit_chance"])])],
-		[Texts.t("logistics.m_range"), Texts.t("logistics.m_range_span", [int(stats["min_range"]), UiFormat.group_digits(int(stats["range"]))])
-			if int(stats["min_range"]) > 0 else Texts.t("hangar_v2.camera_value", [UiFormat.group_digits(int(stats["range"]))])],
+		[Texts.t("logistics.m_range"), Texts.t("logistics.m_range_span", [UiFormat.reference_distance(float(stats["min_range"])), UiFormat.reference_distance(float(stats["range"]))])
+			if int(stats["min_range"]) > 0 else UiFormat.reference_distance(float(stats["range"]))],
 		[Texts.t("logistics.m_guidance"), Texts.t("logistics.m_guidance_" + str(stats["guidance"]))],
 		[Texts.t("logistics.m_slots"), Texts.t("hangar_v2.slots_value", [int(stats["capacity_cost"])])],
 		[Texts.t("logistics.m_unit_value"), Texts.t("logistics.credits_value", [UiFormat.group_digits(int(stats["credit_cost"]))])],

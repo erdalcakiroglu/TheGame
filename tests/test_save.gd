@@ -440,7 +440,7 @@ func _test_types(catalog: RefCounted) -> void:
 	var heavy: Dictionary = catalog.get_aircraft("uav_heavy")
 	_check("tedarik: seçilen tipin değerleri ve fiyatı", stats.has("160")
 		and stats.has(Texts.t("hangar_v2.speed_value", [UiFormat.group_digits(roundi(float(heavy["game_stats"]["move_speed"]) * float(heavy["instrument_display"]["speed_scale"])))]))
-		and stats.has(Texts.t("hangar_v2.slots_value", [heavy["game_stats"]["equipment_slots"]])) and stats.has(Texts.t("hangar_v2.camera_value", ["640"]))
+		and stats.has(Texts.t("hangar_v2.slots_value", [heavy["game_stats"]["equipment_slots"]])) and stats.has(Texts.t("distance.km", ["24,6"]))
 		and _all_text(base).contains("1.100 kredi"), stats)
 	base._on_order()
 	await process_frame
@@ -522,7 +522,7 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	prep._info_card.hide()
 	prep.munition_rows["tolun"]["info"].pressed.emit()
 	text = prep._info_card.get_body_text()
-	_check("mühimmat bilgi kartı", prep._info_card.title == "TOLUN" and text.contains("Menzil: 102 km") and text.contains("menzil 1300 birim"), text)
+	_check("mühimmat bilgi kartı", prep._info_card.title == "TOLUN" and text.contains("Menzil: 102 km") and text.contains("menzil 101 km"), text)
 	prep._info_card.hide()
 	SceneFlow.start_mission(self, catalog, {"teber": 1}, "clear", "sample_standard", "ac_4")
 	for i in 3:

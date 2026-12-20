@@ -332,7 +332,7 @@ func _fill_stats(type: Dictionary) -> void:
 	_add_stat("speed", mine["speed"], best["speed"], Texts.t("hangar_v2.speed_value", [UiFormat.group_digits(roundi(mine["speed"]))]))
 	_add_stat("endurance", mine["endurance"], best["endurance"], Texts.t("hangar_v2.endurance_value", [roundi(mine["endurance"])]))
 	_add_stat("slots", mine["slots"], best["slots"], Texts.t("hangar_v2.slots_value", [slots]) if slots > 0 else Texts.t("hangar_v2.slots_none"))
-	_add_stat("camera", mine["camera"], best["camera"], Texts.t("hangar_v2.camera_value", [UiFormat.group_digits(roundi(mine["camera"]))]))
+	_add_stat("camera", mine["camera"], best["camera"], UiFormat.reference_distance(float(mine["camera"])))
 	var signature := float(type["game_stats"].get("radar_signature", 1.0))
 	if signature < 1.0:   # çubuk gizliliği gösterir: iz küçüldükçe dolar
 		_add_stat("signature", 1.0 - signature, 1.0, Texts.t("hangar_v2.signature_value", [roundi(signature * 100.0)]))

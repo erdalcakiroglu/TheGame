@@ -1873,5 +1873,6 @@ Yalnız gezinmedir. Hangar, Görev Merkezi, Tedarik ve Bakım ile Görev Kayıtl
 - Hız, irtifa ve yön şeritlerinin arkasında saydam koyu zemin vardır (`hud.tape_alpha`).
 - "Harita (J)" ve "Üsse Dön (U)" düğmeleri görev kutusunun altında, HUD'un parçasıdır: ölçek, renk teması ve sinematik mod onlara da uygulanır; duraklatma menüsü üstlerini örter.
 - Gerçek ölçekli haritada uçuş ekranındaki mesafeler (üs mesafesi, mini harita menzili, hedef mesafesi, "çok yakın" mesajı) 1 km altında metre, üstünde kilometre olarak yazılır (`unit_m`, §117). Ölçeksiz eski haritada "birim" yazar.
+- Hangar, tedarik, hazırlık ipucu ve bilgi kartındaki kamera ve mühimmat menzilleri de km (1 km altında m) yazılır: katalog değeri §117 formülüyle gerçek uzaklığa çevrilir; oyun değerleri değişmez.
 - Kalan uçuş süresi dakika:saniye biçimindedir.
 - HUD renkleri, renk temaları ve yazı ölçüleri `data/ui_theme.json` › `hud` bölümündedir; yalnız görünümdür.

@@ -2,6 +2,8 @@ extends RefCounted
 ## Arayüz sayı biçimleri. Ayırıcılar dil dosyasından gelir.
 
 const Texts := preload("res://scripts/core/texts.gd")
+const RealRange := preload("res://scripts/systems/real_range.gd")
+const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
 
 
 ## Görevdeki haritanın ölçeği (metre / birim, KURALLAR §117); 0: ölçeksiz eski harita. Görev sahnesi yazar.
@@ -12,10 +14,21 @@ static var map_unit_m := 0.0
 static func distance(units: float) -> String:
 	if map_unit_m <= 0.0:
 		return Texts.t("distance.units", [int(units)])
-	var meters := units * map_unit_m
-	if meters < 1000.0:
-		return Texts.t("distance.m", [int(round(meters / 10.0)) * 10])
-	return Texts.t("distance.km", [("%.1f" % (meters / 1000.0)).replace(".", Texts.t("format.decimal"))])
+	return meters(units * map_unit_m)
+
+
+## Katalogdaki menzil değeri (kamera, mühimmat) görev dışındaki ekranlarda gerçek uzaklık olarak (§117).
+static func reference_distance(value: float) -> String:
+	return meters(RealRange.km(value, 0.0, ViewSettings.read()["range_scale"]) * 1000.0)
+
+
+## "490 m" / "12,4 km"; 100 km ve üstünde ondalıksız.
+static func meters(length: float) -> String:
+	if length < 1000.0:
+		return Texts.t("distance.m", [int(round(length / 10.0)) * 10])
+	var km := length / 1000.0
+	var text := str(int(round(km))) if km >= 100.0 else ("%.1f" % km).replace(".", Texts.t("format.decimal"))
+	return Texts.t("distance.km", [text])
 
 
 ## Binlik ayırıcıyla tam sayı (ör. 49.226).
