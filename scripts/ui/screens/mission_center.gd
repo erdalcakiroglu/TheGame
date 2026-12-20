@@ -309,8 +309,10 @@ func _fill_section(grid: GridContainer, missions: Array) -> void:
 		if GRADE_KINDS.has(grade):
 			card.add_footer(StatusChip.make(GRADE_KINDS[grade], Texts.t("mission_center.grade_" + grade), "stats"))
 		var best: Variant = state.best_scores.get(id)
-		if catalog.mission_requirement(id, state.best_scores, state) != "":   # sıradaki eğitim tamamlanmadan açılmaz (§78)
-			card.add_footer(StatusChip.make(StatusChip.Kind.NEUTRAL, Texts.t("mission_center.card_locked")))
+		var required: String = catalog.mission_requirement(id, state.best_scores, state)
+		if required != "":   # sıradaki eğitim tamamlanmadan açılmaz (§78); hangisi olduğu kartta yazar
+			card.add_footer(StatusChip.make(StatusChip.Kind.NEUTRAL, Texts.t("mission_center.card_requires",
+				[_short_name(str(catalog.get_mission(required).get("display_name", required)))])))
 		elif not mission.get("free_flight", false):
 			card.add_footer(StatusChip.make(StatusChip.Kind.INFO, Texts.t("mission_center.card_best", [int(best)]), "stats")
 				if best != null else StatusChip.make(StatusChip.Kind.NEUTRAL, Texts.t("mission_center.card_new")))
@@ -318,6 +320,11 @@ func _fill_section(grid: GridContainer, missions: Array) -> void:
 		card.chosen.connect(select.bind(id))
 		card.focus_entered.connect(select.bind(id))   # klavye oklarıyla gezinti seçer
 		cards[id] = card
+
+
+## "Eğitim 6: Mezuniyet" → "Eğitim 6": kart etiketine sığsın.
+func _short_name(mission_name: String) -> String:
+	return mission_name.get_slice(":", 0)
 
 
 func _subtitle(mission: Dictionary) -> String:

@@ -1852,3 +1852,10 @@ Yalnız görünümdür (`scripts/view3d/ship_models.gd`); boylar, can, silah ve 
 - **Beyazlatma kaldırıldı:** `view3d.json › target_visual_scale.ship_lighten` 0,45 → **0** (§124'teki açma geçersiz); gemi koyu deniz üstünde kızıl karina, siyah su hattı şeridi, korkuluk ve borda numarasıyla seçilir.
 - Deniz grisi boyalı çelik (levha dikişi ve akıntı izli doku), koyu güverte, baş topu, yakın savunma topları, radomlar, antenler, can filikaları; uçak gemisinde ayrıntılı uçaklar ve güverte işaretleri.
 - Sabit parçalar malzemeye göre tek ağda birleşir.
+
+## 142. Arayüz düzeni, 1. adım (kullanıcı kararı, 20 Aralık 2026: "sırası ile devam et, Inter'e geçebiliriz, parametrik değişkenleri global bir dosyadan okuyabiliriz")
+Yalnız görünümdür.
+- **Ortak değerler:** renk, yazı boyutu, boşluk, ölçü, hareket süresi ve yazı tipi yolları `data/ui_theme.json` içindedir (`ui_tokens.gd` okur). Uçuş ekranının renk temaları ayrıdır.
+- **Yazı tipi:** Consolas yerine **Inter** (SIL OFL; `assets/fonts/`), eş genişlikli rakamlarla. Gövde 18 → 19, küçük 15 → 16 (1080p ölçüsü); soluk metin `9CB1BF` → `AFC2CF`; üst şerit 72 → 74 (büyüyen yazı sığsın).
+- **Ana menü:** kamera hangar kapı kanatlarının içinde kalıyordu; uçağa yaklaştırıldı.
+- **Görev Merkezi:** kilitli kart hangi görevin beklendiğini yazar; Girit resmi yeni zeminden üretilir (`tools/map/preview.py`).

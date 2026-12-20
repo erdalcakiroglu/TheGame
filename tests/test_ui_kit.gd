@@ -56,11 +56,22 @@ func _tokens() -> void:
 
 
 func _token(token_name: String) -> Color:
-	return (UiTokens as GDScript).get_script_constant_map()[token_name]
+	return (UiTokens as GDScript).get(token_name)
 
 
 func _fonts() -> void:
 	print("font ailesi: ", UiFonts.loaded_family())
+	var Tokens: GDScript = load("res://scripts/ui/kit/ui_tokens.gd")
+	var theme: Dictionary = Tokens.read_theme()
+	_check("tema dosyası okunur ve uygulanır", not theme.is_empty() and Tokens.FONT_BODY == int(theme.font_size.body)
+		and Tokens.TEXT_MUTED == Color(str(theme.colors.text_muted)), theme.keys())
+	var unknown: Array = []
+	for group: Array in [["colors", ""], ["font_size", "FONT_"], ["space", "SPACE_"], ["size", ""], ["motion", ""]]:
+		for key: String in theme.get(group[0], {}):
+			if Tokens.get(str(group[1]) + key.to_upper()) == null:
+				unknown.append(key)
+	_check("tema dosyasındaki her anahtar tanınır", unknown.is_empty(), unknown)
+	_check("yazı tipi Inter", UiFonts.loaded_family() == "Inter", UiFonts.loaded_family())
 	var sample := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?/%+-·—"
 	_check("yazı tipi İngilizce karakterleri kapsar", UiFonts.covers(sample), UiFonts.loaded_family())
 	_check("yazı tipi Türkçe karakterleri kapsar", UiFonts.covers("çğıİöşüÇĞÖŞÜ"), UiFonts.loaded_family())

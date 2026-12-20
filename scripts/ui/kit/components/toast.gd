@@ -9,7 +9,7 @@ const OptionsService := preload("res://scripts/core/options_service.gd")
 
 enum Kind { INFO, SUCCESS, WARNING, DANGER }
 
-const COLORS := {Kind.INFO: UiTokens.INFO, Kind.SUCCESS: UiTokens.ACCENT, Kind.WARNING: UiTokens.WARNING, Kind.DANGER: UiTokens.DANGER}
+var COLORS := {Kind.INFO: UiTokens.INFO, Kind.SUCCESS: UiTokens.ACCENT, Kind.WARNING: UiTokens.WARNING, Kind.DANGER: UiTokens.DANGER}
 const ICONS := {Kind.INFO: "info", Kind.SUCCESS: "check", Kind.WARNING: "warning", Kind.DANGER: "danger"}
 
 var _icon: TextureRect

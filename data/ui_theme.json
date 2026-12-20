@@ -1,0 +1,28 @@
+{
+  "_comment": "Arayüz görünümünün ortak değerleri (KURALLAR §142). Ölçüler 1920x1080 referansıyla; oyun kuralı içermez.",
+  "font": {
+    "regular": "res://assets/fonts/Inter-Regular.ttf",
+    "bold": "res://assets/fonts/Inter-Bold.ttf",
+    "tabular_numbers": true
+  },
+  "colors": {
+    "bg_base": "0B121B",
+    "surface_1": "15232E",
+    "surface_2": "192B36",
+    "surface_border": "344854",
+    "accent": "69DCC2",
+    "action_fill": "286E5E",
+    "text_primary": "E4EDF4",
+    "text_muted": "AFC2CF",
+    "warning": "E4B76F",
+    "danger": "E16B6B",
+    "info": "7EBCE3"
+  },
+  "font_size": { "logo": 60, "screen_title": 36, "panel_title": 24, "body": 19, "small": 16, "kpi": 38 },
+  "space": { "xs": 4, "s": 8, "m": 12, "l": 16, "xl": 24, "xxl": 32 },
+  "size": {
+    "radius": 8, "button_height": 48, "icon": 22, "screen_edge": 28, "top_bar": 74,
+    "nav_width": 240, "nav_compact": 76, "action_bar": 72, "compact_width": 1100
+  },
+  "motion": { "hover_seconds": 0.12, "panel_seconds": 0.2 }
+}

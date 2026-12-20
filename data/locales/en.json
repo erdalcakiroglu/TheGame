@@ -345,6 +345,7 @@
   "mission_center.empty_title": "No missions",
   "mission_center.empty_message": "No missions were found in the mission catalog.",
   "mission_center.card_locked": "Locked",
+  "mission_center.card_requires": "First: %s",
   "mission_center.locked_reason": "Complete \"%s\" first.",
   "mission_center.steps_title": "Steps",
   "briefing.title": "Mission Briefing",

@@ -345,6 +345,7 @@
   "mission_center.empty_title": "Görev yok",
   "mission_center.empty_message": "Görev kataloğunda görev bulunamadı.",
   "mission_center.card_locked": "Kilitli",
+  "mission_center.card_requires": "Önce: %s",
   "mission_center.locked_reason": "Önce \"%s\" görevini tamamla.",
   "mission_center.steps_title": "Adımlar",
   "briefing.title": "Görev Hazırlığı",

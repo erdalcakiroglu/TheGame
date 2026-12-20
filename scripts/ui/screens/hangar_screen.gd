@@ -144,7 +144,7 @@ func _build_details(parent: Control) -> void:
 	panel.custom_minimum_size = Vector2(UiTokens.px(420), 0)
 	parent.add_child(panel)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_M))
+	column.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))
 	panel.add_child(column)
 	name_label = Label.new()
 	name_label.theme_type_variation = "KitScreenTitle"

@@ -1,9 +1,8 @@
 extends RefCounted
-## Arayüz fontu: Consolas (kullanıcı kararı, 8 Aralık 2026). Consolas Microsoft lisanslıdır ve oyunla dağıtılamaz;
-## bu yüzden dosya olarak eklenmez, Godot `SystemFont` ile kurulu sistemden okunur. Bulunamazsa sırayla
-## yedek eşit genişlikli fontlar, en sonda Godot'nun gömülü varsayılan fontu kullanılır.
+## Arayüz fontu: Inter (kullanıcı kararı, 20 Aralık 2026; SIL OFL, `assets/fonts/LICENSE.txt`). Dosya yolları ve
+## eş genişlikli rakam seçimi `data/ui_theme.json` içindedir. Dosya yüklenemezse Godot'nun gömülü fontu kullanılır.
 
-const FAMILIES := ["Consolas", "Cascadia Mono", "Cascadia Code", "Courier New", "monospace"]
+const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
 
 static var _regular: Font
 static var _bold: Font
@@ -11,20 +10,20 @@ static var _bold: Font
 
 static func regular() -> Font:
 	if _regular == null:
-		_regular = _make(400)
+		_regular = _make(UiTokens.FONT_REGULAR)
 	return _regular
 
 
 static func bold() -> Font:
 	if _bold == null:
-		_bold = _make(700)
+		_bold = _make(UiTokens.FONT_BOLD)
 	return _bold
 
 
-## Gerçekte yüklenen font ailesi (rapor ve test için); sistem fontu yoksa boş.
+## Gerçekte yüklenen font ailesi (rapor ve test için).
 static func loaded_family() -> String:
-	var font := regular()
-	return font.get_font_name() if font != null else ""
+	var font := regular() as FontVariation
+	return font.base_font.get_font_name() if font != null and font.base_font != null else ""
 
 
 ## Metindeki her karakteri font (veya yedekleri) çizebiliyor mu.
@@ -39,12 +38,11 @@ static func covers(text: String) -> bool:
 	return true
 
 
-static func _make(weight: int) -> Font:
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(FAMILIES)
-	font.font_weight = weight
-	font.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
-	font.hinting = TextServer.HINTING_LIGHT
-	font.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
-	font.fallbacks = [ThemeDB.fallback_font]   # Consolas yoksa bile her karakter çizilir
+static func _make(path: String) -> Font:
+	var font := FontVariation.new()
+	var file := load(path) as Font if ResourceLoader.exists(path) else null
+	font.base_font = file if file != null else ThemeDB.fallback_font
+	font.fallbacks = [ThemeDB.fallback_font]   # dosyada olmayan karakter de çizilir
+	if UiTokens.TABULAR_NUMBERS:   # sayaç ve tablolarda rakamlar kaymaz
+		font.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("tnum"): 1}
 	return font

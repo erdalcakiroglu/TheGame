@@ -8,7 +8,7 @@ const AircraftCatalog := preload("res://scripts/view3d/aircraft/catalog.gd")
 const Models := preload("res://scripts/view3d/models.gd")
 
 ## Kamera uçağın önünde, hangar kapısına yakın durur ve uçağa bakar; ileri-geri yavaş bir yay çizer.
-const CAMERA_OFFSET := Vector3(-22.0, 6.0, 26.0)   # uçaktan kameraya (üs eksenleri); kamera hangarın içinde kalır
+const CAMERA_OFFSET := Vector3(-16.0, 5.0, 19.0)   # uçaktan kameraya; daha uzakta hangar kapı kanatlarının içinde kalır
 const LOOK_HEIGHT := 2.0
 const SWAY_SECONDS := 70.0
 const SWAY_DEGREES := 9.0
