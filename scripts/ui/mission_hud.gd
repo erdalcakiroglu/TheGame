@@ -382,7 +382,7 @@ func _part_text(result: Dictionary) -> String:
 	if defense == null:
 		return ""
 	if result["part"] == "sensor":
-		return Texts.t("attack.part_sensor_" + defense.sensor, [int(defense.weapon_range), int(defense.get_base_range())])
+		return Texts.t("attack.part_sensor_" + defense.sensor, [UiFormat.distance(defense.weapon_range), UiFormat.distance(defense.get_base_range())])
 	return Texts.t("attack.part_launcher", [defense.fire_interval, defense.lock_seconds])
 
 

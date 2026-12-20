@@ -31,6 +31,14 @@ func setup(aircraft: Node2D, catalog: RefCounted) -> void:
 	visible = false
 
 
+## HUD görünümü (KURALLAR §145): HUD'un yazı tipi, ölçüsü ve zemini. scale: HUD ölçeği.
+func apply_hud_style(ui_theme: Theme, box: StyleBox, font_size: int, color: Color) -> void:
+	theme = ui_theme
+	add_theme_stylebox_override("panel", box)
+	_label.add_theme_font_size_override("font_size", font_size)
+	_label.add_theme_color_override("font_color", color)
+
+
 ## null verilirse panel kapanır.
 func show_target(target: Node2D) -> void:
 	_target = target
@@ -75,11 +83,11 @@ func refresh() -> void:
 	if protection is Dictionary and not protection.is_empty():
 		lines.append(Texts.t("info.protection", [int(protection["armor"]), int(protection["hit_penalty"])]))
 	if "fire_interval" in _target:   # hava savunması
-		lines.append(Texts.t("info.defense", [int(_target.weapon_range), int(_target.ceiling_m), int(_target.hit_chance),
+		lines.append(Texts.t("info.defense", [UiFormat.distance(_target.weapon_range), int(_target.ceiling_m), int(_target.hit_chance),
 			_target.damage_to_aircraft]))
 		lines.append(Texts.t("info.sensor_" + _target.sensor))
 		if _target.sensor_damage > 0:
-			lines.append(Texts.t("info.part_sensor", [int(_target.weapon_range), int(_target.get_base_range())]))
+			lines.append(Texts.t("info.part_sensor", [UiFormat.distance(_target.weapon_range), UiFormat.distance(_target.get_base_range())]))
 		if _target.launcher_damage > 0:
 			lines.append(Texts.t("info.part_launcher", [_target.fire_interval, _target.get_base_interval()]))
 	var onboard: Node2D = _target.get("onboard_defense")   # gemideki savunma (KURALLAR §67)
@@ -87,7 +95,7 @@ func refresh() -> void:
 		if onboard.is_disabled:
 			lines.append(Texts.t("info.onboard_silent"))
 		else:
-			lines.append(Texts.t("info.onboard", [Texts.t("info.defense", [int(onboard.weapon_range), int(onboard.ceiling_m),
+			lines.append(Texts.t("info.onboard", [Texts.t("info.defense", [UiFormat.distance(onboard.weapon_range), int(onboard.ceiling_m),
 				int(onboard.hit_chance), onboard.damage_to_aircraft])]))
 	_label.text = "\n".join(lines)
 	# Sağ alt köşe sabit kalır; satır sayısı azalınca panel de küçülür.

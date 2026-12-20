@@ -192,7 +192,7 @@ func _init() -> void:
 	info.refresh()
 	_check("menzil dışı yazar", info.get_text().contains("MAM-C: menzil dışı"), info.get_text())
 	scene.inspect_at(_screen_of(scene, defense))
-	_check("savunma bilgisi", info.get_text().contains("Menzili 360, tavan 4000 m, isabet %55, hasar 25"), info.get_text())
+	_check("savunma bilgisi", info.get_text().contains("Menzili 360 birim, tavan 4000 m, isabet %55, hasar 25"), info.get_text())
 	scene.inspect_at(_screen_of(scene, defense) + Vector2(400, 200))
 	_check("boşluk tıklaması: panel kapanır, tek araç seçili kalır", not info.visible and aircraft.is_selected, [])
 

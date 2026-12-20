@@ -475,6 +475,9 @@ func _place_target_info() -> void:
 	if target_info == null or equipment_box == null:
 		return
 	var s := effective_scale()
+	var box := HudStyle.panel_box(0.72, false)
+	box.set_content_margin_all(HudStyle.px(10) * s)
+	target_info.apply_hud_style(UiThemeV2.get_theme(), box, int(round(HudStyle.px(HudStyle.SMALL_SIZE + 1) * s)), HudStyle.SECONDARY)
 	target_info.offset_right = -HudStyle.px(HudStyle.EDGE) * s
 	target_info.offset_bottom = -(equipment_box.size.y + HudStyle.px(HudStyle.EDGE) + HudStyle.px(10)) * s
 

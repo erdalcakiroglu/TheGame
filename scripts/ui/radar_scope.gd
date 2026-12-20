@@ -87,8 +87,10 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([center + Vector2(0, -7), center + Vector2(5, 5), center + Vector2(-5, 5)]), Color.WHITE)
 	# Mesafe yazısı altta durur; kuzey harfi alta denk gelirse üste geçer (üst üste binmesinler).
 	var range_y := -radius + 22.0 if north.y > radius * 0.5 and absf(north.x) < 40.0 else radius - 6.0
-	draw_string(font, center + Vector2(-26, range_y), UiFormat.distance(scale_range),
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.7, 0.85, 0.85))
+	var range_at := center + Vector2(-26, range_y)
+	# Koyu kontur: yazı, altına denk gelen üs veya hedef işaretinin üstünde de okunur.
+	draw_string_outline(font, range_at, UiFormat.distance(scale_range), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 5, Color(0.02, 0.08, 0.09))
+	draw_string(font, range_at, UiFormat.distance(scale_range), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.7, 0.85, 0.85))
 
 
 func _draw_sensors(center: Vector2) -> void:
