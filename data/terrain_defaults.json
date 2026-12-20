@@ -40,8 +40,8 @@
     "rivers": []
   },
   "ground": {
-    "grass": {"saturation": 0.45, "brightness": 1.05, "tint": [1.62, 1.44, 1.2], "uv_scale": 0.22, "normal_depth": 0.2},
-    "rock": {"saturation": 0.4, "brightness": 1.0, "tint": [1.85, 1.75, 1.5], "normal_depth": 0.35}
+    "grass": {"uv_scale": 0.09, "normal_depth": 0.6},
+    "rock": {"tint": [1.45, 1.38, 1.25], "normal_depth": 0.8}
   },
   "vegetation": {
     "seed": 34817,

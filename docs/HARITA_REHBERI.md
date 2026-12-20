@@ -41,7 +41,7 @@ Bütün araçlar ölçüleri buradan okur. Örnekler: [girit.json](../tools/maps
 | `size_units` | Harita boyu, oyun birimi: [en, boy] | [30720, 12288] | [3072, 3072] |
 | `docs` | Yükseklik ve kabartma resimlerinin klasörü | `docs/girit` | `build/maps/meis` |
 | `peak_m` | En yüksek noktanın beklenen aralığı (yanlış bölge seçimini yakalar; isteğe bağlı) | [2440, 2460] | [600, 1400] |
-| `surface` | Zemin görünümü: `sand_below_m` (kum kuşağı), `rock_slope` [eşik, çarpan], `rock_height_m` [başlangıç, geçiş], `ramp_m` ve aynı uzunlukta `tone` (yüksekliğe göre renk) | yaz tonu (KURALLAR §107) | aynı ton |
+| `surface` | Zemin görünümü: `sand_below_m` (kum kuşağı), `rock_slope` [eşik, çarpan], `rock_height_m` [başlangıç, geçiş], `ramp_m` ve aynı uzunlukta `tone` (yüksekliğe göre renk); varsa `paint` rengi ve kayayı `tools/map/paint.py` ile yeniden boyar (yeşil/kuru lekeler, KURALLAR §139) | yaz tonu (KURALLAR §107) | aynı ton |
 | `base_layouts` | Hava üssü yerleşim dosyaları, `map.json › air_bases` sırasıyla | 3 üs | 1 pist |
 
 Boyut ve ölçek seçimi:

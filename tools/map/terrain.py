@@ -157,6 +157,10 @@ import level  # noqa: E402  (üs alanları, KURALLAR §132)
 
 field = level.Terrain(dest)
 print(level.level(field, config.get("pads", []), config), "samples levelled")
+import paint  # noqa: E402  (zemin rengi, KURALLAR §139)
+
+if __name__ == "__main__":
+    print(paint.paint(field, config), "regions painted")
 field.save(dest)
 print(blocks,"regions",dest.stat().st_size,"bytes")
 row, col = np.unravel_index(heights.argmax(), heights.shape)

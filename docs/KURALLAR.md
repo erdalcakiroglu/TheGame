@@ -1834,3 +1834,10 @@ Büyütülmüş deniz üssünde (`scale` > 1, §132) kutu çizimler yerine §133
 - **Kilit öğüdü:** uzun menzilli kara savunması (menzil ≥ `ui_settings.terrain_hint_range` = 3000 birim; Girit'te yalnız Patriot) kilitlendiğinde uçak alçak kademede değilse "Alçal: dağlar seni gizleyebilir" yazar.
 - **Boşa atış:** hedefe yoldaki mühimmatın toplam hasarı kalan cana yetiyorsa tıklama atış yapmaz, "mühimmat yolda" yazar; `ui_settings.confirm_shot_seconds` = 6 sn içinde yeniden tıklanırsa atılır. İsabet zarı açığa vurulmaz: mühimmat ıskalarsa uyarı varışta kalkar.
 - **Brifing:** Girit Harekâtı açıklamasında alçaktan sızma ve SOM-J anlatılır.
+
+## 139. Yeşil Girit zemini (GİRİT-3, kullanıcı kararı, 20 Aralık 2026: "Girit çok kayalık ve soluk duruyor" → "uygula")
+§107 ve §134'ün yaz zemini yerine eski harekât haritalarının renk düzeni kullanılır. Yalnız görünümdür; yükseklik, görüş ve savunma kuralları değişmez.
+- **Renk** (`tools/maps/girit.json › surface.paint`, `tools/map/paint.py`): gölge 0,92 ± 0,22 (leke boyu 100 birim), nemli yeşil [0,64 0,91 0,84] ile kuru toprak [1,04 0,83 0,69] arasında nem lekeleri (400 birim); 80–380 m altındaki vadiler daha nemli. Kıyı kumu gölge renginde kalır.
+- **Kaya:** eğim eşiği 0,3 (×1,7) → **0,45 (×1,2)**, yükseklik 830–1850 m → **1500–2100 m**.
+- **Doku** (`data/terrain_defaults.json › ground`): çim kendi rengiyle, döşeme 0,09, kabartma 0,6; kaya tonu [1,45 1,38 1,25], kabartma 0,8. §107 tablosu ve §134 değerleri geçersizdir.
+- Paket yeniden mühürlendiği için eski yarım Girit görev kaydı açılmaz.
