@@ -61,6 +61,15 @@ static func _disc_valid(d: Variant) -> bool:
 	return d is Array and d.size() == 3 and _number(d[0], -100000, 100000) and _number(d[1], -100000, 100000) and _number(d[2], 5, 500)
 
 
+## Servis yolu (KURALLAR §147): en az iki [x, y] noktalı çizgi.
+static func _road_valid(road: Variant) -> bool:
+	return road is Array and road.size() >= 2 and road.size() <= 5000 and road.all(_road_point_valid)
+
+
+static func _road_point_valid(p: Variant) -> bool:
+	return p is Array and p.size() == 2 and _number(p[0], -100000, 100000) and _number(p[1], -100000, 100000)
+
+
 static func vegetation_valid(v: Dictionary) -> bool:
 	if not _integer(v.get("seed")) or not _number(v.get("density"), 0.1, 1.5):
 		return false
@@ -134,6 +143,13 @@ static func vegetation_valid(v: Dictionary) -> bool:
 	var forests: Variant = v.get("forests", [])
 	if not (forests is Array and forests.size() <= 2000 and _number(v.get("forest_spacing", 11), 5, 100)
 			and forests.all(_disc_valid)):
+		return false
+	var roads: Variant = v.get("service_roads", [])
+	var style: Variant = v.get("service_road", {})
+	if not (roads is Array and roads.size() <= 200 and roads.all(_road_valid) and style is Dictionary
+			and _number(style.get("width", 1.6), 0.5, 20) and _number(style.get("step", 4), 1, 40)
+			and _number(style.get("lift", 0.25), 0, 5) and _number(style.get("draw", 9000), 100, 40000)
+			and _number(style.get("clearance", 2.5), 0, 20)):
 		return false
 	var dunes: Variant = v.get("dunes")
 	return dunes is Dictionary and _number(dunes.get("sample_area"), 500, 1e6) and _number(dunes.get("max_m"), 0, 50) \

@@ -68,6 +68,29 @@ func _init() -> void:
 	verify(plants.forests.size() == 520 and Packages.vegetation_valid(plants), "Orman kümeleri geçerli")
 	plants.forests = [[0, 0, 9000]]
 	verify(not Packages.vegetation_valid(plants), "Bozuk orman dairesi reddedilir")
+	# Askerî servis yolları (KURALLAR §147): beş yol, hepsi karada; tek noktalı yol reddedilir.
+	var heights: RefCounted = load("res://scripts/data/package_heights.gd").open(catalog.get_map("girit").terrain_path)
+	var half := Vector2(catalog.get_map("girit").world_size[0], catalog.get_map("girit").world_size[1]) / 2.0
+	plants = catalog.get_map("girit").vegetation.duplicate(true)
+	var wet_points := 0
+	for road in plants.service_roads:
+		for point in road:
+			if heights.height(half + Vector2(point[0], point[1])) <= 0.0:
+				wet_points += 1
+	verify(plants.service_roads.size() == 5 and wet_points == 0, "Beş servis yolu, hepsi karada (%d denizde)" % wet_points)
+	var through := 0
+	for road in plants.service_roads:
+		for point in road:
+			for air_base in catalog.get_map("girit").air_bases:
+				for area in air_base.clear:
+					var outline := PackedVector2Array()
+					for p in area.points:
+						outline.append(Vector2(p[0], p[1]))
+					if Geometry2D.is_point_in_polygon(half + Vector2(point[0], point[1]), outline):
+						through += 1
+	verify(through == 0, "Servis yolları hava üslerinin içinden geçmez (%d nokta)" % through)
+	plants.service_roads = [[[0, 0]]]
+	verify(not Packages.vegetation_valid(plants), "Bozuk servis yolu reddedilir")
 	var wrong := ground.duplicate(true)
 	wrong.grass["tint"] = [1, 1]
 	verify(not Packages.ground_valid(wrong) and not Packages.ground_valid({"lava": {}}) and not Packages.ground_valid([]), "Bozuk zemin kuralı reddedilir")

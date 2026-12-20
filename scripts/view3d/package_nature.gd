@@ -2,6 +2,9 @@ extends "res://scripts/view3d/vegetation.gd"
 ## Yükseklik ve eğime bağlı görsel dağılım. Gerçek parsel ve bitki konumu verisi içermez.
 const Trees := preload("res://scripts/view3d/package_trees.gd")
 const Rock := preload("res://scripts/view3d/outcrops.gd")
+const ROAD_SHADER := preload("res://scripts/view3d/road.gdshader")
+const ROAD_CELL := 2.0       # ağaç temizliği için yol ızgarası (birim)
+const ROAD_CHUNK := 64       # bir yol ağındaki en çok parça: uzak parçalar ayrı ayrı elenir
 var counts := {}
 var landmarks := {}
 var _height: Callable
@@ -15,6 +18,8 @@ var _blocked_box := Rect2()
 ## Bitki boyu ve aralığı birimle tanımlıdır (ağaçlar okunabilirlik için abartılıdır); ölçekle değişmez.
 var _unit_m := 10.0
 var _origin := Vector2.ZERO   # haritanın ortası; yer işareti hedefleri buna göre verilir
+var road_paths: Array[PackedVector2Array] = []   # servis yolları (KURALLAR §147), sık örneklenmiş
+var _road_cells := {}        # Vector2i → true: bu karelere bitki dikilmez
 
 ## Bitkileri `rules` (KURALLAR §106; `terrain_defaults.json › vegetation` + paketin `vegetation.json`) ile dağıtır.
 ## Tür, yükseklik kuşağından, ağaç sınırından ve nemden (gürültü + batı/kuzey eğimi) seçilir.
@@ -42,6 +47,7 @@ func populate(bounds: Rect2, sample: Callable, rules: Dictionary, clear: Array =
 	var origin := bounds.get_center()
 	_origin = origin
 	var half := bounds.size / 2.0
+	_plan_service_roads(origin)
 	var radius := float(rules.cluster_radius)
 	for i in int(bounds.get_area() * float(rules.density) / float(rules.cluster_area)):
 		var center := bounds.position + Vector2(_rng.randf(), _rng.randf()) * bounds.size
@@ -95,7 +101,71 @@ func populate(bounds: Rect2, sample: Callable, rules: Dictionary, clear: Array =
 	for kind in Trees.SHRUBS:
 		_flush(kind, Trees.new().build(kind, bark_leaves), float(rules.draw.dune if kind == "dune" else rules.draw.shrub))
 	_cliffs(bounds)
+	_build_service_roads()
 	_height = Callable()
+
+
+## Askerî servis yolları (KURALLAR §147): paketin verdiği çizgiler sık örneklenir, altlarına bitki dikilmez.
+## Yalnız görüntüdür; oyun kuralını etkilemez.
+func _plan_service_roads(origin: Vector2) -> void:
+	road_paths.clear()
+	_road_cells.clear()
+	var style: Dictionary = _rules.get("service_road", {})
+	var step := float(style.get("step", 3.0))
+	var reach := float(style.get("width", 1.6)) / 2.0 + float(style.get("clearance", 2.5))
+	var span := int(ceil(reach / ROAD_CELL))
+	for road: Array in _rules.get("service_roads", []):
+		var path := PackedVector2Array([origin + Vector2(road[0][0], road[0][1])])
+		for i in range(1, road.size()):
+			var to := origin + Vector2(road[i][0], road[i][1])
+			var from := path[path.size() - 1]
+			var parts := maxi(1, int(ceil(from.distance_to(to) / step)))
+			for k in range(1, parts + 1):
+				path.append(from.lerp(to, float(k) / parts))
+		road_paths.append(path)
+		for point in path:
+			var cell := Vector2i((point / ROAD_CELL).floor())
+			for x in range(-span, span + 1):
+				for y in range(-span, span + 1):
+					_road_cells[cell + Vector2i(x, y)] = true
+
+
+## Toprak yol şeridi: her noktada iki kenar ve orta araziye oturur.
+func _build_service_roads() -> void:
+	var style: Dictionary = _rules.get("service_road", {})
+	var half := float(style.get("width", 1.6)) / 2.0
+	var lift := float(style.get("lift", 0.4))
+	var material := ShaderMaterial.new()
+	material.shader = ROAD_SHADER
+	material.set_shader_parameter("paved", false)
+	material.set_shader_parameter("half_width", half)
+	for path in road_paths:
+		var from := 0
+		while from < path.size() - 1:
+			var to := mini(from + ROAD_CHUNK, path.size() - 1)
+			var surface := SurfaceTool.new()
+			surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for i in range(from, to + 1):
+				var side := (path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]).orthogonal().normalized()
+				for across in [-1.0, 0.0, 1.0]:
+					var at: Vector2 = path[i] + side * half * across
+					surface.set_normal(Vector3.UP)
+					surface.set_uv(Vector2(across, -1.0))
+					surface.add_vertex(Vector3(at.x, float(_height.call(at)) + lift, at.y))
+			for i in to - from:
+				for lane in 2:
+					var a := i * 3 + lane
+					for index in [a, a + 1, a + 3, a + 1, a + 4, a + 3]:
+						surface.add_index(index)
+			var instance := MeshInstance3D.new()
+			instance.mesh = surface.commit()
+			instance.material_override = material
+			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			instance.visibility_range_end = float(style.get("draw", 9000.0))
+			instance.visibility_range_end_margin = 200.0
+			instance.add_to_group(&"service_road")
+			add_child(instance)
+			from = to
 
 
 ## Orman kümeleri (KURALLAR §140): paketin verdiği daireler sık ağaçla dolar; tür yükseklik kuşağından gelir.
@@ -203,6 +273,8 @@ func _store(kind: String, pose: Transform3D, tint: Color) -> void:
 	for disc: Array in (_clear if _clear_box.has_point(point) else []):
 		if point.distance_squared_to(disc[0]) < disc[1] * disc[1]:
 			return
+	if _road_cells.has(Vector2i((point / ROAD_CELL).floor())):
+		return
 	if _blocked_box.has_point(point) and _blocked.call(point):
 		return
 	_groups[kind][0].append(pose)

@@ -63,7 +63,7 @@ def main():
     path = package / "vegetation.json"
     plants = json.loads(path.read_text(encoding="utf-8"))
     plants["forests"] = discs
-    lines = ["  %s: %s" % (json.dumps(k), json.dumps(v, separators=(",", ":") if k == "forests" else (", ", ": ")))
+    lines = ["  %s: %s" % (json.dumps(k), json.dumps(v, separators=(",", ":") if k in ("forests", "service_roads") else (", ", ": ")))
              for k, v in plants.items()]
     path.write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8", newline="\n")
     print(forests, "forests,", len(discs), "discs")

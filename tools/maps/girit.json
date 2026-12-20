@@ -19,6 +19,13 @@
     "tone": [[222, 214, 190], [246, 230, 198], [244, 224, 190], [232, 222, 192], [216, 215, 194],
              [230, 222, 196], [246, 236, 214], [247, 241, 228], [255, 255, 253]]
   },
+  "roads": {"grid": 24, "max_slope": 0.3, "slope_cost": 60, "min_height_m": 3, "base_margin": 14, "step": 12, "links": [
+    ["souda_ab - patriot", [8515, 2795], [8330, 2720]],
+    ["souda_ab - souda_nb", [8515, 2795], [8540, 3320]],
+    ["souda_ab - marathi", [8515, 2795], [8690, 3320]],
+    ["souda_ab - kastelli", [8515, 2795], [19035, 6850]],
+    ["kastelli - tympaki", [19035, 6850], [14202, 8095]]
+  ]},
   "forests": {"seed": 5, "count": 130, "discs": 4, "radius": [60, 125], "height_m": [40, 1200], "max_slope": 0.45, "keep": 700},
   "base_layouts": ["tools/base/layouts/girit/souda_ab.json", "tools/base/layouts/girit/kastelli.json", "tools/base/layouts/girit/tympaki.json"],
   "pads": [

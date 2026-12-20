@@ -1877,3 +1877,20 @@ Yalnız gezinmedir. Hangar, Görev Merkezi, Tedarik ve Bakım ile Görev Kayıtl
 - Hedef bilgisi kutusu HUD yazı tipi, ölçeği ve zeminiyle çizilir; savunma ve gemi silah menzilleri de km (m) yazar.
 - Kalan uçuş süresi dakika:saniye biçimindedir.
 - HUD renkleri, renk temaları ve yazı ölçüleri `data/ui_theme.json` › `hud` bölümündedir; yalnız görünümdür.
+
+## 146. Yükseltilen zirvelerin savunmadan saklanmaya etkisi (ölçüm)
+
+Girit Harekâtı'ndaki altı savunma için, menzil içindeki noktalarda arazinin görüşü kestiği pay (eski arazi → yeni arazi, TB2):
+
+- Alçak kademe (1.000 m): toplam %6,88 → %6,89.
+- Orta kademe (3.050 m): toplam %2,19 → %2,32 (yalnız Patriot: %17,8 → %18,9).
+
+Sonuç: zirveleri yükseltmek oynanışı pratikte değiştirmiyor. Tor bataryalarının 12 km'lik çevresi düz olduğu için onlara karşı alçakta da saklanılamaz. Hiçbir oyun değeri değiştirilmedi.
+
+## 147. Girit askerî servis yolları (kullanıcı onayı, 20 Aralık 2026)
+
+- Askerî tesisleri birbirine bağlayan toprak yollar: Souda Hava Üssü – Patriot mevzisi, Souda Deniz Üssü ve Marathi; Souda – Kastelli (146 km); Kastelli – Tympaki (58 km).
+- Doğudaki Kyriamadi deniz üssü ayrı bir adacıktadır; yolu yoktur. İHA ana üssü adasında da yol çizilmez.
+- Yollar `tools/map/roads.py` ile araziye göre hesaplanır (denizden, dik yamaçtan ve üs alanlarından kaçınır; üs kapısında biter) ve paketin `vegetation.json › service_roads` listesine yazılır. Uçlar ve ayarlar `tools/maps/girit.json › roads`.
+- Görünüm `terrain_defaults.json › vegetation.service_road`: genişlik 1,6 birim (16 m), yolun altında ve yanında bitki dikilmez.
+- Yalnız görüntüdür: görüş, savunma, hedef ve puan kuralları değişmez; trafik ve sivil yapı yoktur.
