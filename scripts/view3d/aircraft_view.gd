@@ -159,7 +159,9 @@ func _load_body(type_id: String, title: String, scale_factor: float) -> void:
 	if vapor == null:
 		vapor = VaporCone.new()
 		add_child(vapor)
-	vapor.settings = vapor_settings if _exhaust != null else {}   # yalnız jetlerde
+	# Yalnız jetlerde; uzun ince kanatlı (yavaş, yüksek irtifa) uçakta bulut oluşmaz.
+	var slender := bounds.size.x / bounds.size.z > float(vapor_settings.get("max_span_ratio", INF))
+	vapor.settings = vapor_settings if _exhaust != null and not slender else {}
 	vapor.scale = Vector3.ONE * scale_factor
 	vapor.shape(bounds, _wing_height(body))
 	_collect_skins(body)

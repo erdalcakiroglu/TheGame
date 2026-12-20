@@ -25,6 +25,13 @@ func _init() -> void:
 	var size: Vector3 = vapor.get_child(0).mesh.get_aabb().size
 	_check("bulut kanatları sarar ve basıktır", size.x > 5.0 and size.y < size.x * 0.5, size)
 	_check("pervaneli uçakta bulut yok", not prop[1].vapor.visible, prop[1].vapor.strength)
+	var glider := _view(catalog, settings, "uav_hasandag")
+	glider[1].game_speed = 5.0
+	_fly(glider[0], glider[1], 20)
+	_check("uzun ince kanatlı jette bulut yok", not glider[1].vapor.visible, glider[1].vapor.strength)
+	for id in ["uav_anka3", "uav_kizilelma", "uav_honaz"]:
+		var other := _view(catalog, settings, id)
+		_check("%s: bulut ayarı açık" % id, not other[1].vapor.settings.is_empty(), id)
 	jet[1].game_speed = 2.0
 	_fly(jet[0], jet[1], 40)
 	_check("5x altında bulut söner", not vapor.visible and vapor.strength == 0.0, vapor.strength)
