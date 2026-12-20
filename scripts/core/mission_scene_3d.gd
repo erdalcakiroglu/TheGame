@@ -448,6 +448,9 @@ func _setup_weather_3d(map_seed: int) -> void:
 	effects_3d.night = daytime_id == "night"
 	part_effects.night = effects_3d.night
 	aircraft_view.night = daytime_id == "night"
+	var jet_vapor: Dictionary = _view_settings.get("jet_vapor", {})
+	aircraft_view.vapor.set_light(float(jet_vapor.get("daytime_light", {}).get(daytime_id, 1.0))
+		* float(jet_vapor.get("weather_light", {}).get(weather_id, 1.0)))
 
 
 ## Görevin gün saati: seçenek "random" ise görev seed'inden (kayıttan dönen görevde kaydedilen saat); yalnız görünümdür.

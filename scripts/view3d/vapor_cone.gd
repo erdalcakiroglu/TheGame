@@ -37,6 +37,7 @@ void fragment() {
 
 var settings := {}     # data/view3d.json › jet_vapor: min_speed, fade_seconds, alpha, color, length, width, height
 var strength := 0.0    # 0 görünmez, 1 tam
+var light := 1.0       # ortam ışığı: bulut kendi ışığını yaymaz, karanlıkta ve yağmurda soluklaşır
 var _flow := 0.0
 var _mesh := MeshInstance3D.new()
 var _material := ShaderMaterial.new()
@@ -58,7 +59,7 @@ func shape(bounds: AABB, wing_height: float) -> void:
 	if settings.is_empty():
 		_mesh.mesh = null
 		return
-	_material.set_shader_parameter("tint", Color(Color(str(settings["color"])), float(settings["alpha"])))
+	_apply_tint()
 	var length := bounds.size.z * float(settings["length"])
 	var half_width := bounds.size.x * 0.5 * float(settings["width"])
 	var front := bounds.get_center().z - length * 0.25   # gövde ortasının biraz önünden kanat arkasına
@@ -80,6 +81,19 @@ func shape(bounds: AABB, wing_height: float) -> void:
 				tool.add_index(index)
 	tool.generate_normals()
 	_mesh.mesh = tool.commit()
+
+
+## Gün saati ve havaya göre ışık (1 açık öğle).
+func set_light(value: float) -> void:
+	light = value
+	_apply_tint()
+
+
+func _apply_tint() -> void:
+	if settings.is_empty():
+		return
+	var color := Color(str(settings["color"])) * lerpf(0.35, 1.0, light)
+	_material.set_shader_parameter("tint", Color(color, float(settings["alpha"]) * light))
 
 
 func clear() -> void:
