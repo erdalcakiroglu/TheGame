@@ -62,6 +62,8 @@ func _value_size(width: float) -> int:
 func _draw() -> void:
 	if _font == null:
 		_font = get_theme_default_font()
+	draw_style_box(HudStyle.panel_box(HudStyle.TAPE_ALPHA, false), Rect2(Vector2.ZERO, size).grow_individual(
+		HudStyle.px(6), 0, HudStyle.px(6), 0))
 	var scale_w := 0.0 if compact else float(HudStyle.px(SCALE_WIDTH))
 	var scale_x := 0.0 if mirrored else size.x - scale_w
 	var text_x := scale_w + HudStyle.px(10) if mirrored else 0.0

@@ -175,6 +175,7 @@ func _ready() -> void:
 	# Gerçek ölçekli haritada menziller gerçek uzaklığa çevrilir (KURALLAR §116).
 	_range_convert = RealRange.converter(map_data, preload("res://scripts/view3d/view_settings.gd").read().get("range_scale", {}))
 	_unit_m = float(map_data.get("unit_m", 0.0))
+	preload("res://scripts/ui/kit/ui_format.gd").map_unit_m = _unit_m
 	_spawn_ground_objects(mission_data)
 	_spawn_air_defenses(mission_data, resume_data.get("state", region).get("targets", {}))
 	_setup_naval_patrol(map_data)

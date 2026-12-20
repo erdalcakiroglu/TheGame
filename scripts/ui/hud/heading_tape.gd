@@ -34,6 +34,8 @@ func get_text() -> String:
 func _draw() -> void:
 	if _font == null:
 		_font = get_theme_default_font()
+	draw_style_box(HudStyle.panel_box(HudStyle.TAPE_ALPHA, false), Rect2(Vector2.ZERO, size).grow_individual(
+		HudStyle.px(24), 0, HudStyle.px(24), 0))
 	var center := size.x * 0.5
 	var scale_y := float(HudStyle.px(30))
 	var per_degree := size.x / VISIBLE_DEGREES

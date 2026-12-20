@@ -4,6 +4,7 @@ extends PanelContainer
 ## Yükseklik AltitudeSystem'den okunur; rüzgarın hıza etkisi aracın kendisinde uygulanır.
 
 const Texts := preload("res://scripts/core/texts.gd")
+const UiFormat := preload("res://scripts/ui/kit/ui_format.gd")
 const FlightGauges := preload("res://scripts/ui/flight_gauges.gd")
 
 ## Araç etkin bir savunmanın menziline girdiğinde bir kez yayılır (ses için).
@@ -161,8 +162,8 @@ func refresh() -> void:
 	var heading := int(round(fposmod(rad_to_deg(_aircraft.rotation), 360.0))) % 360
 	heading_deg = heading
 	_values["heading"].text = Texts.t("panel.heading_value", [heading, wind_name(heading)])
-	_values["base"].text = Texts.t("panel.base_value", [int(_aircraft.position.distance_to(_aircraft.get_base_position()))])
-	_values["endurance"].text = Texts.t("panel.endurance_value", [int(_aircraft.get_endurance_seconds())])
+	_values["base"].text = UiFormat.distance(_aircraft.position.distance_to(_aircraft.get_base_position()))
+	_values["endurance"].text = Texts.t("panel.endurance_value", [int(_aircraft.get_endurance_seconds()) / 60, int(_aircraft.get_endurance_seconds()) % 60])
 	_energy_bar.max_value = _aircraft.max_energy
 	_energy_bar.value = _aircraft.energy
 	_hp_bar.max_value = _aircraft.max_hp

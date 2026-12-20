@@ -481,6 +481,8 @@ func _setup_inside_view() -> void:
 		tactical_map = TacticalMap.new()
 		_hud.add_child(tactical_map)
 		tactical_map.setup(terrain, _map_size, _aircraft, _ground_objects, _air_defenses, sight)
+		_hud.add_map_buttons(tactical_map.buttons)
+		_hud.move_child(tactical_map, _hud.pause_menu.get_index())   # duraklatma menüsü haritanın üstünde
 		tactical_map.destination_chosen.connect(func(point: Vector2): _aircraft.command_move(point))
 		tactical_map.return_requested.connect(func(): _aircraft.command_move(_aircraft.get_base_position()))
 	camera_rig.view_changed.connect(func(inside: bool):

@@ -2,6 +2,7 @@ extends PanelContainer
 ## Sağda, tıklanan nesnenin bilgisi (GDD §3 görev ekranı). Yalnızca okur; komut vermez.
 
 const Texts := preload("res://scripts/core/texts.gd")
+const UiFormat := preload("res://scripts/ui/kit/ui_format.gd")
 const BOTTOM_GAP := 64.0   # alt şerit (araç kartı ve mühimmat düğmeleri) yüksekliği + boşluk
 
 var _aircraft: Node2D
@@ -54,7 +55,7 @@ func refresh() -> void:
 		_target.display_name,
 		Texts.t("info.hp", [_target.hp, _target.max_hp]),
 		Texts.t("info.state", [Texts.t("damage." + _target.state_id)]),
-		Texts.t("info.distance", [int(distance)]),
+		Texts.t("info.distance", [UiFormat.distance(distance)]),
 	])
 	var munition_id: String = _aircraft.selected_munition_id
 	if munition_id == "":

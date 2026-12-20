@@ -23,7 +23,6 @@ const OptionsService := preload("res://scripts/core/options_service.gd")
 const UiThemeV2 := preload("res://scripts/ui/kit/ui_theme_v2.gd")
 const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
 const UiIcons := preload("res://scripts/ui/kit/ui_icons.gd")
-const UiFormat := preload("res://scripts/ui/kit/ui_format.gd")
 const StatBar := preload("res://scripts/ui/kit/components/stat_bar.gd")
 const StatusChip := preload("res://scripts/ui/kit/components/status_chip.gd")
 const WorldLabels := preload("res://scripts/ui/hud/world_labels.gd")
@@ -74,6 +73,7 @@ var minimap_buttons := {}
 var sensor_buttons := {}
 
 var _right_column: VBoxContainer
+var _top_left_column: VBoxContainer    # görev kutusu ve altında harita düğmeleri
 var _top_right_column: VBoxContainer   # süre kutusu ve altında hedef görüntüsü penceresi
 var _status_margin: MarginContainer
 var _munition_grid: GridContainer
@@ -149,7 +149,12 @@ func _build_frame() -> void:
 	# Sol üst: görev
 	var top_left := HudStyle.anchored(Control.PRESET_TOP_LEFT)
 	root.add_child(top_left)
-	mission_box = _panel(top_left)
+	_top_left_column = VBoxContainer.new()
+	_top_left_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top_left_column.add_theme_constant_override("separation", HudStyle.px(8))
+	top_left.add_child(_top_left_column)
+	mission_box = _panel(_top_left_column)
+	mission_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	# Üst orta: yön şeridi, uyarılar, mesaj
 	var top_center := HudStyle.anchored(Control.PRESET_CENTER_TOP)
 	top_center.add_theme_constant_override("margin_top", HudStyle.px(12))
@@ -483,6 +488,22 @@ func add_volume_control(control: Control) -> void:
 func add_quality_control(control: Control) -> void:
 	pause_menu.add_setting(Texts.t("settings.display"), control)
 	_keep_hud_settings_last()
+
+
+## Büyük haritanın "Harita" ve "Üsse Dön" düğmeleri görev kutusunun altında; HUD ölçeği, rengi ve modlarıyla
+## birlikte, duraklatma menüsünün arkasında.
+func add_map_buttons(box: Control) -> void:
+	box.get_parent().remove_child(box)
+	box.add_theme_constant_override("separation", HudStyle.px(6))
+	for child in box.get_children():
+		if child is Button:
+			HudStyle.style_button(child as Button)
+	var panel := PanelContainer.new()   # parlak gökyüzünde "kapalı düğme" gibi görünmesin
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	panel.add_theme_stylebox_override("panel", HudStyle.panel_box())
+	panel.add_child(box)
+	_top_left_column.add_child(panel)
 
 
 ## Yükseklik kademesi irtifa şeridinin altında (Q / E ile aynı komut).

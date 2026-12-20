@@ -1867,3 +1867,11 @@ Yalnız gezinmedir. Hangar, Görev Merkezi, Tedarik ve Bakım ile Görev Kayıtl
 - **Sıradaki görev:** Genel Bakış'ın üstünde, açık olan ve henüz puanı olmayan ilk görev (katalog sırası) tek satır açıklama ve **Göreve Hazırla** düğmesiyle gösterilir. Askıda görev varken gizlidir (yeni görev başlatılamaz).
 - **Tekrar:** üst şeritteki filo sayısı kaldırıldı (hangar göstergesi aynı sayıyı veriyor).
 - **En iyi puanlar:** yalnız puanı olan görevler listelenir; kalanlar "Henüz puanı olmayan görev: N" satırında sayılır. §UI-08'deki "puanı yoksa —" listesi geçersizdir.
+
+## 145. Uçuş ekranı (HUD) okunabilirliği
+
+- Hız, irtifa ve yön şeritlerinin arkasında saydam koyu zemin vardır (`hud.tape_alpha`).
+- "Harita (J)" ve "Üsse Dön (U)" düğmeleri görev kutusunun altında, HUD'un parçasıdır: ölçek, renk teması ve sinematik mod onlara da uygulanır; duraklatma menüsü üstlerini örter.
+- Gerçek ölçekli haritada uçuş ekranındaki mesafeler (üs mesafesi, mini harita menzili, hedef mesafesi, "çok yakın" mesajı) 1 km altında metre, üstünde kilometre olarak yazılır (`unit_m`, §117). Ölçeksiz eski haritada "birim" yazar.
+- Kalan uçuş süresi dakika:saniye biçimindedir.
+- HUD renkleri, renk temaları ve yazı ölçüleri `data/ui_theme.json` › `hud` bölümündedir; yalnız görünümdür.

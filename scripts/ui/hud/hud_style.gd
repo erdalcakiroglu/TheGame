@@ -5,15 +5,16 @@ extends RefCounted
 
 const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
 
-const PRIMARY := Color("9DECC8")      # varsayılan HUD rengi (askerî yeşil)
-const SECONDARY := Color("D3E3E5")    # ikincil bilgi
-const CAUTION := Color("E4B76F")
-const CRITICAL := Color("E16B6B")
-const SURFACE := Color("101B24")
-const OUTLINE := Color(0.0, 0.03, 0.05, 0.85)
+## Renk ve ölçüler `data/ui_theme.json` › `hud` bölümünden okunur (KURALLAR §145); buradakiler yedektir.
+static var PRIMARY := Color("9DECC8")      # varsayılan HUD rengi (askerî yeşil)
+static var SECONDARY := Color("D3E3E5")    # ikincil bilgi
+static var CAUTION := Color("E4B76F")
+static var CRITICAL := Color("E16B6B")
+static var SURFACE := Color("101B24")
+static var OUTLINE := Color(0.0, 0.03, 0.05, 0.85)
 
 ## Renk temaları (§4): askerî yeşil, buz mavisi, kehribar, beyaz.
-const COLORS := {"green": Color("9DECC8"), "ice": Color("7EDCF9"), "amber": Color("F3C477"), "white": Color("F3F5F6")}
+static var COLORS := {"green": Color("9DECC8"), "ice": Color("7EDCF9"), "amber": Color("F3C477"), "white": Color("F3F5F6")}
 const COLOR_IDS := ["green", "ice", "amber", "white"]
 ## Tab ile dönen modlar; "cinematic" (B) bunların dışında geçici bir durumdur, kaydedilmez (§6).
 ## Ayar yoksa kullanılan değerler (görev HUD'u ve Ayarlar ekranı aynı değerleri okur).
@@ -29,15 +30,40 @@ const MINIMAP_IDS := ["off", "normal", "large"]
 const SENSOR_IDS := ["off", "auto", "camera", "thermal"]   # hedef görüntüsü penceresi
 const MINIMAP_RADIUS := {"normal": 92.0, "large": 124.0}
 
-const EDGE := 28                     # ekran kenar boşluğu
-const VALUE_SIZE := 34               # ana sayılar
-const TEXT_SIZE := 19                # normal HUD metni
-const SMALL_SIZE := 16               # ikincil metin
-const PANEL_ALPHA := 0.56
-const MIN_TEXT_PIXELS := 11.0         # küçük yazının ekrandaki en küçük boyu (gerçek piksel); ölçek bunun altına indirmez
+static var EDGE := 28                     # ekran kenar boşluğu
+static var VALUE_SIZE := 34               # ana sayılar
+static var TEXT_SIZE := 19                # normal HUD metni
+static var SMALL_SIZE := 16               # ikincil metin
+static var PANEL_ALPHA := 0.56
+static var TAPE_ALPHA := 0.36             # hız, irtifa ve yön şeridinin zemini
+static var MIN_TEXT_PIXELS := 11.0        # küçük yazının ekrandaki en küçük boyu (gerçek piksel); ölçek bunun altına indirmez
 const DEFAULT := Color(0, 0, 0, 0)   # renk parametresi verilmezse seçili ana renk
 
 static var primary := PRIMARY
+
+
+static func _static_init() -> void:
+	var data: Dictionary = UiTokens.read_theme().get("hud", {})
+	var colors: Dictionary = data.get("colors", {})
+	PRIMARY = _color(data.get("themes", {}).get("green"), PRIMARY)
+	SECONDARY = _color(colors.get("secondary"), SECONDARY)
+	CAUTION = _color(colors.get("caution"), CAUTION)
+	CRITICAL = _color(colors.get("critical"), CRITICAL)
+	SURFACE = _color(colors.get("surface"), SURFACE)
+	for id: String in COLOR_IDS:
+		COLORS[id] = _color(data.get("themes", {}).get(id), COLORS[id])
+	EDGE = int(data.get("edge", EDGE))
+	VALUE_SIZE = int(data.get("value_size", VALUE_SIZE))
+	TEXT_SIZE = int(data.get("text_size", TEXT_SIZE))
+	SMALL_SIZE = int(data.get("small_size", SMALL_SIZE))
+	PANEL_ALPHA = float(data.get("panel_alpha", PANEL_ALPHA))
+	TAPE_ALPHA = float(data.get("tape_alpha", TAPE_ALPHA))
+	MIN_TEXT_PIXELS = float(data.get("min_text_pixels", MIN_TEXT_PIXELS))
+	primary = PRIMARY
+
+
+static func _color(value: Variant, fallback: Color) -> Color:
+	return Color(value) if value is String and Color.html_is_valid(value) else fallback
 
 
 static func px(value: float) -> int:
@@ -61,9 +87,9 @@ static func label(text := "", size := TEXT_SIZE, color := DEFAULT) -> Label:
 
 
 ## Yerel kontrast için çok saydam, ince kenarlı zemin.
-static func panel_box(alpha := PANEL_ALPHA, border := true) -> StyleBoxFlat:
+static func panel_box(alpha := -1.0, border := true) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
-	box.bg_color = Color(SURFACE, alpha)
+	box.bg_color = Color(SURFACE, PANEL_ALPHA if alpha < 0.0 else alpha)
 	if border:
 		box.border_color = Color(primary, 0.18)
 		box.set_border_width_all(1)

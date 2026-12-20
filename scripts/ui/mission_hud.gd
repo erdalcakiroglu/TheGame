@@ -7,6 +7,7 @@ const InstrumentPanel := preload("res://scripts/ui/instrument_panel.gd")
 const TargetInfoPanel := preload("res://scripts/ui/target_info_panel.gd")
 const ControlsHelp := preload("res://scripts/ui/controls_help.gd")
 const Texts := preload("res://scripts/core/texts.gd")
+const UiFormat := preload("res://scripts/ui/kit/ui_format.gd")
 const UiTheme := preload("res://scripts/ui/ui_theme.gd")
 const HangarPanel := preload("res://scripts/ui/hangar_panel.gd")
 
@@ -400,7 +401,7 @@ func _on_attack_resolved(result: Dictionary) -> void:
 	elif result["reason"] == "beyond_camera":
 		_show_message(Texts.t("attack.beyond_camera", [result["distance"], result["camera_range"]]))
 	elif result["reason"] == "too_close":
-		_show_message(Texts.t("attack.too_close", [result["min_range"], result["distance"]]))
+		_show_message(Texts.t("attack.too_close", [UiFormat.distance(result["min_range"]), UiFormat.distance(result["distance"])]))
 	else:
 		_show_message(Texts.t("attack." + str(result["reason"])))
 

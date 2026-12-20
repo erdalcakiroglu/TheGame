@@ -4,6 +4,7 @@ extends Control
 ## hedefi ve savunmayı göstermez (KURALLAR §23).
 
 const Texts := preload("res://scripts/core/texts.gd")
+const UiFormat := preload("res://scripts/ui/kit/ui_format.gd")
 
 const RADIUS := 92.0   # varsayılan yarıçap (klasik HUD)
 const MARGIN := 1.15   # en uzak çizginin çevresindeki boşluk
@@ -86,7 +87,7 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([center + Vector2(0, -7), center + Vector2(5, 5), center + Vector2(-5, 5)]), Color.WHITE)
 	# Mesafe yazısı altta durur; kuzey harfi alta denk gelirse üste geçer (üst üste binmesinler).
 	var range_y := -radius + 22.0 if north.y > radius * 0.5 and absf(north.x) < 40.0 else radius - 6.0
-	draw_string(font, center + Vector2(-26, range_y), Texts.t("radar.range", [int(scale_range)]),
+	draw_string(font, center + Vector2(-26, range_y), UiFormat.distance(scale_range),
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.7, 0.85, 0.85))
 
 
