@@ -192,7 +192,7 @@ func _ready() -> void:
 	part_effects.ground_height = func(point: Vector2) -> float: return terrain.get_surface(point * _part_scale) / _part_scale
 	aircraft_view = AircraftView.new()
 	aircraft_view.motion = view_settings["aircraft_motion"]
-	aircraft_view.trail_settings = view_settings.get("jet_trail", {})
+	aircraft_view.vapor_settings = view_settings.get("jet_vapor", {})
 	aircraft_view.ground_height = terrain.get_surface
 	add_child(aircraft_view)
 	var type_id: String = _aircraft.aircraft_id

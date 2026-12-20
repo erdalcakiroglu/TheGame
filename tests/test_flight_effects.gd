@@ -1,5 +1,5 @@
 extends SceneTree
-## Geniş bekleme dairesi (KURALLAR §148) ve jet kanat ucu izi.
+## Geniş bekleme dairesi (KURALLAR §148) ve jet buhar bulutu.
 const AircraftScene := preload("res://scenes/entities/aircraft.tscn")
 const AircraftView := preload("res://scripts/view3d/aircraft_view.gd")
 
@@ -20,13 +20,14 @@ func _init() -> void:
 	for pair in [jet, prop]:
 		pair[1].game_speed = 5.0
 		_fly(pair[0], pair[1], 20)
-	var trails: Node3D = jet[1].trails
-	_check("jet 5x hızda kanat ucunda iz bırakır", trails.point_count() > 10, trails.point_count())
-	_check("kanat uçları gövdenin iki yanında", jet[1].wingtips.size() == 2 and jet[1].wingtips[0].x < -1.0 and jet[1].wingtips[1].x > 1.0, jet[1].wingtips)
-	_check("pervaneli uçakta iz yok", prop[1].trails.point_count() == 0, prop[1].trails.point_count())
+	var vapor: Node3D = jet[1].vapor
+	_check("jet 5x hızda buhar bulutu belirir", vapor.visible and vapor.strength == 1.0, [vapor.visible, vapor.strength])
+	var size: Vector3 = vapor.get_child(0).mesh.get_aabb().size
+	_check("bulut kanatları sarar ve basıktır", size.x > 5.0 and size.y < size.x * 0.5, size)
+	_check("pervaneli uçakta bulut yok", not prop[1].vapor.visible, prop[1].vapor.strength)
 	jet[1].game_speed = 2.0
 	_fly(jet[0], jet[1], 40)
-	_check("5x altında iz söner", trails.point_count() == 0, trails.point_count())
+	_check("5x altında bulut söner", not vapor.visible and vapor.strength == 0.0, vapor.strength)
 	print("%d test, %d başarısız" % [_total, _failed])
 	quit(1 if _failed else 0)
 
@@ -63,7 +64,7 @@ func _view(catalog: RefCounted, settings: Dictionary, id: String) -> Array:
 	root.add_child(a)
 	var view := AircraftView.new()
 	view.motion = settings["aircraft_motion"]
-	view.trail_settings = settings["jet_trail"]
+	view.vapor_settings = settings["jet_vapor"]
 	root.add_child(view)
 	view.setup(a, id, id, float(settings["model_scale"]))
 	a.command_move(Vector2(5000, 1000))
