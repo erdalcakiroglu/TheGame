@@ -1846,3 +1846,9 @@ Büyütülmüş deniz üssünde (`scale` > 1, §132) kutu çizimler yerine §133
 - **Zirveler** (`surface.peaks`, `tools/map/peaks.py`): 1000 m üstü yumuşak eğriyle yükselir; 2450 m'lik nokta 362 m kazanır. Oyundaki zirveler: Lefka Ori ve İda **≈2.810 m** (gerçek 2.453 / 2.456), Dikti ≈2.365 m (gerçek 2.141). Bu, "gerçeğe uygunluk" tercihinden bilinçli bir sapmadır. Yükseklik görüş hattını da etkiler: dağ arkası biraz daha iyi gizler.
 - **Kar:** 1700 m'de başlar, 2050 m'de tam örter (±150 m leke); eğim 0,95–1,7 arasında kar tutunmaz (ilk değerler 2000–2400 m ve 0,6–1,2 idi; kullanıcı: "karları daha da yoğunlaştıralım"). Kaya 1700 m'de tamdır.
 - **Orman kümeleri** (`tools/maps/girit.json › forests`, `tools/map/forests.py` → `vegetation.json › forests`): 130 orman, her biri 60–125 birim yarıçaplı 4 daire; 40–1200 m, eğim ≤ 0,45, üs alanlarından ≥ 7 km. Ağaç aralığı 8,5 birim (`terrain_defaults.json › vegetation.forest_spacing`), altındaki zemin %42'ye kadar koyulaşır. Yalnız görünümdür.
+
+## 141. Deniz araçlarının görünümü (kullanıcı kararı, 20 Aralık 2026: "deniz araçlarını daha belirgin ve net yapalım; maket gibi duruyorlar")
+Yalnız görünümdür (`scripts/view3d/ship_models.gd`); boylar, can, silah ve rotalar değişmez. Devriye gemileri, limandaki gemiler ve eski harekât limanları aynı modeli kullanır.
+- **Beyazlatma kaldırıldı:** `view3d.json › target_visual_scale.ship_lighten` 0,45 → **0** (§124'teki açma geçersiz); gemi koyu deniz üstünde kızıl karina, siyah su hattı şeridi, korkuluk ve borda numarasıyla seçilir.
+- Deniz grisi boyalı çelik (levha dikişi ve akıntı izli doku), koyu güverte, baş topu, yakın savunma topları, radomlar, antenler, can filikaları; uçak gemisinde ayrıntılı uçaklar ve güverte işaretleri.
+- Sabit parçalar malzemeye göre tek ağda birleşir.

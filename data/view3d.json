@@ -98,7 +98,7 @@
   "effects": { "shake_offset": 1.8, "shake_range": 360, "shake_decay": 2.0, "dust_height": 8 },
   "model_scale": 2.5,
   "base_part_effects_unit_m": 1.2,
-  "target_visual_scale": { "factor": 1.0, "ships": 10.0, "tor_m1": 25.0, "patriot": 25.0, "runways": 10.0, "fit_min": 2.0, "fit_step": 0.25, "skip": ["piers"], "ship_lighten": 0.45, "wake_length": 1.6 },
+  "target_visual_scale": { "factor": 1.0, "ships": 10.0, "tor_m1": 25.0, "patriot": 25.0, "runways": 10.0, "fit_min": 2.0, "fit_step": 0.25, "skip": ["piers"], "ship_lighten": 0.0, "wake_length": 1.6 },
   "cell_size": 4,
   "altitudes": [
     { "height": 60, "meters": 1000, "detection_range_factor": 0.7, "sensor_range_factor": 0.65, "weapon_range_factor": 0.6 },
