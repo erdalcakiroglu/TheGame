@@ -19,6 +19,7 @@ const UiIcons := preload("res://scripts/ui/kit/ui_icons.gd")
 const UiFormat := preload("res://scripts/ui/kit/ui_format.gd")
 const UiThemeV2 := preload("res://scripts/ui/kit/ui_theme_v2.gd")
 const ScreenShell := preload("res://scripts/ui/kit/screen_shell.gd")
+const MainNav := preload("res://scripts/ui/kit/main_nav.gd")
 const ActionButton := preload("res://scripts/ui/kit/components/action_button.gd")
 const StatusChip := preload("res://scripts/ui/kit/components/status_chip.gd")
 const KpiCard := preload("res://scripts/ui/kit/components/kpi_card.gd")
@@ -29,23 +30,13 @@ const SuspendedMission := preload("res://scripts/core/suspended_mission.gd")
 const ConfirmDialog := preload("res://scripts/ui/kit/components/confirm_dialog.gd")
 
 const HISTORY_ROWS := 5
-## Menü: kimlik, ikon. "hangar": Hangar'ı bu filtreyle açar; "logistics": Tedarik ve Bakım ekranını, "records":
-## Kayıtlar ekranını bu sekmeyle açar.
-const NAV := [
-	{"id": "overview", "icon": "overview"},
-	{"id": "hangar", "icon": "hangar", "hangar": "all"},
-	{"id": "missions", "icon": "mission"},
-	{"id": "maintenance", "icon": "maintenance", "logistics": "maintenance"},
-	{"id": "market", "icon": "market", "logistics": "market"},
-	{"id": "history", "icon": "history", "records": "history"},
-	{"id": "stats", "icon": "stats", "records": "stats"},
-	{"id": "settings", "icon": "settings"},
-]
+const NAV := MainNav.NAV
 
 ## Menü yüklenmiş kataloğu verir; verilmezse ekran kendisi yükler (SceneFlow.go_to_base ile aynı arayüz).
 var catalog: RefCounted = null
 var state: RefCounted
 var shell: Control
+var open_panel := ""   # açılışta gösterilecek katman ("settings")
 var next_day_button: Button
 var kpis := {}                 # ready / maintenance / supply / hangar -> KpiCard
 var fleet_list: VBoxContainer
@@ -106,6 +97,10 @@ func _ready() -> void:
 	if str(suspended.get("notice", "")) != "":
 		toast.show_message(suspended["notice"], Toast.Kind.WARNING, 8.0)
 	shell.get_nav_button("overview").grab_focus.call_deferred()   # klavye odağı (UX-15)
+	if open_panel == "settings":   # alt ekranın menüsünden gelindi (§143)
+		open_panel = ""
+		_on_nav.call_deferred("settings")
+		shell.select_nav("settings")
 
 
 # --- Kuruluş -----------------------------------------------------------------------------------------------------

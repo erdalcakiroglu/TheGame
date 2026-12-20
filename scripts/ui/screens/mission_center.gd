@@ -17,12 +17,13 @@ const UiIcons := preload("res://scripts/ui/kit/ui_icons.gd")
 const UiFormat := preload("res://scripts/ui/kit/ui_format.gd")
 const UiThemeV2 := preload("res://scripts/ui/kit/ui_theme_v2.gd")
 const ScreenShell := preload("res://scripts/ui/kit/screen_shell.gd")
+const MainNav := preload("res://scripts/ui/kit/main_nav.gd")
 const ActionButton := preload("res://scripts/ui/kit/components/action_button.gd")
 const StatusChip := preload("res://scripts/ui/kit/components/status_chip.gd")
 const SelectableCard := preload("res://scripts/ui/kit/components/selectable_card.gd")
 const EmptyState := preload("res://scripts/ui/kit/components/empty_state.gd")
 
-const CARD_WIDTH := 340.0      # 1080p referans: sütun sayısı bu genişliğe göre hesaplanır
+const CARD_WIDTH := 320.0      # 1080p referans: sütun sayısı bu genişliğe göre hesaplanır
 const PREVIEW_MAX_HEIGHT := 440.0   # 1080p referans
 const GRADE_KINDS := {"easy": StatusChip.Kind.SUCCESS, "medium": StatusChip.Kind.WARNING, "hard": StatusChip.Kind.FAILED}
 
@@ -87,7 +88,7 @@ func _build() -> void:
 	add_child(shell)
 	shell.set_title(Texts.t("cc.caption"), Texts.t("mission_center.title"))
 	shell.show_back(Texts.t("cc.back_to_cc"))
-	shell.set_nav_visible(false)   # kartlara yer: görev merkezi komuta merkezinin alt ekranıdır
+	MainNav.attach(shell, catalog, "missions", not state.history.is_empty())
 	shell.back_requested.connect(_go_back)
 	var ready_count := 0
 	for entry in state.aircraft:

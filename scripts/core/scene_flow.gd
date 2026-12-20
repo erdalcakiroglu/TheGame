@@ -59,9 +59,10 @@ static func go_to_menu(tree: SceneTree) -> void:
 
 
 ## Üs: Komuta Merkezi.
-static func go_to_base(tree: SceneTree, catalog: RefCounted = null) -> void:
+static func go_to_base(tree: SceneTree, catalog: RefCounted = null, open_panel := "") -> void:
 	var base: Node = (load(COMMAND_CENTER_PATH) as PackedScene).instantiate()
 	base.catalog = catalog
+	base.open_panel = open_panel
 	switch_to(tree, base)
 
 

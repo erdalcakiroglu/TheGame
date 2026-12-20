@@ -1859,3 +1859,6 @@ Yalnız görünümdür.
 - **Yazı tipi:** Consolas yerine **Inter** (SIL OFL; `assets/fonts/`), eş genişlikli rakamlarla. Gövde 18 → 19, küçük 15 → 16 (1080p ölçüsü); soluk metin `9CB1BF` → `AFC2CF`; üst şerit 72 → 74 (büyüyen yazı sığsın).
 - **Ana menü:** kamera hangar kapı kanatlarının içinde kalıyordu; uçağa yaklaştırıldı.
 - **Görev Merkezi:** kilitli kart hangi görevin beklendiğini yazar; Girit resmi yeni zeminden üretilir (`tools/map/preview.py`).
+
+## 143. Arayüz düzeni, 2. adım: ortak yan menü (kullanıcı onayı, 20 Aralık 2026: "commit et, devam et")
+Yalnız gezinmedir. Hangar, Görev Merkezi, Tedarik ve Bakım ile Görev Kayıtları ekranları da Komuta Merkezi'nin yan menüsünü gösterir (`scripts/ui/kit/main_nav.gd`); seçili girdi ekrana (ve sekmeye) uyar. Aynı ekranın sekmeleri (Tedarik/Bakım, Geçmiş/İstatistik) sahneyi yeniden kurmaz. Ayarlar girdisi Komuta Merkezi'nde ayar katmanını açar. Görev Hazırlığı menüsüzdür: seçimler yarıda kalmasın diye tek akış olarak kalır. Geri düğmesi ve Esc eskisi gibidir.

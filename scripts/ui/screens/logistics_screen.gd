@@ -25,6 +25,7 @@ const UiIcons := preload("res://scripts/ui/kit/ui_icons.gd")
 const UiFormat := preload("res://scripts/ui/kit/ui_format.gd")
 const UiThemeV2 := preload("res://scripts/ui/kit/ui_theme_v2.gd")
 const ScreenShell := preload("res://scripts/ui/kit/screen_shell.gd")
+const MainNav := preload("res://scripts/ui/kit/main_nav.gd")
 const ActionButton := preload("res://scripts/ui/kit/components/action_button.gd")
 const StatusChip := preload("res://scripts/ui/kit/components/status_chip.gd")
 const SelectableCard := preload("res://scripts/ui/kit/components/selectable_card.gd")
@@ -132,7 +133,7 @@ func _build() -> void:
 	add_child(shell)
 	shell.set_title(Texts.t("cc.caption"), Texts.t("logistics.title"))
 	shell.show_back(Texts.t("cc.back_to_cc"))
-	shell.set_nav_visible(false)   # kartlara yer: tedarik ve bakım komuta merkezinin alt ekranıdır
+	MainNav.attach(shell, catalog, _nav_id(tab_id), not state.history.is_empty(), _on_nav_local)
 	shell.back_requested.connect(_go_back)
 	next_day_button = ActionButton.make(Texts.t("cc.next_day"), ActionButton.Kind.SECONDARY, "next_day")
 	next_day_button.activated.connect(_on_next_day)
@@ -764,6 +765,8 @@ func set_tab(id: String) -> void:
 	if not TABS.has(id):
 		return
 	tab_id = id
+	if shell != null:
+		shell.select_nav(_nav_id(id))
 	tab_buttons[id].set_pressed_no_signal(true)
 	for key in pages:
 		pages[key].visible = key == id
@@ -825,3 +828,18 @@ func _show_errors(messages: PackedStringArray) -> void:
 	var overlay := ErrorOverlay.new()
 	overlay.setup(ErrorOverlay.data_title(), messages)
 	add_child(overlay)
+
+
+# --- Yan menü (§143) ---------------------------------------------------------------------------------------------
+
+## Mühimmat sekmesi menüde Tedarik altındadır.
+func _nav_id(tab: String) -> String:
+	return "maintenance" if tab == "maintenance" else "market"
+
+
+## Bakım ve Tedarik bu ekranın sekmeleridir: sahne yeniden kurulmaz.
+func _on_nav_local(id: String) -> bool:
+	if id != "maintenance" and id != "market":
+		return false
+	set_tab(id)
+	return true
