@@ -261,6 +261,8 @@ func _plant_at(kind: String, point: Vector2, stretch: Vector3, tint: Color) -> v
 			return
 	elif not (belt.trees.has(kind) or belt.shrubs.has(kind)) or meters >= float(_rules.tree_line.get(kind, INF)):
 		return
+	if kind in Trees.TREES:
+		stretch *= float(_rules.get("tree_scale", 1.0))   # küçük ve sık ağaç: orman doku gibi okunur (KURALLAR §150)
 	var axes := Basis(Vector3.UP,_rng.randf()*TAU).scaled_local(stretch)
 	_store(kind,Transform3D(axes,Vector3(point.x,h-0.24,point.y)),tint)
 

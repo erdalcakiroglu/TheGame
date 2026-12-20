@@ -62,11 +62,11 @@
       "max_m": 650,
       "max_slope": 0.18,
       "chance": 0.48,
-      "rows": 6,
-      "cols": 8,
+      "rows": 7,
+      "cols": 10,
       "spacing": [
-        6.3,
-        7.2
+        5.2,
+        5.9
       ]
     },
     "woodland": {
@@ -74,8 +74,8 @@
       "max_slope": 0.56,
       "min_moisture": -0.19,
       "trees": [
-        66,
-        50
+        90,
+        68
       ],
       "open": 24,
       "understory": 0.24,
@@ -154,7 +154,8 @@
     "response_floor": 0.1,
     "palm_groves": [],
     "forests": [],
-    "forest_spacing": 8.5,
+    "forest_spacing": 7.2,
+    "tree_scale": 0.75,
     "service_roads": [],
     "service_road": { "width": 1.6, "step": 3, "lift": 0.4, "draw": 9000, "clearance": 2.5 },
     "dunes": {"sample_area": 3000, "max_m": 6, "max_slope": 0.12, "patch": 7, "radius": 6},

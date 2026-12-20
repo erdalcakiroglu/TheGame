@@ -1503,7 +1503,7 @@ Bitki dağılımı yalnız görünümdür; oyun kuralını etkilemez. Kurallar `
 | 2.200 m üstü | yok | yok (çıplak kalker) |
 
 - **Ağaç sınırları:** keçiboynuzu 600 m, çam 1.400 m, meşe 1.700 m, selvi ve Girit akçaağacı 1.800 m. Kümenin içindeki her bitki kendi noktasının kuşağına ve sınırına uymalıdır.
-- **Zeytinlik:** 650 m altında, eğimi 0,18'den az yerde, %48 olasılıkla 6 × 8 dizi.
+- **Zeytinlik:** 650 m altında, eğimi 0,18'den az yerde, %48 olasılıkla 7 × 10 dizi (§150; önce 6 × 8).
 - **Nem:** gürültü + batı–doğu eğimi (`moisture.west` 0,18: batı nemli, doğu kurak) + kuzey–güney eğimi (`moisture.north` 0,06). Ağacın ağırlığı nemle çarpılır: `1 + yanıt × nem` (en az `response_floor` 0,1). Yanıtlar: çam −1,4 ve keçiboynuzu −0,8 (kurakta artar), selvi 0,9, akçaağaç 0,8, meşe 0,6.
 - **Hurmalıklar (GİRİT-3 adım 3):** Girit hurması (Phoenix theophrasti) yalnız gerçek yerlerinde: Vai (35,254K 26,263D → oyun 12402, −18; 30 birim yarıçap, 320 deneme) ve Preveli (35,153K 24,474D → oyun −3888, 1176; 40 birim, 220 deneme). Yalnız 0,5–60 m yükseklikte ve eğimi 0,35'ten az noktalara dikilir.
 - **Kumul bitkileri (kum zambağı):** her 3.000 birim²'de bir örnek; 6 m altında, eğimi 0,12'den az kumsalda 6 birim yarıçapta 7'li öbek.
@@ -1912,3 +1912,13 @@ Serbest uçuş ekranı görevden daha net görünüyordu; farklar ölçüldü ve
 - **Keskinleştirerek büyütme:** 3D çözünürlüğü %100'ün altındaki kademelerde görüntü FSR 1 ile büyütülür (`quality.upscale`: `mode` "fsr", `sharpness` 0,2). Orta kademe %75'te kalır: %100'e çıkarmak ölçümde kare hızını düşürdü (iki ölçüm: 29,5 → 22,2 ve 26,1 → 24,9 FPS), FSR ise ölçülebilir bedel getirmeden (26,1 → 26,3) tam çözünürlüğe yakın netlik verdi.
 - Ölçüm: 21 Aralık 2026, Intel Iris Xe, 1920×1080 tam ekran, Girit taarruz görevi, açık hava, öğle, takip kamerası, oyun duraklatılmış, Godot editörü açık. Ölçümler arası sapma yaklaşık ±3 FPS.
 - Değişmeyenler: gün saati rastgeleliği ve sensör konisi (oynanışa bağlı).
+
+## 150. Yaprak kartlı, küçük ve sık ağaçlar (kullanıcı kararı, 21 Aralık 2026)
+
+Ağaçlar "top yığını" gibi görünüyordu. Yalnız görünüm değişti; oyun kuralı etkilenmez.
+
+- **Yaprak kartı:** ağaç taçları (zeytin, selvi, çam, meşe, keçiboynuzu, akçaağaç) dolu toplar yerine yaprak dokulu ince dörtgenlerden kurulur: yakın modelde öbek başına 6, ara modelde 3 kart ve ortada küçük koyu bir çekirdek. Doku kodla üretilir (128 × 128, 46 yaprak; `package_trees.gd › leaf_card_texture`), yeni varlık ya da bağımlılık yoktur. Çalılar, hurma ve en uzak model eskisi gibidir.
+- **Taç ışığı:** öbeklerin ışığı tacın ortasına göre hesaplanır (`CROWN_PULL` 0,7). Uzak modelde iri yaprak lekeleri ve taç altı gölgesi vardır; uzak ağaçlar düz, soluk renkte kalmaz.
+- **Küçük ve sık:** `terrain_defaults.json › vegetation`: `tree_scale` **0,75** (ağaçlar dörtte bir küçük); ormanlık küme ağaç sayısı `woodland.trees` [66, 50] → **[90, 68]**; orman kümeleri `forest_spacing` 8,5 → **7,2**; zeytinlik 6 × 8 dizi, aralık [6,3, 7,2] → **7 × 10**, aralık **[5,2, 5,9]**. Girit'te ağaç sayısı yaklaşık 427 bin → 591 bin. Ağaçların yeri değişti (aynı seed, farklı sayı).
+- **Denenen ve bırakılan:** `tree_scale` 0,65 ve iki kat ağaç kare hızını üçte bir düşürdü (aynı açılarda 50–63 → 34–43 FPS).
+- **Ölçüm** (21 Aralık 2026, Intel Iris Xe, 1920×1080 tam ekran, orta kalite, sabit kamera, dört açı): önce 63 / 50 / 60 / 60 FPS ve 2,5 milyon üçgen; sonra 56 / 50 / 60 / 56 FPS ve 1,6 milyon üçgen. Uçuşta takip kamerası 54–55 FPS. Not: §149'daki uçuş ölçümleri (26–29 FPS) aynı gün daha yüklü bir anda alınmıştı; mutlak değerler karşılaştırılamaz, yalnız aynı koşudaki farklar anlamlıdır (%100 çözünürlük bu koşuda 54 → 46 FPS).

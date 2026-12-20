@@ -20,6 +20,8 @@ var _surface := SurfaceTool.new()
 ## Tacın ortası: verilirse yaprak öbeklerinin ışığı tek bir taç gibi hesaplanır (öbekler ayrı toplar gibi parlamaz).
 var _crown := Vector3.INF
 const CROWN_PULL := 0.7
+## Yaprak kartı: ağaç taçları, yaprak dokulu ince dörtgenlerden kurulur (KURALLAR §150). 0 ise öbek dolu top olarak çizilir.
+var _cards := 0
 
 
 static func foliage_material() -> ShaderMaterial:
@@ -33,15 +35,43 @@ static func foliage_material() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://scripts/view3d/package_foliage.gdshader")
 	material.set_shader_parameter("foliage", texture)
+	material.set_shader_parameter("leaf_card", leaf_card_texture())
 	return material
+
+
+## Yaprak kartı dokusu: saydam zeminde, kenarı düzensiz bir yaprak kümesi. Parlaklık yapraktan yaprağa değişir.
+static func leaf_card_texture() -> ImageTexture:
+	const SIZE := 128
+	var image := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+	image.fill(Color(0.6, 0.6, 0.6, 0.0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 90817
+	for i in 46:
+		var at := Vector2(SIZE, SIZE) * 0.5 + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * SIZE * 0.4
+		var along := Vector2.from_angle(rng.randf() * TAU)
+		var half := Vector2(rng.randf_range(9.0, 14.0), rng.randf_range(4.0, 6.0))
+		var tone := rng.randf_range(0.45, 1.0)
+		var reach := int(ceil(half.x))
+		for y in range(-reach, reach + 1):
+			for x in range(-reach, reach + 1):
+				var offset := Vector2(x, y)
+				var q := Vector2(offset.dot(along), offset.dot(along.orthogonal())) / half
+				var pixel := Vector2i(int(at.x) + x, int(at.y) + y)
+				if q.length_squared() <= 1.0 and pixel.x >= 0 and pixel.y >= 0 and pixel.x < SIZE and pixel.y < SIZE:
+					var vein := 1.0 - 0.25 * absf(q.y)   # yaprağın ortası açık, kenarı koyu
+					image.set_pixel(pixel.x, pixel.y, Color(tone * vein, tone * vein, tone * vein, 1.0))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
 
 
 ## far: uzak görünüm (tek taç, ışıksız malzeme); middle: ara uzaklık (gövde ve altı taç parçası, en çok 158 üçgen).
 func build(kind: String, material: Material, far := false, middle := false) -> ArrayMesh:
 	_rng.seed = kind.hash()
 	_crown = Vector3.INF
+	_cards = 0 if far or kind in SHRUBS or kind == "palm" else (3 if middle else 6)
 	_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_surface.set_uv(Vector2.ZERO)
+	_surface.set_uv2(Vector2.ZERO)   # ilk köşede verilmezse ağın biçimine girmez
 	var leaf := Color(LEAVES[kind]).srgb_to_linear()
 	var bark := Color("775641").srgb_to_linear()
 	var shrub := kind in ["maquis", "heather"]
@@ -183,6 +213,13 @@ func _limb(start: Vector3, end: Vector3, base: float, tip: float, color: Color) 
 
 ## Düzensiz taç konturu, ışık alan uçlar ve koyu alt yapraklar.
 func _tuft(center: Vector3, radii: Vector3, color: Color, sides: int, rows: int, turn := Basis()) -> void:
+	if _cards > 0:
+		_leaf_cards(center, radii, color)
+		# Kartların arkası boş kalmasın: ortada küçük, koyu bir çekirdek.
+		radii *= 0.62
+		color *= 0.6
+		sides = 5
+		rows = 2
 	_surface.set_uv(Vector2.RIGHT)
 	var points := PackedVector3Array()
 	var normals := PackedVector3Array()
@@ -210,3 +247,26 @@ func _tuft(center: Vector3, radii: Vector3, color: Color, sides: int, rows: int,
 			if row < rows - 1:
 				for j in [a + sides, b, b + sides]:
 					_vertex(points[j], normals[j], colors[j])
+
+
+## Öbeğin çevresine dağılmış yaprak kartları. Kart yüzü dışa ve yukarı bakar (yukarıdan uçarken dolu görünür);
+## ışık tacın ortasına göre hesaplanır. UV.x = 2 kartı, UV2 doku koordinatını bildirir.
+func _leaf_cards(center: Vector3, radii: Vector3, color: Color) -> void:
+	var middle := _crown if _crown != Vector3.INF else center
+	for i in _cards:
+		var dir := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.35, 1), _rng.randf_range(-1, 1)).normalized()
+		var at := center + radii * dir * _rng.randf_range(0.45, 0.8)
+		var out := (at - middle).normalized()
+		var face := (out * 0.8 + Vector3.UP * 0.5 + dir * 0.6).normalized()
+		var side := face.cross(Vector3.UP if absf(face.y) < 0.95 else Vector3.RIGHT).normalized().rotated(face, _rng.randf() * TAU)
+		var lift := face.cross(side)
+		var half := (radii.x + radii.z) * 0.5 * _rng.randf_range(0.62, 0.9)
+		var shade := color * _rng.randf_range(0.85, 1.15)
+		var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]
+		for corner: Vector2 in corners:
+			var point: Vector3 = at + (side * corner.x + lift * corner.y) * half
+			var normal := (point - middle).normalized().lerp(face, 0.35).normalized()
+			_surface.set_uv(Vector2(2, 0))
+			_surface.set_uv2(corner * 0.5 + Vector2(0.5, 0.5))
+			_vertex(point, normal, shade * (0.87 + 0.45 * normal.y))
+	_surface.set_uv2(Vector2.ZERO)
