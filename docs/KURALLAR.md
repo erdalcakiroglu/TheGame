@@ -2019,3 +2019,11 @@ Kaynak: kullanıcının topladığı görüntüler ve notlar (`Desktop/SavunmaSi
 - İki paketteki liste aynıdır; harekâta eklenen birim serbest uçuşa da elle eklenir.
 - Ana menüdeki harita gezgini (§119) değişmedi: orada birim yoktur.
 - **Denetim:** `tests/test_mission_center.gd`.
+
+## 160. Harekâtı Sıfırla (kullanıcı kararı, 22 Aralık 2026: "Harekâtı sıfırla düğmesi koyalım")
+
+- Girit Harekâtı'nda hasar kalıcıdır (§115): yıkılan hedef ve batan gemi sonraki sortilerde de öyle görünür. Görev Merkezi'nde harekât seçiliyken "Göreve Hazırla"nın altında **Harekâtı Sıfırla** düğmesi vardır; onay penceresinden sonra harekâtın kalıcı dünya kaydı (`save.json › worlds › <world_id>`) silinir.
+- **Sonuç:** bütün hedefler, gemiler ve savunmalar sağlam ve ilk yerlerinde döner; keşfedilen alanlar kapanır. Gün, kredi, filo, mühimmat stoğu, görev geçmişi ve öteki bölgeler değişmez. Geri alınamaz.
+- **Kapalı olduğu durumlar** (gerekçe düğmede yazar): sıfırlanacak kayıt yoksa (harekâtta hiç sorti yapılmamış ya da yeni sıfırlanmış); askıda bir görev varsa (önce göreve devam edilir ya da görev bırakılır).
+- Yalnız içerik paketinden gelen ve kalıcı dünyası olan görevlerde görünür; çekirdek bölgelerde (Sınır, Liman, Havza) ve serbest uçuşta yoktur.
+- Komut `scripts/ui/operation_reset.gd`; ekran durumu doğrudan değiştirmez. **Denetim:** `tests/test_mission_center.gd`.

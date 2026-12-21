@@ -73,6 +73,22 @@ func _graduation_trip() -> void:
 	for i in 5:
 		await process_frame
 	_check("Girit kartı seçili", current_scene.mission_id == "girit_recon" and current_scene.preview.texture != null, current_scene)
+	# Harekâtı Sıfırla (KURALLAR §160): yalnız paket harekâtında; kayıt yokken kapalı, onayla kalıcı dünyayı siler.
+	var hub := current_scene
+	_check("serbest uçuşta sıfırlama düğmesi yok", not hub.reset_button.visible, null)
+	hub.select("girit_strike")
+	_check("harekâtta düğme görünür, kayıt yokken gerekçeyle kapalı", hub.reset_button.visible and hub.reset_button.disabled
+		and hub.reset_button.get_block_reason() == Texts.t("mission_center.reset_nothing"), hub.reset_button.get_block_reason())
+	hub.state.worlds["girit_strike"] = {"targets": {"carrier_1": {"hp": 0, "visible": true}}, "fog": {}}
+	var kept: Array = [hub.state.day, hub.state.credits, hub.state.aircraft.size()]
+	hub.select("girit_strike")
+	_check("kayıt varken düğme açık", not hub.reset_button.disabled, hub.reset_button.get_block_reason())
+	hub._on_reset_confirmed()
+	var reloaded: RefCounted = SaveService.load_or_create(_catalog)["state"]
+	_check("onayla harekât dünyası silinir ve kaydedilir; gün, kredi, filo aynı", not hub.state.worlds.has("girit_strike")
+		and not reloaded.worlds.has("girit_strike") and [reloaded.day, reloaded.credits, reloaded.aircraft.size()] == kept
+		and hub.reset_button.disabled, [reloaded.worlds.keys(), kept])
+	hub.select("girit_recon")
 	current_scene.prepare_button.pressed.emit()
 	for i in 6:
 		await process_frame

@@ -21,6 +21,8 @@ const MainNav := preload("res://scripts/ui/kit/main_nav.gd")
 const ActionButton := preload("res://scripts/ui/kit/components/action_button.gd")
 const StatusChip := preload("res://scripts/ui/kit/components/status_chip.gd")
 const SelectableCard := preload("res://scripts/ui/kit/components/selectable_card.gd")
+const ConfirmDialog := preload("res://scripts/ui/kit/components/confirm_dialog.gd")
+const OperationReset := preload("res://scripts/ui/operation_reset.gd")
 const EmptyState := preload("res://scripts/ui/kit/components/empty_state.gd")
 
 const CARD_WIDTH := 320.0      # 1080p referans: sütun sayısı bu genişliğe göre hesaplanır
@@ -48,6 +50,8 @@ var grade_note: Label
 var facts_grid: GridContainer
 var description_label: Label
 var prepare_button: Button
+var reset_button: Button            # yalnız paket harekâtında: kalıcı dünyayı sıfırlar (KURALLAR §160)
+var reset_dialog: ConfirmationDialog
 var maps: Node
 
 var _scroll: ScrollContainer
@@ -207,6 +211,13 @@ func _build_details(parent: Control) -> void:
 	prepare_button = ActionButton.make(Texts.t("mission_center.prepare"), ActionButton.Kind.PRIMARY, "play")
 	prepare_button.activated.connect(_on_prepare)
 	column.add_child(prepare_button)
+	reset_button = ActionButton.make(Texts.t("mission_center.reset"), ActionButton.Kind.SECONDARY, "back")
+	reset_button.activated.connect(func(): reset_dialog.ask(Texts.t("mission_center.reset"), Texts.t("mission_center.reset_confirm"),
+		Texts.t("mission_center.reset_ok"), Texts.t("menu.new_game_cancel")))
+	column.add_child(reset_button)
+	reset_dialog = ConfirmDialog.new()
+	reset_dialog.confirmed.connect(_on_reset_confirmed)
+	add_child(reset_dialog)
 
 
 func _legend(parent: Control, icon_name: String, color: Color, text: String) -> Label:
@@ -354,6 +365,9 @@ func select(id: String) -> void:
 	var required: String = catalog.mission_requirement(id, state.best_scores, state) if has else ""
 	prepare_button.set_blocked("" if required == "" else Texts.t("mission_center.locked_reason",
 		[str(catalog.get_mission(required).get("display_name", required))]))
+	reset_button.visible = has and OperationReset.applies(catalog, id)
+	if reset_button.visible:
+		reset_button.set_blocked(OperationReset.blocked_reason(state, catalog, id))
 	if not has:
 		preview.texture = null
 		preview_note.text = ""
@@ -434,6 +448,12 @@ func _on_prepare() -> void:
 	if not catalog.is_mission_open(mission_id, state.best_scores, state):
 		return
 	SceneFlow.go_to_preparation(get_tree(), catalog, mission_id, "", "", "missions")
+
+
+## Onaydan sonra harekâtın kalıcı dünyası silinir; düğme "sıfırlanacak kayıt yok" gerekçesiyle kapanır.
+func _on_reset_confirmed() -> void:
+	OperationReset.apply(state, catalog, mission_id)
+	select(mission_id)
 
 
 func _go_back() -> void:
