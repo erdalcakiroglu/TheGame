@@ -6,7 +6,7 @@ extends Node3D
 const Models := preload("res://scripts/view3d/models.gd")
 const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 
-const POWERED_SHAPES := ["missile", "rocket", "som"]   # motorlu biçimler: alev ve duman izi; ötekiler (MAM, bomba) süzülür
+const POWERED_SHAPES := ["missile", "rocket", "som", "pac3"]   # motorlu biçimler: alev ve duman izi; ötekiler (MAM, bomba) süzülür
 const STORE_LENGTH := 8.5   # kanat altı biçimi (1 birim boy) uçarken bu boya büyür: uzaktan seçilsin
 
 const SMOKE_INTERVAL := 0.28
@@ -79,6 +79,8 @@ func launch(from: Vector3, to: Vector3, duration: float, on_arrive: Callable, fo
 		Models.part(missile, Models.cylinder(0.0, 0.55, 1.8, 10), Vector3(0, 0, -4.4), body, Vector3(-PI / 2.0, 0, 0))
 		for angle in [0.0, PI / 2.0]:
 			Models.part(missile, Models.box(Vector3(3.0, 0.12, 1.4)), Vector3(0, 0, 2.8), body, Vector3(0, 0, angle))
+	elif shape == "pac3":
+		_pac3(missile, body)
 	else:
 		var model := Node3D.new()
 		model.scale = Vector3.ONE * STORE_LENGTH
@@ -98,6 +100,21 @@ func launch(from: Vector3, to: Vector3, duration: float, on_arrive: Callable, fo
 	_munitions.append({"node": missile, "from": from, "to": to, "age": 0.0, "duration": duration,
 		"on_arrive": on_arrive, "trail": from, "follow": follow,
 		"game_timed": game_timed, "arc": arc, "powered": powered})
+
+
+## PAC-3 MSE önleyicisi (KURALLAR §156): ince uzun gövde, sivri koyu burun, gövde ortasında dört kısa sabit kanat,
+## kuyrukta çapraz dört kumanda kanadı. Burun −z yönündedir; uzaktan seçilsin diye gerçeğinden kalın çizilir.
+func _pac3(missile: Node3D, body: StandardMaterial3D) -> void:
+	var nose := Models.material(Color(0.2, 0.21, 0.2), 0.45, 0.3)
+	var band := Models.material(Color(0.42, 0.45, 0.33), 0.6, 0.2)
+	Models.part(missile, Models.cylinder(0.4, 0.4, 8.6, 12), Vector3.ZERO, body, Vector3(PI / 2.0, 0, 0))
+	Models.part(missile, Models.cylinder(0.0, 0.4, 2.8, 12), Vector3(0, 0, -5.7), nose, Vector3(-PI / 2.0, 0, 0))
+	Models.part(missile, Models.cylinder(0.43, 0.43, 0.9, 12), Vector3(0, 0, -3.4), band, Vector3(PI / 2.0, 0, 0))   # yönelim motorları kuşağı
+	for quarter in 4:
+		var angle := PI / 4.0 + quarter * PI / 2.0
+		var out := Vector3(cos(angle), sin(angle), 0)
+		Models.part(missile, Models.box(Vector3(0.7, 0.08, 2.4)), out * 0.7 + Vector3(0, 0, 0.6), body, Vector3(0, 0, angle))
+		Models.part(missile, Models.box(Vector3(1.3, 0.1, 1.1)), out * 1.0 + Vector3(0, 0, 3.6), band, Vector3(0, 0, angle))
 
 
 ## Hedef yıkılırken büyük patlama.

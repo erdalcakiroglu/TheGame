@@ -15,6 +15,7 @@ var _line: MeshInstance3D
 var _line_material := StandardMaterial3D.new()
 var _state_index_text := ""
 var _heading_known := false   # ilk karede araç doğrudan gidiş yönüne konur
+var _salvo := 0                # sıradaki fırlatıcıyı seçer (yalnız görüntü)
 var _deploy_known := false    # ilk karede açılan parçalar doğrudan yerine konur
 
 
@@ -50,6 +51,24 @@ func update(game_delta: float) -> void:
 
 func get_mast_point() -> Vector3:
 	return _sight.mast_point(target.position)
+
+
+## Füzenin çıktığı yer: modelde ağzı işaretli fırlatıcı varsa ayakta kalanlar sırayla atar; yoksa direk noktası.
+func get_launch_point() -> Vector3:
+	var mouths: Array = []
+	for node in _model.find_children("*", "Node3D", true, false):
+		if node.has_meta("muzzle") and not TargetModels.is_fallen(node, shown_state):
+			mouths.append(node)
+	if mouths.is_empty():
+		return get_mast_point()
+	_salvo += 1
+	var pack: Node3D = mouths[_salvo % mouths.size()]
+	return pack.to_global(pack.get_meta("muzzle"))
+
+
+## Uçan füzenin biçimi (modelin bildirdiği); boşsa ortak füze çizilir.
+func get_missile_shape() -> String:
+	return str(_model.get_meta("missile", ""))
 
 
 func _update_sight() -> void:

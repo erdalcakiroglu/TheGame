@@ -676,6 +676,13 @@ func _strike(catalog: RefCounted) -> void:
 	for entry in [rocket_entry, bomb_entry]:
 		scene.effects_3d._munitions.erase(entry)
 		(entry["node"] as Node3D).free()
+	# Patriot önleyicisi (KURALLAR §156): PAC-3 biçimi, motorlu.
+	scene.effects_3d.launch(Vector3(0, 500, 0), Vector3(50, 500, 0), 5.0, func(): pass, Callable(), false, 0.0, "pac3")
+	var pac3_entry: Dictionary = scene.effects_3d._munitions[flying_before]
+	_check("PAC-3 önleyicisi: gövde, burun, kuşak, sekiz kanat ve motor alevi", pac3_entry["powered"]
+		and (pac3_entry["node"] as Node3D).get_child_count() == 12, (pac3_entry["node"] as Node3D).get_child_count())
+	scene.effects_3d._munitions.erase(pac3_entry)
+	(pac3_entry["node"] as Node3D).free()
 	var probe_view: Node3D = GroundTargetView.new()
 	root.add_child(probe_view)
 	probe_view.setup(radar, Vector3.ZERO, radar.get_visual_size(), scene.effects_3d)

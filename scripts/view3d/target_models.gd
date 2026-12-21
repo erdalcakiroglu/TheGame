@@ -1475,6 +1475,7 @@ const PATRIOT_ECS := [Vector3(-9.0, 0.0, 15.0), 0.1]
 const PATRIOT_POWER := [Vector3(8.0, 0.0, 17.0), -0.08]
 const PATRIOT_MAST := [Vector3(27.0, 0.0, 22.0), 0.2]
 const PATRIOT_PACK_TILT := 0.66      # paket 38° kalkıktır; menteşesinden römorka yatar
+const PATRIOT_MUZZLE := Vector3(0, 4.65, 4.11)   # kanister ağızlarının ortası: paket menteşesine göre, metre
 
 
 static func _patriot(root: Node3D, size: float) -> void:
@@ -1486,6 +1487,8 @@ static func _patriot(root: Node3D, size: float) -> void:
 		var nodes := _model_vehicle(root, PATRIOT_PATH, "Patriot", spot[1], spot[2], [["Pack", "Pack", "PackAxis", ""]], spot[0], PATRIOT_PAINT)
 		nodes["Hull"].set_meta("fall", 4)
 		_bend(nodes["Pack"], spot[3], spot[2], PATRIOT_PACK_TILT)
+		nodes["Pack"].set_meta("muzzle", PATRIOT_MUZZLE)
+	root.set_meta("missile", "pac3")
 	var radar := _model_vehicle(root, PATRIOT_PATH, "PatriotRadar", PATRIOT_RADAR_AT, 0.0, [["Antenna", "Antenna", "AntennaHinge", ""]],
 		"R", PATRIOT_PAINT)
 	radar["Hull"].set_meta("fall", 4)

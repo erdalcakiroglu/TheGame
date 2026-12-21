@@ -1970,4 +1970,5 @@ Ağaçlar "top yığını" gibi görünüyordu. Yalnız görünüm değişti; oy
 - **Düzen** (`target_models.gd › PATRIOT_*`): radar önde ortada, fırlatıcılar iki yanında dışa dönük (kanister ağızları ileri), kontrol istasyonu, güç ünitesi ve direk arkada; yaklaşık 30 m × 30 m (`size_m` 30 ile uyumlu, değişmedi).
 - **Boya:** NATO yeşili; PAC-3 kutuları bej. Yazı, logo ve işaret yoktur.
 - **Hasar:** direkler devrilir (1), anten yüzüstü düşer ve A paketi römorka çöker (2), B paketi çöker ve güç ünitesi yanar (3), araçlar yanar (4).
-- Yalnız görüntüdür: menzil, can, isabet ve öbür oyun değerleri (§120) değişmedi. Füzenin kendi modeli (uçuştaki PAC-3 MSE) bu işte yoktur.
+- Yalnız görüntüdür: menzil, can, isabet ve öbür oyun değerleri (§120) değişmedi.
+- **Uçuştaki füze (PAC-3 MSE):** Patriot atışında ortak füze yerine kendi biçimi çizilir: ince uzun açık gri gövde, sivri koyu burun, burnun ardında yönelim motorları kuşağı, gövde ortasında dört kısa sabit kanat, kuyrukta çapraz dört kumanda kanadı; motor alevi ve duman izi öteki füzelerle aynıdır. Füze radar direğinden değil **kanister ağzından** çıkar; ayakta kalan fırlatıcılar sırayla atar (A paketi 2., B paketi 3. hasarda devrilir; ikisi de devrilince çıkış noktası eski direk noktasıdır). Öteki savunmaların füzesi ve çıkış noktası değişmedi. Yalnız görüntüdür.
