@@ -4,7 +4,7 @@ extends RefCounted
 const TREES := ["olive", "cypress", "pine", "oak", "carob", "maple", "palm"]
 const SHRUBS := ["maquis", "heather", "phrygana", "cushion", "dune"]
 const LEAVES := {
-	"olive": "727f58", "pine": "566f3e", "oak": "5a7339", "cypress": "36523b",
+	"olive": "586b44", "pine": "566f3e", "oak": "5a7339", "cypress": "36523b",
 	"carob": "3f5b2f", "maple": "617f39", "palm": "55703a",
 	"maquis": "75864a", "heather": "a99a80", "phrygana": "8e9474", "cushion": "8d9180", "dune": "9da78c"
 }

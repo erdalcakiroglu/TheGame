@@ -45,6 +45,19 @@ func _init() -> void:
 	var ground: float = world.model.get_surface(base)
 	_check(world.base != null and world.base.is_inside_tree(), "üs modeli kuruldu")
 	_check(world.naval_bases != null and world.naval_bases.sites.size() == 3, "deniz üsleri kuruldu (KURALLAR §110)")
+	# Beton sahanın çevresinde çakıl kuşağı: kaplama sahadan geniştir, kuşağın dış köşesi boş, sahanın ortası dolu (§152).
+	var apron := float(load("res://scripts/view3d/view_settings.gd").read().get("naval_base", {}).get("yard_apron", 0.0))
+	var yard_decal: Decal = world.naval_bases.sites["kyriamadi"].get_node("Yard")
+	var yard_image: Image = yard_decal.texture_albedo.get_image()
+	_check(apron > 0.0 and is_equal_approx(yard_decal.size.x, 152.0 + apron * 2.0) and is_equal_approx(yard_decal.size.z, 230.0 + apron * 2.0),
+		"deniz üssü sahasının kaplaması çakıl kuşağı kadar geniş (§152)")
+	_check(yard_image.get_pixel(0, 0).a == 0.0 and yard_image.get_pixel(yard_image.get_width() / 2, yard_image.get_height() / 2).a == 1.0,
+		"çakıl kuşağının dış köşesi boş, sahanın ortası beton (§152)")
+	var gravel := 0
+	for x in yard_image.get_width():
+		if yard_image.get_pixel(x, int(apron * 2.0)).a > 0.5:   # sahanın kuzey kenarının dışında, kuşağın ortası
+			gravel += 1
+	_check(gravel > yard_image.get_width() / 4, "kuşakta çakıl boyalı (§152)")
 	_check(world.air_bases != null and world.air_bases.sites.has("souda_ab") and world.air_bases.sites.has("kastelli") and world.air_bases.sites.has("tympaki"), "Suda, Kastelli ve Tympaki hava üsleri kuruldu (KURALLAR §112–§114)")
 	_check(not aircraft.is_airborne() and aircraft.position.distance_to(base) < 1.0, "uçak üste, yerde")
 	_check(ground > 3.0 and ground < 5.0, "üs adası 40 m'de düz (%.2f)" % ground)

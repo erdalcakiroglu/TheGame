@@ -90,6 +90,7 @@
   "aircraft_damage": { "smoke_below": 0.75, "dark_below": 0.5, "fire_below": 0.35, "puff_seconds": 0.07,
     "hit_radius": 0.045, "pit_below": 0.5, "wobble": 0.015 },
   "airbase": { "enlarged_marking_scale": 0.35, "radar_rpm": 12, "strobe_step": 0.09, "strobe_pause": 5, "blink_seconds": 1.4 },
+  "naval_base": { "yard_apron": 22, "yard_apron_rough": 0.75, "yard_apron_shore": 0.15 },
   "jet_vapor": { "min_speed": 5, "max_span_ratio": 2.2, "fade_seconds": 1.5, "alpha": 0.22, "color": "f4f7fb", "length": 0.45, "width": 0.95, "height": 0.35, "daytime_light": { "morning": 0.85, "noon": 1.0, "evening": 0.7, "night": 0.3 }, "weather_light": { "cloudy": 0.8, "fog": 0.7, "rain": 0.55 } },
   "aircraft_motion": { "max_bank_deg": 34, "bank_per_turn": 1.6, "bank_rate_deg": 40, "max_pitch_deg": 11.5, "pitch_per_climb": 0.004,
     "rotate_pitch_deg": 7, "rotate_height": 30, "flare_pitch_deg": 4, "flare_height": 5, "settle_rate": 2.5,

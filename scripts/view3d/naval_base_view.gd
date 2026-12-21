@@ -13,6 +13,10 @@ const YARD_PIXEL := 0.25          # kaplama dokusunda bir piksel (birim)
 const YARD_SLAB := 12.0           # beton plak aralığı (birim)
 const YARD := Color("8f8c84")
 const JOINT := Color("747169")
+# Sahanın çevresindeki sıkışmış toprak ve çakıl kuşağı (KURALLAR §152); genişliği `view3d.json › naval_base`.
+const APRON := Color("9a8f76")
+const APRON_DARK := Color("7d7460")
+const APRON_CELL := 4             # kıyı denetimi: bu kadar pikselde bir zemin yüksekliği okunur
 const CRANE_LEG_SHIFT := 0.336    # vinç modelinde ayakların kutu merkezine uzaklığı (boy oranı)
 const METRE := 0.1                         # oyun birimi / metre
 const DECK := 0.35                         # iskele üstü deniz seviyesinin 3,5 m üstünde
@@ -24,6 +28,9 @@ const LAMP_SPACING := 5.0                  # iskele kenarında lamba aralığı 
 
 var sites := {}   # id → Node3D
 var _size := 1.0   # üssün görsel ölçeği (`scale`, KURALLAR §132)
+var _apron := 0.0          # saha çevresindeki çakıl kuşağı (birim)
+var _apron_rough := 0.75   # kuşağın dış kenarındaki düzensizlik (0 düz, 1 çok girintili)
+var _apron_shore := 0.15   # bu yüksekliğin altında kuşak denize doğru solar (birim)
 var parts := {}   # "<üs>/<liste>/<sıra>" → Node3D: görev hedefleri bu parçalara bağlanır (KURALLAR §115)
 var _mats := {}
 var _lamp_points := PackedVector3Array()
@@ -40,6 +47,10 @@ func build(source: Array, ground: Callable, origin := Vector2.ZERO, unit_m := Bu
 	var offset := origin / by
 	var height := func(p: Vector2) -> float: return float(ground.call(p * by)) / by
 	_mats = Buildings.materials()
+	var look: Dictionary = preload("res://scripts/view3d/view_settings.gd").read().get("naval_base", {})
+	_apron = float(look.get("yard_apron", 0.0))
+	_apron_rough = float(look.get("yard_apron_rough", _apron_rough))
+	_apron_shore = float(look.get("yard_apron_shore", _apron_shore))
 	for site: Dictionary in list:
 		var node := Node3D.new()
 		node.name = str(site.id).capitalize().replace(" ", "")
@@ -249,21 +260,28 @@ func _detailed(parent: Node3D, item: Dictionary, height: Callable, offset: Vecto
 
 
 ## Derzli, lekeli beton saha: [x0, y0, x1, y1] (harita birimi). Yalnız araziye izdüşer.
+## Çevresinde kenarı düzensiz bir çakıl kuşağı vardır: arazideki düz üs zemini çıplak çim olarak kalmaz;
+## kuşak deniz seviyesine inen yerde biter.
 func _yard(parent: Node3D, yard: Array, height: Callable, offset: Vector2) -> void:
 	var rect := Rect2(yard[0], yard[1], yard[2] - yard[0], yard[3] - yard[1])
-	var pixels := Vector2i((rect.size / YARD_PIXEL).ceil())
-	var image := Image.create_empty(pixels.x, pixels.y, false, Image.FORMAT_RGBA8)
-	image.fill(YARD)
+	var margin := int(_apron / YARD_PIXEL) / APRON_CELL * APRON_CELL
+	var inner := Vector2i((rect.size / YARD_PIXEL).ceil())
+	var pixels := inner + Vector2i(margin, margin) * 2
 	var noise := FastNoiseLite.new()
 	noise.seed = 136
 	noise.frequency = 0.02
 	noise.fractal_octaves = 4
-	var stain := noise.get_image(pixels.x, pixels.y).get_data()
+	var stain := noise.get_image(inner.x, inner.y).get_data()
 	var slab := int(YARD_SLAB / YARD_PIXEL)
-	for y in pixels.y:
-		for x in pixels.x:
+	var concrete := Image.create_empty(inner.x, inner.y, false, Image.FORMAT_RGBA8)
+	for y in inner.y:
+		for x in inner.x:
 			var color := JOINT if x % slab < 2 or y % slab < 2 else YARD
-			image.set_pixel(x, y, color.darkened(clampf((stain[y * pixels.x + x] - 128) / 400.0, 0.0, 0.2)))
+			concrete.set_pixel(x, y, color.darkened(clampf((stain[y * inner.x + x] - 128) / 400.0, 0.0, 0.2)))
+	var image := concrete
+	if margin > 0:
+		image = _apron_image(rect, pixels, margin, height)
+		image.blit_rect(concrete, Rect2i(Vector2i.ZERO, inner), Vector2i(margin, margin))
 	image.generate_mipmaps()
 	var decal := Decal.new()
 	decal.name = "Yard"
@@ -276,13 +294,47 @@ func _yard(parent: Node3D, yard: Array, height: Callable, offset: Vector2) -> vo
 	decal.texture_orm = ImageTexture.create_from_image(matte)
 	var center := rect.get_center()
 	var level := float(height.call(center))
-	decal.size = Vector3(rect.size.x, 5.0, rect.size.y)
+	decal.size = Vector3(pixels.x * YARD_PIXEL, 5.0 + _apron, pixels.y * YARD_PIXEL)
 	decal.upper_fade = 0.0
 	decal.lower_fade = 0.0
 	decal.normal_fade = 0.0
 	decal.cull_mask = 1 << (GROUND_LAYER - 1)
 	decal.position = Vector3(center.x - offset.x, level, center.y - offset.y)
 	parent.add_child(decal, true)
+
+
+## Sahanın çevresindeki çakıl kuşağı: kaba çözünürlükte (piksel başına `APRON_CELL` saha pikseli) üretilir ve
+## saha dokusunun boyuna büyütülür; tam çözünürlükte piksel piksel üretmek görev yüklemesini saniyelerce uzatıyordu.
+func _apron_image(rect: Rect2, pixels: Vector2i, margin: int, height: Callable) -> Image:
+	var size := pixels / APRON_CELL + Vector2i.ONE
+	var band := float(margin / APRON_CELL)
+	var inner := Vector2(size) - Vector2(band, band) * 2.0
+	var step := APRON_CELL * YARD_PIXEL
+	var corner := rect.position - Vector2(band, band) * step
+	var noise := FastNoiseLite.new()
+	noise.seed = 152
+	noise.frequency = 0.012 * APRON_CELL
+	noise.fractal_octaves = 4
+	var rough := noise.get_image(size.x, size.y).get_data()
+	var image := Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
+	image.fill(Color(APRON, 0.0))
+	for y in size.y:
+		var dy := maxf(maxf(band - y - 0.5, y + 0.5 - band - inner.y), 0.0)
+		for x in size.x:
+			var dx := maxf(maxf(band - x - 0.5, x + 0.5 - band - inner.x), 0.0)
+			if dx <= 0.0 and dy <= 0.0 and x > band and y > band and x < size.x - band - 2 and y < size.y - band - 2:
+				continue   # betonun altı
+			var n := rough[y * size.x + x] / 255.0
+			var alpha := clampf((1.0 - sqrt(dx * dx + dy * dy) / band - n * _apron_rough) * 6.0, 0.0, 1.0)
+			if alpha <= 0.0:
+				continue
+			alpha *= clampf(float(height.call(corner + (Vector2(x, y) + Vector2(0.5, 0.5)) * step)) / _apron_shore, 0.0, 1.0)
+			var color := APRON.lerp(APRON_DARK, n).darkened(float((x * 7919 + y * 104729) % 17) / 170.0)
+			color.a = alpha
+			image.set_pixel(x, y, color)
+	image.resize(size.x * APRON_CELL, size.y * APRON_CELL, Image.INTERPOLATE_BILINEAR)
+	image.crop(pixels.x, pixels.y)
+	return image
 
 
 func _ship(parent: Node3D, spec: Dictionary, offset: Vector2) -> Node3D:

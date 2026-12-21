@@ -1928,3 +1928,10 @@ Ağaçlar "top yığını" gibi görünüyordu. Yalnız görünüm değişti; oy
 - Büyütülmüş hedef üslerde (§132–§133) pist işaretlerinin kalınlığı `view3d.json › airbase.enlarged_marking_scale` = **0,35** ile çarpılır: kenar ve orta çizgi, eşik şeritleri, nişan blokları ve temas bölgesi şeritleri. İşaretlerin yeri, uzunluğu ve pistin genişliği değişmez.
 - Neden: pist hedef görünürlüğü için büyütülmüş çizilir, yanındaki jetler gerçek ölçektedir; kalın beyaz işaretler jetleri minyatür gösteriyordu (çevre incelemesi, `docs/OPERATION_CRETE_CEVRE_INCELEMESI.md`). Pist daraltılmadı: hedefin seçilmesi ve vurulması etkilenmesin.
 - Yalnız görüntüdür. Ana üs (İHA üssü) ve büyütülmemiş üsler etkilenmez.
+
+## 152. Deniz üssü sahasında çakıl kuşağı ve zeytin tonu (çevre incelemesi, 21 Aralık 2026)
+
+- **Çakıl kuşağı:** büyütülmüş deniz üslerinde (Suda, Marathi, Kyriamadi) beton sahanın (`yards`, §136) çevresine sıkışmış toprak ve çakıl kuşağı boyanır. Genişlik `view3d.json › naval_base.yard_apron` = **22** birim (220 m); dış kenar gürültüyle girintili çıkıntılıdır (`yard_apron_rough` **0,75**: 0 düz, 1 çok girintili) ve zemin `yard_apron_shore` = **0,15** birimin (1,5 m) altına inerken solar, denize taşmaz.
+- Neden: arazideki düz üs zemini sahadan geniştir; sahanın çevresinde cetvelle çizilmiş gibi düz, çıplak bir çim şeridi kalıyordu (`docs/OPERATION_CRETE_CEVRE_INCELEMESI.md`). Arazi ve harita paketi değişmedi (kayıtlı görevler geçerli kalır); kuşak, beton sahayla aynı kaplamanın (Decal) parçasıdır.
+- **Zeytin tonu:** zeytin yaprağı `727f58` → **`586b44`** (`package_trees.gd › LEAVES`). Eski ton parlak güneşte neredeyse beyaz görünüyordu; yenisi meşeden biraz daha gri bir adaçayı yeşilidir. Daha açık bir gri-yeşil (`869272`) denendi ve bırakıldı: ekranda beyaza kaçtı.
+- Yalnız görüntüdür: hedefler, isabet alanları ve bitki yerleşimi değişmez.
