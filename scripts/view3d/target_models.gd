@@ -1416,7 +1416,60 @@ static func _tor_m1(root: Node3D, _size: float) -> void:
 ## S-300 PMU1 bataryası (KURALLAR §120; kod çizimi): 5P85 fırlatma aracı (dört akslı kamyon; arkada dikilmiş dört
 ## büyük füze kanisteri "Launcher") ve yanında 30N6E1 angajman radarı aracı (kabin üstünde geriye yatık düz panel,
 ## kendi ekseninde dönen "Dish"). Hasarda panel kopar (2), kanisterler devrilir (3), araçlar yanar (4).
-static func _s300(root: Node3D, _size: float) -> void:
+## S-300 PMU1 bataryası (Blender modeli, KURALLAR §158): dört 5P85SE fırlatma aracı (MAZ-543M; arkada dik duran dört
+## kanister "Tube"), 30N6E1 angajman radarı (dönen kabin ve yatık düz dizi "Antenna"; uçağa döner), 64N6E arama radarı
+## (yarı römorkta iki yüzlü büyük dizi "Dish"; sürekli döner) ve 54K6E komuta aracı. Hasarda arama radarı durur ve
+## düşer (1), angajman anteni öne yatar (2), kanisterler araçların üstüne devrilir (2, 3), araçlar yanar (4).
+const S300_PATH := "res://assets/models/ground/s300.glb"
+const S300_PAINT := {
+	"paint": [Color(0.2, 0.25, 0.15), 0.72, 0.1, PAINT],
+	"canister": [Color(0.27, 0.32, 0.2), 0.62, 0.12, PAINT],
+	"aperture": [Color(0.42, 0.45, 0.36), 0.8, 0.0, PAINT],
+	"dark": [Color(0.07, 0.07, 0.07), 0.5, 0.45, PAINT],
+	"metal": [Color(0.32, 0.32, 0.3), 0.5, 0.55, PAINT],
+	"rubber": [Color(0.05, 0.05, 0.045), 0.95, 0.0, RUBBER],
+	"glass": [Color(0.02, 0.05, 0.08), 0.08, 0.8, WINDOW],
+	"grille": [Color(0.09, 0.09, 0.08), 0.8, 0.3, PAINT],
+	"seam": [Color(0.11, 0.14, 0.08), 0.8, 0.1, PAINT],
+}
+# Dağınık mevzi (model birimi): radarlar ve komuta ortada, fırlatma araçları dört köşede; hepsi düzlenmiş sahanın içinde.
+# Fırlatıcı: etiket, yer, yön, kanisterlerin devrildiği hasar sırası.
+const S300_LAUNCHERS := [["A", Vector3(-52.0, 0.0, -44.0), 0.9, 2], ["B", Vector3(50.0, 0.0, -46.0), -0.8, 3],
+	["C", Vector3(-50.0, 0.0, 46.0), 2.3, 3], ["D", Vector3(53.0, 0.0, 43.0), -2.4, 2]]
+const S300_RADAR := [Vector3(0.0, 0.0, -20.0), PI / 2.0]
+const S300_SEARCH := [Vector3(20.0, 0.0, 14.0), 0.12]
+const S300_COMMAND := [Vector3(-18.0, 0.0, 12.0), -0.1]
+const S300_TUBE_TILT := -1.2          # dik kanisterler menteşeden öne, aracın üstüne yatar
+const S300_MUZZLE := Vector3(0.0, 6.9, 1.19)   # TubeAxis'e göre dört kanisterin tepe ortası (m)
+
+
+static func _s300(root: Node3D, size: float) -> void:
+	if not ResourceLoader.exists(S300_PATH):
+		_s300_code(root, size)
+		return
+	root.set_meta("unit", UNIT)
+	for spot in S300_LAUNCHERS:
+		var nodes := _model_vehicle(root, S300_PATH, "S300", spot[1], spot[2], [["Tube", "Tube", "TubeAxis", ""]], spot[0], S300_PAINT)
+		nodes["Hull"].set_meta("fall", 4)
+		_bend(nodes["Tube"], spot[3], spot[2], S300_TUBE_TILT)
+		nodes["Tube"].set_meta("muzzle", S300_MUZZLE)
+	root.set_meta("missile", "48n6")
+	root.set_meta("vertical_launch", true)
+	var radar := _model_vehicle(root, S300_PATH, "S300Radar", S300_RADAR[0], S300_RADAR[1], [["Antenna", "Antenna", "AntennaAxis", ""]],
+		"R", S300_PAINT)
+	radar["Hull"].set_meta("fall", 4)
+	set_aim(radar["Antenna"], "yaw", TURRET_RATE, 0.0)
+	_bend(radar["Antenna"], 2, S300_RADAR[1], -1.1)
+	var search := _model_vehicle(root, S300_PATH, "S300Search", S300_SEARCH[0], S300_SEARCH[1], [["Dish", "Search", "SearchAxis", ""]],
+		"S", S300_PAINT)
+	search["Hull"].set_meta("fall", 4)
+	search["Dish"].set_meta("fall", 1)
+	var command := _model_vehicle(root, S300_PATH, "S300Command", S300_COMMAND[0], S300_COMMAND[1], [], "K", S300_PAINT)
+	command["Hull"].set_meta("fall", 3)
+
+
+## Model dosyası yoksa eski kod çizimi.
+static func _s300_code(root: Node3D, _size: float) -> void:
 	var s := UNIT * 13.0 / 46.0   # gerçek ölçek: MAZ-543 fırlatma aracı 13 m
 	_truck(root, s, 12.0, 46.0, [-17.0, -10.5, 8.5, 15.0], RUSSIAN_GREEN)
 	_piece(root, Models.box(Vector3(11, 5, 9) * s), Vector3(0, 8.2, -9.5) * s, Models.material(RUSSIAN_GREEN.darkened(0.08), 0.7, 0.2), 3)   # ekipman kabini

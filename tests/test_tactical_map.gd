@@ -71,6 +71,7 @@ func _init() -> void:
 		scene._hud._message_label.text)
 	scene.altitude.level = 1
 	var reach: float = scene.sight.effective_range(tor, tor.weapon_range)
+	scene._find_ground_object("s300_south").visible = false   # S-300 (150 km) Kastelli'yi de kapsar: burada yalnız Tor denetlenir
 	plane.selected_munition_id = "somj"
 	var long_radius: float = scene._standoff_radius(tank, 100.0)
 	_check("uzun menzilli mühimmatla daire Tor'un dışında", long_radius - tor.position.distance_to(tank.position) > reach, [long_radius, reach])

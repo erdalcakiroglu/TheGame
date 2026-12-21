@@ -66,6 +66,11 @@ func get_launch_point() -> Vector3:
 	return pack.to_global(pack.get_meta("muzzle"))
 
 
+## Füze dik mi çıkar (dik kanisterli fırlatıcı): yol yay çizer, çıkış dumanı yukarı gider.
+func is_vertical_launch() -> bool:
+	return bool(_model.get_meta("vertical_launch", false))
+
+
 ## Uçan füzenin biçimi (modelin bildirdiği); boşsa ortak füze çizilir.
 func get_missile_shape() -> String:
 	return str(_model.get_meta("missile", ""))

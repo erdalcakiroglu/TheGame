@@ -14,7 +14,7 @@ const SHAPES := [["depot", 36, ""], ["command", 40, ""], ["radar", 30, ""], ["na
 	["airfield", 60, ""], ["ship", 40, ""], ["convoy", 30, ""], ["air_defense", 28, "gun"], ["air_defense", 26, "manpads"],
 	["air_defense", 34, "tracked"], ["air_defense", 38, "vls"], ["air_defense", 44, "long_range"], ["air_defense", 30, ""],
 	["air_defense", 44, "samp_t"], ["thaad", 46, ""],
-	["air_defense", 34, "tor_m1"], ["air_defense", 46, "s300"], ["air_defense", 44, "patriot"]]
+	["air_defense", 34, "tor_m1"], ["air_defense", 64, "s300"], ["air_defense", 44, "patriot"]]
 
 var _total := 0
 var _failed := 0
@@ -661,6 +661,27 @@ func _samp_t_thaad_tests() -> void:
 	_check("3. hasarda pistonlar çöker, blok öne yığılır", TargetModels.is_fallen(block, 3) and slumped.dot(Vector3.UP) < 0.5
 		and slumped.dot(Vector3.FORWARD) > 0.8, slumped)
 	samp.free()
+	# S-300 PMU1 bataryası (KURALLAR §158): Blender modeli, yedi araç.
+	var s300: Node3D = TargetModels.build("air_defense", 64.0, "s300")
+	var s300_units := ["HullA", "HullB", "HullC", "HullD", "TubeA", "TubeB", "TubeC", "TubeD", "HullR", "AntennaR", "HullS", "DishS", "HullK"]
+	_check("S-300: dört fırlatma aracı, angajman radarı, arama radarı ve komuta aracı kurulur",
+		s300_units.all(func(n): return s300.get_node_or_null(n) != null) and s300.find_children("Hull*", "Node3D", false, false).size() == 7,
+		[s300_units.filter(func(n): return s300.get_node_or_null(n) == null), s300.find_children("Hull*", "Node3D", false, false).size()])
+	var tube_a := s300.get_node_or_null("TubeA") as Node3D
+	var tube_top: Vector3 = tube_a.transform * (tube_a.get_meta("muzzle", Vector3.ZERO) as Vector3) if tube_a != null else Vector3.ZERO
+	_check("S-300 füzesi 48N6 biçimindedir, dik çıkar; ağız kanisterlerin tepesindedir",
+		str(s300.get_meta("missile", "")) == "48n6" and bool(s300.get_meta("vertical_launch", false)) and tube_top.y > 15.0, tube_top)
+	var s300_tubes: Array = ["TubeA", "TubeB", "TubeC", "TubeD"].map(func(n): return s300.get_node(n) as Node3D)
+	var s300_radar := s300.get_node("AntennaR") as Node3D
+	_check("S-300 dağınık mevzi: radar ortada, fırlatma araçları dört ayrı köşede ve düz sahanın içinde",
+		Vector2(s300_radar.position.x, s300_radar.position.z).length() < 30.0
+		and s300_tubes.all(func(t): return absf(t.position.x) < 64.0 and absf(t.position.z) < 64.0 and Vector2(t.position.x, t.position.z).length() > 45.0)
+		and s300_tubes[0].position.distance_to(s300_tubes[3].position) > 100.0, s300_tubes.map(func(t): return t.position))
+	_check("S-300 hasar sırası: arama radarı 1, angajman anteni 2, kanisterler 2-3, araçlar 3-4",
+		int(s300.get_node("DishS").get_meta("fall", -1)) == 1 and int(s300_radar.get_meta("fall", -1)) == 2
+		and s300_tubes.all(func(t): return int(t.get_meta("fall", -1)) in [2, 3] and str(t.get_meta("collapse", "")) == "bend")
+		and int(s300.get_node("HullR").get_meta("fall", -1)) == 4, null)
+	s300.free()
 	# Patriot PAC-3 bataryası (KURALLAR §156): Blender modeli, birkaç birim.
 	var patriot: Node3D = TargetModels.build("air_defense", 44.0, "patriot")
 	var units := ["HullA", "HullB", "HullR", "HullE", "HullP", "HullM", "PackA", "PackB", "AntennaR", "MastM"]

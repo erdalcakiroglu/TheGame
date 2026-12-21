@@ -6,7 +6,7 @@ extends Node3D
 const Models := preload("res://scripts/view3d/models.gd")
 const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 
-const POWERED_SHAPES := ["missile", "rocket", "som", "pac3"]   # motorlu biçimler: alev ve duman izi; ötekiler (MAM, bomba) süzülür
+const POWERED_SHAPES := ["missile", "rocket", "som", "pac3", "48n6"]   # motorlu biçimler: alev ve duman izi; ötekiler (MAM, bomba) süzülür
 const STORE_LENGTH := 8.5   # kanat altı biçimi (1 birim boy) uçarken bu boya büyür: uzaktan seçilsin
 
 const SMOKE_INTERVAL := 0.28
@@ -81,6 +81,8 @@ func launch(from: Vector3, to: Vector3, duration: float, on_arrive: Callable, fo
 			Models.part(missile, Models.box(Vector3(3.0, 0.12, 1.4)), Vector3(0, 0, 2.8), body, Vector3(0, 0, angle))
 	elif shape == "pac3":
 		_pac3(missile, body)
+	elif shape == "48n6":
+		_48n6(missile)
 	else:
 		var model := Node3D.new()
 		model.scale = Vector3.ONE * STORE_LENGTH
@@ -115,6 +117,22 @@ func _pac3(missile: Node3D, body: StandardMaterial3D) -> void:
 		var out := Vector3(cos(angle), sin(angle), 0)
 		Models.part(missile, Models.box(Vector3(0.7, 0.08, 2.4)), out * 0.7 + Vector3(0, 0, 0.6), body, Vector3(0, 0, angle))
 		Models.part(missile, Models.box(Vector3(1.3, 0.1, 1.1)), out * 1.0 + Vector3(0, 0, 3.6), band, Vector3(0, 0, angle))
+
+
+## S-300'ün 48N6E füzesi (KURALLAR §158): kalın uzun gövde, uzun sivri burun, kuyrukta dört küçük kumanda kanadı; kanatsız.
+## Burun −z yönündedir; uzaktan seçilsin diye gerçeğinden kalın çizilir.
+func _48n6(missile: Node3D) -> void:
+	var hull := Models.material(Color(0.62, 0.65, 0.6), 0.5, 0.3)
+	var nose := Models.material(Color(0.86, 0.86, 0.82), 0.45, 0.2)
+	var dark := Models.material(Color(0.2, 0.22, 0.2), 0.5, 0.3)
+	Models.part(missile, Models.cylinder(0.55, 0.55, 9.6, 12), Vector3.ZERO, hull, Vector3(PI / 2.0, 0, 0))
+	Models.part(missile, Models.cylinder(0.0, 0.55, 3.6, 12), Vector3(0, 0, -6.6), nose, Vector3(-PI / 2.0, 0, 0))
+	Models.part(missile, Models.cylinder(0.58, 0.58, 0.5, 12), Vector3(0, 0, -1.6), dark, Vector3(PI / 2.0, 0, 0))
+	Models.part(missile, Models.cylinder(0.58, 0.58, 0.7, 12), Vector3(0, 0, 4.3), dark, Vector3(PI / 2.0, 0, 0))
+	for quarter in 4:
+		var angle := PI / 4.0 + quarter * PI / 2.0
+		var out := Vector3(cos(angle), sin(angle), 0)
+		Models.part(missile, Models.box(Vector3(1.1, 0.1, 1.3)), out * 0.95 + Vector3(0, 0, 4.0), dark, Vector3(0, 0, angle))
 
 
 ## Kanisterden çıkış (KURALLAR §156): ağızda kısa parlama ve alev, fırlatıcının çevresinde açık renk duman bulutu.
