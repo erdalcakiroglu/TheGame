@@ -52,6 +52,7 @@
     {"id": "tor_souda_nb", "defense_id": "tor_m1", "position": [8700, 3290]},
     {"id": "tor_kastelli", "defense_id": "tor_m1", "position": [18940, 6880]},
     {"id": "tor_tympaki", "defense_id": "tor_m1", "position": [14250, 8030]},
-    {"id": "tor_kyriamadi", "defense_id": "tor_m1", "position": [27040, 5290]}
+    {"id": "tor_kyriamadi", "defense_id": "tor_m1", "position": [27040, 5290]},
+    {"id": "s300_south", "defense_id": "s300", "position": [10140, 5260]}
   ]
 }

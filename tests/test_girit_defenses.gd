@@ -1,5 +1,5 @@
 extends SceneTree
-## Girit Harekâtı'nın kara savunmaları (KURALLAR §127): 1 Patriot, 5 Tor-M1.
+## Girit Harekâtı'nın kara savunmaları (KURALLAR §127): 1 Patriot, 1 S-300, 5 Tor-M1.
 
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
@@ -37,7 +37,10 @@ func _init() -> void:
 	var kinds := {}
 	for defense in own:
 		kinds[defense.target_id] = int(kinds.get(defense.target_id, 0)) + 1
-	_check("1 Patriot, 5 Tor-M1 karada", kinds == {"patriot": 1, "tor_m1": 5}, kinds)
+	_check("1 Patriot, 1 S-300, 5 Tor-M1 karada", kinds == {"patriot": 1, "s300": 1, "tor_m1": 5}, kinds)
+	var s300: Node2D = scene._find_ground_object("s300_south")
+	_check("S-300 menzili gerçek uzaklık (150 km), aracı gerçek boyda", absf(s300.weapon_range - 15000.0) < 100.0 and scene.target_views[s300.instance_id].real_scale > 0.0,
+		[s300.weapon_range, scene.target_views[s300.instance_id].real_scale])
 	var patriot: Node2D = scene._find_ground_object("patriot_souda")
 	var tor: Node2D = scene._find_ground_object("tor_kyriamadi")
 	_check("menziller gerçek uzaklık: Patriot 100 km, Tor 12 km", absf(patriot.weapon_range - 10000.0) < 100.0 and absf(tor.weapon_range - 1200.0) < 20.0,

@@ -1665,7 +1665,7 @@ Genel görünümde bitki çizilmez; 102 ile 90 arasındaki fark ölçüm oynamas
 
 ## 120. Tor-M1, S-300 PMU1 ve Patriot PAC-3 (kullanıcı kararı, 19 Aralık 2026: "S-300, TOR-M1, Patriot ekleyelim. Harita üzerine henüz yerleştirmeyelim.")
 Değerler `data/air_defense.json` (`tor_m1`, `s300`, `patriot`) içindedir; kaynak kullanıcının sağladığı teknik notlardır (`docs/TEKNIK_BILGILER.md` §9). Üçü de Girit'te gerçekte bulunan sistemlerdir (S-300 ve Tor-M1: 11. Güdümlü Füze Filosu; Patriot: 350. Güdümlü Füze Kanadı). Oyunda gerçek adlarıyla görünürler (§69). Kuralları öteki radarlı savunmalarla aynıdır (§55).
-- **Yerleşim:** Patriot ve Tor-M1 Girit Harekâtı'ndadır (§127); S-300 hiçbir yerde kullanılmaz. Çekirdek görevlerde ve bölgelerde yokturlar.
+- **Yerleşim:** Patriot, Tor-M1 ve S-300 Girit Harekâtı'ndadır (§127). Çekirdek görevlerde ve bölgelerde yokturlar.
 - **Tor-M1** (kısa menzil, paletli tek araç): gerçek angajman 1–12 km (Yunan kaynağı; başka kaynak 15 km), irtifa 6 km. Oyun menzili 500 × √(12 / 15) ≈ **447**, tavan **6.000 m**. Can 70, atış aralığı 8 sn, isabet %45, hasar 30, kilit 3,5 sn (§131): kısa menzilli yakın koruma (oyun değeri).
 - **S-300 PMU1** (uzun menzil, 48N6E füzesi): gerçek menzil 150 km (uçağa karşı), tavan ~30 km. Oyun menzili 500 × √(150 / 15) ≈ **1581** (oyundaki en uzun), tavan **30.000 m**. Can 130, atış aralığı 16 sn, isabet %70, hasar 70, kilit 6 sn: en uzun menzil ve en ağır harp başlığı; isabet SİPER ve SAMP/T'den düşük (yarı aktif güdüm, notlardaki "manevra yapan hedefe karşı etkili menzil daha düşük" ve düşük güvenilirlik değerlendirmesi).
 - **Patriot PAC-3** (uzun menzil): notlar uçağa karşı oyun değeri olarak ~100 km verir (Yunan Hava Kuvvetleri azami angajmanı 150–160 km, füze için kaynaklar 20–60 km arasında çelişir). Oyun menzili 500 × √(100 / 15) ≈ **1291**, tavan **24.000 m** (notlarda yok; yaygın yayımlanan değer, varsayım). Can 120, atış aralığı 12 sn, isabet %80 (doğrudan çarpma, tek füzeyle yüksek öldürme olasılığı; oyundaki en yüksek), hasar 60, kilit 5 sn.
@@ -1768,9 +1768,10 @@ Süzülme oranları ve hızlar **oyun varsayımıdır**: üreticiler azami menzi
 | `tor_kastelli` | Tor-M1 | Kastelli Hava Üssü |
 | `tor_tympaki` | Tor-M1 | Tympaki Hava Üssü |
 | `tor_kyriamadi` | Tor-M1 | Kyriamadi Deniz Üssü (10 km batısında: ana üs ve kalkış hattı menzil dışında kalsın diye) |
+| `s300_south` | S-300 PMU1 (150 km) | Güney kıyı ovası [10140, 5260] (kullanıcı kararı, 22 Aralık 2026: "tüm yer istasyonları ile etkin"): batı ve orta Girit ile güney deniz yaklaşması; Suda, Tympaki ve Kastelli menzildedir, ana üs ve kalkış hattı değildir (en yakın nokta ~155 km) |
 
 - **Paket biçimi:** `mission.json › defenses: [{id, defense_id, position}]`. Savunmalar görev hedefi değildir (sayaç 38 kalır); vurulunca kalıcı olarak yok olur, hasarlı olan §83'e göre onarılır. Yıkılanın birkaç gün sonra başka yerde dönmesi §137'de tanımlıdır.
-- **Boy:** `air_defense.json › visual › size_m` (Tor 8 m, Patriot 30 m) gerçek ölçekli haritada kullanılır ve §124'teki büyütme uygulanır (Patriot 4 kat, Tor-M1 10 kat). Sağlam savunmalar da hedef işareti alır.
+- **Boy:** `air_defense.json › visual › size_m` (Tor 8 m, S-300 fırlatma aracı 13 m, Patriot 30 m) gerçek ölçekli haritada kullanılır ve §124'teki büyütme uygulanır (Patriot 4 kat, Tor-M1 10 kat). Sağlam savunmalar da hedef işareti alır.
 - **HMARS yerleştirilmedi:** hava savunması değil, karadan karaya roket topçusudur.
 - **Denge:** oynanarak denenmedi. Patriot menzilinde TB2 iki isabette düşer; menzil dışından yalnız SOM-J (200 km) Patriot'a ulaşır.
 - **Denetim:** `tests/test_girit_defenses.gd`.
@@ -1831,7 +1832,7 @@ Büyütülmüş deniz üssünde (`scale` > 1, §132) kutu çizimler yerine §133
 - **Fırkateynler:** `mission.json › ships` kaydında `dock_seconds` varsa rotanın ilk noktası rıhtımdır; gemi her turda yanaşıp bekler (180 sn). `frigate_1` Marathi'den çıkıp kuzey kıyısında doğuya (tur ~25 dk), `frigate_2` Suda'dan çıkıp kuzeybatı kıyısında (tur ~30 dk) dolaşır. Radar ve hava savunma füzeleri §67'deki gibidir. Korvetler ve uçak gemisi değişmedi.
 
 ## 138. Oyuncuya Patriot ve boşa atış uyarıları (kullanıcı onayı, 20 Aralık 2026: oynanış testi sonrası "uygula")
-- **Kilit öğüdü:** uzun menzilli kara savunması (menzil ≥ `ui_settings.terrain_hint_range` = 3000 birim; Girit'te yalnız Patriot) kilitlendiğinde uçak alçak kademede değilse "Alçal: dağlar seni gizleyebilir" yazar.
+- **Kilit öğüdü:** uzun menzilli kara savunması (menzil ≥ `ui_settings.terrain_hint_range` = 3000 birim; Girit'te Patriot ve S-300) kilitlendiğinde uçak alçak kademede değilse "Alçal: dağlar seni gizleyebilir" yazar.
 - **Boşa atış:** hedefe yoldaki mühimmatın toplam hasarı kalan cana yetiyorsa tıklama atış yapmaz, "mühimmat yolda" yazar; `ui_settings.confirm_shot_seconds` = 6 sn içinde yeniden tıklanırsa atılır. İsabet zarı açığa vurulmaz: mühimmat ıskalarsa uyarı varışta kalkar.
 - **Brifing:** Girit Harekâtı açıklamasında alçaktan sızma ve SOM-J anlatılır.
 

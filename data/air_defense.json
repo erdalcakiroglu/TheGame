@@ -168,7 +168,7 @@
         "damage_to_aircraft": 70,
         "lock_seconds": 6.0
       },
-      "visual": { "shape": "air_defense", "model": "s300", "size": 46, "color": "4d5a3a", "outline_color": "1b1b1b" },
+      "visual": { "shape": "air_defense", "model": "s300", "size": 46, "size_m": 13, "color": "4d5a3a", "outline_color": "1b1b1b" },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },
