@@ -1963,11 +1963,11 @@ Ağaçlar "top yığını" gibi görünüyordu. Yalnız görünüm değişti; oy
 - §120'deki kod çizimi (tek fırlatıcı ve radar, düz kutular) yerine Blender modeli: `tools/blender/patriot_model.py` → `assets/models/ground/patriot.glb`. Kaynak: kullanıcının topladığı görüntüler ve notlar (`Desktop/SavunmaSistemleri/PATRIOT PAC-3`). Model dosyası yoksa eski kod çizimi kullanılır.
 - **Birimler** (gerçek ölçek, metre; oyunda 1 m = 2,5 model birimi):
   - İki **fırlatma istasyonu** (M901 yarı römork): önde jeneratör kutusu, döner tabla, 38° kalkık 2 × 2 kanister paketi (6,1 m). Karışık yük: solda iki tekli PAC-2 kutusu (yeşil, yuvarlak kapak), sağda dörder füzeli iki PAC-3 kutusu (bej, dört kare kapak); dört dengeleme ayağı.
-  - **Radar seti** (AN/MPQ-65): yarı römorkta cihaz kabini ve 22° geriye yatık sabit anten (büyük yuvarlak ana dizi, altında beş küçük dizi). Faz dizili olduğu için dönmez.
+  - **Radar seti** (AN/MPQ-65): yarı römorkta cihaz kabini ve 22° geriye yatık anten (büyük yuvarlak ana dizi, altında beş küçük dizi). Oyunda anten ve iki rampa uçağı gördüklerinde yatayda ona döner, temas kesildiğinde son yönlerini korur.
   - **Angajman kontrol istasyonu** (ECS): üç dingilli kamyonda kapalı kabin, klima kutuları, iki kamçı anten.
   - **Güç ünitesi** (EPP): üç dingilli kamyonda iki jeneratör ve dağıtım panosu.
   - **Anten direği grubu** (AMG): üç dingilli kamyonda dikilmiş iki teleskopik direk (12 m), tepelerinde davul antenler.
-- **Düzen** (`target_models.gd › PATRIOT_*`): radar önde ortada, fırlatıcılar iki yanında dışa dönük (kanister ağızları ileri), kontrol istasyonu, güç ünitesi ve direk arkada; yaklaşık 30 m × 30 m (`size_m` 30 ile uyumlu, değişmedi).
+- **Düzen** (`target_models.gd › PATRIOT_*`): dağınık mevzi (kullanıcı isteği, 21 Aralık 2026: "radar, komuta istasyonu merkezi bir konumda ve füze rampaları farklı lokasyonlarda"). Radar ve kontrol istasyonu ortada, güç ünitesi ve anten direği hemen yanlarında; A rampası sol önde, B rampası sağ yanda, birbirinden ve merkezden uzakta, farklı açılarla. Hepsi düzlenmiş sahanın içindedir (model biriminde yaklaşık ±40; `size_m` 30 değişmedi). Gerçek ölçekli haritada sabit bataryanın mevzisinde ağaç ve çalı dikilmez: yarıçap = görsel boyut × büyütme × `view3d.json › target_visual_scale.site_clear` (0,7; Patriot'ta ~52 birim).
 - **Boya:** NATO yeşili; PAC-3 kutuları bej. Yazı, logo ve işaret yoktur.
 - **Hasar:** direkler devrilir (1), anten yüzüstü düşer ve A paketi römorka çöker (2), B paketi çöker ve güç ünitesi yanar (3), araçlar yanar (4).
 - Yalnız görüntüdür: menzil, can, isabet ve öbür oyun değerleri (§120) değişmedi.

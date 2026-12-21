@@ -6,8 +6,8 @@ Kaynak: kullanıcının topladığı görüntüler ve notlar (Desktop/SavunmaSis
 oluşur; hepsi kamyon ya da römorktadır:
 - Fırlatma istasyonu (M901): iki dingilli yarı römork, önde jeneratör kutusu, döner tabla, 38° kalkık 2x2 kanister
   paketi (karışık yük: solda iki tekli PAC-2 kutusu, sağda dörder füzeli iki PAC-3 kutusu), dört dengeleme ayağı.
-- Radar seti (AN/MPQ-65): yarı römorkta cihaz kabini ve geriye yatık sabit faz dizili anten (büyük yuvarlak ana dizi,
-  altında küçük yardımcı diziler). Faz dizili olduğu için dönmez.
+- Radar seti (AN/MPQ-65): yarı römorkta cihaz kabini ve geriye yatık faz dizili anten (büyük yuvarlak ana dizi,
+  altında küçük yardımcı diziler). Oyunda anten ve iki rampa uçağı gördüklerinde yatayda ona döner, temas kesildiğinde son yönlerini korur.
 - Angajman kontrol istasyonu (ECS): üç dingilli kamyonda kapalı kabin, klima kutuları, kamçı antenler.
 - Güç ünitesi (EPP): üç dingilli kamyonda iki jeneratör ve yakıt tankı.
 - Anten direği grubu (AMG): üç dingilli kamyonda dikilmiş iki teleskopik direk, tepelerinde davul antenler.
@@ -91,7 +91,7 @@ def ppart(name, xs, us, ns, mat, parent):
 # --- Fırlatma istasyonu ---------------------------------------------------------------------------
 
 def build_pack(parent):
-    marker("PackAxis", P(*PIVOT), parent)
+    marker("PackAxis", P(0, PIVOT.y, 0.20), parent)
     # Taşıyıcı çerçeve: iki boyuna kiriş, enine kirişler, arka dayama
     for side in (-1, 1):
         ppart("PackBeam%d" % side, (side * 0.80 - 0.09, side * 0.80 + 0.09), (-0.10, PACK_LEN - 0.30), (-0.05, 0.11), "paint", parent)
@@ -109,7 +109,7 @@ def build_pack(parent):
             ppart("PackCan" + tag, (x0, x1), (0.0, PACK_LEN), (n0, n1), mat, parent)
             # Kuşaklar ve uç çerçeveleri (kutunun dışında ince çıkıntı)
             for k, u in enumerate((0.05, 1.55, 3.05, 4.55, PACK_LEN - 0.12)):
-                ppart("PackRib%s%d" % (tag, k), (x0 - 0.025, x1 + 0.025), (u, u + 0.09), (n0 - 0.025, n1 + 0.025), mat, parent)
+                ppart("PackRib%s%d" % (tag, k), (x0 - 0.025, x1 + 0.025), (u, u + 0.09), (n0 - 0.025, n1 + 0.025), "seam" if k in (0, 4) else "paint", parent)
             # Ağız: PAC-3'te dört kare kapak, PAC-2'de tek yuvarlak kapak
             if quad:
                 for a, dx in enumerate((-0.25, 0.25)):
@@ -145,7 +145,8 @@ def launcher_vehicle():
     cylinder("HullCableReel", P(0.25, 1.85, -2.50), P(1.05, 1.85, -2.50), 0.42, "dark", root, sides=16)
     # Döner tabla ve menteşe kulakları
     cylinder("HullTurntable", P(0, TR_Y, 0.20), P(0, TR_Y + 0.30, 0.20), 1.15, "dark", root, sides=24)
-    box("HullCradle", P(-1.05, TR_Y + 0.30, -1.85), P(1.05, TR_Y + 0.55, 2.10), "paint", root)
+    cylinder("HullBearing", P(0, TR_Y + 0.16, 0.20), P(0, TR_Y + 0.25, 0.20), 1.22, "metal", root, sides=32)
+    box("PackCradle", P(-1.05, TR_Y + 0.30, -1.85), P(1.05, TR_Y + 0.55, 2.10), "paint", root)
     for side in (-1, 1):
         solid("HullHinge%d" % side, [P(side * 0.80 + dx, y, z) for dx in (-0.14, 0.14)
                                      for y, z in ((TR_Y + 0.55, -2.00), (TR_Y + 0.55, -1.10), (PIVOT.y + 0.10, -1.70), (PIVOT.y + 0.10, -1.40))],
@@ -180,6 +181,12 @@ def build_antenna(parent):
     for k in range(4):                   # arkada soğutma kanatları
         v = 0.55 + k * 0.60
         apart("AntennaFin%d" % k, (-w / 2 + 0.40, w / 2 - 0.40), (v, v + 0.08), (t + 0.45, t + 0.55), "grille")
+    # Panelin çevresindeki metal kenar profilleri ve arka dikmeler
+    for side in (-1, 1):
+        x = side * 1.33
+        apart("AntennaRail%d" % side, (x - 0.05, x + 0.05), (0, h), (-0.055, t + 0.04), "metal")
+        x = side * 0.99
+        apart("AntennaSpine%d" % side, (x - 0.06, x + 0.06), (0.1, h - 0.1), (t, t + 0.53), "seam")
     # Ana dizi (büyük yuvarlak), altında beş küçük dizi, üstte iki dikdörtgen yan lob dizisi
     centre = A(0.0, 1.85, 0.0)
     cylinder("AntennaMain", centre, centre - back * 0.06, 1.18, "aperture", parent, sides=36)
@@ -192,7 +199,7 @@ def build_antenna(parent):
         apart("AntennaIff%d" % side, (side * 0.95 - 0.22, side * 0.95 + 0.22), (2.80, 3.00), (-0.05, 0.0), "aperture")
     # Geriye dayanan iki destek kolu (antenle birlikte devrilir)
     for side in (-1, 1):
-        cylinder("AntennaBrace%d" % side, A(side * 1.05, 2.30, t + 0.20), P(side * 1.05, TR_Y + 0.80, -1.45), 0.07, "metal", parent, sides=8)
+        cylinder("AntennaBrace%d" % side, A(side * 1.05, 2.30, t + 0.20), P(side * 0.70, TR_Y + 0.88, -2.92), 0.07, "metal", parent, sides=8)
 
 
 def radar_vehicle():
@@ -201,6 +208,8 @@ def radar_vehicle():
     marker("PatriotRadarOrigin", P(0, 0, 0.0), root)
     th.build_trailer(root, TR_Z[0], TR_Z[1], TR_Y, TR_AXLES, TR_WHEEL_R, front_legs=False)
     box("HullPedestal", P(-1.30, TR_Y, -4.30), P(1.30, TR_Y + 0.75, -1.20), "paint", root)
+    cylinder("HullRadarBearing", P(0, TR_Y + 0.65, -3.55), P(0, TR_Y + 0.78, -3.55), 1.12, "dark", root, sides=32)
+    cylinder("AntennaBase", P(0, TR_Y + 0.78, -3.55), P(0, TR_Y + 0.88, -3.55), 1.04, "metal", root, sides=32)
     # Cihaz kabini: kapı, soğutma panjurları, tepe kutuları, merdiven
     box("HullShelter", P(-1.22, TR_Y, -1.00), P(1.22, 3.70, 4.80), "paint", root)
     for side in (-1, 1):

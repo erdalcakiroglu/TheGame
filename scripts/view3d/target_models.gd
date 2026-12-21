@@ -281,7 +281,7 @@ static func _plan_collapse(root: Node3D, node: Node3D, shape: String, s: float, 
 	var center := box.get_center()
 	var low := Vector3(center.x, box.position.y, center.z)
 	if node.get_meta("bend_origin", false):   # kendi dönme noktasından eğilir (menteşeli blok, piston)
-		low = rest_root.origin
+		low = rest_root * (node.get_meta("bend_offset", Vector3.ZERO) as Vector3)
 	var moved := Transform3D.IDENTITY
 	var cut := NO_CUT
 	match mode:
@@ -465,9 +465,9 @@ static func aim(root: Node3D, point: Vector3, index: int, step: float, tracking:
 		var goal := angle if yaw and not folded else float(node.get_meta("aim_rest"))
 		if tracking and not folded:
 			var local: Vector3 = _model_transform(root, node.get_parent()).affine_inverse() * point - node.position
-			if local.length_squared() < 0.0001:
+			if (Vector2(local.x, local.z).length_squared() if yaw else local.length_squared()) < 0.0001:
 				continue
-			goal = atan2(-local.x, -local.z) if yaw else atan2(local.y, Vector2(local.x, local.z).length())
+			goal = atan2(-local.x, -local.z) + float(node.get_meta("yaw_offset", 0.0)) if yaw else atan2(local.y, Vector2(local.x, local.z).length())
 		if not yaw:
 			goal = clampf(goal, float(node.get_meta("aim_low")), float(node.get_meta("aim_high")))
 		var limit := float(node.get_meta("aim_rate")) * maxf(step, 0.0)
@@ -1452,7 +1452,7 @@ static func _s300(root: Node3D, _size: float) -> void:
 
 ## Patriot PAC-3 bataryası (Blender modeli, KURALLAR §156): birkaç birimden oluşur. İki fırlatma istasyonu (M901 yarı
 ## römork; 38° kalkık 2x2 kanister paketi "PackA/B": solda tekli PAC-2, sağda dörder füzeli bej PAC-3 kutuları),
-## AN/MPQ-65 radar seti (römorkta geriye yatık sabit faz dizili anten "AntennaR"; dönmez), angajman kontrol istasyonu
+## AN/MPQ-65 radar seti (römorkta geriye yatık faz dizili anten "AntennaR"; uçak yönüne döner), angajman kontrol istasyonu
 ## (kamyonda kapalı kabin), güç ünitesi (kamyonda iki jeneratör) ve anten direği kamyonu ("MastM"). Hasarda direkler
 ## devrilir (1), anten yüzüstü düşer (2), paketler römorka çöker (2, 3), güç ünitesi (3) ve araçlar yanar (4).
 const PATRIOT_PATH := "res://assets/models/ground/patriot.glb"
@@ -1469,13 +1469,17 @@ const PATRIOT_PAINT := {
 }
 ## Batarya düzeni (model birimi; 1 m = UNIT): fırlatıcı etiketi, yer, yön (kanister ağızları ileri, −z), paketin
 ## çöktüğü hasar sırası. Radar önde ortada, komuta ve destek araçları arkada.
-const PATRIOT_LAUNCHERS := [["A", Vector3(-22.0, 0.0, -6.0), PI + 0.3, 2], ["B", Vector3(22.0, 0.0, -6.0), PI - 0.3, 3]]
-const PATRIOT_RADAR_AT := Vector3(0.0, 0.0, -22.0)
-const PATRIOT_ECS := [Vector3(-9.0, 0.0, 15.0), 0.1]
-const PATRIOT_POWER := [Vector3(8.0, 0.0, 17.0), -0.08]
-const PATRIOT_MAST := [Vector3(27.0, 0.0, 22.0), 0.2]
+# Dağınık mevzi: radar ve kontrol istasyonu ortada, güç ve direk hemen yanlarında; rampalar ayrı köşelerde (A sol önde,
+# B sağ yanda). Hepsi düzlenmiş sahanın (yarı kenar = görsel boyut 44) içindedir.
+const PATRIOT_LAUNCHERS := [["A", Vector3(-35.0, 0.0, -29.0), PI + 0.45, 2], ["B", Vector3(38.0, 0.0, 4.0), PI - 0.6, 3]]
+const PATRIOT_RADAR_AT := Vector3(0.0, 0.0, -6.0)
+const PATRIOT_ECS := [Vector3(-8.0, 0.0, 22.0), 0.1]
+const PATRIOT_POWER := [Vector3(7.0, 0.0, 25.0), -0.08]
+const PATRIOT_MAST := [Vector3(-27.0, 0.0, 30.0), 0.35]
 const PATRIOT_PACK_TILT := 0.66      # paket 38° kalkıktır; menteşesinden römorka yatar
-const PATRIOT_MUZZLE := Vector3(0, 4.65, 4.11)   # kanister ağızlarının ortası: paket menteşesine göre, metre
+# PackAxis tablanın merkezinde, menteşe 1,75 m gerisinde. Ağızlar yerel +Z yönünde.
+const PATRIOT_HINGE := Vector3(0, 0, -1.75)
+const PATRIOT_MUZZLE := PATRIOT_HINGE + Vector3(0, 4.65, 4.11)
 
 
 static func _patriot(root: Node3D, size: float) -> void:
@@ -1488,10 +1492,14 @@ static func _patriot(root: Node3D, size: float) -> void:
 		nodes["Hull"].set_meta("fall", 4)
 		_bend(nodes["Pack"], spot[3], spot[2], PATRIOT_PACK_TILT)
 		nodes["Pack"].set_meta("muzzle", PATRIOT_MUZZLE)
+		nodes["Pack"].set_meta("bend_offset", PATRIOT_HINGE)
+		nodes["Pack"].set_meta("yaw_offset", PI)
+		set_aim(nodes["Pack"], "yaw", 0.75, spot[2])
 	root.set_meta("missile", "pac3")
 	var radar := _model_vehicle(root, PATRIOT_PATH, "PatriotRadar", PATRIOT_RADAR_AT, 0.0, [["Antenna", "Antenna", "AntennaHinge", ""]],
 		"R", PATRIOT_PAINT)
 	radar["Hull"].set_meta("fall", 4)
+	set_aim(radar["Antenna"], "yaw", TURRET_RATE, 0.0)
 	_bend(radar["Antenna"], 2, 0.0, -1.4)   # öne, yüzüstü
 	var ecs := _model_vehicle(root, PATRIOT_PATH, "PatriotEcs", PATRIOT_ECS[0], PATRIOT_ECS[1], [], "E", PATRIOT_PAINT)
 	ecs["Hull"].set_meta("fall", 4)
@@ -1524,6 +1532,7 @@ static func _patriot_code(root: Node3D, _size: float) -> void:
 	var block := Node3D.new()
 	block.name = "Launcher"
 	block.position = Vector3(0, 8.2, 14.0) * s
+	set_aim(block, "yaw", 0.75, 0.0)
 	block.rotation.x = 0.66   # ~38° yükseliş
 	block.set_meta("fall", 3)
 	root.add_child(block)
@@ -1546,6 +1555,7 @@ static func _patriot_code(root: Node3D, _size: float) -> void:
 	antenna.position = Vector3(22, 6.0, -4) * s
 	antenna.set_meta("fall", 2)
 	root.add_child(antenna)
+	set_aim(antenna, "yaw", TURRET_RATE, 0.0)
 	var face := _piece(antenna, Models.box(Vector3(10.5, 13, 1.6) * s), Vector3(0, 6.6, 0) * s, Models.material(DESERT_TAN.lightened(0.04), 0.5, 0.3),
 		0, Vector3(-0.42, 0, 0))
 	_trim(face, Vector3(8.6, 8.6, 0.3) * s, Vector3(0, 1.0, -0.9) * s, Color(0.3, 0.29, 0.22), 0.5, 0.3)   # ana dizi

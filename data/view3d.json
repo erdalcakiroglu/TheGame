@@ -102,7 +102,7 @@
   "model_scale": 2.5,
   "aircraft_scale": 2.0,
   "base_part_effects_unit_m": 1.2,
-  "target_visual_scale": { "factor": 1.0, "ships": 10.0, "tor_m1": 25.0, "patriot": 25.0, "runways": 10.0, "fit_min": 2.0, "fit_step": 0.25, "skip": ["piers"], "ship_lighten": 0.0, "wake_length": 1.6 },
+  "target_visual_scale": { "factor": 1.0, "ships": 10.0, "tor_m1": 25.0, "patriot": 25.0, "site_clear": 0.7, "runways": 10.0, "fit_min": 2.0, "fit_step": 0.25, "skip": ["piers"], "ship_lighten": 0.0, "wake_length": 1.6 },
   "cell_size": 4,
   "altitudes": [
     { "height": 30, "meters": 500, "detection_range_factor": 0.55, "sensor_range_factor": 0.5, "weapon_range_factor": 0.45 },

@@ -49,6 +49,9 @@ func build(terrain_model: RefCounted, map_data: Dictionary, settings: Dictionary
 		# Hedef yapılar büyütülerek çizilir (§124): çevrelerinde ağaçsız bırakılan alan da o kadar geniş tutulur.
 		var clearance := float(settings.get("target_visual_scale", {}).get("factor", 1.0))
 		base_clear.append_array(NavalBaseView.clearing(map_data.get("naval_bases", []), Vector2.ZERO, unit_m, clearance))
+		for disc: Array in clear_discs:   # batarya mevzileri (yol daireleri paket haritada kullanılmaz)
+			if disc.size() > 2:
+				base_clear.append([disc[0], disc[1]])
 		var blocked := Callable()
 		if map_data.has("air_bases"):   # kaplama maskesi bitkilerden önce hazır olmalı
 			air_bases = build_air_bases(self, map_data.air_bases, model.get_surface, Vector2.ZERO, unit_m, clearance)

@@ -677,9 +677,38 @@ func _samp_t_thaad_tests() -> void:
 	_check("Patriot fırlatıcıları radarın iki yanında, kanister renkleri karışık (yeşil PAC-2, bej PAC-3)",
 		pack_a != null and pack_b != null and pack_a.position.x < 0.0 and pack_b.position.x > 0.0
 		and pack_a.get_node_or_null("Pack_canister") != null and pack_a.get_node_or_null("Pack_paint") != null, [])
+	var radar_hull := patriot.get_node("AntennaR") as Node3D
+	var apart: float = Vector2(pack_a.position.x - pack_b.position.x, pack_a.position.z - pack_b.position.z).length()
+	var spread := [pack_a, pack_b].map(func(p): return Vector2(p.position.x - radar_hull.position.x, p.position.z - radar_hull.position.z).length())
+	_check("Patriot dağınık mevzi: radar ortada, rampalar ayrı yerlerde ve düz sahanın içinde",
+		Vector2(radar_hull.position.x, radar_hull.position.z).length() < 20.0
+		and apart > 70.0 and spread.min() > 35.0 and absf(pack_a.position.z - pack_b.position.z) > 20.0
+		and [pack_a, pack_b].all(func(p): return absf(p.position.x) < 42.0 and absf(p.position.z) < 42.0), [apart, spread])
 	var mouth: Vector3 = pack_a.transform * (pack_a.get_meta("muzzle", Vector3.ZERO) as Vector3) if pack_a != null else Vector3.ZERO
 	_check("Patriot füzesi PAC-3 biçimindedir, kanister ağzı paketin yukarı kalkık ucundadır",
 		str(patriot.get_meta("missile", "")) == "pac3" and pack_a != null and mouth.y > pack_a.position.y + 8.0, mouth)
+	var panel := patriot.get_node("AntennaR") as Node3D
+	var hull := patriot.get_node("HullA") as Node3D
+	var parked := hull.transform
+	var contact := Vector3(120, 70, 45)
+	TargetModels.aim(patriot, contact, 0, 0.1, true)
+	_check("Patriot radar kademeli döner", absf(panel.rotation.y) > 0 and absf(panel.rotation.y) <= 0.161, panel.rotation)
+	TargetModels.aim(patriot, contact, 0, 6.0, true)
+	for part: Node3D in [pack_a, pack_b, panel]:
+		var bearing := contact - part.position
+		bearing.y = 0
+		var facing := part.basis.z.normalized() * (-1.0 if part == panel else 1.0)
+		_check("Patriot %s uçağa bakar" % part.name, facing.dot(bearing.normalized()) > 0.999, facing)
+	var held := pack_b.transform
+	TargetModels.aim(patriot, -contact, 0, 1.0, false)
+	_check("Patriot teması kaybedince yönünü korur, römork sabittir",
+		held.is_equal_approx(pack_b.transform) and parked.is_equal_approx(hull.transform), [])
+	TargetModels.apply_state(patriot, 2)
+	var fallen := pack_a.transform
+	var down_panel := panel.transform
+	TargetModels.aim(patriot, -contact, 2, 1.0, true)
+	_check("Patriot ikinci hasarda yalnız B döner", fallen.is_equal_approx(pack_a.transform)
+		and down_panel.is_equal_approx(panel.transform) and not held.is_equal_approx(pack_b.transform), [])
 	patriot.free()
 	var thaad: Node3D = TargetModels.build("thaad", 46.0)
 	var packs := thaad.find_children("Pack*", "Node3D", false, false)

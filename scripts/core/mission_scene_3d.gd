@@ -352,6 +352,11 @@ func _clear_discs(mission_data: Dictionary) -> Array:
 		if object.get_shape() == "tunnel":
 			for k in [-0.8, 0.0, 0.8]:
 				discs.append([object.position + object.facing * object.get_visual_size() * k, object.get_visual_size() * 1.1])
+	# Gerçek ölçekli haritada sabit batarya mevzisi (§156): büyütülmüş araçların arasında ağaç kalmaz.
+	var site_share := float(_view_settings.get("target_visual_scale", {}).get("site_clear", 0.0))
+	for defense in _air_defenses:
+		if site_share > 0.0 and _is_real_defense(defense) and defense.get_heading() == Vector2.ZERO:
+			discs.append([defense.position, defense.get_visual_size() * _target_enlarge(defense.target_id) * site_share, "site"])
 	return discs
 
 
