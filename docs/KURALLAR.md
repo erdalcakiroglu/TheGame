@@ -1935,3 +1935,9 @@ Ağaçlar "top yığını" gibi görünüyordu. Yalnız görünüm değişti; oy
 - Neden: arazideki düz üs zemini sahadan geniştir; sahanın çevresinde cetvelle çizilmiş gibi düz, çıplak bir çim şeridi kalıyordu (`docs/OPERATION_CRETE_CEVRE_INCELEMESI.md`). Arazi ve harita paketi değişmedi (kayıtlı görevler geçerli kalır); kuşak, beton sahayla aynı kaplamanın (Decal) parçasıdır.
 - **Zeytin tonu:** zeytin yaprağı `727f58` → **`586b44`** (`package_trees.gd › LEAVES`). Eski ton parlak güneşte neredeyse beyaz görünüyordu; yenisi meşeden biraz daha gri bir adaçayı yeşilidir. Daha açık bir gri-yeşil (`869272`) denendi ve bırakıldı: ekranda beyaza kaçtı.
 - Yalnız görüntüdür: hedefler, isabet alanları ve bitki yerleşimi değişmez.
+
+## 153. Zeytinlik kenarında seyrek çalılar (çevre incelemesi, 21 Aralık 2026)
+
+- Her zeytinliğin (§150) çevresine o yükseklik kuşağının çalılarından (maki, funda, frigana) dikilir: `terrain_defaults.json › vegetation.groves.edge` = `count` **26**, `reach` **[0,3, 3,0]** (dizinin kenarından dışarı, ağaç aralığı cinsinden; yakında sık, uzakta seyrek), `scale` **[0,8, 1,45]**.
+- Neden: zeytinlik çıplak yamaca birden kesiliyordu (`docs/OPERATION_CRETE_CEVRE_INCELEMESI.md`).
+- Kenar çalıları ana zar sırasını ilerletmez: ağaçların ve öbür bitkilerin yeri değişmedi (ağaç sayıları aynı; çalı sayısı yaklaşık 125 bin → 150 bin). Yalnız görüntüdür.

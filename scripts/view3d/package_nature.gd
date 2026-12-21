@@ -71,6 +71,9 @@ func populate(bounds: Rect2, sample: Callable, rules: Dictionary, clear: Array =
 					var variation := sin((p - origin).dot(Vector2(13.72,7.28)))
 					p += Vector2(variation, cos((p.y-origin.y)*3.73))*0.65
 					_plant_at("olive", p, Vector3(1, 1+variation*0.2, 1)*_rng.randf_range(0.72,1.12), Color("ebefd1"))
+			var kept := _rng.state   # kenar çalıları ana zar sırasını ilerletmez
+			_grove_edge(center, angle, groves, belt)
+			_rng.state = kept
 			continue
 		var wooded: bool = meters > float(wood.min_m) and slope < float(wood.max_slope) \
 			and moisture > float(wood.min_moisture) and not belt.trees.is_empty()
@@ -247,6 +250,42 @@ func _pick(weights: Dictionary, moisture: float) -> String:
 		if roll <= 0.0:
 			return kind
 	return scaled.keys().back()
+
+
+## Zeytinliğin kenarı (KURALLAR §153): dizinin çevresine seyrek çalılar dikilir; kenardan uzaklaştıkça seyrelir,
+## zeytinlik çıplak yamaca birden kesilmez. Kendi zarını kullanır: öbür bitkilerin dizilişi değişmez.
+func _grove_edge(center: Vector2, angle: float, groves: Dictionary, belt: Dictionary) -> void:
+	var edge: Dictionary = groves.get("edge", {})
+	var shrubs: Dictionary = belt.get("shrubs", {})
+	if edge.is_empty() or shrubs.is_empty():
+		return
+	var dice := RandomNumberGenerator.new()
+	dice.seed = hash(center) ^ int(_rules.seed)
+	var total := 0.0
+	for kind: String in shrubs:
+		total += float(shrubs[kind])
+	var half := Vector2(int(groves.cols) * float(groves.spacing[0]), int(groves.rows) * float(groves.spacing[1])) * 0.5
+	var spacing := maxf(float(groves.spacing[0]), float(groves.spacing[1]))
+	for i in int(edge.count):
+		# Dikdörtgenin çevresinde rastgele bir nokta, dışarı doğru itilir (yakında sık, uzakta seyrek).
+		var along := dice.randf() * (half.x + half.y) * 4.0
+		var out := float(edge.reach[0]) + (float(edge.reach[1]) - float(edge.reach[0])) * dice.randf() * dice.randf()
+		var p: Vector2
+		if along < half.x * 4.0:
+			p = Vector2(fmod(along, half.x * 2.0) - half.x, (half.y + out * spacing) * (1.0 if along < half.x * 2.0 else -1.0))
+		else:
+			along -= half.x * 4.0
+			p = Vector2((half.x + out * spacing) * (1.0 if along < half.y * 2.0 else -1.0), fmod(along, half.y * 2.0) - half.y)
+		var roll := dice.randf() * total
+		var kind := ""
+		for name: String in shrubs:
+			kind = name
+			roll -= float(shrubs[name])
+			if roll <= 0.0:
+				break
+		var size := dice.randf_range(float(edge.scale[0]), float(edge.scale[1]))
+		_plant_at(kind, center + p.rotated(angle), Vector3(1, dice.randf_range(0.85, 1.15), 1) * size,
+			Color("d2dcc8").lerp(Color("ece4c6"), dice.randf()))
 
 
 ## Bitki kendi noktasındaki kuşakta bulunabiliyorsa dikilir: zeytin zeytinlik sınırının, ağaç kendi ağaç sınırının altında.

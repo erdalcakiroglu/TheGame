@@ -34,6 +34,9 @@ func _init() -> void:
 	for tree in ["olive", "cypress", "pine", "oak"]:
 		if scene.nature.counts.get(tree, 0) < 30000:
 			failed = true
+	# Zeytinlik kenarı çalıları (KURALLAR §153): çalı sayısı kenarsız duruma (125 bin) göre belirgin artar.
+	if scene.nature.counts.get("maquis", 0) + scene.nature.counts.get("heather", 0) + scene.nature.counts.get("phrygana", 0) < 140000:
+		failed = true
 	# Hurmalık yalnız Vai ve Preveli'de; akçaağaç dağ kuşağında, keçiboynuzu alçakta (KURALLAR §106).
 	if not scene.nature.landmarks.has("vai") or not scene.nature.landmarks.has("preveli"):
 		failed = true
