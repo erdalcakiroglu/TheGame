@@ -35,6 +35,7 @@ const STAIN_TILE := 256          # leke deseni karosu (piksel; dikişsiz döşen
 
 var sites := {}
 var _size := 1.0   # üssün görsel ölçeği (`scale`, KURALLAR §132): genişlik, boyut ve işaretler; konumlar değişmez
+var _marking_scale := 1.0   # view3d.json › airbase.enlarged_marking_scale
 var _factor := 1.0   # kök ölçeği; `blocks`, `paved` ve `bounds` dünya biriminde çalışır
 var parts := {}   # "<üs>/<liste>/<sıra>" → Node3D: görev hedefleri bu parçalara bağlanır (KURALLAR §115)       # id → Node3D
 var bounds := Rect2() # tüm çizim çerçevelerinin kapsadığı alan (yerel koordinat)
@@ -50,6 +51,7 @@ var _halos := MultiMeshInstance3D.new()   # gece ışıkları; gündüz gizli (`
 func build(source: Array, ground: Callable, origin := Vector2.ZERO, unit_m := Buildings.BUILD_UNIT_M,
 		clearance := 1.0) -> void:
 	_factor = Buildings.factor(unit_m)
+	_marking_scale = float(preload("res://scripts/view3d/view_settings.gd").read().get("airbase", {}).get("enlarged_marking_scale", 1.0))
 	scale = Vector3.ONE * _factor
 	var by := _factor
 	var list := Buildings.rescaled(source, by)
@@ -283,13 +285,15 @@ func _runway(paint: Image, mask: Image, item: Dictionary, px: Callable, scale: f
 	var length := a.distance_to(b)
 	# Büyütülmüş üste pist kısadır: boyuna işaretler pisti 1200 m sayan ölçüyle dizilir.
 	var l := minf(m, length / 1200.0) if _size > 1.0 else m
+	# Büyütülmüş üste işaretlerin kalınlığı inceltilir: pist, yanındaki gerçek ölçekli uçakları küçük göstermesin (KURALLAR §151).
+	var w := m * (_marking_scale if _size > 1.0 else 1.0)
 	# Kenar çizgileri (0,9 m) ve orta çizgi kesikleri (30 m çizgi, 20 m boşluk).
 	for edge in [-1.0, 1.0]:
 		var off: Vector2 = across * edge * (width * 0.5 - 0.6 * m)
-		_stroke(paint, a + off, b + off, maxf(0.9 * m, 1.0), PAINT, false)
+		_stroke(paint, a + off, b + off, maxf(0.9 * w, 1.0), PAINT, false)
 	var along := 60.0 * l
 	while along + 30.0 * l < length - 60.0 * l:
-		_stroke(paint, a + dir * along, a + dir * (along + 30.0 * l), maxf(0.9 * m, 1.0), PAINT, false)
+		_stroke(paint, a + dir * along, a + dir * (along + 30.0 * l), maxf(0.9 * w, 1.0), PAINT, false)
 		along += 50.0 * l
 	for end: Array in [[a, dir, float(over[0])], [b, -dir, float(over[1])]]:
 		var t: Vector2 = end[0]
@@ -298,15 +302,15 @@ func _runway(paint: Image, mask: Image, item: Dictionary, px: Callable, scale: f
 		for side in [-1.0, 1.0]:
 			for i in 6:
 				var off: Vector2 = across * side * (2.4 + i * 3.4) * m
-				_stroke(paint, t + d * 6.0 * l + off, t + d * 36.0 * l + off, 1.8 * m, PAINT, false)
+				_stroke(paint, t + d * 6.0 * l + off, t + d * 36.0 * l + off, 1.8 * w, PAINT, false)
 		# Nişan noktası (300 m'de 45x9 m çift blok) ve temas bölgesi (150, 450, 600 m'de üçlü/ikili şerit).
 		for side in [-1.0, 1.0]:
 			var lane: Vector2 = across * side * 11.0 * m
-			_stroke(paint, t + d * 300.0 * l + lane, t + d * 345.0 * l + lane, 9.0 * m, PAINT, false)
+			_stroke(paint, t + d * 300.0 * l + lane, t + d * 345.0 * l + lane, 9.0 * w, PAINT, false)
 			for mark: Array in [[150.0, 3], [450.0, 2], [600.0, 2]]:
 				for k in int(mark[1]):
 					var stripe: Vector2 = across * side * (6.5 + k * 3.0) * m
-					_stroke(paint, t + d * float(mark[0]) * l + stripe, t + d * (float(mark[0]) + 22.5) * l + stripe, 1.8 * m, PAINT, false)
+					_stroke(paint, t + d * float(mark[0]) * l + stripe, t + d * (float(mark[0]) + 22.5) * l + stripe, 1.8 * w, PAINT, false)
 		# Uzatma (kalkışa açık değil): sarı ok başları.
 		var beyond: float = end[2]
 		var step := 30.0

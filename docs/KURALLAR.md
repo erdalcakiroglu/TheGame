@@ -1922,3 +1922,9 @@ Ağaçlar "top yığını" gibi görünüyordu. Yalnız görünüm değişti; oy
 - **Küçük ve sık:** `terrain_defaults.json › vegetation`: `tree_scale` **0,75** (ağaçlar dörtte bir küçük); ormanlık küme ağaç sayısı `woodland.trees` [66, 50] → **[90, 68]**; orman kümeleri `forest_spacing` 8,5 → **7,2**; zeytinlik 6 × 8 dizi, aralık [6,3, 7,2] → **7 × 10**, aralık **[5,2, 5,9]**. Girit'te ağaç sayısı yaklaşık 427 bin → 591 bin. Ağaçların yeri değişti (aynı seed, farklı sayı).
 - **Denenen ve bırakılan:** `tree_scale` 0,65 ve iki kat ağaç kare hızını üçte bir düşürdü (aynı açılarda 50–63 → 34–43 FPS).
 - **Ölçüm** (21 Aralık 2026, Intel Iris Xe, 1920×1080 tam ekran, orta kalite, sabit kamera, dört açı): önce 63 / 50 / 60 / 60 FPS ve 2,5 milyon üçgen; sonra 56 / 50 / 60 / 56 FPS ve 1,6 milyon üçgen. Uçuşta takip kamerası 54–55 FPS. Not: §149'daki uçuş ölçümleri (26–29 FPS) aynı gün daha yüklü bir anda alınmıştı; mutlak değerler karşılaştırılamaz, yalnız aynı koşudaki farklar anlamlıdır (%100 çözünürlük bu koşuda 54 → 46 FPS).
+
+## 151. Büyütülmüş hava üssünde ince pist işaretleri (kullanıcı kararı, 21 Aralık 2026)
+
+- Büyütülmüş hedef üslerde (§132–§133) pist işaretlerinin kalınlığı `view3d.json › airbase.enlarged_marking_scale` = **0,35** ile çarpılır: kenar ve orta çizgi, eşik şeritleri, nişan blokları ve temas bölgesi şeritleri. İşaretlerin yeri, uzunluğu ve pistin genişliği değişmez.
+- Neden: pist hedef görünürlüğü için büyütülmüş çizilir, yanındaki jetler gerçek ölçektedir; kalın beyaz işaretler jetleri minyatür gösteriyordu (çevre incelemesi, `docs/OPERATION_CRETE_CEVRE_INCELEMESI.md`). Pist daraltılmadı: hedefin seçilmesi ve vurulması etkilenmesin.
+- Yalnız görüntüdür. Ana üs (İHA üssü) ve büyütülmemiş üsler etkilenmez.
