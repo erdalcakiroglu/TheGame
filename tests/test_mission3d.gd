@@ -681,6 +681,11 @@ func _strike(catalog: RefCounted) -> void:
 	var pac3_entry: Dictionary = scene.effects_3d._munitions[flying_before]
 	_check("PAC-3 önleyicisi: gövde, burun, kuşak, sekiz kanat ve motor alevi", pac3_entry["powered"]
 		and (pac3_entry["node"] as Node3D).get_child_count() == 12, (pac3_entry["node"] as Node3D).get_child_count())
+	var smoke_before: int = scene.effects_3d.count("smoke")
+	var fire_before: int = scene.effects_3d.count("fire")
+	scene.effects_3d.launch_blast(Vector3(0, 500, 0), Vector3(0, 0.6, -0.8))
+	_check("kanisterden çıkışta ağızda alev ve duman bulutu", scene.effects_3d.count("smoke") == smoke_before + 9
+		and scene.effects_3d.count("fire") == fire_before + 5, [scene.effects_3d.count("smoke"), scene.effects_3d.count("fire")])
 	scene.effects_3d._munitions.erase(pac3_entry)
 	(pac3_entry["node"] as Node3D).free()
 	var probe_view: Node3D = GroundTargetView.new()

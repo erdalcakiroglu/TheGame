@@ -117,6 +117,18 @@ func _pac3(missile: Node3D, body: StandardMaterial3D) -> void:
 		Models.part(missile, Models.box(Vector3(1.3, 0.1, 1.1)), out * 1.0 + Vector3(0, 0, 3.6), band, Vector3(0, 0, angle))
 
 
+## Kanisterden çıkış (KURALLAR §156): ağızda kısa parlama ve alev, fırlatıcının çevresinde açık renk duman bulutu.
+## `toward`: füzenin gittiği yön. Yalnız görüntü.
+func launch_blast(at: Vector3, toward: Vector3) -> void:
+	_flash(at, 22.0, 4.0)
+	for i in 5:
+		_puff("fire", at + toward * (i * 1.6) + _jitter(1.2), toward * 14.0 + _jitter(3.0),
+			_rng.randf_range(0.25, 0.45), 4.0, 9.0, Color(1.0, _rng.randf_range(0.6, 0.85), 0.3, 0.95))
+	for i in 9:
+		_puff("smoke", at - toward * _rng.randf_range(0.0, 6.0) + _jitter(4.0), drift * 0.5 - toward * 5.0 + _jitter(4.0) + Vector3(0, 3, 0),
+			_rng.randf_range(2.0, 3.6), 6.0, 22.0, Color(0.86, 0.85, 0.82, 0.6))
+
+
 ## Hedef yıkılırken büyük patlama.
 func explosion(at: Vector3) -> void:
 	_flash(at + Vector3(0, 8, 0), 60.0, 9.0)
