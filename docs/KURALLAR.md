@@ -1941,3 +1941,11 @@ Ağaçlar "top yığını" gibi görünüyordu. Yalnız görünüm değişti; oy
 - Her zeytinliğin (§150) çevresine o yükseklik kuşağının çalılarından (maki, funda, frigana) dikilir: `terrain_defaults.json › vegetation.groves.edge` = `count` **26**, `reach` **[0,3, 3,0]** (dizinin kenarından dışarı, ağaç aralığı cinsinden; yakında sık, uzakta seyrek), `scale` **[0,8, 1,45]**.
 - Neden: zeytinlik çıplak yamaca birden kesiliyordu (`docs/OPERATION_CRETE_CEVRE_INCELEMESI.md`).
 - Kenar çalıları ana zar sırasını ilerletmez: ağaçların ve öbür bitkilerin yeri değişmedi (ağaç sayıları aynı; çalı sayısı yaklaşık 125 bin → 150 bin). Yalnız görüntüdür.
+
+## 154. Kıyı şeridi eğime göre (çevre incelemesi, kullanıcı onayı, 21 Aralık 2026)
+
+- Önce: deniz seviyesinden `sand_below_m` (8 m) yüksekliğe kadar her yer, eğime bakılmadan kumdu; dik yamaçların altında da aynı genişlikte açık bir şerit uzanıyordu.
+- **Kum:** `tools/maps/girit.json › surface.sand_slope` = **[0,10, 0,28]**: eğim 0,10'un altında kum sınırı 8 m'de kalır, 0,28'in üstünde kum olmaz (arası yumuşak geçiş). Su altı kum kalır.
+- **Kıyı kayası:** `surface.shore_rock` = `below_m` **45**, `slope` **[0,16, 0,40]**: 45 m'nin altındaki dik kıyıda (eğim 0,16'dan başlayıp 0,40'ta tam) zemin kaya dokusuna geçer; kaya suya kadar iner.
+- Ayarlar isteğe bağlıdır: bulunmayan haritada (Meis) boyama eskisi gibidir.
+- Yalnız yüzey boyasıdır (`tools/map/paint.py`): yükseklikler, hedefler, üsler ve bitki yerleşimi değişmedi. `terrain.bin` değiştiği için Girit paketi yeniden mühürlendi; **askıya alınmış Girit görev kayıtları geçersizdir**, kariyer kaydı etkilenmez. Paket önizleme görseli (`preview.png`) yenilenmedi.

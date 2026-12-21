@@ -81,6 +81,9 @@ def _tile(job):
 
     rock_slope, rock_height = surface["rock_slope"], surface["rock_height_m"]
     sand_below = surface["sand_below_m"]
+    # Kıyı eğimi (KURALLAR §154): dik kıyıda kum şeridi daralır ve kaya suya iner; ayar yoksa kum yalnız yüksekliğe bakar.
+    sand_slope = surface.get("sand_slope")
+    shore_rock = surface.get("shore_rock")
     base_shade, noise_shade = paint["shade"]
     blue = paint["shade_blue"]
     dry, damp_tint = paint["dry"], paint["damp"]
@@ -119,6 +122,12 @@ def _tile(job):
             rock = max((slope - rock_slope[0]) * rock_slope[1], (h - rock_height[0]) / rock_height[1], 0.0)
             rock = min(rock, 1.0)
             shore = h < sand_below
+            if h > 0.0:   # su altı kum kalır
+                if sand_slope:
+                    shore = h < sand_below * (1.0 - _smooth(sand_slope[0], sand_slope[1], slope))
+                if shore_rock:
+                    low = 1.0 - _smooth(shore_rock["below_m"] * 0.5, shore_rock["below_m"], h)
+                    rock = max(rock, low * _smooth(shore_rock["slope"][0], shore_rock["slope"][1], slope))
             index = y * SIZE + x
             snow = 0.0
             if h + noise * 150 > snow_low:
@@ -179,7 +188,79 @@ def paint(terrain, config):
         for key, payload in pool.map(_tile, jobs):
             terrain.tiles[key] = payload
             terrain.open.pop(key, None)
+    shelf(terrain, config)
     return len(jobs)
+
+
+def shelf(terrain, config):
+    """Sığ su kuşağını (kıyı uzaklığı haritası, yalnız su rengi) kıyının dikliğine göre daraltır (KURALLAR §155).
+
+    `surface.shelf`: {"reach": hücre, "slope": [alt, üst], "narrow": 0–255}. Hücre 4 arazi örneğidir. Kara hücresinin
+    dikliği, `reach` hücre içindeki en yüksek noktanın o uzaklığa oranıdır; dik kıyıda uzaklık `narrow` kadar
+    ileriden başlar, turkuaz kuşak daralır. Ayar yoksa harita olduğu gibi kalır.
+    """
+    rule = config["surface"].get("shelf")
+    if not rule:
+        return
+    unit_m = float(config["unit_m"])
+    wide, tall = terrain.cols // 4, terrain.rows // 4
+    per = SIZE // 4
+    top = [[0.0] * wide for _ in range(tall)]   # hücredeki en yüksek nokta (m); deniz 0
+    for kx, ky in list(terrain.order):
+        heights = terrain.tile((kx, ky))[0]
+        for by in range(per):
+            rows = [heights[(by * 4 + i) * SIZE:(by * 4 + i + 1) * SIZE] for i in range(4)]
+            best = list(map(max, *rows))
+            y, x = ky * per + by, kx * per
+            if 0 <= y < tall and 0 <= x and x + per <= wide:
+                top[y][x:x + per] = [max(v, 0.0) * unit_m for v in map(max, best[0::4], best[1::4], best[2::4], best[3::4])]
+        if (kx, ky) in terrain.tiles:
+            terrain.open.pop((kx, ky), None)   # yalnız okundu: sıkıştırılmış hali aynen kalır
+    reach = int(rule["reach"])
+    # Çevredeki en yüksek nokta: önce satır boyunca, sonra sütun boyunca en büyük.
+    wide_max = []
+    for row in top:
+        padded = [0.0] * reach + row + [0.0] * reach
+        wide_max.append(list(map(max, *[padded[i:i + wide] for i in range(2 * reach + 1)])))
+    blank = [0.0] * wide
+    padded = [blank] * reach + wide_max + [blank] * reach
+    low, high = rule["slope"]
+    narrow = float(rule["narrow"])
+    span_m = reach * 4 * STEP * unit_m
+    big = 255.0
+    field = []
+    for y in range(tall):
+        around = map(max, *padded[y:y + 2 * reach + 1])
+        field.append([narrow * _smooth(low, high, peak / span_m) if here > 0.0 else big
+                      for here, peak in zip(top[y], around)])
+    # İki geçişli uzaklık: komşu 12, çapraz 17 (eski haritayla aynı ölçek).
+    for order in (1, -1):
+        ys = range(tall) if order == 1 else range(tall - 1, -1, -1)
+        xs = range(wide) if order == 1 else range(wide - 1, -1, -1)
+        for y in ys:
+            row = field[y]
+            prev = field[y - order] if 0 <= y - order < tall else None
+            for x in xs:
+                value = row[x]
+                if value <= 12.0:
+                    continue
+                back = x - order
+                inside = 0 <= back < wide
+                if inside and row[back] + 12.0 < value:
+                    value = row[back] + 12.0
+                if prev is not None:
+                    if prev[x] + 12.0 < value:
+                        value = prev[x] + 12.0
+                    if inside and prev[back] + 17.0 < value:
+                        value = prev[back] + 17.0
+                    ahead = x + order
+                    if 0 <= ahead < wide and prev[ahead] + 17.0 < value:
+                        value = prev[ahead] + 17.0
+                row[x] = value
+    out = bytearray(wide * tall)
+    for y in range(tall):
+        out[y * wide:(y + 1) * wide] = bytes(int(min(v, big)) for v in field[y])
+    terrain.coast = out
 
 
 def main():
