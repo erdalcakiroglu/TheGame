@@ -2010,3 +2010,12 @@ Kaynak: kullanıcının topladığı görüntüler ve notlar (`Desktop/SavunmaSi
 - Yalnız görüntüdür: menzil, can, isabet ve öbür oyun değerleri (§120) değişmedi.
 - **Bilinen eksik:** 76N6 alçak irtifa radarı ve direği yok; kanister kapakları açılmaz; araçlar tek zemin yüksekliğinde durur.
 - **Denetim:** `tests/test_ground_kit.gd`, `tests/test_mission3d.gd`.
+
+## 159. Girit serbest uçuşunda bütün yer ve deniz unsurları etkin (kullanıcı kararı, 22 Aralık 2026: "tüm yapı aktif olsun, tüm yer ve deniz araçları")
+
+- Girit · Serbest uçuş (`content/girit_recon_v2`) artık Girit Harekâtı'ndaki bütün unsurlarla açılır: 33 üs parçası hedefi, 5 gemi (uçak gemisi, iki fırkateyn, iki korvet) ve 7 kara savunması (Patriot, S-300, 5 Tor-M1). Hepsi etkindir: savunmalar ve gemiler kilitlenir ve ateş eder, hedefler vurulabilir.
+- **Paket biçimi:** `mode: "free_flight"` görevinde `targets`, `ships`, `defenses` isteğe bağlıdır (biçim §115, §123, §127 ile aynı). Verilmezse görev eskisi gibi boş haritadır.
+- **Puansızdır:** görev sayacı, ödül ve geçmiş kaydı yoktur; hasar bir sonraki uçuşa kalmaz (harekât dünyası `world_id` kullanılmaz); uçak kaybı ve harcanan mühimmat kariyere işlenmez (§104).
+- İki paketteki liste aynıdır; harekâta eklenen birim serbest uçuşa da elle eklenir.
+- Ana menüdeki harita gezgini (§119) değişmedi: orada birim yoktur.
+- **Denetim:** `tests/test_mission_center.gd`.

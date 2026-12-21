@@ -553,6 +553,15 @@ func _mission(pack: Dictionary) -> Dictionary:
 	match spec.get("mode"):
 		"free_flight":
 			m.free_flight = true
+			# İsteğe bağlı: haritanın yer ve deniz unsurları etkin gelir (KURALLAR §159); puansızdır, hasar kalıcı değildir.
+			if spec.has("targets") or spec.has("ships") or spec.has("defenses"):
+				var free_spawns := _targets(spec.get("targets"), map) if spec.has("targets") else []
+				var free_ships: Variant = _ships(spec.get("ships", []), map)
+				var free_defenses: Variant = _defenses(spec.get("defenses", []), map)
+				if (spec.has("targets") and free_spawns.is_empty()) or free_ships == null or free_defenses == null:
+					return {}
+				m.object_spawns = free_spawns + free_ships
+				m.air_defense_spawns = free_defenses
 		"route":
 			var points: Variant = spec.get("points")
 			if not points is Array or points.is_empty() or points.size() > 8:
