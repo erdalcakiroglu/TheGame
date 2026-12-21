@@ -8,22 +8,21 @@ const Models := preload("res://scripts/view3d/models.gd")
 
 const MODEL_PATH := "res://assets/models/aircraft/anka3.glb"
 const MODEL_GROUND := 1.74             # gövde merkezinden tekerlek altına (anka3_model.py GROUND)
-const NOZZLE_END := Vector3(0, 0.31, 4.345)
-const NOZZLE_RADIUS := 0.25
-const LAMP_TIP := Vector3(6.53, -0.12, 3.70)
+const NOZZLE_END := Vector3(0, 0.31, 4.194)
+const NOZZLE_RADIUS := 0.174
 # Hareket (ANKA3-3): elevonlar menteşe ekseninde, tekerler dingilde döner; takım kalkıştan sonra katlanır.
 # Sahne (aircraft_view.gd) bunları gövdenin "controls", "wheels", "lights", "retract" bilgilerinden okur.
 const ELEVONS := {"ElevonInL": -1.0, "ElevonInR": 1.0, "ElevonOutL": -1.0, "ElevonOutR": 1.0}   # ad → taraf
 const WHEELS := ["NoseL", "NoseR", "MainL", "MainR"]
-const STROBES := ["StrobeL", "StrobeR"]        # dik plaka tepesinde beyaz çakar (modeldeki nokta)
+const STROBES := ["StrobeL", "StrobeR"]        # kanat ucunda beyaz çakar (modeldeki nokta)
 const BEACONS := ["BeaconTop", "BeaconBelly"]  # sırt ve karında kırmızı döner ışık
 # Katlanır takım: menteşe adı ("<ad>HingeA" → "<ad>HingeB") → [parçalar, katlanma açısı (derece), tür].
 # Burun bacağı geriye, ana bacaklar içe (gövdeye doğru) katlanır; 90°'yi biraz aşar ki teker gövdenin içinde
 # kalsın. Kapaklar içe kapanıp karına yatar.
 const RETRACT := {
-	"NoseLeg": [["NoseLeg", "NoseStrut", "NoseAxle", "NoseFork", "WheelNoseL", "WheelNoseR"], -100.0, "leg"],
-	"MainLegL": [["MainLegL", "MainBraceL", "MainAxleL", "BrakeL", "WheelMainL"], 100.0, "leg"],
-	"MainLegR": [["MainLegR", "MainBraceR", "MainAxleR", "BrakeR", "WheelMainR"], -100.0, "leg"],
+	"NoseLeg": [["NoseLeg", "Steering", "NoseStrut", "NoseAxle", "NoseFork", "WheelNoseL", "WheelNoseR"], -100.0, "leg"],
+	"MainLegL": [["MainLegL", "OleoL", "ScissorL", "BrakeLineL", "MainBraceL", "MainAxleL", "BrakeL", "WheelMainL"], 100.0, "leg"],
+	"MainLegR": [["MainLegR", "OleoR", "ScissorR", "BrakeLineR", "MainBraceR", "MainAxleR", "BrakeR", "WheelMainR"], -100.0, "leg"],
 	"NoseDoorL": [["NoseDoorL"], 103.4, "door"],
 	"NoseDoorR": [["NoseDoorR"], -103.4, "door"],
 	"MainDoorL": [["MainDoorL"], 101.0, "door"],
@@ -45,19 +44,25 @@ static func build(title: String) -> Node3D:
 
 static func _build_model(title: String) -> Node3D:
 	var root := Kit.root(MODEL_GROUND)
-	var skin := _paint(Color(0.34, 0.34, 0.35))
+	var skin := _paint(Color(0.165, 0.193, 0.254))
 	var materials := {
 		"skin": skin,
-		"skin_light": _paint(Color(0.42, 0.42, 0.43)),
-		"skin_dark": _paint(Color(0.23, 0.23, 0.24)),
-		"stripe": Models.material(Color(0.62, 0.64, 0.66), 0.6, 0.0),
+		"skin_light": _paint(Color(0.74, 0.77, 0.80)),
+		"skin_dark": _paint(Color(0.137, 0.161, 0.213)),
+		"stripe": Models.material(Color(0.42, 0.46, 0.53), 0.6, 0.0),
+		"strut": Models.material(Color(0.66, 0.68, 0.69), 0.47, 0.20),
+		"panel": Models.material(Color(0.205, 0.255, 0.298), 0.37, 0.18),
+		"panel_edge": Models.material(Color(0.105, 0.146, 0.178), 0.58, 0.09),
+		"stencil": Models.material(Color(0.53, 0.61, 0.64), 0.64, 0.05),
 		"dark": Kit.dark(),
-		"nozzle": Models.material(Color(0.07, 0.07, 0.08), 0.55, 0.35),
+		"inlet": Models.material(Color(0.085, 0.109, 0.134), 0.63, 0.24),
+		"nozzle": Models.material(Color(0.112, 0.12, 0.144), 0.41, 0.58),
 		"metal": Models.material(Color(0.55, 0.56, 0.58), 0.4, 0.7),
 		"rubber": Models.material(Color(0.03, 0.03, 0.035), 0.85, 0.0),
+		"grille": Models.material(Color(0.16, 0.14, 0.125), 0.53, 0.28),
 		"glass": Models.material(Color(0.03, 0.06, 0.08), 0.05, 0.9),
-		"red": Models.material(Color(0.72, 0.06, 0.07), 0.5, 0.0),
-		"white": Models.material(Color(0.93, 0.93, 0.92), 0.5, 0.0),
+		"red": Models.material(Color(0.45, 0.075, 0.09), 0.5, 0.0),
+		"white": Models.material(Color(0.73, 0.76, 0.77), 0.5, 0.0),
 	}
 	var model: Node3D = (load(MODEL_PATH) as PackedScene).instantiate()
 	model.name = "Model"
@@ -72,10 +77,10 @@ static func _build_model(title: String) -> Node3D:
 	model.remove_child(gear)
 	root.add_child(gear)
 	var body: MeshInstance3D = model.get_node("Body")
-	Kit.surface_name(root, body.mesh, title, Vector3(3.3, 0, 2.3), Vector3.UP, Vector3.RIGHT, Vector3.FORWARD, 0.30,
+	Kit.surface_name(root, body.mesh, title, Vector3(3.34, 0, 2.2), Vector3.UP, Vector3.RIGHT, Vector3.FORWARD, 0.17,
 		Color(0.62, 0.65, 0.70))
 	Kit.exhaust(root, NOZZLE_END, NOZZLE_RADIUS, false)   # art yakıcı yok: fotoğraflarda alev görünmez
-	Kit.lamps(root, LAMP_TIP)
+	Kit.lamps(root, model.get_node("NavTip").position)
 	root.set_meta("controls", _controls(model))
 	root.set_meta("wheels", Kit.wheels(gear, WHEELS))   # önce tekerler: bacak döndürücüsü teker döndürücüsünü taşır
 	root.set_meta("retract", _retract(gear))
@@ -127,16 +132,19 @@ static func _lights(root: Node3D, model: Node3D) -> Array:
 			continue
 		var strobe := STROBES.has(name)
 		result.append({"node": Kit.flash(root, marker.position, Color(1.0, 0.97, 0.9) if strobe else Color(1.0, 0.12, 0.08),
-			1.1 if strobe else 0.8), "kind": "strobe" if strobe else "beacon"})
+			0.65 if strobe else 0.8), "kind": "strobe" if strobe else "beacon"})
 	return result
 
 
-## ANKA-3 boyası: nötr koyu gri, mat (güneşte beyaz parlamaz), seyrek panel çizgisi, pişmiş ortam kapanması.
+## ANKA-3 boyası: mavi alt tonlu yarı mat füme, panel çizgileri ve pişmiş ortam kapanması.
 static func _paint(color: Color) -> ShaderMaterial:
-	var paint := Kit.matte(color)
-	paint.set_shader_parameter("panel_size", Vector2(2.2, 1.5))
+	var paint := Kit.skin(color)
+	paint.set_shader_parameter("roughness", 0.39)
+	paint.set_shader_parameter("metallic", 0.09)
+	paint.set_shader_parameter("specular", 0.35)
+	paint.set_shader_parameter("panel_size", Vector2(1.58, 1.50))
 	paint.set_shader_parameter("line_dark", 0.12)
-	paint.set_shader_parameter("ao_strength", 1.0)
+	paint.set_shader_parameter("ao_strength", 0.55)
 	return paint
 
 

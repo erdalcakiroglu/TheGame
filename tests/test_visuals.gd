@@ -30,6 +30,7 @@ func _init() -> void:
 	_test_auto_quality()
 	_test_propellers()
 	_test_wheel_finish()
+	_test_anka3_skin()
 	_test_heat()
 
 	SceneFlow.start_mission(self, catalog, {"light": 3}, "clear", "sample_standard")
@@ -398,6 +399,43 @@ func _test_terrain(catalog: RefCounted) -> void:
 		var again: RefCounted = MapLayout.new()
 		again.setup(data)
 		_check("%s: aynı seed aynı arazi" % map_id, again._trees == view._trees and again._rivers == view._rivers, [])
+
+
+func _test_anka3_skin() -> void:
+	const Aircraft := preload("res://scripts/view3d/aircraft/catalog.gd")
+	const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
+	var body := Aircraft.build("uav_anka3", "TUSAŞ ANKA-3")
+	var shell := body.get_node("Model/Body") as MeshInstance3D
+	var title := body.get_node("Lettering") as Label3D
+	var faces := shell.mesh.get_faces()
+	var surface := Kit._surface_point(faces, title.position, Vector3.UP)
+	var clearance := title.position.y - surface.y
+	_check("ANKA-3 sabit gövde iki kanadı kapsar, yazı kanada oturur",
+		is_equal_approx(shell.get_aabb().size.x, 13.1) and clearance > 0.0 and clearance < 0.04, clearance)
+	var duct := body.get_node("Model/IntakeDuct") as MeshInstance3D
+	var arrays := duct.mesh.surface_get_arrays(0)
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var facing := 0
+	for i in vertices.size():
+		if vertices[i].z > -2.2 and normals[i].dot(Vector3.FORWARD) > 0.9:
+			facing += 1
+	_check("ANKA-3 hava kanalı arka duvarı önden görünür", facing >= 3, facing)
+	var nozzle := body.get_node("Model/Nozzle") as MeshInstance3D
+	var exhaust := body.get_node("Exhaust") as Node3D
+	_check("ANKA-3 egzoz ışığı lülenin içinde", nozzle.get_aabb().has_point(exhaust.position), exhaust.position)
+	for side in ["L", "R"]:
+		var strobe := body.get_node("Model/Strobe" + side) as Node3D
+		var nav := body.get_node("NavHalo" + side) as Node3D
+		var gap := strobe.position.y - Kit._surface_point(faces, strobe.position, Vector3.UP).y
+		_check("ANKA-3 çakar ve seyir ışığı kanat ucunda " + side,
+			absf(strobe.position.x) > 6.4 and gap > 0.0 and gap < 0.04
+			and nav.position.distance_to(strobe.position) < 0.35, gap)
+		var pivot := body.get_node("Gear/MainLeg" + side + "Fold") as Node3D
+		var linked := ["Scissor", "BrakeLine", "Oleo"].all(func(piece):
+			return pivot.has_node(piece + side))
+		_check("ANKA-3 makas, hortum ve amortisör ana bacakla toplanır " + side, linked, pivot.name)
+	body.free()
 
 
 func _test_wheel_finish() -> void:
