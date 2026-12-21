@@ -1957,3 +1957,17 @@ Ağaçlar "top yığını" gibi görünüyordu. Yalnız görünüm değişti; oy
 - Denenen: `narrow` 70 dik kıyıda açık suyu tümüyle sildi; 52'de ince bir açık şerit kalır.
 - Denetim: `narrow` 0 ile yeni hesap eski haritayı verir (hiçbir hücrede fark 12'yi aşmaz).
 - Hesap `tools/map/paint.py › shelf` içindedir, boyamayla birlikte çalışır; ayar bulunmayan haritada (Meis) harita olduğu gibi kalır. Yalnız su rengidir; paket yeniden mühürlendi (§154'teki kayıt notu geçerli).
+
+## 156. Patriot PAC-3 bataryası 3B modeli (kullanıcı isteği, 21 Aralık 2026: "resimleri incele ve mevcut grafiği geliştir, 3D olarak çiz"; "PAC-3 birkaç üniteden oluşuyor")
+
+- §120'deki kod çizimi (tek fırlatıcı ve radar, düz kutular) yerine Blender modeli: `tools/blender/patriot_model.py` → `assets/models/ground/patriot.glb`. Kaynak: kullanıcının topladığı görüntüler ve notlar (`Desktop/SavunmaSistemleri/PATRIOT PAC-3`). Model dosyası yoksa eski kod çizimi kullanılır.
+- **Birimler** (gerçek ölçek, metre; oyunda 1 m = 2,5 model birimi):
+  - İki **fırlatma istasyonu** (M901 yarı römork): önde jeneratör kutusu, döner tabla, 38° kalkık 2 × 2 kanister paketi (6,1 m). Karışık yük: solda iki tekli PAC-2 kutusu (yeşil, yuvarlak kapak), sağda dörder füzeli iki PAC-3 kutusu (bej, dört kare kapak); dört dengeleme ayağı.
+  - **Radar seti** (AN/MPQ-65): yarı römorkta cihaz kabini ve 22° geriye yatık sabit anten (büyük yuvarlak ana dizi, altında beş küçük dizi). Faz dizili olduğu için dönmez.
+  - **Angajman kontrol istasyonu** (ECS): üç dingilli kamyonda kapalı kabin, klima kutuları, iki kamçı anten.
+  - **Güç ünitesi** (EPP): üç dingilli kamyonda iki jeneratör ve dağıtım panosu.
+  - **Anten direği grubu** (AMG): üç dingilli kamyonda dikilmiş iki teleskopik direk (12 m), tepelerinde davul antenler.
+- **Düzen** (`target_models.gd › PATRIOT_*`): radar önde ortada, fırlatıcılar iki yanında dışa dönük (kanister ağızları ileri), kontrol istasyonu, güç ünitesi ve direk arkada; yaklaşık 30 m × 30 m (`size_m` 30 ile uyumlu, değişmedi).
+- **Boya:** NATO yeşili; PAC-3 kutuları bej. Yazı, logo ve işaret yoktur.
+- **Hasar:** direkler devrilir (1), anten yüzüstü düşer ve A paketi römorka çöker (2), B paketi çöker ve güç ünitesi yanar (3), araçlar yanar (4).
+- Yalnız görüntüdür: menzil, can, isabet ve öbür oyun değerleri (§120) değişmedi. Füzenin kendi modeli (uçuştaki PAC-3 MSE) bu işte yoktur.

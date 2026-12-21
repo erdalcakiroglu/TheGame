@@ -661,6 +661,23 @@ func _samp_t_thaad_tests() -> void:
 	_check("3. hasarda pistonlar çöker, blok öne yığılır", TargetModels.is_fallen(block, 3) and slumped.dot(Vector3.UP) < 0.5
 		and slumped.dot(Vector3.FORWARD) > 0.8, slumped)
 	samp.free()
+	# Patriot PAC-3 bataryası (KURALLAR §156): Blender modeli, birkaç birim.
+	var patriot: Node3D = TargetModels.build("air_defense", 44.0, "patriot")
+	var units := ["HullA", "HullB", "HullR", "HullE", "HullP", "HullM", "PackA", "PackB", "AntennaR", "MastM"]
+	_check("Patriot: iki fırlatıcı, radar, kontrol istasyonu, güç ünitesi ve anten direği kurulur",
+		units.all(func(n): return patriot.get_node_or_null(n) != null), units.filter(func(n): return patriot.get_node_or_null(n) == null))
+	var patriot_stages := {}
+	for n in ["MastM", "AntennaR", "PackA", "PackB", "HullP", "HullR"]:
+		var part := patriot.get_node_or_null(n)
+		patriot_stages[n] = int(part.get_meta("fall", -1)) if part != null else -1
+	_check("Patriot hasar sırası: direk 1, anten ve A paketi 2, B paketi ve güç 3, araçlar 4",
+		patriot_stages == {"MastM": 1, "AntennaR": 2, "PackA": 2, "PackB": 3, "HullP": 3, "HullR": 4}, patriot_stages)
+	var pack_a := patriot.get_node_or_null("PackA") as Node3D
+	var pack_b := patriot.get_node_or_null("PackB") as Node3D
+	_check("Patriot fırlatıcıları radarın iki yanında, kanister renkleri karışık (yeşil PAC-2, bej PAC-3)",
+		pack_a != null and pack_b != null and pack_a.position.x < 0.0 and pack_b.position.x > 0.0
+		and pack_a.get_node_or_null("Pack_canister") != null and pack_a.get_node_or_null("Pack_paint") != null, [])
+	patriot.free()
 	var thaad: Node3D = TargetModels.build("thaad", 46.0)
 	var packs := thaad.find_children("Pack*", "Node3D", false, false)
 	var antenna: Node3D = thaad.get_node_or_null("AntennaR")

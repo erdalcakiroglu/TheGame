@@ -1450,10 +1450,68 @@ static func _s300(root: Node3D, _size: float) -> void:
 	_trim(panel, Vector3(8.4, 8.4, 0.3) * s, Vector3(0, 0, -0.8) * s, Color(0.22, 0.25, 0.2), 0.5, 0.3)
 
 
-## Patriot PAC-3 bataryası (KURALLAR §120; kod çizimi): M901 fırlatma istasyonu (çekici ve yarı römork; römorkta
-## yukarı kalkık dört kutu kanister "Launcher") ve yanında AN/MPQ-65 radar seti (römorkta geriye yatık büyük sabit
-## panel "Antenna"; faz dizili olduğu için dönmez). Hasarda panel devrilir (2), kanisterler çöker (3), araçlar yanar (4).
-static func _patriot(root: Node3D, _size: float) -> void:
+## Patriot PAC-3 bataryası (Blender modeli, KURALLAR §156): birkaç birimden oluşur. İki fırlatma istasyonu (M901 yarı
+## römork; 38° kalkık 2x2 kanister paketi "PackA/B": solda tekli PAC-2, sağda dörder füzeli bej PAC-3 kutuları),
+## AN/MPQ-65 radar seti (römorkta geriye yatık sabit faz dizili anten "AntennaR"; dönmez), angajman kontrol istasyonu
+## (kamyonda kapalı kabin), güç ünitesi (kamyonda iki jeneratör) ve anten direği kamyonu ("MastM"). Hasarda direkler
+## devrilir (1), anten yüzüstü düşer (2), paketler römorka çöker (2, 3), güç ünitesi (3) ve araçlar yanar (4).
+const PATRIOT_PATH := "res://assets/models/ground/patriot.glb"
+const PATRIOT_PAINT := {
+	"paint": [Color(0.24, 0.28, 0.17), 0.72, 0.1, PAINT],
+	"canister": [Color(0.72, 0.63, 0.44), 0.65, 0.1, PAINT],
+	"aperture": [Color(0.74, 0.72, 0.64), 0.85, 0.0, PAINT],
+	"dark": [Color(0.07, 0.07, 0.07), 0.5, 0.45, PAINT],
+	"metal": [Color(0.32, 0.32, 0.3), 0.5, 0.55, PAINT],
+	"rubber": [Color(0.05, 0.05, 0.045), 0.95, 0.0, RUBBER],
+	"glass": [Color(0.02, 0.05, 0.08), 0.08, 0.8, WINDOW],
+	"grille": [Color(0.09, 0.09, 0.08), 0.8, 0.3, PAINT],
+	"seam": [Color(0.13, 0.15, 0.1), 0.8, 0.1, PAINT],
+}
+## Batarya düzeni (model birimi; 1 m = UNIT): fırlatıcı etiketi, yer, yön (kanister ağızları ileri, −z), paketin
+## çöktüğü hasar sırası. Radar önde ortada, komuta ve destek araçları arkada.
+const PATRIOT_LAUNCHERS := [["A", Vector3(-22.0, 0.0, -6.0), PI + 0.3, 2], ["B", Vector3(22.0, 0.0, -6.0), PI - 0.3, 3]]
+const PATRIOT_RADAR_AT := Vector3(0.0, 0.0, -22.0)
+const PATRIOT_ECS := [Vector3(-9.0, 0.0, 15.0), 0.1]
+const PATRIOT_POWER := [Vector3(8.0, 0.0, 17.0), -0.08]
+const PATRIOT_MAST := [Vector3(27.0, 0.0, 22.0), 0.2]
+const PATRIOT_PACK_TILT := 0.66      # paket 38° kalkıktır; menteşesinden römorka yatar
+
+
+static func _patriot(root: Node3D, size: float) -> void:
+	if not ResourceLoader.exists(PATRIOT_PATH):
+		_patriot_code(root, size)
+		return
+	root.set_meta("unit", UNIT)
+	for spot in PATRIOT_LAUNCHERS:
+		var nodes := _model_vehicle(root, PATRIOT_PATH, "Patriot", spot[1], spot[2], [["Pack", "Pack", "PackAxis", ""]], spot[0], PATRIOT_PAINT)
+		nodes["Hull"].set_meta("fall", 4)
+		_bend(nodes["Pack"], spot[3], spot[2], PATRIOT_PACK_TILT)
+	var radar := _model_vehicle(root, PATRIOT_PATH, "PatriotRadar", PATRIOT_RADAR_AT, 0.0, [["Antenna", "Antenna", "AntennaHinge", ""]],
+		"R", PATRIOT_PAINT)
+	radar["Hull"].set_meta("fall", 4)
+	_bend(radar["Antenna"], 2, 0.0, -1.4)   # öne, yüzüstü
+	var ecs := _model_vehicle(root, PATRIOT_PATH, "PatriotEcs", PATRIOT_ECS[0], PATRIOT_ECS[1], [], "E", PATRIOT_PAINT)
+	ecs["Hull"].set_meta("fall", 4)
+	var power := _model_vehicle(root, PATRIOT_PATH, "PatriotPower", PATRIOT_POWER[0], PATRIOT_POWER[1], [], "P", PATRIOT_PAINT)
+	power["Hull"].set_meta("fall", 3)
+	var mast := _model_vehicle(root, PATRIOT_PATH, "PatriotMast", PATRIOT_MAST[0], PATRIOT_MAST[1], [["Mast", "Mast", "MastAxis", ""]],
+		"M", PATRIOT_PAINT)
+	mast["Hull"].set_meta("fall", 4)
+	_bend(mast["Mast"], 1, PATRIOT_MAST[1], 1.45)   # direkler arkaya devrilir
+
+
+## Menteşesinden devrilen parça: hasar sırası, aracın yönü ve devrilme açısı (aracın sağ ekseni çevresinde).
+static func _bend(node: Node3D, stage: int, yaw: float, tilt: float) -> void:
+	node.set_meta("fall", stage)
+	node.set_meta("collapse", "bend")
+	node.set_meta("bend_origin", true)
+	node.set_meta("fall_axis", Basis(Vector3.UP, yaw) * Vector3.RIGHT)
+	node.set_meta("tilt", tilt)
+
+
+## Model dosyası yoksa eski kod çizimi: M901 fırlatma istasyonu (çekici ve yarı römork; römorkta yukarı kalkık dört
+## kutu kanister "Launcher") ve yanında radar seti (geriye yatık sabit panel "Antenna").
+static func _patriot_code(root: Node3D, _size: float) -> void:
 	var s := UNIT * 17.0 / 46.0   # gerçek ölçek: çekici ve M901 yarı römork birlikte 17 m
 	_truck(root, s, 11.0, 46.0, [-17.5, -9.0, 10.0, 16.0], DESERT_TAN)
 	_piece(root, Models.box(Vector3(11.5, 1.8, 26) * s), Vector3(0, 6.4, 9) * s, Models.material(DESERT_TAN.darkened(0.15), 0.75, 0.2), 4)   # römork tablası
