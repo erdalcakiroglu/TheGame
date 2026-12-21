@@ -1948,4 +1948,12 @@ Ağaçlar "top yığını" gibi görünüyordu. Yalnız görünüm değişti; oy
 - **Kum:** `tools/maps/girit.json › surface.sand_slope` = **[0,10, 0,28]**: eğim 0,10'un altında kum sınırı 8 m'de kalır, 0,28'in üstünde kum olmaz (arası yumuşak geçiş). Su altı kum kalır.
 - **Kıyı kayası:** `surface.shore_rock` = `below_m` **45**, `slope` **[0,16, 0,40]**: 45 m'nin altındaki dik kıyıda (eğim 0,16'dan başlayıp 0,40'ta tam) zemin kaya dokusuna geçer; kaya suya kadar iner.
 - Ayarlar isteğe bağlıdır: bulunmayan haritada (Meis) boyama eskisi gibidir.
-- Yalnız yüzey boyasıdır (`tools/map/paint.py`): yükseklikler, hedefler, üsler ve bitki yerleşimi değişmedi. `terrain.bin` değiştiği için Girit paketi yeniden mühürlendi; **askıya alınmış Girit görev kayıtları geçersizdir**, kariyer kaydı etkilenmez. Paket önizleme görseli (`preview.png`) yenilenmedi.
+- Yalnız yüzey boyasıdır (`tools/map/paint.py`): yükseklikler, hedefler, üsler ve bitki yerleşimi değişmedi. `terrain.bin` değiştiği için Girit paketi yeniden mühürlendi; **askıya alınmış Girit görev kayıtları geçersizdir**, kariyer kaydı etkilenmez. Paket önizleme görseli (`preview.png`) §155 ile birlikte yenilendi.
+
+## 155. Sığ su kuşağı kıyının dikliğine göre (çevre incelemesi, kullanıcı onayı, 21 Aralık 2026)
+
+- Önce: turkuaz sığ su kuşağı her kıyıda aynı genişlikteydi (kıyı uzaklığı haritası, yalnız su rengi).
+- `tools/maps/girit.json › surface.shelf` = `reach` **5** hücre (bir hücre 4 arazi örneği = 120 m; 600 m), `slope` **[0,06, 0,30]**, `narrow` **52**: kara hücresinin dikliği, 600 m içindeki en yüksek noktanın bu uzaklığa oranıdır. Dik kıyıda kıyı uzaklığı 52 birim ileriden başlar (ölçek: komşu hücre 12); turkuaz kuşak incelir, koyu deniz kıyıya yaklaşır. Yatık kıyı ve koylarda kuşak eskisi gibidir.
+- Denenen: `narrow` 70 dik kıyıda açık suyu tümüyle sildi; 52'de ince bir açık şerit kalır.
+- Denetim: `narrow` 0 ile yeni hesap eski haritayı verir (hiçbir hücrede fark 12'yi aşmaz).
+- Hesap `tools/map/paint.py › shelf` içindedir, boyamayla birlikte çalışır; ayar bulunmayan haritada (Meis) harita olduğu gibi kalır. Yalnız su rengidir; paket yeniden mühürlendi (§154'teki kayıt notu geçerli).

@@ -11,6 +11,7 @@
     "sand_below_m": 8,
     "sand_slope": [0.1, 0.28],
     "shore_rock": {"below_m": 45, "slope": [0.16, 0.4]},
+    "shelf": {"reach": 5, "slope": [0.06, 0.3], "narrow": 52},
     "rock_slope": [0.45, 1.2],
     "rock_height_m": [1300, 400],
     "peaks": {"from_m": 1000, "top_m": 2450, "gain": 0.25},
