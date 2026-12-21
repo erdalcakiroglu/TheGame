@@ -97,7 +97,7 @@ func _girit() -> void:
 	var target: Node2D = scene._find_ground_object("kastelli_f16")
 	aircraft.position = target.position + Vector2(600, 0)
 	aircraft.command_move(target.position)
-	scene.altitude.set_level(2)
+	scene.altitude.set_level(3)
 	for i in 240:   # uçak aynı uzaklıkta tutulur: kare süresine bağlı olarak hedefin üstüne varmasın
 		aircraft.position = target.position + Vector2(600, 0)
 		await process_frame

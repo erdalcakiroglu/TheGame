@@ -165,11 +165,11 @@ func _play(scene: Node, step: int) -> void:
 		0:
 			aircraft.command_move(depot.position)
 		150:
-			scene.altitude.set_level(1)
+			scene.altitude.set_level(2)
 		400:
 			scene.begin_attack(depot)
 		700:
-			scene.altitude.set_level(2)
+			scene.altitude.set_level(3)
 		800:
 			scene.begin_attack(command)
 		1100:
@@ -232,7 +232,7 @@ func _restore_details() -> void:
 	aircraft.command_move(depot.position)
 	for i in 300:
 		_step(scene)
-	scene.altitude.set_level(2)
+	scene.altitude.set_level(3)
 	depot.visible = true
 	depot.apply_damage(depot.max_hp)   # devre dışı hedef
 	var radar: Node2D = scene._find_ground_object("radar_01")
@@ -258,7 +258,7 @@ func _restore_details() -> void:
 		and is_equal_approx(plane.energy, was["energy"]) and plane.display_name == "İHA-02", [plane.position, plane.energy])
 	_check("harcanan mühimmat geri gelmez", plane.get_ammo("light") == 1 and plane.get_used_ammo() == {"light": 1},
 		[plane.get_ammo("light"), plane.get_used_ammo()])
-	_check("yükseklik ve kademe korunur", resumed.altitude.level == 2 and is_equal_approx(resumed.altitude.altitude, 300.0),
+	_check("yükseklik ve kademe korunur", resumed.altitude.level == 3 and is_equal_approx(resumed.altitude.altitude, 300.0),
 		[resumed.altitude.level, resumed.altitude.altitude])
 	var depot2: Node2D = resumed._find_ground_object("depot_01")
 	var radar2: Node2D = resumed._find_ground_object("radar_01")

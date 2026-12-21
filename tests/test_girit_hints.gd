@@ -38,10 +38,10 @@ func _init() -> void:
 		var label: Label = scene._hud._message_label
 		var patriot: Node2D = scene._find_ground_object("patriot_souda")
 		var hint := Texts.t("defense.masking_hint", [patriot.display_name])
-		scene.altitude.set_level(0)
+		scene.altitude.set_level(1)
 		scene._reveal_locker("patriot_souda")
 		_check("alçakta kilit öğüdü yazılmaz", label.text != hint, label.text)
-		scene.altitude.set_level(2)
+		scene.altitude.set_level(3)
 		scene._reveal_locker("tor_tympaki")
 		_check("kısa menzilli Tor için öğüt yazılmaz", not label.text.contains("Tor"), label.text)
 		scene._reveal_locker("patriot_souda")

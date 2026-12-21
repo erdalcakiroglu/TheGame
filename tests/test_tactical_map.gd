@@ -60,16 +60,16 @@ func _init() -> void:
 	plane.selected_munition_id = "light"
 	_check("MAM-C Tor dışında kalamaz: uyarı", scene.attack_threat(tank) == tor, scene.attack_threat(tank))
 	var km := int(round(scene.sight.effective_range(tor, tor.weapon_range) * scene._unit_m / 1000.0))
-	scene.altitude.level = 0
+	scene.altitude.level = 1
 	scene._warn_threat(tank)
 	_check("alçakta uyarı yükselmeyi söyler", scene._hud._message_label.text == Texts.t("attack.threat_low", [tor.display_name, km]),
 		scene._hud._message_label.text)
-	scene.altitude.level = 1
+	scene.altitude.level = 2
 	scene._warn_threat(tank)
 	km = int(round(scene.sight.effective_range(tor, tor.weapon_range) * scene._unit_m / 1000.0))
 	_check("yüksekte eski uyarı", scene._hud._message_label.text == Texts.t("attack.threat", [tor.display_name, km]),
 		scene._hud._message_label.text)
-	scene.altitude.level = 0
+	scene.altitude.level = 1
 	var reach: float = scene.sight.effective_range(tor, tor.weapon_range)
 	plane.selected_munition_id = "somj"
 	var long_radius: float = scene._standoff_radius(tank, 100.0)

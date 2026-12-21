@@ -1,6 +1,6 @@
 extends RefCounted
 ## Yükseklik kuralları (KURALLAR §42): seçili kademeye tırmanma, araziyi aşma, kalkış ve iniş.
-## Kalkışta uçak `start_altitude` kademesine (en alçak) çıkar; daha yükseğe oyuncu çıkarır.
+## Kalkışta uçak `start_altitude` kademesine (Alçak) çıkar; daha yükseğe ya da Çok alçağa (§157) oyuncu geçer.
 ## Oyun durumudur, görüntüden bağımsızdır. `tick` oyun zamanı adımıyla çağrılır.
 
 signal level_changed(level: int)
@@ -48,15 +48,15 @@ func reconfigure(settings: Dictionary, offset: float) -> void:
 
 
 ## Ortak kademe ayarlarına uçağın tavanını uygular (aircraft.json › altitude):
-## Orta tavanın yarısı, Yüksek tavanın kendisidir. `height` sahnedeki, `meters` göstergedeki yüksekliktir.
+## Çok alçak ve Alçak ortak ayardadır; Orta (sondan ikinci) tavanın yarısı, Yüksek (son) tavanın kendisidir. `height` sahnedeki, `meters` göstergedeki yüksekliktir.
 ## Gerçek ölçekli haritada (`unit_m` > 0, `real_altitude`) sahne yüksekliği göstergedekiyle aynıdır (§122).
 static func for_aircraft(settings: Dictionary, limits: Dictionary, unit_m := 0.0) -> Dictionary:
 	var result := settings.duplicate(true)
 	var levels: Array = result["altitudes"]
-	levels[1]["height"] = float(limits["mid_height"])
-	levels[1]["meters"] = float(limits["ceiling_m"]) / 2.0
-	levels[2]["height"] = float(limits["high_height"])
-	levels[2]["meters"] = float(limits["ceiling_m"])
+	levels[-2]["height"] = float(limits["mid_height"])
+	levels[-2]["meters"] = float(limits["ceiling_m"]) / 2.0
+	levels[-1]["height"] = float(limits["high_height"])
+	levels[-1]["meters"] = float(limits["ceiling_m"])
 	if unit_m > 0.0 and bool(result.get("real_altitude", false)):
 		for entry in levels:
 			entry["height"] = float(entry["meters"]) / unit_m
@@ -179,10 +179,10 @@ func glide_height(distance: float) -> float:
 	return minf(runway + float(_settings["landing"]["glide_slope"]) * distance, pattern_height())
 
 
-## Üsse dönerken uçulan yükseklik: en alçak kademe, pist başı alçak kademeden yüksekse ondan `pattern_clearance` üstü.
+## Üsse dönerken uçulan yükseklik: kalkış kademesi (Alçak), pist başı alçak kademeden yüksekse ondan `pattern_clearance` üstü.
 func pattern_height() -> float:
 	var runway: float = _terrain.get_surface(_aircraft.get_touchdown_point()) + ground_offset
-	return maxf(float(_settings["altitudes"][0]["height"]), runway + float(_settings["landing"]["pattern_clearance"]))
+	return maxf(float(_settings["altitudes"][int(_settings["start_altitude"])]["height"]), runway + float(_settings["landing"]["pattern_clearance"]))
 
 
 ## Son yaklaşma: süzülüş çizgisinin altındaysa o yükseklikte bekler, çizgiye gelince yere hız oranında
@@ -260,13 +260,15 @@ func _plan() -> Dictionary:
 
 ## Görev kaydı (SAVE-01).
 func to_save() -> Dictionary:
-	return {"level": level, "manual_height": manual_height, "altitude": altitude, "vertical_speed": vertical_speed,
+	return {"level": level, "level_count": level_count(), "manual_height": manual_height, "altitude": altitude, "vertical_speed": vertical_speed,
 		"terrain_warning": terrain_warning, "ground_level": _ground_level, "was_airborne": _was_airborne,
 		"descent_from": _descent_from}
 
 
 func from_save(data: Dictionary) -> void:
-	level = clampi(int(data["level"]), 0, level_count() - 1)
+	# Eski kayıtta kademe sayısı azdı (§157: alta Çok alçak eklendi): numara aynı kademeyi göstersin diye kayar.
+	var shift := level_count() - int(data.get("level_count", 3))
+	level = clampi(int(data["level"]) + shift, 0, level_count() - 1)
 	manual_height = float(data["manual_height"])
 	altitude = float(data["altitude"])
 	vertical_speed = float(data["vertical_speed"])

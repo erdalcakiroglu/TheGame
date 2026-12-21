@@ -593,7 +593,7 @@ func _tier_reaches(munition: Dictionary, unit_m: float, reference: Dictionary) -
 	if unit_m <= 0.0 or reference.is_empty() or entry.is_empty() or not view.has("release") or not munition.has("flight"):
 		return {}
 	var max_km := RealRange.km(RealRange.units(float(munition["game_stats"]["range"]), unit_m, reference), unit_m, reference)
-	var low_m := float(view["altitudes"][0]["meters"])
+	var low_m := float(view["altitudes"][int(view["start_altitude"])]["meters"])
 	var high_m := float(catalog.get_aircraft(str(entry["type_id"]))["altitude"]["ceiling_m"])
 	return {"low_m": low_m, "high_m": high_m,
 		"low": ReleaseEnvelope.reach_km(max_km, munition["flight"], low_m, view["release"]),

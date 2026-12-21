@@ -238,7 +238,7 @@ func _test_altitude() -> void:
 		if a.phase == a.Phase.TAKEOFF:
 			climbed = maxf(climbed, altitude.altitude - ground)
 	_check("rampadan kalkışta pist üstünde tırmanır", climbed > 20.0, climbed)
-	altitude.set_level(2)
+	altitude.set_level(3)
 	for i in 400:
 		a.tick(STEP)
 		altitude.tick(STEP)
@@ -262,7 +262,7 @@ func _test_altitude() -> void:
 		lowest = minf(lowest, altitude.altitude)
 	_check("yüksekten dönen uçak paraşütü yaklaşma yüksekliğinde açar", opened_at > 0.0 and opened_at <= 70.0 + 1.0, opened_at)
 	_check("paraşütte hep alçalır, yere değer", was_descending and steady and absf(altitude.altitude - ground) < 0.01, [altitude.altitude, ground])
-	_check("yere inince başlangıç kademesine döner", altitude.level == 0, altitude.level)
+	_check("yere inince başlangıç kademesine döner", altitude.level == 1, altitude.level)
 
 
 func _test_other_aircraft() -> void:

@@ -1972,3 +1972,22 @@ Ağaçlar "top yığını" gibi görünüyordu. Yalnız görünüm değişti; oy
 - **Hasar:** direkler devrilir (1), anten yüzüstü düşer ve A paketi römorka çöker (2), B paketi çöker ve güç ünitesi yanar (3), araçlar yanar (4).
 - Yalnız görüntüdür: menzil, can, isabet ve öbür oyun değerleri (§120) değişmedi.
 - **Uçuştaki füze (PAC-3 MSE):** Patriot atışında ortak füze yerine kendi biçimi çizilir: ince uzun açık gri gövde, sivri koyu burun, burnun ardında yönelim motorları kuşağı, gövde ortasında dört kısa sabit kanat, kuyrukta çapraz dört kumanda kanadı; motor alevi ve duman izi öteki füzelerle aynıdır. Füze radar direğinden değil **kanister ağzından** çıkar; ayakta kalan fırlatıcılar sırayla atar (A paketi 2., B paketi 3. hasarda devrilir; ikisi de devrilince çıkış noktası eski direk noktasıdır). Çıkış anında kanister ağzında kısa bir parlama ve alev, fırlatıcının çevresinde açık renk duman bulutu görünür. Öteki savunmaların füzesi ve çıkış noktası değişmedi. Yalnız görüntüdür.
+
+## 157. Çok alçak uçuş kademesi: 500 m (kullanıcı kararı, 21 Aralık 2026: "500 m'lik bir çok alçak seviyesi belirleyelim")
+
+Kademeler dörde çıktı (`data/view3d.json › altitudes`): **Çok alçak** 500 m, **Alçak** 1000 m, **Orta** tavanın yarısı, **Yüksek** tavan. §42'deki üç kademeli düzenin altına bir kademe eklendi; öteki kademelerin değerleri değişmedi.
+
+| Kademe | Gösterge | Sahne yüksekliği (eski haritalar) | Savunmanın fark etme menzili | Sensör menzili | Silah menzili |
+|---|---|---|---|---|---|
+| Çok alçak | 500 m | 30 | %55 | %50 | %45 |
+| Alçak | 1000 m | 60 | %70 | %65 | %60 |
+| Orta | tavan / 2 | uçağa göre | %85 | %85 | %85 |
+| Yüksek | tavan | uçağa göre | %100 | %100 | %100 |
+
+- **Yükseklik deniz seviyesinden ölçülür**, arazinin üstünden değil. Gerçek ölçekli haritada (§122) sahne yüksekliği göstergedeki metredir (Girit'te 500 m = 50 birim).
+- **Arazi payı değişmedi** (`terrain_clearance` 28 birim): uçak öndeki arazinin bu kadar üstünde kalır. Girit'te Çok alçak kademe yalnız deniz üstünde ve 220 m'den alçak arazide tutulur; daha yüksek arazide uçak kendiliğinden tırmanır.
+- **Kalkış kademesi Alçak'tır** (`start_altitude` 1): uçak eskisi gibi 1000 m'ye çıkar, Çok alçağa oyuncu iner (Q). İnişten sonra yine Alçak seçilir. Üsse dönüş (meydan turu) yüksekliği Alçak kademeye göredir; değişmedi.
+- **Çarpanlar kademeler arasında ara değerlenir** (§55): 750 m'de iki kademenin ortası uygulanır. Bu yüzden kalkış ve inişte 1000 m'nin altındaki çarpanlar eskisinden düşüktür (önceden Alçak değerinde sabitti).
+- **Hedef penceresi** eskisi gibi Orta ve üstünde açılır (`target_window.min_level` 2). "Alçaktan atışta menzil kısalır" uyarısı Alçak ve Çok alçakta, "dağların arkasına in" ipucu Orta ve üstünde gösterilir. Hazırlık ekranındaki alçak/yüksek erişim satırı Alçak (1000 m) ve tavana göredir.
+- **Görev kaydı:** kayıt kademe sayısını da saklar; üç kademeli eski kayıttaki numara bir kaydırılır, askıdaki görev aynı kademede açılır.
+- Kademe adları dil dosyasındadır (`data.altitude.0–3.name`).

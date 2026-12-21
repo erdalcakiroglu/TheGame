@@ -327,7 +327,7 @@ func _swap() -> void:
 	_check("yeni uçağın sensörü, hızı ve yüklemesi", float(aircraft.sensors["scan_radius"]) == 900.0
 		and aircraft.get_ammo("light") == 3, [aircraft.sensors, aircraft.get_ammo("light")])
 	var anka: Dictionary = _catalog.get_aircraft("uav_scout")
-	_check("tavan yeni uçağın", scene.altitude._settings["altitudes"][2]["meters"] == float(anka["altitude"]["ceiling_m"]), [])
+	_check("tavan yeni uçağın", scene.altitude._settings["altitudes"][3]["meters"] == float(anka["altitude"]["ceiling_m"]), [])
 	_run(scene, 1.0)
 	_check("pist dönüşünden önce çekici ayrılır", not bar.visible and tug.position.x < 45, tug.position)
 	_run(scene, 3.5)

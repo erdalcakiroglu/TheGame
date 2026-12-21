@@ -54,7 +54,7 @@ func _init() -> void:
 	_check("üs mesafesi ve uçuş süresi", panel.get_value_text("base") == "73 birim" and panel.get_value_text("endurance") == "19:58", [panel.get_value_text("base"), panel.get_value_text("endurance")])
 	panel.refresh()
 	_check("oyun zamanı ilerlemezse yükseklik sabit", panel.get_value_text("altitude") == climbing, [])
-	scene.altitude.set_level(1)   # kalkış Alçak'a çıkar; oyuncu Orta'yı seçer
+	scene.altitude.set_level(2)   # kalkış Alçak'a çıkar; oyuncu Orta'yı seçer
 	for i in 100:
 		scene._clock.elapsed += 0.1
 		aircraft.tick(0.1)

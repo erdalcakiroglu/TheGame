@@ -34,8 +34,8 @@ func _init() -> void:
 	var real: Dictionary = AltitudeSystem.for_aircraft(view, limits, 10.0)
 	var old: Dictionary = AltitudeSystem.for_aircraft(view, limits)
 	_check("gerçek ölçekli haritada kademe yüksekliği göstergedeki metreyle aynı",
-		real["altitudes"].map(func(e): return float(e["height"])) == [100.0, 305.0, 610.0], real["altitudes"])
-	_check("eski haritada kademeler değişmez", float(old["altitudes"][2]["height"]) == 360.0 and float(old["altitudes"][0]["height"]) == 60.0, old["altitudes"])
+		real["altitudes"].map(func(e): return float(e["height"])) == [50.0, 100.0, 305.0, 610.0], real["altitudes"])
+	_check("eski haritada kademeler değişmez", float(old["altitudes"][3]["height"]) == 360.0 and float(old["altitudes"][1]["height"]) == 60.0 and float(old["altitudes"][0]["height"]) == 30.0, old["altitudes"])
 
 	var catalog = load("res://scripts/data/catalog_loader.gd").new()
 	catalog.load_all()
@@ -82,7 +82,7 @@ func _girit() -> void:
 	aircraft.position = target.position + Vector2(500, 0)
 	aircraft.command_move(target.position)
 	aircraft.select_munition("standard")
-	scene.altitude.set_level(2)
+	scene.altitude.set_level(3)
 	var reaches := []
 	for height in [100.0, 305.0, 610.0]:
 		scene.altitude.altitude = height

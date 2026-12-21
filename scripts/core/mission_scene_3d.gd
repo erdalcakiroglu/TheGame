@@ -946,7 +946,7 @@ func _hold_extra_shot(object: Node2D) -> bool:
 
 ## Uzun menzilli savunma kilitlendiyse ve uçak alçakta değilse: dağların arkasına inmek görüşü keser.
 func _warn_lock(defense: Node2D) -> void:
-	if altitude != null and altitude.level > 0 and not defense.is_onboard() \
+	if altitude != null and altitude.level > int(_view_settings["start_altitude"]) and not defense.is_onboard() \
 			and defense.weapon_range >= float(catalog.settings["ui_settings"]["terrain_hint_range"]):
 		_hud.show_message(Texts.t("defense.masking_hint", [defense.display_name]))
 
@@ -1182,7 +1182,7 @@ func _warn_threat(object: Node2D) -> void:
 	var threat := attack_threat(object)
 	if threat != null:
 		# Alçak kademede bırakma zarfı menzili kısaltır (§122): uyarı yükselmeyi de söyler (§147'den sonraki oynanış bulgusu).
-		var low: bool = altitude != null and altitude.level == 0 and not _combat.release_rules.is_empty()
+		var low: bool = altitude != null and altitude.level <= int(_view_settings["start_altitude"]) and not _combat.release_rules.is_empty()
 		_hud.show_message(Texts.t("attack.threat_low" if low else "attack.threat", [threat.display_name,
 			int(round(sight.effective_range(threat, threat.weapon_range) * _unit_m / 1000.0))]))
 

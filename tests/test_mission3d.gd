@@ -63,22 +63,22 @@ func _init() -> void:
 	var start := aircraft.position
 	_run(scene, 25.0)
 	_check("kalkar ve yalnız en alçak kademeye tırmanır", aircraft.is_airborne() and scene.altitude.altitude > 50.0 and scene.altitude.altitude < 110.0
-		and scene.altitude.level == 0 and aircraft.position.distance_to(start) > 50.0, [scene.altitude.altitude, aircraft.position])
+		and scene.altitude.level == 1 and aircraft.position.distance_to(start) > 50.0, [scene.altitude.altitude, aircraft.position])
 	_check("enerji harcanır", aircraft.energy < aircraft.max_energy - 1.5, aircraft.energy)
 	_press_action(scene, &"altitude_up")
 	_press_action(scene, &"altitude_up")
 	_run(scene, 11.0)
-	_check("E ile yükselir", scene.altitude.level == 2 and scene.altitude.altitude > 280.0, scene.altitude.altitude)
+	_check("E ile yükselir", scene.altitude.level == 3 and scene.altitude.altitude > 280.0, scene.altitude.altitude)
 	scene._hud.instrument_panel.refresh()
 	_check("panel gerçek yüksekliği ve kademeyi yazar", scene._hud.instrument_panel.get_value_text("altitude").contains("Yüksek"),
 		scene._hud.instrument_panel.get_value_text("altitude"))
-	for i in 3:
+	for i in 4:
 		_press_action(scene, &"altitude_down")
 	_check("Q ile en alçak kademede durur", scene.altitude.level == 0, scene.altitude.level)
-	_check("düğmeler tuşla değişen kademeyi gösterir", scene.altitude_control.buttons.map(func(b): return b.button_pressed) == [true, false, false], [])
-	scene.altitude_control.buttons[2].pressed.emit()
-	_check("Yüksek düğmesi kademeyi değiştirir", scene.altitude.level == 2, scene.altitude.level)
-	scene.altitude_control.buttons[0].pressed.emit()
+	_check("düğmeler tuşla değişen kademeyi gösterir", scene.altitude_control.buttons.map(func(b): return b.button_pressed) == [true, false, false, false], [])
+	scene.altitude_control.buttons[3].pressed.emit()
+	_check("Yüksek düğmesi kademeyi değiştirir", scene.altitude.level == 3, scene.altitude.level)
+	scene.altitude_control.buttons[1].pressed.emit()
 
 	_press_action(scene, &"pause_toggle")
 	var held := aircraft.position
@@ -152,14 +152,14 @@ func _init() -> void:
 	# Kaydırılmış kuş bakışında uçak yükselince görüntüden çıkmaz
 	var rig: Node3D = scene.camera_rig
 	rig.set_process(false)
-	scene.altitude.set_level(0)
+	scene.altitude.set_level(1)
 	_run(scene, 8.0)
 	rig.set_chase(false)
 	rig._process(1.0)
 	Input.action_press(&"pan_up")
 	rig._process(0.1)
 	Input.action_release(&"pan_up")
-	scene.altitude.set_level(2)
+	scene.altitude.set_level(3)
 	for i in 100:
 		_run(scene, 0.1)
 		rig._process(0.1)
@@ -179,7 +179,7 @@ func _init() -> void:
 		and not scene.scan_ring.visible, [aircraft.phase, panel._state_key(), scene.sensor_rays.visible])
 	_check("tekerler yerdeyken sensör keşif yapmaz (kalkış koşusunun başı)", not scene.sight.sensors_active()
 		and not scene._sensors_active(), aircraft.get_visual_lift())
-	scene.altitude.set_level(2)
+	scene.altitude.set_level(3)
 	for i in 900:
 		_run(scene, 0.1)
 		rig._process(0.1)
@@ -216,7 +216,7 @@ func _init() -> void:
 	_check("havada durum seyir ya da bekleme, sensör yelpazesi ve koni görünür", ["moving", "loiter"].has(panel._state_key())
 		and scene.sensor_rays.visible and scene.camera_cone.visible, [panel._state_key(), scene.sensor_rays.visible])
 	_check("havada sensör keşif yapar", scene.sight.sensors_active() and scene._sensors_active(), null)
-	scene.altitude.set_level(0)
+	scene.altitude.set_level(1)
 	aircraft.command_move(base_point + runway * 225.0)   # sonraki adımlar uçağı üste bekler
 	var rollout := []
 	var legs := {}   # karşı bacakta uçulan yan(lar)
@@ -300,7 +300,7 @@ func _init() -> void:
 
 	# Fareyle yönlendirme (sol tuş basılı çekme)
 	aircraft.energy = aircraft.max_energy
-	scene.altitude.set_level(1)
+	scene.altitude.set_level(2)
 	aircraft.command_move(aircraft.get_base_position() + Vector2(0, -600))
 	_run(scene, 8.0)
 	var steer_origin: Vector2 = root.get_visible_rect().size / 2.0
@@ -457,7 +457,7 @@ func _init() -> void:
 	SceneFlow.start_mission(self, catalog, {"light": 1}, "cloudy", "sample_basic", "ac_2")
 	scene = await _wait_scene("MissionScene")
 	_check("yeni 3D görev temiz başlar", scene != null and scene.get("world") != null and scene._clock.elapsed < 2.0
-		and scene.altitude.level == 0, [])
+		and scene.altitude.level == 1, [])
 	scene.queue_free()
 	await process_frame
 	await _strike(catalog)
@@ -598,10 +598,10 @@ func _strike(catalog: RefCounted) -> void:
 	var window: Control = scene.target_window
 	var win_settings: Dictionary = scene._view_settings["target_window"]
 	var level_before: int = scene.altitude.level
-	scene.altitude.set_level(0)
+	scene.altitude.set_level(1)
 	scene.refresh_view()
 	_check("alçak kademede hedef penceresi kapalı", not window.visible, scene.altitude.level)
-	scene.altitude.set_level(2)
+	scene.altitude.set_level(3)
 	scene.refresh_view()
 	var win_cam: Camera3D = window.camera
 	var win_dir: Vector3 = -win_cam.global_basis.z
@@ -780,7 +780,7 @@ func _defense(catalog: RefCounted) -> void:
 	_check("harita büyür, konumlar kayar, veri dosyası değişmez", scene.terrain.size * scene.terrain.cell == 3072.0
 		and defense.position == Vector2(source[0], source[1]) + SHIFT and source[0] == 1000
 		and aircraft.get_base_position() == Vector2(1536, 1962), [scene.terrain.size, defense.position])
-	_check("kademeye göre fark etme çarpanı", is_equal_approx(sight.detection_factor(40), 0.7)
+	_check("kademeye göre fark etme çarpanı", is_equal_approx(sight.detection_factor(20), 0.55) and is_equal_approx(sight.detection_factor(45), 0.625) and is_equal_approx(sight.detection_factor(60), 0.7)
 		and is_equal_approx(sight.detection_factor(100), 0.775) and is_equal_approx(sight.detection_factor(500), 1.0),
 		sight.detection_factor(100))
 
@@ -812,7 +812,7 @@ func _defense(catalog: RefCounted) -> void:
 	_check("görüş varken atış yapılır", shot["ok"], shot["reason"])
 
 	# Keşfedilmemiş savunma yerini belli etmez; keşfedilince görünür, örtü ve çizgi çıkar
-	scene.altitude.set_level(1)   # Orta'dan Alçak'a inilecek
+	scene.altitude.set_level(2)   # Orta'dan Alçak'a inilecek
 	_check("keşfedilmeden savunma ve örtü görünmez", not view.visible and scene.coverage.cell_count("defense_01") == 0, [])
 	scene._update_fog(false)
 	defense.visible = true
@@ -970,7 +970,7 @@ func _recon(catalog: RefCounted) -> void:
 
 	aircraft.position = Vector2(225, 1755)
 	aircraft.hp = 100000          # keşif akışı savunma zarlarına bağlı kalmasın
-	scene.altitude.set_level(2)
+	scene.altitude.set_level(3)
 	var points: Array = scene._ground_objects.filter(func(o): return not scene._air_defenses.has(o))
 	_check("üç nokta başta gizli", points.size() == 3 and points.all(func(o): return not o.visible), [])
 	var fogged_before: int = fog.get_cells().count(1)
