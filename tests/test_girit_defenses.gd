@@ -78,7 +78,25 @@ func _init() -> void:
 	patriot.apply_damage(patriot.max_hp)
 	_check("Patriot vurulabilir", patriot.is_disabled, patriot.hp)
 	# S-300'ü koruyan birlikler (KURALLAR §161): yalnız görüntü, karada, mevziyle ve birbirleriyle çakışmaz.
-	var guards: Array = scene.scenery.batteries
+	var all_units: Array = scene.scenery.batteries
+	var guards: Array = all_units.filter(func(b): return str(b["id"]).begins_with("s300_"))
+	# Kastelli ve Tympaki çevresindeki birlikler (§164): üs başına bir tank, bir topçu, iki piyade; karada, kaplamanın dışında.
+	for base in ["kastelli", "tympaki"]:
+		var around: Array = all_units.filter(func(b): return str(b["id"]).begins_with(base + "_"))
+		var base_kinds: Array = around.map(func(b): return b["kind"])
+		_check(base + ": 1 tank, 1 topçu, 2 piyade; karada, üs kaplamasının dışında", base_kinds.count("tank_battery") == 1
+			and base_kinds.count("artillery_battery") == 1 and base_kinds.count("infantry_position") == 2
+			and around.all(func(b): return scene.terrain.get_surface(b["position"]) > 0.2 and not scene.world.air_bases.paved(b["position"])),
+			around.map(func(b): return [b["id"], scene.terrain.get_surface(b["position"])]))
+	var crowd: Array = []
+	for i in all_units.size():
+		for j in range(i + 1, all_units.size()):
+			if all_units[i]["position"].distance_to(all_units[j]["position"]) < 180.0:
+				crowd.append([all_units[i]["id"], all_units[j]["id"]])
+		for defense in own:
+			if all_units[i]["position"].distance_to(defense.position) < 150.0:
+				crowd.append([all_units[i]["id"], defense.instance_id])
+	_check("on beş birlik birbirine ve savunmalara girmiyor", all_units.size() == 15 and crowd.is_empty(), [all_units.size(), crowd])
 	var guard_kinds: Array = guards.map(func(b): return b["kind"])
 	_check("S-300 çevresinde 2 tank, 2 topçu, 3 piyade mevzii", guard_kinds.count("tank_battery") == 2 and guard_kinds.count("artillery_battery") == 2
 		and guard_kinds.count("infantry_position") == 3, guard_kinds)
@@ -117,9 +135,23 @@ func _init() -> void:
 	_check("500 m'de 2,5 km uzaktaki uçağa ulaşır", scene.sight.engages(west.onboard_defense, west.onboard_defense.weapon_range), scene.altitude.get_meters())
 	scene.altitude.altitude = 450.0
 	_check("4.500 m'deki uçağa ulaşamaz (tavan 3.800 m)", not scene.sight.engages(west.onboard_defense, west.onboard_defense.weapon_range), scene.altitude.get_meters())
+	# Nişancı (§163): omzunda fırlatıcı, uçağa döner; füze fırlatıcının ucundan çıkar; mevzi susunca nişancı kalkar.
+	var plane_at := Vector3(scene._aircraft.position.x, 60.0, scene._aircraft.position.y)
+	scene.scenery.update(func(_at): return true, 0.1, plane_at)
+	var west_unit: Dictionary = guards.filter(func(b): return b["id"] == "s300_infantry_w")[0]
+	var gunner: Node3D = west_unit["gunner"]
+	var shoulder: Variant = scene.scenery.launch_point("s300_infantry_w")
+	var facing: Vector3 = -gunner.global_transform.basis.z.normalized()
+	var wanted: Vector3 = (plane_at - gunner.global_position) * Vector3(1, 0, 1)
+	_check("piyade mevziinde nişancı uçağa dönük, fırlatıcı ucu omuz hizasında", gunner.visible and shoulder != null
+		and facing.dot(wanted.normalized()) > 0.99 and (shoulder as Vector3).y > gunner.global_position.y + 0.1
+		and (shoulder as Vector3).distance_to(gunner.global_position) < 3.0 * gunner.scale.x, [facing, wanted.normalized(), shoulder, gunner.global_position])
+	_check("tank bataryasında nişancı yok", scene.scenery.launch_point("s300_tanks_e") == null, null)
 	west.apply_damage(west.max_hp * 6 / 10)
 	west.onboard_defense.follow_host()
-	_check("mevzi yarıdan çok hasar alınca Stinger susar", west.hp > 0 and west.onboard_defense.is_disabled, [west.hp, west.onboard_defense.is_disabled])
+	scene.scenery.update(func(_at): return true, 0.1, plane_at)
+	_check("mevzi yarıdan çok hasar alınca Stinger susar, nişancı kalkar", west.hp > 0 and west.onboard_defense.is_disabled
+		and not gunner.visible and scene.scenery.launch_point("s300_infantry_w") == null, [west.hp, west.onboard_defense.is_disabled, gunner.visible])
 	var post: Node2D = scene._find_ground_object("s300_infantry_s")
 	post.apply_damage(post.max_hp)
 	scene.scenery.update(func(_at): return true, 0.1)

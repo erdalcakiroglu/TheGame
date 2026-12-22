@@ -7,6 +7,7 @@ extends Node3D
 const UnitMeshes := preload("res://scripts/view3d/unit_meshes.gd")
 const SitePlan := preload("res://scripts/view3d/site_plan.gd")
 const SoldierGroup := preload("res://scripts/view3d/soldier_group.gd")
+const Models := preload("res://scripts/view3d/models.gd")
 
 const TARGET_MESHES := ["tank", "howitzer", "armored"]   # hedef olan birlikte tek tek vurulan araçlar (§162)
 
@@ -69,7 +70,17 @@ func build(items: Array, terrain: RefCounted, settings: Dictionary, unit: float,
 			soldiers = SoldierGroup.new()
 			holder.add_child(soldiers)
 			soldiers.setup(terrain, float(layout["soldier_ring"]), int(layout["soldiers"]), soldier_settings, unit)
+		var gunner: Node3D = null
+		if layout.has("gunner") and item.has("target_id"):   # omuzdan füze nişancısı (§163): hedef olan mevzide
+			var spot := Vector2(layout["gunner"]["at"][0], layout["gunner"]["at"][1]) * unit
+			var away := right * spot.x + forward * spot.y
+			gunner = _gunner(layout["gunner"], heat)
+			gunner.scale = Vector3.ONE * unit
+			gunner.position = Vector3(away.x, terrain.get_surface(at + away), away.y)
+			gunner.rotation.y = atan2(-forward.x, -forward.y)
+			holder.add_child(gunner)
 		batteries.append({"id": str(item["id"]), "kind": str(item["kind"]), "position": at, "node": holder, "soldiers": soldiers, "target": null,
+			"gunner": gunner,
 			"units": layout["units"].filter(func(u): return ["tank", "howitzer"].has(u["mesh"])).size()})
 
 
@@ -85,12 +96,61 @@ static func _on_ground(terrain: RefCounted, at: Vector2, yaw: float, local: Vect
 	return Transform3D(Basis(right, up, right.cross(up)), Vector3(local.x, h, local.z))
 
 
-func update(is_revealed: Callable, game_delta := 0.0) -> void:
+## Omzunda fırlatıcıyla ayakta duran nişancı (metre ölçüsünde; düğüm `unit` ile ölçeklenir). Önü −z. Fırlatıcı
+## "Tube" düğümündedir; ucu `tube_tip` metasında. Ölçüler view3d.json › scenery › … › gunner.
+static func _gunner(spec: Dictionary, heat: Material) -> Node3D:
+	var node := Node3D.new()
+	node.name = "Gunner"
+	SoldierGroup._build_meshes()   # öteki askerlerle aynı model: gövde ve iki bacak
+	var body := MeshInstance3D.new()
+	body.mesh = SoldierGroup._body_mesh
+	node.add_child(body)
+	for side in [-1.0, 1.0]:
+		var leg := MeshInstance3D.new()
+		leg.mesh = SoldierGroup._leg_mesh
+		leg.position = Vector3(side * 0.11, 0.86, 0)
+		node.add_child(leg)
+	var metal := Models.material(Color.html(str(spec["tube_color"])), 0.6, 0.3)
+	var tall := float(spec["height"])
+	var tube := Node3D.new()
+	tube.name = "Tube"
+	tube.position = Vector3(0.24, tall * 0.86, 0)
+	tube.rotation.x = deg_to_rad(float(spec["tube_pitch_deg"]))
+	node.add_child(tube)
+	var length := float(spec["tube_length"])
+	var radius := float(spec["tube_radius"])
+	Models.part(tube, Models.cylinder(radius, radius, length, 8), Vector3(0, 0, -length * 0.2), metal, Vector3(PI / 2.0, 0, 0))
+	Models.part(tube, Models.box(Vector3(0.12, 0.2, 0.24)), Vector3(0, -0.14, -length * 0.25), metal)   # kabza ve nişangâh kutusu
+	tube.set_meta("tube_tip", Vector3(0, 0, -length * 0.7))
+	for mesh in node.find_children("*", "MeshInstance3D", true, false):
+		(mesh as MeshInstance3D).material_overlay = heat   # asker ve fırlatıcı termalde sıcak
+		(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+
+## Nişancının fırlatıcı ucu (dünya koordinatı); birlikte nişancı yoksa ya da mevzi susmuşsa null.
+func launch_point(id: String) -> Variant:
+	for battery in batteries:
+		if battery["id"] == id and battery["gunner"] != null and (battery["gunner"] as Node3D).visible:
+			var tube: Node3D = battery["gunner"].get_node("Tube")
+			return tube.to_global(tube.get_meta("tube_tip"))
+	return null
+
+
+## aircraft_at: uçağın yeri; verilirse nişancılar ona döner.
+func update(is_revealed: Callable, game_delta := 0.0, aircraft_at: Variant = null) -> void:
 	for battery in batteries:
 		var target: Node2D = battery["target"]
 		battery["node"].visible = is_revealed.call(battery["position"]) or (target != null and target.visible)
 		if battery["soldiers"] != null:
 			battery["soldiers"].visible = target == null or target.hp > 0   # imha edilen mevzide asker kalmaz
+		var gunner: Node3D = battery["gunner"]
+		if gunner != null:   # mevzinin savunması sustuysa (§163) nişancı da yoktur
+			gunner.visible = target != null and target.onboard_defense != null and not target.onboard_defense.is_disabled
+			if gunner.visible and aircraft_at != null:
+				var to: Vector3 = (aircraft_at as Vector3) - gunner.global_position
+				var holder: Node3D = battery["node"]
+				gunner.rotation.y = atan2(-to.x, -to.z) - holder.rotation.y
 			if battery["node"].visible and battery["soldiers"].visible:
 				battery["soldiers"].update(game_delta)
 

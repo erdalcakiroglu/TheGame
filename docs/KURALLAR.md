@@ -1771,7 +1771,7 @@ Süzülme oranları ve hızlar **oyun varsayımıdır**: üreticiler azami menzi
 | `tor_kyriamadi` | Tor-M1 | Kyriamadi Deniz Üssü (10 km batısında: ana üs ve kalkış hattı menzil dışında kalsın diye) |
 | `s300_south` | S-300 PMU1 (150 km) | Kuzey kıyıda, Suda'nın güneydoğusundaki körfezin kıyı düzlüğü [10140, 5260] (kullanıcı kararı, 22 Aralık 2026: "tüm yer istasyonları ile etkin"; deniz mevziin kuzeyindedir, kimlikteki "south" eski bir adlandırmadır): batı ve orta Girit ile kuzey deniz yaklaşması; Suda, Tympaki ve Kastelli menzildedir, ana üs ve kalkış hattı değildir (en yakın nokta ~155 km) |
 
-- **Paket biçimi:** `mission.json › defenses: [{id, defense_id, position}]`. Savunmalar görev hedefi değildir (sayaç değişmez; §162 ile 45); vurulunca kalıcı olarak yok olur, hasarlı olan §83'e göre onarılır. Yıkılanın birkaç gün sonra başka yerde dönmesi §137'de tanımlıdır.
+- **Paket biçimi:** `mission.json › defenses: [{id, defense_id, position}]`. Savunmalar görev hedefi değildir (sayaç değişmez; §162 ile 45, §164 ile 53); vurulunca kalıcı olarak yok olur, hasarlı olan §83'e göre onarılır. Yıkılanın birkaç gün sonra başka yerde dönmesi §137'de tanımlıdır.
 - **Boy:** `air_defense.json › visual › size_m` (Tor 8 m, Patriot 30 m, S-300 bataryası 40 m) gerçek ölçekli haritada kullanılır ve §124'teki büyütme uygulanır (Patriot 4 kat, Tor-M1 10 kat). Sağlam savunmalar da hedef işareti alır.
 - **S-300 sahası:** `visual.size` 46 → 64 (düzlenen saha yarı kenarı): dört fırlatma aracı ayrı köşelere sığsın diye (§158).
 - **HMARS yerleştirilmedi:** hava savunması değil, karadan karaya roket topçusudur.
@@ -2068,12 +2068,30 @@ Kaynak: kullanıcının topladığı görüntüler ve notlar (`Desktop/SavunmaSi
 - Kabul: `tests/test_girit_defenses.gd`, `tests/test_girit_strike.gd` (45 hedef), `tests/test_mission_center.gd`.
 
 ## 163. Piyade mevziinde omuzdan atılan füze: FIM-92 Stinger (kullanıcı kararı, 22 Aralık 2026: "push et, sonrasında 1, 2")
-- Üç piyade mevziinin her birinde bir Stinger timi vardır (Yunan kara kuvvetlerinin kullandığı sistem). Gemilerdeki savunmayla aynı kuraldır (§67): mevziin parçasıdır, ayrıca vurulamaz, hedef ya da ödül değildir; mevzi **%50 canın altına** düşünce susar ve geri açılmaz.
+- Her piyade mevziinde (S-300 çevresinde üç, Kastelli ve Tympaki'de ikişer; §164) bir Stinger timi vardır (Yunan kara kuvvetlerinin kullandığı sistem). Gemilerdeki savunmayla aynı kuraldır (§67): mevziin parçasıdır, ayrıca vurulamaz, hedef ya da ödül değildir; mevzi **%50 canın altına** düşünce susar ve geri açılmaz.
 
 | Savunma (`air_defense.json`) | Gerçek menzil / irtifa | Oyun menzili | Girit'te | Tavan | Algılayıcı | Atış aralığı | İsabet | Hasar | Kilit |
 |---|---|---|---|---|---|---|---|---|---|
 | `stinger` FIM-92 Stinger | 4,8 km / 3,8 km | 283 | 480 birim | 3.800 m | kızılötesi | 10 sn | %45 | 25 | 2,5 sn |
 
 - **Etkisi:** S-300'den kaçmak için alçalan uçak (§127 kapsama ölçümü) bataryanın çevresinde Stinger menziline girer; 3.800 m'nin üstünde Stinger ulaşamaz ama orada S-300 görür. Kızılötesi olduğu için düşük radar izi ve yavaş uçuş indirimi işlemez (§55, §131); yağmur isabeti düşürür.
-- Kilitlenen Stinger mevzii görünür yapar (§131). Füze mevziin ortasından çıkar; ayrı bir asker ve fırlatıcı modeli çizilmez.
+- Kilitlenen Stinger mevzii görünür yapar (§131). Füze **nişancının** omzundaki fırlatıcıdan çıkar: mevziin önünde ayakta duran, öteki askerlerle aynı modelde bir asker; omzunda 1,5 m'lik fırlatma tüpü 35° yukarı bakar, asker uçağa döner. Mevzi susunca nişancı da kalkar. Ölçüler `view3d.json › scenery › infantry_position › gunner`; çizim `scenery_view.gd`.
 - Tanım `ground_targets.json › infantry_position › onboard_defense`. Kabul: `tests/test_girit_defenses.gd`.
+
+## 164. Kastelli ve Tympaki çevresinde koruma birlikleri (kullanıcı kararı, 22 Aralık 2026: "1, 2 yapalım")
+- İki hava üssünün çevresine dörder birlik eklendi; hepsi §162'deki gibi vurulabilir hedeftir, piyade mevzilerinde Stinger vardır (§163). Girit Harekâtı **53 hedef** olur (45 + 8); toplam 15 birlik.
+- Yerler arazi ölçülerek seçildi: Kastelli'de doğu dağlıktır, düzlük batıda ve güneydedir; Tympaki'de deniz batıdadır, düzlük güneyde ve doğudadır.
+
+| Kimlik | Tür | Konum | Yön | Görev |
+|---|---|---|---|---|
+| `kastelli_tanks_w` | Tank bataryası | [18770, 7010] | 270° | Batı düzlüğü, Tor-M1'in güneyi |
+| `kastelli_guns_s` | Topçu bataryası | [18830, 7490] | 0° | Üssün güneybatısında geride |
+| `kastelli_infantry_n` | Piyade mevzii | [18830, 6680] | 0° | Kuzeybatı yaklaşması |
+| `kastelli_infantry_s` | Piyade mevzii | [19130, 7280] | 180° | Pistin güney ucu |
+| `tympaki_tanks_s` | Tank bataryası | [14230, 8660] | 250° | Üssün güneyinde kıyıya dönük |
+| `tympaki_guns_e` | Topçu bataryası | [14980, 8620] | 270° | Doğu düzlüğünde geride, denize dönük |
+| `tympaki_infantry_n` | Piyade mevzii | [14450, 8130] | 0° | Pistin kuzeydoğusu |
+| `tympaki_infantry_s` | Piyade mevzii | [14680, 8590] | 200° | Güneydoğu, topçu ile üs arası |
+
+- Suda Hava Üssü ve deniz üslerine birlik konmadı (Suda'yı Patriot, iki Tor-M1 ve filo korur).
+- Kabul: `tests/test_girit_defenses.gd` (üs başına sayılar, karada, kaplama dışında, birbirine ve savunmalara girmez), `tests/test_girit_strike.gd` (53 hedef).

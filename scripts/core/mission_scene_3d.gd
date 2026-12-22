@@ -742,7 +742,7 @@ func refresh_view() -> void:
 		view.update(game_delta)
 	for view in onboard_views.values():
 		view.update(game_delta)
-	scenery.update(_fog.is_revealed, game_delta)
+	scenery.update(_fog.is_revealed, game_delta, aircraft_view.position if aircraft_view != null else null)
 	if basin_view != null:
 		basin_view.update(_clock.elapsed)
 	if naval_traffic != null:
@@ -1485,6 +1485,10 @@ func _on_defense_effect(result: Dictionary) -> void:
 	if view.target.visible:
 		var naval: bool = view.target.is_onboard() and view.target.host.ship_class != ""
 		var launch: Vector3 = view.get_launch_point() if naval or not view.target.is_onboard() else view.get_mast_point()
+		if view.target.is_onboard() and not naval:   # piyade mevziinin Stinger'ı nişancının omzundan çıkar (§163)
+			var shoulder: Variant = scenery.launch_point(view.target.host.instance_id)
+			if shoulder != null:
+				launch = shoulder
 		var shape: String = view.get_missile_shape() if view.has_method("get_missile_shape") else ""
 		var vertical: bool = view.has_method("is_vertical_launch") and view.is_vertical_launch()
 		effects_3d.launch(launch, aim.call(), _defense_flight_time(), func(): pass, aim, false, 65.0 if naval or vertical else 0.0, shape)

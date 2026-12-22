@@ -105,7 +105,7 @@ func _graduation_trip() -> void:
 	_check("Üs var; serbest uçuşta yedi kara savunması ve bütün hedefler etkin (§159)", scene.world.base != null
 		and scene._air_defenses.filter(func(d): return not d.is_onboard()).size() == 7
 		and scene._air_defenses.all(func(d): return not d.is_dormant and not d.is_disabled)
-		and scene._ground_objects.size() == 52, [scene._air_defenses.size(), scene._ground_objects.size()])
+		and scene._ground_objects.size() == 60, [scene._air_defenses.size(), scene._ground_objects.size()])
 	_check("Lefka Ori yükseltilmiş yüksekliği (§140)", absf(scene.terrain.get_height(Vector2(7464,5754)) - 281.085) < 0.02, null)
 	_check("Sınır eğitimin ardından açık", _catalog.is_mission_open("border_watch", state.best_scores), null)
 	_check("Rota ve görev sayacı yok", scene._controller.route == null and not scene._hud._objectives_label.visible, null)

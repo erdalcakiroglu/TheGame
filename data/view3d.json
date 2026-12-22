@@ -70,6 +70,7 @@
       "half": [80, 50],
       "soldiers": 16,
       "soldier_ring": 34,
+      "gunner": { "at": [0, 20], "height": 1.8, "tube_color": "2f3a26", "tube_length": 1.5, "tube_radius": 0.05, "tube_pitch_deg": 35 },
       "units": [
         { "mesh": "berm", "at": [-24, 10], "yaw_deg": 12 }, { "mesh": "berm", "at": [-8, 14], "yaw_deg": 4 },
         { "mesh": "berm", "at": [8, 14], "yaw_deg": -4 }, { "mesh": "berm", "at": [24, 10], "yaw_deg": -12 },

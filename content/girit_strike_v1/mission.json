@@ -62,6 +62,14 @@
     {"id": "s300_guns_2", "kind": "artillery_battery", "position": [10590, 5860], "facing_deg": 5, "target_id": "artillery_battery"},
     {"id": "s300_infantry_n", "kind": "infantry_position", "position": [10390, 5320], "facing_deg": 15, "target_id": "infantry_position"},
     {"id": "s300_infantry_w", "kind": "infantry_position", "position": [10020, 5440], "facing_deg": 345, "target_id": "infantry_position"},
-    {"id": "s300_infantry_s", "kind": "infantry_position", "position": [10230, 5500], "facing_deg": 0, "target_id": "infantry_position"}
+    {"id": "s300_infantry_s", "kind": "infantry_position", "position": [10230, 5500], "facing_deg": 0, "target_id": "infantry_position"},
+    {"id": "kastelli_tanks_w", "kind": "tank_battery", "position": [18770, 7010], "facing_deg": 270, "target_id": "tank_battery"},
+    {"id": "kastelli_guns_s", "kind": "artillery_battery", "position": [18830, 7490], "facing_deg": 0, "target_id": "artillery_battery"},
+    {"id": "kastelli_infantry_n", "kind": "infantry_position", "position": [18830, 6680], "facing_deg": 0, "target_id": "infantry_position"},
+    {"id": "kastelli_infantry_s", "kind": "infantry_position", "position": [19130, 7280], "facing_deg": 180, "target_id": "infantry_position"},
+    {"id": "tympaki_tanks_s", "kind": "tank_battery", "position": [14230, 8660], "facing_deg": 250, "target_id": "tank_battery"},
+    {"id": "tympaki_guns_e", "kind": "artillery_battery", "position": [14980, 8620], "facing_deg": 270, "target_id": "artillery_battery"},
+    {"id": "tympaki_infantry_n", "kind": "infantry_position", "position": [14450, 8130], "facing_deg": 0, "target_id": "infantry_position"},
+    {"id": "tympaki_infantry_s", "kind": "infantry_position", "position": [14680, 8590], "facing_deg": 200, "target_id": "infantry_position"}
   ]
 }
