@@ -8,7 +8,7 @@ const CRATER_RADIUS_M := 12.0
 const LABEL_GAP_M := 6.0
 const SPREAD_CLEARANCE := 1.1   # parçalar arasında kalan pay
 
-var _kind := ""       # runways, shelters, buildings, aircraft, piers, ships
+var _kind := ""       # runways, shelters, buildings, aircraft, piers, ships, units
 var _span := 1.0
 var _wrecked := false
 var _nodes: Array = []   # hedefin parçaları; tek parçalı hedefte yalnız `_model`
@@ -215,6 +215,9 @@ func _ruin_node(node: Node3D) -> void:
 			node.position.y = -7.0 * node.scale.y
 		"piers":
 			pass
+		"units":   # kara birliğinin aracı (§162): yanar, süspansiyonu çöker, yana yatar
+			node.rotate_object_local(Vector3.FORWARD, 0.14)
+			node.scale.y *= 0.85
 		_:
 			node.scale.y *= 0.4
 

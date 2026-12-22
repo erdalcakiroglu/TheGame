@@ -53,6 +53,7 @@ const NavalTraffic := preload("res://scripts/view3d/naval_traffic.gd")
 var basin_view: Node3D
 var naval_traffic: NavalTraffic
 const SceneryView := preload("res://scripts/view3d/scenery_view.gd")
+const Packages := preload("res://scripts/data/content_packages.gd")
 const RecoveryZoneView := preload("res://scripts/view3d/recovery_zone_view.gd")
 
 const WEATHER_VISUAL_SALT := 0x5A5A5A   # görsel rastgelelik akışı, oyun zarlarından ayrı
@@ -210,8 +211,9 @@ func _ready() -> void:
 		_combat.release_rules = view_settings["release"]
 		_combat.height_above = height_above
 	_fog.sight = sight
+	effects_3d.heat_material = TargetWindow.make_heat_material()   # termal sensör görüntüsünde sıcak cisim (KURALLAR §66)
+	_setup_scenery(mission_data, int(map_data["seed"]))   # hedeflerden önce: hedef olan birlikler ona bağlanır (§162)
 	_setup_targets()
-	_setup_scenery(mission_data, int(map_data["seed"]))
 	overlay_clearing.setup(view_settings["overlay_clearing"])
 	_setup_rings()
 	_setup_fog_view()
@@ -1044,9 +1046,8 @@ func _setup_targets() -> void:
 	highlight.set_shader_parameter("color", Color.html(str(light["color"])))
 	for key in ["rim_strength", "rim_power", "lift"]:
 		highlight.set_shader_parameter(key, float(light[key]))
-	var heat := TargetWindow.make_heat_material()   # termal sensör görüntüsünde sıcak cisim (KURALLAR §66)
+	var heat: ShaderMaterial = effects_3d.heat_material
 	highlight.next_pass = heat
-	effects_3d.heat_material = heat
 	var thermal_look: Dictionary = _view_settings["target_window"]["thermal"]
 	for object in _ground_objects:
 		var defense := _air_defenses.has(object)
@@ -1057,10 +1058,15 @@ func _setup_targets() -> void:
 		if object.part != "":   # üs parçası (KURALLAR §115): model üs görünümündedir, görünüm yalnız bağlanır
 			world.add_child(view)
 			var part: Node3D = _base_part(object.part)
+			var others: Array = object.parts.slice(1).map(_base_part).filter(func(node): return node != null)
+			if object.part.begins_with(Packages.FIELD_PART):   # hedef olan kara birliği (§162): araçlar birlik görünümünde
+				var vehicles: Array = scenery.bind_target(object.part.trim_prefix(Packages.FIELD_PART), object)
+				part = vehicles[0] if not vehicles.is_empty() else null
+				others = vehicles.slice(1)
 			var at: Vector2 = object.position
 			view.setup_part(object, part, Vector3(at.x, terrain.get_surface(at), at.y), object.get_visual_size(), part_effects, _part_scale,
 				1.0 / _unit_m if _unit_m > 0.0 else 0.1,
-				object.parts.slice(1).map(_base_part).filter(func(node): return node != null),
+				others,
 				_target_enlarge("runways") if object.part.get_slice("/", 1) == "runways" else 1.0)   # öteki parçalar üssün ölçeğinde (§132)
 			if object.part.get_slice("/", 1) == "ships":
 				view.lighten(_scale_setting("ship_lighten", 0.0))

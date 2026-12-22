@@ -18,7 +18,7 @@
       "aircraft": "triangle", "runways": "bar", "airfield": "bar", "bridge": "bar",
       "buildings": "square", "shelters": "square", "depot": "square", "command": "square", "tunnel": "square", "base_part": "square",
       "ships": "boat", "piers": "boat", "ship": "boat", "naval": "boat",
-      "convoy": "circle", "air_defense": "circle", "radar": "circle", "thaad": "circle"
+      "units": "diamond", "convoy": "circle", "air_defense": "circle", "radar": "circle", "thaad": "circle"
     }
   },
   "target_highlight": { "color": "fff2d9", "rim_strength": 0.35, "rim_power": 4.0, "lift": 0.0 },

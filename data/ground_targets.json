@@ -333,6 +333,45 @@
         { "id": "heavy_damage", "min_hp_percent": 1 },
         { "id": "disabled", "min_hp_percent": 0 }
       ]
+    },
+    {
+      "id": "tank_battery",
+      "sprite_id": "",
+      "max_hp": 200,
+      "visual": { "shape": "base_part", "size": 13, "size_m": 130, "color": "4d5535", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
+    },
+    {
+      "id": "artillery_battery",
+      "sprite_id": "",
+      "max_hp": 160,
+      "visual": { "shape": "base_part", "size": 13, "size_m": 130, "color": "4d5535", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
+    },
+    {
+      "id": "infantry_position",
+      "sprite_id": "",
+      "max_hp": 90,
+      "visual": { "shape": "base_part", "size": 11, "size_m": 110, "color": "4d5535", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
     }
   ]
 }

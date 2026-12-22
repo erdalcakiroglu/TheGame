@@ -53,6 +53,17 @@ func _init() -> void:
 	var view: Node3D = scene.target_views[tor.instance_id]
 	_check("araç gerçek boyda (§124 büyütmesiyle), eski ölçekte değil", absf(view.get_view_size() - 8.0 / 10.0 * scene._target_enlarge(tor.target_id)) < 0.01
 		and view.real_scale > 0.0 and is_equal_approx(view._model.scale.x, view.real_scale), [view.get_view_size(), view._model.scale])
+	# S-300 kanister kapakları (§158): atışta sıradaki kapak fırlar, füze o kanisterin ağzından çıkar.
+	var s300_view: Node3D = scene.target_views[s300.instance_id]
+	var caps: Array = s300_view._model.find_children("Cap*", "Node3D", true, false).filter(func(n): return not n is MeshInstance3D)
+	var mouth: Vector3 = s300_view.get_launch_point()
+	var open_caps: Array = caps.filter(func(n): return not n.visible)
+	_check("S-300'de 16 kapak; atışta biri açılır, füze ağzından çıkar", caps.size() == 16 and open_caps.size() == 1
+		and mouth.y > s300_view.global_position.y and Vector2(mouth.x - s300.position.x, mouth.z - s300.position.y).length() < 120.0,
+		[caps.size(), open_caps.size(), mouth])
+	for i in 16:
+		s300_view.get_launch_point()
+	_check("on altı atıştan sonra bütün kapaklar açık, atış sürer", caps.all(func(n): return not n.visible), caps.filter(func(n): return n.visible).size())
 	patriot.apply_damage(patriot.max_hp)
 	_check("Patriot vurulabilir", patriot.is_disabled, patriot.hp)
 	# S-300'ü koruyan birlikler (KURALLAR §161): yalnız görüntü, karada, mevziyle ve birbirleriyle çakışmaz.
@@ -71,7 +82,26 @@ func _init() -> void:
 	_check("birlikler mevziyle ve birbirleriyle çakışmıyor", clash.is_empty(), clash)
 	var infantry: Array = guards.filter(func(b): return b["kind"] == "infantry_position")
 	_check("piyade mevziinde askerler var, bataryada yok", infantry.all(func(b): return b["soldiers"] != null) and guards.filter(func(b): return b["kind"] != "infantry_position").all(func(b): return b["soldiers"] == null), infantry.map(func(b): return b["soldiers"]))
-	_check("birlikler hedef değil", guards.all(func(b): return scene._find_ground_object(b["id"]) == null), guard_kinds)
+	# Birlikler gerçek hedeftir (§162): araçlar tek tek yanar, imha edilen mevzide asker kalmaz.
+	var units: Array = guards.map(func(b): return scene._find_ground_object(b["id"]))
+	_check("birlikler vurulabilir hedef, savunma değil", units.all(func(u): return u != null and u.max_hp > 0 and not scene._air_defenses.has(u)), units)
+	var tanks: Node2D = scene._find_ground_object("s300_tanks_w")
+	var tank_view: Node3D = scene.target_views[tanks.instance_id]
+	_check("tank bataryası beş araçla (dört tank, bir zırhlı) hedefe bağlı", tank_view._nodes.size() == 5 and tank_view._kind == "units"
+		and tank_view.global_position.distance_to(Vector3(tanks.position.x, tank_view.global_position.y, tanks.position.y)) < 0.1, tank_view._nodes.size())
+	tanks.apply_damage(tanks.max_hp / 2)
+	tank_view.show_damage(tanks.get_state_index(), tanks.hp)
+	_check("yarı hasarda iki araç yanmış", tank_view._ruined == 2, tank_view._ruined)
+	tanks.apply_damage(tanks.max_hp)
+	tank_view.show_damage(tanks.get_state_index(), tanks.hp)
+	_check("imhada bütün araçlar yanmış", tanks.hp == 0 and tank_view._ruined == 5, [tanks.hp, tank_view._ruined])
+	var post: Node2D = scene._find_ground_object("s300_infantry_s")
+	post.apply_damage(post.max_hp)
+	scene.scenery.update(func(_at): return true, 0.1)
+	var post_soldiers: Array = guards.filter(func(b): return b["id"] == "s300_infantry_s")
+	var other_soldiers: Array = guards.filter(func(b): return b["id"] == "s300_infantry_w")
+	_check("imha edilen piyade mevziinde asker kalmaz, ötekinde kalır", not post_soldiers[0]["soldiers"].visible and other_soldiers[0]["soldiers"].visible,
+		[post_soldiers[0]["soldiers"].visible, other_soldiers[0]["soldiers"].visible])
 	_finish()
 
 

@@ -1771,12 +1771,14 @@ Süzülme oranları ve hızlar **oyun varsayımıdır**: üreticiler azami menzi
 | `tor_kyriamadi` | Tor-M1 | Kyriamadi Deniz Üssü (10 km batısında: ana üs ve kalkış hattı menzil dışında kalsın diye) |
 | `s300_south` | S-300 PMU1 (150 km) | Kuzey kıyıda, Suda'nın güneydoğusundaki körfezin kıyı düzlüğü [10140, 5260] (kullanıcı kararı, 22 Aralık 2026: "tüm yer istasyonları ile etkin"; deniz mevziin kuzeyindedir, kimlikteki "south" eski bir adlandırmadır): batı ve orta Girit ile kuzey deniz yaklaşması; Suda, Tympaki ve Kastelli menzildedir, ana üs ve kalkış hattı değildir (en yakın nokta ~155 km) |
 
-- **Paket biçimi:** `mission.json › defenses: [{id, defense_id, position}]`. Savunmalar görev hedefi değildir (sayaç 38 kalır); vurulunca kalıcı olarak yok olur, hasarlı olan §83'e göre onarılır. Yıkılanın birkaç gün sonra başka yerde dönmesi §137'de tanımlıdır.
+- **Paket biçimi:** `mission.json › defenses: [{id, defense_id, position}]`. Savunmalar görev hedefi değildir (sayaç değişmez; §162 ile 45); vurulunca kalıcı olarak yok olur, hasarlı olan §83'e göre onarılır. Yıkılanın birkaç gün sonra başka yerde dönmesi §137'de tanımlıdır.
 - **Boy:** `air_defense.json › visual › size_m` (Tor 8 m, Patriot 30 m, S-300 bataryası 40 m) gerçek ölçekli haritada kullanılır ve §124'teki büyütme uygulanır (Patriot 4 kat, Tor-M1 10 kat). Sağlam savunmalar da hedef işareti alır.
 - **S-300 sahası:** `visual.size` 46 → 64 (düzlenen saha yarı kenarı): dört fırlatma aracı ayrı köşelere sığsın diye (§158).
 - **HMARS yerleştirilmedi:** hava savunması değil, karadan karaya roket topçusudur.
 - **Denge:** oynanarak denenmedi. Patriot menzilinde TB2 iki isabette düşer; menzil dışından yalnız SOM-J (200 km) Patriot'a ulaşır.
 - **Denetim:** `tests/test_girit_defenses.gd`.
+
+- **S-300 kapsaması ölçüldü (22 Aralık 2026, kullanıcı: "S-300 dengesi"); sayılar değiştirilmedi.** Radar izi 1 olan uçak için, menzil ve arazi görüş hattıyla: **500 m**'de yalnız kendi körfezini ve kuzeyindeki denizi görür, Suda bile kapsam dışıdır; **1000 m**'de buna Suda ve batı kuzey kıyısı eklenir; **3050 m**'de adanın batı üçte biri ve Tympaki kapsamdadır, Kastelli değildir; **6100 m**'de Kastelli dahil x ≈ 25.000'e kadar bütün ada kapsamdadır. Ana üs hiçbir yükseklikte kapsamda değildir. Sonuç: denge irtifa ve arazi üzerinden işler; alçak uçan ya da radar izi düşük uçak (menzil izle çarpılır, §55) bataryaya yaklaşabilir, yüksekten gelen yaklaşamaz. İsabet %70, hasar 70, atış aralığı 16 sn, kilit 6 sn aynı kaldı.
 
 ## 128. Yağmur yoğunluğu yarıya (kullanıcı kararı, 19 Aralık 2026: "yağmur şiddeti %50 daha az olsun. Şu anda ekranda çizgiler kayıyor gibi görünüyor")
 - Ekrandaki damla sayısı `data/view3d.json › atmosphere › rain › rain_drops` 5.000 → **2.500**. Yalnız görüntüdür: yağmurun isabet, görüş ve deniz etkileri, sesi ve bulutlar değişmez.
@@ -2012,6 +2014,7 @@ Kaynak: kullanıcının topladığı görüntüler ve notlar (`Desktop/SavunmaSi
 - Yalnız görüntüdür: menzil, can, isabet ve öbür oyun değerleri (§120) değişmedi.
 - **Bilinen eksik:** kanister kapakları açılmaz; araçlar tek zemin yüksekliğinde durur.
 - **Denetim:** `tests/test_ground_kit.gd`, `tests/test_mission3d.gd`.
+- **Kanister kapakları** (ek, kullanıcı: "1, 2, 3 sırası ile yapalım"): her kanisterin kapağı ayrı parçadır. Atışta sıradaki kanisterin kapağı fırlar ve füze o kanisterin ağzından çıkar; açık ağız karanlık görünür. Araçlar sırayla, her araçta kanisterler çapraz sırayla atar; 16 atıştan sonra bütün kapaklar açıktır, atış sürer (yeniden doldurma gösterilmez). Kayıtta tutulmaz: görev yeniden açılınca kapaklar kapalıdır.
 
 ## 159. Girit serbest uçuşunda bütün yer ve deniz unsurları etkin (kullanıcı kararı, 22 Aralık 2026: "tüm yapı aktif olsun, tüm yer ve deniz araçları")
 
@@ -2043,8 +2046,23 @@ Kaynak: kullanıcının topladığı görüntüler ve notlar (`Desktop/SavunmaSi
 | `s300_infantry_w` | Piyade mevzii | [10020, 5440] | 345° | Mevziin güneybatısı |
 | `s300_infantry_s` | Piyade mevzii | [10230, 5500] | 0° | Mevziin güneyi, topçu ile arası |
 
-- **Yalnız görüntüdür (§93 ile aynı kural):** hedef listesinde yoktur, vurulamaz, ateş etmez, puan vermez. Savaşan birlik yapmak ayrı bir karardır.
+- **Vurulabilir hedeftir (§162).** Ateş etmez: tank ve obüs havadaki uçağı vuramaz.
 - **Piyade mevzii** yeni türdür (`infantry_position`): dört toprak siper, iki zırhlı araç, iki kamyon, mühimmat sandıkları, kamuflaj ağı ve çevrede dolaşan 16 asker (`view3d.json › scenery › infantry_position`; askerler `view3d.json › soldiers` ayarlarıyla, `soldier_group.gd`).
-- **Paket biçimi:** görev paketinde isteğe bağlı `scenery` listesi; her öğe `id`, `kind` (`tank_battery`, `artillery_battery`, `infantry_position`), `position`, `facing_deg`; en çok 32 (`content_packages.gd › _scenery`). Harekât ve serbest uçuş paketlerinde aynı liste vardır.
+- **Paket biçimi:** görev paketinde isteğe bağlı `scenery` listesi; her öğe `id`, `kind` (`tank_battery`, `artillery_battery`, `infantry_position`), `position`, `facing_deg`; isteğe bağlı `target_id` (§162); en çok 32 (`content_packages.gd › _scenery`). Harekât ve serbest uçuş paketlerinde aynı liste vardır.
 - Birliklerin oturduğu alan düzlenir ve paket haritasındaki ağaçlar oradan kaldırılır. Sisle kapalıyken görünmezler (§93).
-- Kabul: `tests/test_girit_defenses.gd` (sayılar, karada, çakışma yok, askerler, hedef değil).
+- Kabul: `tests/test_girit_defenses.gd` (sayılar, karada, çakışma yok, askerler).
+
+## 162. Koruma birlikleri gerçek hedef (kullanıcı kararı, 22 Aralık 2026: "koruma birliklerini gerçek hedef yapalım")
+- §161'deki yedi birlik artık görev hedefidir: kilitlenir, vurulur, puan verir (hedef başına §2 puanı), harekâtta hasarı kalıcıdır ve öteki sabit hedefler gibi günde %15 onarılır (§123). Girit Harekâtı **45 hedef** olur (38 + 7); serbest uçuşta da vurulabilirler (puansız, §159).
+- **Ateş etmezler** (gerçeklik: tank ve obüs uçağa ateş edemez). Omuzdan atılan füzeli piyade ayrı bir karardır.
+
+| Hedef (`ground_targets.json`) | Can | Boy | Tek tek vurulan araçlar |
+|---|---|---|---|
+| `tank_battery` Tank bataryası | 200 | 130 m | 4 tank, 1 zırhlı araç |
+| `artillery_battery` Topçu bataryası | 160 | 130 m | 4 obüs, 1 zırhlı araç |
+| `infantry_position` Piyade mevzii | 90 | 110 m | 2 zırhlı araç |
+
+- **Hasar görüntüsü:** can düştükçe araçlar sırayla yanar (kararır, süspansiyonu çöker, yana yatar); hasar 2. kademeden sonra duman çıkar. İmha edilen piyade mevziinde asker kalmaz. Siperler, kamyonlar, sandıklar ve ağ yerinde kalır.
+- **Paket:** birliğin `scenery` kaydına `target_id` yazılır; yükleyici hedef kaydını kendisi üretir (parça yolu `field/units/<kimlik>`). `target_id` yazılmamış birlik §93'teki gibi yalnız görüntüdür; çekirdek haritalardaki bataryalar değişmedi.
+- Haritadaki işaret: baklava (`target_marks › icons › units`).
+- Kabul: `tests/test_girit_defenses.gd`, `tests/test_girit_strike.gd` (45 hedef), `tests/test_mission_center.gd`.

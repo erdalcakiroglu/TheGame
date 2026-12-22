@@ -1441,7 +1441,9 @@ const S300_SEARCH := [Vector3(20.0, 0.0, 14.0), 0.12]
 const S300_COMMAND := [Vector3(-18.0, 0.0, 12.0), -0.1]
 const S300_LOW := [Vector3(27.0, 0.0, -22.0), 0.3]
 const S300_TUBE_TILT := -1.2          # dik kanisterler menteşeden öne, aracın üstüne yatar
-const S300_MUZZLE := Vector3(0.0, 6.9, 1.19)   # TubeAxis'e göre dört kanisterin tepe ortası (m)
+const S300_MUZZLE := Vector3(0.0, 6.9, 1.19)
+# Kanister kapakları: [ad eki, ağzın menteşeye göre yeri (metre)]; atış sırasıyla.
+const S300_CAPS := [["00", Vector3(-0.56, 6.9, 0.65)], ["11", Vector3(0.56, 6.9, 1.73)], ["10", Vector3(0.56, 6.9, 0.65)], ["01", Vector3(-0.56, 6.9, 1.73)]]   # TubeAxis'e göre dört kanisterin tepe ortası (m)
 
 
 static func _s300(root: Node3D, size: float) -> void:
@@ -1450,10 +1452,15 @@ static func _s300(root: Node3D, size: float) -> void:
 		return
 	root.set_meta("unit", UNIT)
 	for spot in S300_LAUNCHERS:
-		var nodes := _model_vehicle(root, S300_PATH, "S300", spot[1], spot[2], [["Tube", "Tube", "TubeAxis", ""]], spot[0], S300_PAINT)
+		var groups: Array = [["Tube", "Tube", "TubeAxis", ""]]
+		for cap in S300_CAPS:
+			groups.append(["Cap" + cap[0], "Cap" + cap[0], "TubeAxis", "Tube"])
+		var nodes := _model_vehicle(root, S300_PATH, "S300", spot[1], spot[2], groups, spot[0], S300_PAINT)
 		nodes["Hull"].set_meta("fall", 4)
 		_bend(nodes["Tube"], spot[3], spot[2], S300_TUBE_TILT)
 		nodes["Tube"].set_meta("muzzle", S300_MUZZLE)
+		# Kanister kapakları: atışta sırayla fırlar, füze o kanisterin ağzından çıkar (defense_view.gd).
+		nodes["Tube"].set_meta("caps", S300_CAPS.map(func(cap): return [nodes["Cap" + cap[0]], cap[1]]))
 	root.set_meta("missile", "48n6")
 	root.set_meta("vertical_launch", true)
 	var radar := _model_vehicle(root, S300_PATH, "S300Radar", S300_RADAR[0], S300_RADAR[1], [["Antenna", "Antenna", "AntennaAxis", ""]],

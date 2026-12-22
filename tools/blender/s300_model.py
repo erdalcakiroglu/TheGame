@@ -13,7 +13,8 @@ Yalnızca ölçü ve biçim; oyuna resim, yazı ya da logo eklenmez.
 
 Birim metre, Godot koordinatı (araç önü −z, y yukarı). Model atış düzenindedir, açılıp kapanmaz.
 
-Fırlatıcı ("S300", x 0): "Tube*" (kanisterler ve kaldırma kolu, "TubeAxis" arka menteşe), gövde "Hull*".
+Fırlatıcı ("S300", x 0): "Tube*" (kanisterler ve kaldırma kolu, "TubeAxis" arka menteşe), gövde "Hull*";
+kanister kapakları "Cap00*", "Cap01*", "Cap10*", "Cap11*" (atışta fırlar).
 Angajman radarı ("S300Radar", x 8): "Antenna*" ("AntennaAxis"), gövde "Hull*". Arama radarı ("S300Search", x 16):
 "Search*" ("SearchAxis"), gövde "Hull*". Komuta ("S300Command", x 24): gövde "Hull*". Alçak irtifa radarı
 ("S300Low", x 32): "Mast*" (kafes direk ve tepesi, "MastFoot"), gövde "Hull*".
@@ -129,8 +130,10 @@ def build_tubes(parent):
                          "seam" if thick else "canister", parent, sides=20)
             # Tepe: bombeli kapak (iki kademe) ve kilit halkası
             cylinder("TubeLidRing" + tag, P(x, y1, z), P(x, y1 + 0.08, z), TUBE_R + 0.04, "seam", parent, sides=20)
-            cylinder("TubeLid" + tag, P(x, y1 + 0.08, z), P(x, y1 + 0.20, z), TUBE_R - 0.06, "canister", parent, sides=20)
-            cylinder("TubeLidTop" + tag, P(x, y1 + 0.20, z), P(x, y1 + 0.27, z), TUBE_R - 0.22, "canister", parent, sides=16)
+            # Kapak ayrı gruptur ("Cap<sıra>"): atışta fırlar, altında kanisterin karanlık ağzı ("TubeBore") kalır.
+            cylinder("TubeBore" + tag, P(x, y1 + 0.07, z), P(x, y1 + 0.085, z), TUBE_R - 0.07, "dark", parent, sides=20)
+            cylinder("Cap%sLid" % tag, P(x, y1 + 0.08, z), P(x, y1 + 0.20, z), TUBE_R - 0.06, "canister", parent, sides=20)
+            cylinder("Cap%sTop" % tag, P(x, y1 + 0.20, z), P(x, y1 + 0.27, z), TUBE_R - 0.22, "canister", parent, sides=16)
             # Taban: gaz jeneratörü kutusu ve yer pabucu
             cylinder("TubeFoot" + tag, P(x, 0.0, z), P(x, y0, z), TUBE_R - 0.08, "dark", parent, sides=16)
     # Kaldırma kolu: kanisterlerin önünde dik kafes kiriş, kanister kelepçeleri, menteşe kulakları

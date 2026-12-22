@@ -63,6 +63,13 @@ func get_launch_point() -> Vector3:
 		return get_mast_point()
 	_salvo += 1
 	var pack: Node3D = mouths[_salvo % mouths.size()]
+	var caps: Array = pack.get_meta("caps", [])
+	if not caps.is_empty():   # kapaklı kanister (S-300): sıradaki kanisterin kapağı fırlar, füze onun ağzından çıkar
+		var fired := int(pack.get_meta("fired", 0))
+		pack.set_meta("fired", fired + 1)
+		var cap: Array = caps[fired % caps.size()]
+		(cap[0] as Node3D).visible = false
+		return pack.to_global(cap[1])
 	return pack.to_global(pack.get_meta("muzzle"))
 
 
