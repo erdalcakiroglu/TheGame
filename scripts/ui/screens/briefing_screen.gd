@@ -779,4 +779,4 @@ func _fit_description() -> void:
 		return
 	await get_tree().process_frame   # sarmalı metnin yüksekliği yerleşimden sonra bilinir
 	if is_instance_valid(_description_scroll):
-		_description_scroll.custom_minimum_size.y = minf(description_label.get_minimum_size().y, UiTokens.px(DESCRIPTION_MAX_HEIGHT))
+		_description_scroll.custom_minimum_size.y = minf(description_label.get_minimum_size().y + UiTokens.px(8.0), UiTokens.px(DESCRIPTION_MAX_HEIGHT))

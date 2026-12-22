@@ -2146,3 +2146,20 @@ Oyun baştan sona oynanarak bulunan 24 eksik için yapılanlar. Savaş kuralı v
 - **Hız ve irtifa göstergesi (kural değişmedi):** hız gerçek seyir hızıdır, yol sıkıştırılmış sürede alınır; irtifa gerçektir, yapılar ve araçlar büyütülerek çizildiği için uçak yere yakın görünür. İkisi de yardım metninde açıklanır.
 - **Sürüm:** `project.godot` › `config/version` = 2.0.0 (önce 0.8.0).
 - Değiştirilmeyenler: görev merkezi ilk açılışta sıradaki açık harekâtı seçer (bulgu test aracının yanlış tıklamasıydı); "Sınır Bölgesi" ve "Kıyı ve Liman" güncel kariyer seviyeleridir; sonuç ekranındaki tohum satırı kalır; düşen uçak için enkaz modeli yoktur.
+
+## 168. Girit tam oynanış testi bulguları (kullanıcı isteği, 22 Aralık 2026: "eksiklikleri gider, Girit haritasında full test yap")
+
+Girit Harekâtı gerçek pencerede, 5× hızda, otomatik test oyuncusuyla iki kez baştan sona oynandı. Düzeltilenler:
+
+- **Pistte atış yok:** uçak yerdeyken ya da kalkış / iniş koşusundayken mühimmat bırakılmaz. Atış emri kabul edilir, "… kalkıştan sonra atılacak" yazılır ve uçak havalanınca atılır. Önce SOM-J pistten atılabiliyordu. Kural yalnız 3D görev sahnesindedir (`mission_scene_3d.gd › _on_runway`); isabet ve menzil hesabı değişmedi.
+- **İrtifa uygun değil bildirimi:** atış emri verildiğinde engel irtifaysa "Bu irtifadan atılamaz: yüksekliğini değiştir" yazılır. Önce "atış menziline gidiliyor" yazıyor, uçak hedefin çevresinde boşuna dönüyordu.
+- **Ara verilen harekât:** sonuç ekranında "HAREKÂTA ARA VERİLDİ" başlığı sarı ve bilgi simgesiyle gösterilir (önce kırmızı çarpı). "SORTİ SONA ERDİ" de aynı simgeyi kullanır.
+- **Yardım penceresi:** metin 760 piksel genişlikte sarılır, pencere ekran yüksekliğinin en çok %82'sini kaplar, fazlası kaydırılır (720p'de başlık ve son satırlar kesiliyordu).
+- **Büyük harita:** aynı yerdeki aynı tür savunmalar tek satırda "×n" ile yazılır; dairesi haritanın üstünden taşan savunmanın yazısı sistemin yanında durur.
+- **Pist lastik izleri:** koyuluk açık tonlu döşemeye göre ölçülür (önce koyu taban rengine göre ölçüldüğü için izler hep belirgindi).
+
+Denge gözlemleri (sayı değiştirilmedi, karar kullanıcıda):
+
+- SOM-J erişimi (yaklaşık 151 km) S-300 menzilini (150 km) 1 km aşıyor; S-300 (can 130) ve Patriot (can 120) tek SOM-J (hasar 200) ile, menzil dışından, ilk dört dakikada imha edilebiliyor.
+- İkisi düştükten sonra Akıncı Yüksek kademede (12.200 m) Tor-M1 (tavan 6.000 m) ve Stinger'ın üstünde kalıyor: 150 oyun dakikasında 9 sorti, 46 imha, tek isabet, kayıp yok.
+- Ters oynanış: 1.000 m'de Kastelli üstünde Stinger Akıncı'yı beş isabetle düşürdü; S-300 sağken yüksekten kalkan üç yedek uçak ada ortasına varmadan vuruldu.

@@ -936,13 +936,23 @@ func begin_attack(object: Node2D) -> void:
 		_combat.request_attack(_aircraft, object)
 		return
 	attack_target = object
-	attack_pending = reason != ""
+	var grounded := _on_runway()   # pistteyken atılmaz: atış kalkıştan sonraya kalır
+	attack_pending = reason != "" or grounded
 	_attack_wait = 0.0
-	if attack_pending:
+	if grounded and reason == "":
+		_hud.show_message(Texts.t("attack.after_takeoff", [object.display_name]))
+	elif reason == "too_low":   # yaklaşmak yetmez: oyuncu irtifayı değiştirmeli (oynanış bulgusu)
+		_hud.show_message(Texts.t("attack.too_low"))
+	elif attack_pending:
 		_hud.show_message(Texts.t("attack.approach", [object.display_name]))
 	else:
 		_combat.request_attack(_aircraft, object)
 	_warn_threat(object)
+
+
+## Uçak yerde ya da kalkış / iniş koşusunda: bu sırada mühimmat bırakılmaz (gerçekte de bırakılamaz).
+func _on_runway() -> bool:
+	return _aircraft.phase in [_aircraft.Phase.PARKED, _aircraft.Phase.TAKEOFF, _aircraft.Phase.ROLLOUT]
 
 
 ## Yoldaki mühimmat hedefi imha etmeye yetiyorsa ilk tıklama atış yapmaz, uyarır (KURALLAR §138);
@@ -1011,6 +1021,8 @@ func _update_attack(game_step: float) -> void:
 	if _attack_wait > 0.0:
 		return
 	_attack_wait = ATTACK_CHECK_SECONDS
+	if _on_runway():
+		return
 	var reason: String = _combat.block_reason(_aircraft, attack_target)
 	if reason == "" or not ATTACK_WAIT_REASONS.has(reason):
 		attack_pending = false

@@ -101,12 +101,12 @@ func _build() -> void:
 
 ## Büyük sonuç başlığı: renk tek başına bilgi taşımaz, ikon ve metin de değişir.
 func _build_hero(parent: Control) -> void:
-	var color := UiTokens.ACCENT if is_success() else (UiTokens.WARNING if _is_sortie_end() else UiTokens.DANGER)
+	var color := UiTokens.ACCENT if is_success() else (UiTokens.WARNING if _is_sortie_end() or _is_pause() else UiTokens.DANGER)   # ara verme başarısızlık değildir
 	var hero := VBoxContainer.new()
 	hero.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))
 	parent.add_child(hero)
 	var icon := TextureRect.new()
-	icon.texture = UiIcons.texture("check" if is_success() else "danger", color, 56)
+	icon.texture = UiIcons.texture("check" if is_success() else ("info" if _is_sortie_end() or _is_pause() else "danger"), color, 56)
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	hero.add_child(icon)
 	title_label = Label.new()

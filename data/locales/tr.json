@@ -574,6 +574,7 @@
   "attack.out_of_range": "Menzil dışı (%d / %d, bu yükseklikte)",
   "attack.launched": "Fırlatıldı: %s (varış %d sn)",
   "attack.too_low": "Bu irtifadan atılamaz: yüksekliğini değiştir.",
+  "attack.after_takeoff": "%s: kalkıştan sonra atılacak.",
   "attack.too_close": "Çok yakın: en az %s uzaktan atılır (mesafe %s).",
   "attack.no_ammo": "Seçili mühimmat kalmadı.",
   "attack.no_munition_selected": "Önce alttan bir mühimmat seç.",

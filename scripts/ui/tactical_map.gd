@@ -130,6 +130,7 @@ func _draw_map() -> void:
 	panel.draw_rect(Rect2(Vector2.ZERO, panel.size), OWN_COLOR, false, 2.0)
 	var unit := panel.size.x / _world.x
 	_written.clear()
+	var labels: Array = []   # [yazı, yer, adet]: aynı yerdeki aynı sistemler tek satırda "×n" ile yazılır
 	for defense in _defenses:
 		if defense.visible and not defense.is_disabled and not defense.is_dormant and not defense.is_onboard():
 			var at := to_panel(defense.position)
@@ -142,7 +143,15 @@ func _draw_map() -> void:
 				label += " · %d km" % roundi(reach * unit_m / 1000.0)
 			var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
 			var spot := Vector2(clampf(at.x - width / 2.0, 4.0, panel.size.x - width - 4.0), clampf(at.y - reach * unit - 4.0, 34.0, panel.size.y - 6.0))
-			_place(font, spot, label, 11, DEFENSE_COLOR)
+			if at.y - reach * unit < 34.0:   # dairenin üstü harita dışında: yazı sistemin yanında durur
+				spot = Vector2(clampf(at.x + 8.0, 4.0, panel.size.x - width - 4.0), at.y - 6.0)
+			var same: Array = labels.filter(func(entry: Array) -> bool: return entry[0] == label and (entry[1] as Vector2).distance_to(spot) < 48.0)
+			if same.is_empty():
+				labels.append([label, spot, 1])
+			else:
+				same[0][2] += 1
+	for entry: Array in labels:
+		_place(font, entry[1], str(entry[0]) if entry[2] == 1 else "%s ×%d" % [entry[0], entry[2]], 11, DEFENSE_COLOR)
 	for object in _objects:
 		if object.visible and not object.is_disabled and not _defenses.has(object):
 			panel.draw_circle(to_panel(object.position), 2.0, TARGET_COLOR)

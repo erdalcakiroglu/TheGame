@@ -577,6 +577,7 @@
   "attack.out_of_range": "Out of range (%d / %d at this altitude)",
   "attack.launched": "Launched: %s (arrives in %d s)",
   "attack.too_low": "Cannot release from this altitude: change altitude.",
+  "attack.after_takeoff": "%s: will fire after take-off.",
   "attack.too_close": "Too close: minimum launch distance is %s (distance %s).",
   "attack.no_ammo": "The selected munition has run out.",
   "attack.no_munition_selected": "Select a munition at the bottom first.",
