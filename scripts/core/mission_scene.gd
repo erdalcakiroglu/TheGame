@@ -79,6 +79,8 @@ var _roster: RefCounted            # SortieRoster: görev içindeki hangar
 var _munitions_lost := {}          # görev boyunca düşen uçaklarla yitirilen mühimmat (KURALLAR §72)
 var _pending_swap := {}            # hangara girerken seçilmiş yeni uçak: {uid, loadout}
 var _speed_before_replacement := 1.0
+var _wreck_shown := false          # düşen uçağın enkazı gösterildi: sonuç ekranı ayrıca beklemez
+var _slow_again_at := 0.0          # ateş altında yavaşlatma bu oyun saatinden önce yinelenmez
 var _event_log := EventLog.new()
 ## Askıya alınmış görev (MissionSaveService kaydı): doluysa sahne `setup` ile kurulur ve `state` üstüne yazılır.
 var resume_data: Dictionary = {}
@@ -339,6 +341,7 @@ func _change_aircraft(uid: String, new_loadout: Dictionary) -> void:
 	var entry: Dictionary = _roster.get_entry(uid)
 	var data: Dictionary = catalog.get_aircraft(str(entry["type_id"]))
 	aircraft_uid = uid
+	_wreck_shown = false
 	loadout = new_loadout.duplicate()
 	_aircraft.reconfigure(data, str(entry["name"]), int(entry["hp"]))
 	_aircraft.apply_loadout(new_loadout)
@@ -349,6 +352,17 @@ func _change_aircraft(uid: String, new_loadout: Dictionary) -> void:
 	_setup_engine_sound(data)
 	_event_log.record(_clock.elapsed, str(data["id"]), "aircraft_changed", {"uid": uid, "loadout": loadout.duplicate()})
 	_on_aircraft_changed(data)
+
+
+## Hızlı oynarken ateş altına girince oyun 1×'e iner: oyuncu tepki verebilsin. Oyuncu yeniden hızlandırırsa
+## `slow_under_fire_seconds` (oyun saniyesi) boyunca bir daha yavaşlatılmaz. 0: kapalı.
+func _slow_under_fire(_result: Dictionary) -> void:
+	var quiet := float(catalog.settings["ui_settings"].get("slow_under_fire_seconds", 0.0))
+	if quiet <= 0.0 or _clock.multiplier <= 1.0 or _clock.elapsed < _slow_again_at:
+		return
+	_slow_again_at = _clock.elapsed + quiet
+	if _clock.set_speed(1.0):
+		_hud.show_message(Texts.t("defense.slowed"))
 
 
 ## Görüntü katmanı yeni uçağın modelini ve yükseklik değerlerini kurar.
@@ -368,6 +382,7 @@ func _on_aircraft_disabled() -> void:
 func offer_replacement() -> void:
 	if _controller.status != _controller.Status.RUNNING or not _aircraft.is_disabled or _hud.is_replacement_open():
 		return
+	_wreck_shown = true
 	_speed_before_replacement = _clock.multiplier if _clock.multiplier > 0.0 else 1.0
 	_clock.set_speed(0.0)
 	_hud.open_hangar(true)
@@ -621,6 +636,7 @@ func _connect_event_log(combat: RefCounted, aircraft_data: Dictionary, mission_s
 		_event_log.record(_clock.elapsed, aircraft_id, event_type, result.duplicate()))
 	_defense_system.defense_fired.connect(func(result: Dictionary):
 		_event_log.record(_clock.elapsed, str(result["defense_id"]), "defense_attack", result.duplicate()))
+	_defense_system.defense_fired.connect(_slow_under_fire)
 	_aircraft.returning_started.connect(func():
 		_event_log.record(_clock.elapsed, aircraft_id, "returning_started", {"energy": int(_aircraft.energy)}))
 	_aircraft.serviced.connect(func():
@@ -661,7 +677,8 @@ func _on_mission_finished(result: Dictionary) -> void:
 	_apply_to_fleet(result)
 	MissionSaveService.delete()   # biten görevin askı kaydı kalmaz
 	# Uçak düştüyse enkaz patlaması görülsün diye sonuç ekranı kısa süre bekler (kayıt hemen yazılır).
-	if FleetRules.LOSS_REASONS.has(str(result["reason"])) and _cues != null:
+	# Oyuncu enkazı zaten gördüyse (yedek uçak penceresi açıldıysa) bekleme yinelenmez.
+	if FleetRules.LOSS_REASONS.has(str(result["reason"])) and _cues != null and not _wreck_shown:
 		_cues.run_while_paused = true
 		await get_tree().create_timer(float(catalog.settings["ui_settings"]["wreck_delay_seconds"])).timeout
 	SceneFlow.go_to_results(get_tree(), result, catalog, loadout, weather_choice)

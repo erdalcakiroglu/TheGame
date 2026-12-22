@@ -7,7 +7,7 @@ const CELLS_ACROSS := 34.0   # uzun menzilde kare büyür
 const QUICK_REACH := 360.0   # buna kadar örtü tek karede hesaplanır
 const COLUMNS_PER_FRAME := 2   # daha uzun menzilde hesap karelere yayılır (takılma olmaz)
 const REFRESH_DISTANCE := 20.0   # devriyedeki savunma bu kadar yer değiştirince yeniden hesaplanır
-const COLOR := Color(1.0, 0.12, 0.08, 0.16)
+const COLOR := Color(1.0, 0.12, 0.08, 0.025)   # saydamlık view3d.json › coverage_alpha ile ezilir
 
 var mesh_layers := 1   # örtü ağlarının görünürlük katmanı (hedef penceresinde çizilmez, KURALLAR §66)
 var enabled := true

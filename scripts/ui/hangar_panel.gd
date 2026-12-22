@@ -264,6 +264,9 @@ func _add_munition_row(munition_id: String) -> void:
 		detail.text = Texts.t("hangar.munition", [cost, int(info["stock"].get(munition_id, 0)) - int(_loadout.get(munition_id, 0))])
 	else:
 		detail.text = Texts.t("hangar.munition_unlimited", [cost])
+	# Seçimi belirleyen değerler burada da yazar (brifingdeki gibi): hasar ve güdüm.
+	detail.text += Texts.t("hangar.munition_facts", [int(munition["game_stats"]["damage"]),
+		Texts.t("briefing.guidance_" + str(munition["game_stats"]["guidance"]))])
 	names.add_child(detail)
 	var count := int(_loadout.get(munition_id, 0))
 	var minus := _button("", &"")

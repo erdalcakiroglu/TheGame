@@ -4,7 +4,7 @@ extends RefCounted
 ## saldırılan hedef > sağlam hedef (yakın olan önce) > enkaz. Başka hedefin yazısı saldırılan hedefin modelini örtmez. Yalnızca yazının görünürlüğünü değiştirir;
 ## hedefin modeli, keşif durumu ve oyun kuralları değişmez. Yeni tespit veya hedefleme hesabı yoktur.
 
-const GAP := 4.0   # etiketler arasında bırakılan boşluk (piksel)
+const GAP := 10.0   # etiketler arasında bırakılan boşluk (piksel); 4 iken yazılar birbirine değiyordu
 
 
 ## Etiketin ekrandaki kutusu. Kamera arkasındaysa boş kutu.

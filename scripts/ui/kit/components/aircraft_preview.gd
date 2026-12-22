@@ -54,8 +54,9 @@ func build(view: Dictionary, hint: String) -> void:
 		add_child(container)
 		var viewport := SubViewport.new()
 		viewport.own_world_3d = true
-		viewport.scaling_3d_scale = float(level["render_scale"])
-		viewport.msaa_3d = Viewport.MSAA_4X if level["id"] in ["high", "ultra"] else Viewport.MSAA_2X
+		viewport.scaling_3d_scale = 1.0   # tek uçaklık sahne: görev içi ölçek uygulanmaz
+		viewport.msaa_3d = Viewport.MSAA_4X
+		viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 		container.add_child(viewport)
 		stage = AircraftStage.new()
 		stage.spinning = not OptionsService.load_reduced_motion()   # hareketi azalt: kendiliğinden dönmez

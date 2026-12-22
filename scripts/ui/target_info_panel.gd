@@ -1,5 +1,8 @@
 extends PanelContainer
-## Sağda, tıklanan nesnenin bilgisi (GDD §3 görev ekranı). Yalnızca okur; komut vermez.
+## Sağda, tıklanan nesnenin bilgisi (GDD §3 görev ekranı). Oyun durumunu değiştirmez; "Ateş et" düğmesi yalnız
+## `attack_pressed` sinyali yollar (atışı görev sahnesi başlatır).
+
+signal attack_pressed
 
 const Texts := preload("res://scripts/core/texts.gd")
 const UiFormat := preload("res://scripts/ui/kit/ui_format.gd")
@@ -11,6 +14,7 @@ var _target: Node2D = null
 ## 3D görevde CombatSystem: menzil satırı atış kuralının kendisinden okunur (kamera menzili, görüş hattı; §76).
 var combat: RefCounted = null
 var _label: Label
+var attack_button: Button   # seçili hedefe ateş: küçük işarete sağ tıklamak gerekmesin
 
 
 func setup(aircraft: Node2D, catalog: RefCounted) -> void:
@@ -25,9 +29,16 @@ func setup(aircraft: Node2D, catalog: RefCounted) -> void:
 	offset_bottom = -BOTTOM_GAP
 	grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var column := VBoxContainer.new()
+	add_child(column)
 	_label = Label.new()
 	_label.add_theme_font_size_override("font_size", 16)
-	add_child(_label)
+	column.add_child(_label)
+	attack_button = Button.new()
+	attack_button.text = Texts.t("info.attack_button")
+	attack_button.focus_mode = Control.FOCUS_NONE   # boşluk tuşu duraklatmada kalsın
+	attack_button.pressed.connect(func(): attack_pressed.emit())
+	column.add_child(attack_button)
 	visible = false
 
 
@@ -58,6 +69,7 @@ func _process(_delta: float) -> void:
 func refresh() -> void:
 	if _target == null:
 		return
+	attack_button.visible = not _target.is_disabled and _aircraft.selected_munition_id != "" and not _aircraft.is_disabled
 	var distance: float = _aircraft.position.distance_to(_target.position)
 	var lines := PackedStringArray([
 		_target.display_name,

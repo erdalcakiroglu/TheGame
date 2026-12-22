@@ -86,6 +86,7 @@ func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_setting
 	aircraft.state_changed.connect(func(_s): _refresh_card())
 	aircraft.selected_changed.connect(func(_s): _refresh_card())
 	aircraft.ammo_changed.connect(_refresh_buttons)
+	aircraft.disabled.connect(_refresh_buttons)
 	aircraft.munition_selected.connect(_on_munition_selected)
 	_refresh_card()
 	_refresh_buttons()
@@ -354,12 +355,17 @@ func _refresh_card() -> void:
 
 func _on_defense_fired(result: Dictionary) -> void:
 	var text: String
+	# Kimin vurduğu yazılır; tespit edilmemiş savunma adını vermez (yerini belli etmez, KURALLAR §23).
+	var shooter := Texts.t("defense.unknown")
+	for object in _air_defenses:
+		if object.instance_id == result["defense_id"] and object.visible:
+			shooter = str(result["defense_name"])
 	if result["hit"]:
-		text = Texts.t("defense.hit", [result["damage"], result["aircraft_hp"], result["aircraft_max_hp"]])
+		text = Texts.t("defense.hit", [shooter, result["damage"], result["aircraft_hp"], result["aircraft_max_hp"]])
 		if result["aircraft_disabled"]:
 			text += "  " + Texts.t("aircraft.disabled")
 	else:
-		text = Texts.t("defense.miss", [int(result["hit_chance"])])
+		text = Texts.t("defense.miss", [shooter, int(result["hit_chance"])])
 	_show_message(text)
 
 
@@ -371,6 +377,7 @@ func _refresh_buttons() -> void:
 		button.text = Texts.t("hud.munition", [munition["display_name"], ammo,
 			int(_aircraft.get_munition_range(munition_id, float(munition["game_stats"]["range"]))), int(munition["game_stats"]["base_hit_chance"])])
 		button.disabled = ammo <= 0
+		button.visible = not _aircraft.is_disabled   # düşen uçağın yükü gösterilmez
 
 
 ## Savunmanın vurulan parçası ve düşen kabiliyeti (KURALLAR §55).
@@ -461,6 +468,7 @@ func setup_hangar(roster: RefCounted, stock_info: Callable) -> void:
 		else:
 			open_hangar(false))
 	hangar_panel.confirmed.connect(func(uid: String, new_loadout: Dictionary):
+		_flew = false   # yedek uçak pistte başlar: "sortiden döndü" sayılıp pencere yeniden açılmaz
 		hangar_panel.close()
 		hangar_requested.emit(uid, new_loadout))
 	hangar_panel.abandon_pressed.connect(func(): abandon_requested.emit())

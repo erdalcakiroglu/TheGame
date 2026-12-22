@@ -122,8 +122,10 @@ func build_background() -> void:
 	background_holder.add_child(container)
 	var viewport := SubViewport.new()
 	viewport.own_world_3d = true
-	viewport.scaling_3d_scale = float(level["render_scale"])
-	viewport.msaa_3d = Viewport.MSAA_2X if id in ["high", "ultra"] else Viewport.MSAA_DISABLED
+	# Sahne küçük ve durağan: görev içi ölçek (render_scale) burada uygulanmaz, kenarlar tam çözünürlükte çizilir.
+	viewport.scaling_3d_scale = 1.0
+	viewport.msaa_3d = Viewport.MSAA_4X if id in ["high", "ultra"] else Viewport.MSAA_2X
+	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	container.add_child(viewport)
 	backdrop = MenuHangar.new()
 	viewport.add_child(backdrop)

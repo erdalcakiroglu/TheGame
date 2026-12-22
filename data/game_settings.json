@@ -16,7 +16,7 @@
   ],
   "default_loadout": { "standard": 1, "light": 1 },
   "debug_settings": { "damage_per_click": 10 },
-  "ui_settings": { "message_seconds": 4.0, "wreck_delay_seconds": 4.5, "confirm_shot_seconds": 6.0, "terrain_hint_range": 3000 },
+  "ui_settings": { "message_seconds": 4.0, "wreck_delay_seconds": 4.5, "confirm_shot_seconds": 6.0, "slow_under_fire_seconds": 90, "terrain_hint_range": 3000 },
   "save_settings": { "autosave_seconds": 120 },
   "audio_settings": { "master_volume_db": -6.0, "default_volume_percent": 100, "voices": 8, "mix_rate": 22050, "engine_fade_out_seconds": 2.5 },
   "fleet_settings": { "aircraft_id": "uav_01", "starting_aircraft": 3, "starting_aircraft_ids": ["uav_01", "uav_scout", "uav_aksungur", "uav_heavy"], "emergency_aircraft_ids": ["uav_01", "uav_scout"], "repair_hp_per_day": 25, "replacement_days": 5, "max_aircraft": 12 },

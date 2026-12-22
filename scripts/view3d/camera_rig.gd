@@ -12,6 +12,8 @@ var chase := true
 var cinematic := false
 var _cinematic_weight := 0.0
 var inside := false      # burun kamerası (chase de true kalır)
+var wreck := false       # uçak düştü: kamera geri çekilip enkaza yukarıdan bakar (view3d.json › chase › wreck)
+var _wreck_weight := 0.0
 
 var _inside_settings: Dictionary
 var _inside_fov := 68.0
@@ -194,6 +196,13 @@ func _apply(delta := -1.0) -> void:
 		var glide := smoothstep(0.0, 1.0, _cinematic_weight) * (1.0 - target_blend)
 		distance = _chase_distance * (1.0 + 0.22 * glide)
 		pitch -= 0.06 * glide
+		_wreck_weight = (1.0 if wreck else 0.0) if delta < 0.0 else move_toward(_wreck_weight, 1.0 if wreck else 0.0, delta * 0.8)
+		if _wreck_weight > 0.0:   # yerde kalan kamera boş toprağa bakmasın: enkaz ve çevresi kadrajda
+			var wreck_view: Dictionary = _settings.get("wreck", {})
+			var share := smoothstep(0.0, 1.0, _wreck_weight)
+			focus = focus.lerp(_view.position, share)
+			pitch = lerpf(pitch, maxf(pitch, deg_to_rad(float(wreck_view.get("pitch_deg", 40.0)))), share)
+			distance *= lerpf(1.0, float(wreck_view.get("distance_scale", 2.4)), share)
 	var height_share := _height_share(delta) if chase else 0.0
 	# Alttan bakışta (oyuncu kamerayı uçağın altına indirdiyse) yükseklik uyumu kapanır: bakış uçakta kalır.
 	height_share *= smoothstep(-0.15, 0.05, _chase_pitch)

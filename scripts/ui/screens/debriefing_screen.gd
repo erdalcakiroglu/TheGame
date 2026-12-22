@@ -101,7 +101,7 @@ func _build() -> void:
 
 ## Büyük sonuç başlığı: renk tek başına bilgi taşımaz, ikon ve metin de değişir.
 func _build_hero(parent: Control) -> void:
-	var color := UiTokens.ACCENT if is_success() else UiTokens.DANGER
+	var color := UiTokens.ACCENT if is_success() else (UiTokens.WARNING if _is_sortie_end() else UiTokens.DANGER)
 	var hero := VBoxContainer.new()
 	hero.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_S))
 	parent.add_child(hero)
@@ -111,7 +111,7 @@ func _build_hero(parent: Control) -> void:
 	hero.add_child(icon)
 	title_label = Label.new()
 	title_label.theme_type_variation = "KitScreenTitle"
-	title_label.text = Texts.t("result.success" if is_success() else ("result.paused" if _is_pause() else "result.failed"))
+	title_label.text = Texts.t("result.success" if is_success() else ("result.paused" if _is_pause() else ("result.sortie_end" if _is_sortie_end() else "result.failed")))
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_label.add_theme_color_override("font_color", color)
 	title_label.add_theme_font_size_override("font_size", UiTokens.px(52))
@@ -122,11 +122,20 @@ func _build_hero(parent: Control) -> void:
 	var reason := str(result.get("reason", ""))
 	if reason != "":
 		_centered(hero, Texts.t("result.reason." + ("paused" if _is_pause() else reason)), "KitMuted")
+	if _is_sortie_end():
+		_centered(hero, Texts.t("result.reason.sortie_end"), "KitMuted")
 
 
 ## Bölge harekâtını bırakmak ara vermektir (KURALLAR §82): bölge durumu korunur, harekât sonra sürdürülür.
 func _is_pause() -> bool:
 	return str(result.get("reason", "")) == "abandoned" \
+		and catalog.get_mission(str(result.get("mission_id", ""))).has("world_id")
+
+
+## Bölge harekâtında uçağın düşmesi harekâtı bitirmez: yalnız sorti biter, vurulan hedefler kalıcıdır (§82).
+## "Görev başarısız" yazmak yanıltır; başlık sortinin bittiğini söyler.
+func _is_sortie_end() -> bool:
+	return not is_success() and ["aircraft_lost", "energy_depleted"].has(str(result.get("reason", ""))) \
 		and catalog.get_mission(str(result.get("mission_id", ""))).has("world_id")
 
 
@@ -323,6 +332,9 @@ func _build_actions() -> void:
 	block_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	block_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	block_label.custom_minimum_size = Vector2(UiTokens.px(260), 0)
+	var note_gap := Control.new()   # uyarı yazısı düğmeye yapışmasın
+	note_gap.custom_minimum_size = Vector2(UiTokens.px(UiTokens.SPACE_M), 0)
+	shell.action_center.add_child(note_gap)
 	shell.action_center.add_child(block_label)
 	var graduated: bool = mission_id == "training_graduation" and is_success() and catalog.training_completed(state.best_scores) and not catalog.packages.missions.is_empty()
 	var next_id: String = catalog.packages.first_mission_id()   # eğitimden sonra ilk paket görevi önerilir

@@ -323,8 +323,7 @@ func _fill_section(grid: GridContainer, missions: Array) -> void:
 		var best: Variant = state.best_scores.get(id)
 		var required: String = catalog.mission_requirement(id, state.best_scores, state)
 		if required != "":   # sıradaki eğitim tamamlanmadan açılmaz (§78); hangisi olduğu kartta yazar
-			card.add_footer(StatusChip.make(StatusChip.Kind.NEUTRAL, Texts.t("mission_center.card_requires",
-				[_short_name(str(catalog.get_mission(required).get("display_name", required)))])))
+			card.add_footer(StatusChip.make(StatusChip.Kind.NEUTRAL, _requirement_text(id, required, true)))
 		elif not mission.get("free_flight", false):
 			card.add_footer(StatusChip.make(StatusChip.Kind.INFO, Texts.t("mission_center.card_best", [int(best)]), "stats")
 				if best != null else StatusChip.make(StatusChip.Kind.NEUTRAL, Texts.t("mission_center.card_new")))
@@ -332,6 +331,18 @@ func _fill_section(grid: GridContainer, missions: Array) -> void:
 		card.chosen.connect(select.bind(id))
 		card.focus_entered.connect(select.bind(id))   # klavye oklarıyla gezinti seçer
 		cards[id] = card
+
+
+## Kilit yazısı. Paket görevi (Girit) bütün eğitimleri ister: tek eğitim adı yanıltır, kaçının bittiği yazılır.
+func _requirement_text(id: String, required: String, short: bool) -> String:
+	var required_name := str(catalog.get_mission(required).get("display_name", required))
+	if catalog.packages.missions.has(id) and str(catalog.get_mission(required).get("category", "")) == "training":
+		var trainings: Array = catalog.get_all_missions().filter(func(m): return m.get("category") == "training")
+		var done: int = trainings.filter(func(m): return state.best_scores.has(m.id)).size()
+		if short:
+			return Texts.t("mission_center.card_requires_training", [done, trainings.size()])
+		return Texts.t("mission_center.locked_training", [trainings.size(), done, trainings.size(), required_name])
+	return Texts.t("mission_center.card_requires", [_short_name(required_name)]) if short else Texts.t("mission_center.locked_reason", [required_name])
 
 
 ## "Eğitim 6: Mezuniyet" → "Eğitim 6": kart etiketine sığsın.
@@ -363,8 +374,7 @@ func select(id: String) -> void:
 			lines.append("%d. %s" % [i + 1, str(steps[i])])
 		description_label.text = "\n".join(lines)
 	var required: String = catalog.mission_requirement(id, state.best_scores, state) if has else ""
-	prepare_button.set_blocked("" if required == "" else Texts.t("mission_center.locked_reason",
-		[str(catalog.get_mission(required).get("display_name", required))]))
+	prepare_button.set_blocked("" if required == "" else _requirement_text(id, required, false))
 	reset_button.visible = has and OperationReset.applies(catalog, id)
 	if reset_button.visible:
 		reset_button.set_blocked(OperationReset.blocked_reason(state, catalog, id))

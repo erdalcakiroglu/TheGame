@@ -28,6 +28,7 @@ static func register_actions() -> void:
 	_add_key_action(&"coverage_toggle", [KEY_C])
 	_add_key_action(&"tactical_map", [KEY_J])
 	_add_key_action(&"return_home", [KEY_U])
+	_add_key_action(&"attack_selected", [KEY_R])   # bilgi panelinde seçili hedefe ateş
 	# Yeni HUD (UI-07): mod değiştir, HUD gizle/göster (sinematik)
 	_add_key_action(&"hud_cycle_mode", [KEY_TAB])
 	_add_key_action(&"hud_toggle_visibility", [KEY_B])

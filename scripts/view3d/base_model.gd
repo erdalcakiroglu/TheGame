@@ -397,8 +397,15 @@ func _runway(middle: float, length: float, heading_deg: float) -> void:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var x := side * (2.2 + 2.6 * _hash(i, 2))
 		var z := near - 36.0 - 85.0 * _hash(i, 3)
-		var streak := Vector3(0.5 + 1.0 * _hash(i, 4), 0.03, 12.0 + 30.0 * _hash(i, 5))
-		_box(streak, Vector3(x, 0.735, z), ASPHALT.lerp(RUBBER, 0.2 + 0.4 * _hash(i, 6)), GROUND)
+		# Lastik izi ince ve soluk bir şerittir; uçları kademeli açılır. Kalın, keskin uçlu kutular pistte
+		# bloklu gölge gibi görünüyordu (oynanış bulgusu).
+		var streak := Vector3(0.3 + 0.5 * _hash(i, 4), 0.03, 12.0 + 30.0 * _hash(i, 5))
+		var dark := 0.06 + 0.1 * _hash(i, 6)
+		_box(Vector3(streak.x, streak.y, streak.z * 0.5), Vector3(x, 0.735, z), ASPHALT.lerp(RUBBER, dark), GROUND)
+		for fade in [[0.33, 0.6], [0.44, 0.3]]:   # [merkezden uzaklık payı, koyuluk payı]
+			for end in [-1.0, 1.0]:
+				_box(Vector3(streak.x * (0.5 + 0.5 * fade[1]), streak.y, streak.z * 0.11),
+					Vector3(x, 0.735, z + end * streak.z * fade[0]), ASPHALT.lerp(RUBBER, dark * fade[1]), GROUND)
 	# Eşik: piyano tuşları, eşik çizgisi, pist numarası, temas bölgesi ve nişan işaretleri
 	var numbers := [runway_number(heading_deg), runway_number(heading_deg + 180.0)]
 	for end in 2:
@@ -599,7 +606,7 @@ func _hangar(at: Vector3, number: int, size: Vector3, rise: float, open: bool) -
 				_box(Vector3(3.8, 0.04, 0.42), mark, YELLOW, GROUND)
 			for k in 4:
 				var guide := at + Vector3(front + 3 + k * 9, 0.72, side * 9)
-				_light(guide, BLUE_LIGHT, 0.44, Vector3(0.65, 0.10, 0.48))
+				_light(guide, BLUE_LIGHT, 0.44, Vector3(0.26, 0.06, 0.26))   # zemine gömülü küçük kılavuz lambası
 				_pool(guide, Vector2(4, 3), BLUE_LIGHT)
 		_box(Vector3(size.x - 0.6, 0.3, size.z - 0.6), at + Vector3(0, height, 0), ROOF.darkened(0.3))   # iç tavan
 		for k in 5:

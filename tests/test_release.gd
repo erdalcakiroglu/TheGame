@@ -119,7 +119,7 @@ func _briefing(catalog: RefCounted) -> void:
 	screen.mission_id = "girit_strike"   # yeni kayıtta kilitli: kart için doğrudan seçilir
 	screen.set_aircraft("ac_1")
 	var facts: Label = screen.munition_rows["standard"]["facts"]
-	_check("hazırlık kartı: MAM-L 2–12 km, ipucu irtifaları açıklar", facts.text.contains("2.0–12 km")
+	_check("hazırlık kartı: MAM-L 2–12 km, ipucu irtifaları açıklar", facts.text.contains("low 2.0 / high 12 km")
 		and facts.tooltip_text.contains("6"), [facts.text, facts.tooltip_text])
 	screen.queue_free()
 	DirAccess.remove_absolute("user://release_save.json")

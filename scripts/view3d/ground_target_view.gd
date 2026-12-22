@@ -56,7 +56,7 @@ func _make_label(size: float) -> Label3D:
 	label.pixel_size = 0.00085
 	label.font_size = 20
 	label.outline_size = 7
-	label.position = Vector3(0, size * 1.45, 0)
+	label.position = Vector3(0, size * 1.05, 0)   # 1,45 iken yakından bakışta yazı hedeften kopuk duruyordu
 	add_child(label)
 	return label
 

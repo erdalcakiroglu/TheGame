@@ -60,6 +60,8 @@ var mission_preview: TextureRect
 var grade_chip: PanelContainer
 var objective_chip: PanelContainer
 var description_label: Label
+var _description_scroll: ScrollContainer
+const DESCRIPTION_MAX_HEIGHT := 104.0   # açıklama alanının en çok yüksekliği (tasarım pikseli); fazlası kaydırılır
 var weather_buttons := {}       # id -> Button
 var daytime_buttons := {}
 var difficulty_buttons := {}
@@ -256,7 +258,13 @@ func _build_mission_column(parent: Control) -> void:
 	description_label = Label.new()
 	description_label.theme_type_variation = "KitMuted"
 	description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(description_label)
+	description_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Uzun açıklama (Girit Harekâtı) hava, gün saati ve zorluk seçimini ekranın altına itmesin: açıklama kendi
+	# kısa kaydırma alanında durur, seçimler 720p'de de görünür kalır.
+	_description_scroll = ScrollContainer.new()
+	_description_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_description_scroll.add_child(description_label)
+	column.add_child(_description_scroll)
 
 	_caption(column, "briefing.weather")
 	var weather_ids: Array = [MissionConditions.RANDOM]
@@ -508,6 +516,7 @@ func set_mission(id: String) -> void:
 		grade_chip.setup(GRADE_KINDS[grade], Texts.t("mission_center.grade_" + grade), "stats")
 	objective_chip.setup(StatusChip.Kind.INFO, Texts.t("mission_center.group_free_flight" if mission.get("free_flight", false) else "route.route" if mission.has("route") else "mission_center.objective_" + str(mission["objective"])), "mission")
 	description_label.text = str(mission["description"])
+	_fit_description.call_deferred()
 	mission_preview.texture = MissionMaps.preview(id, catalog)
 	_refresh()
 
@@ -762,3 +771,12 @@ func _show_errors(messages: PackedStringArray) -> void:
 	var overlay := ErrorOverlay.new()
 	overlay.setup(ErrorOverlay.data_title(), messages)
 	add_child(overlay)
+
+
+## Açıklama alanı metne göre büyür, `DESCRIPTION_MAX_HEIGHT` üstünde kaydırılır.
+func _fit_description() -> void:
+	if _description_scroll == null or not is_inside_tree():
+		return
+	await get_tree().process_frame   # sarmalı metnin yüksekliği yerleşimden sonra bilinir
+	if is_instance_valid(_description_scroll):
+		_description_scroll.custom_minimum_size.y = minf(description_label.get_minimum_size().y, UiTokens.px(DESCRIPTION_MAX_HEIGHT))

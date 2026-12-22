@@ -40,6 +40,7 @@ const ShipModels := preload("res://scripts/view3d/ship_models.gd")
 const TargetReticle := preload("res://scripts/ui/target_reticle.gd")
 const TargetMarks := preload("res://scripts/ui/hud/target_marks.gd")
 const TacticalMap := preload("res://scripts/ui/tactical_map.gd")
+const UiFormat := preload("res://scripts/ui/kit/ui_format.gd")
 const RadarScope := preload("res://scripts/ui/radar_scope.gd")
 const BaseModel := preload("res://scripts/view3d/base_model.gd")
 const BaseRaid := preload("res://scripts/view3d/base_raid.gd")
@@ -220,7 +221,7 @@ func _ready() -> void:
 	coverage = CoverageView.new()
 	coverage.mesh_layers = TargetWindow.OVERLAY_LAYER
 	world.add_child(coverage)
-	coverage.setup(_air_defenses, sight, terrain, altitude, view_settings, overlay_clearing.make_material(CoverageView.COLOR, false, true))
+	coverage.setup(_air_defenses, sight, terrain, altitude, view_settings, overlay_clearing.make_material(Color(CoverageView.COLOR, float(view_settings.get("coverage_alpha", CoverageView.COLOR.a))), false, true))
 	recovery_zone = RecoveryZoneView.new()
 	world.add_child(recovery_zone)
 	recovery_zone.build(_aircraft.get_recovery_point(), float(map_data["recovery_zone"]["radius"]), terrain.get_surface)
@@ -246,6 +247,7 @@ func _ready() -> void:
 	_hud.instrument_panel.altitude_system = altitude
 	_hud.instrument_panel.sight = sight
 	_hud.target_info.combat = _combat
+	_hud.target_info.attack_pressed.connect(attack_inspected)
 	target_window = TargetWindow.new()
 	target_window.setup(_view_settings["target_window"])
 	camera_rig.camera.set_cull_mask_value(TargetWindow.HEAT_LAYER, false)   # sıcak katman yalnız termal pencerede çizilir
@@ -386,6 +388,7 @@ func _on_aircraft_changed(aircraft_data: Dictionary) -> void:
 	aircraft_view.rebuild(str(aircraft_data["id"]), str(aircraft_data["display_name"]),
 		float(_view_settings.get("aircraft_scale", _view_settings["model_scale"])))
 	aircraft_view.visible = true
+	camera_rig.wreck = false
 	aircraft_view.set_body_visible(not camera_rig.inside)
 	recovery_zone.visible = _aircraft.uses_recovery()
 	altitude.reconfigure(_view_settings, aircraft_view.rest)
@@ -494,6 +497,8 @@ func _setup_inside_view() -> void:
 		tactical_map = TacticalMap.new()
 		_hud.add_child(tactical_map)
 		tactical_map.setup(terrain, _map_size, _aircraft, _ground_objects, _air_defenses, sight)
+		tactical_map.unit_m = _unit_m
+		tactical_map.places = _map_places()
 		_hud.add_map_buttons(tactical_map.buttons)
 		_hud.move_child(tactical_map, _hud.pause_menu.get_index())   # duraklatma menüsü haritanın üstünde
 		tactical_map.destination_chosen.connect(func(point: Vector2): _aircraft.command_move(point))
@@ -616,7 +621,8 @@ func _setup_target_marker() -> void:
 	_target_marker.layers = TargetWindow.OVERLAY_LAYER
 	_target_marker.visible = false
 	_aircraft.move_commanded.connect(func(target: Vector2):
-		_target_marker.position = world.ground(target) + Vector3(0, 2, 0))
+		_target_marker.position = world.ground(target) + Vector3(0, 2, 0)
+		_warn_route(target))
 
 
 func _connect_altitude() -> void:
@@ -878,6 +884,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_update_sensor_rings()
 	elif event.is_action_pressed(&"coverage_toggle"):
 		coverage.enabled = not coverage.enabled
+	elif event.is_action_pressed(&"attack_selected"):
+		attack_inspected()
 	elif event is InputEventMouseButton:
 		if event.is_action_pressed(&"move_command"):
 			command_at(event.position)
@@ -1007,6 +1015,35 @@ func _update_attack(game_step: float) -> void:
 	if reason == "" or not ATTACK_WAIT_REASONS.has(reason):
 		attack_pending = false
 		_combat.request_attack(_aircraft, attack_target)
+
+
+## Büyük haritada yazılacak üs adları: harita paketindeki hava ve deniz üsleri (ad: `map.place.<kimlik>`).
+func _map_places() -> Array:
+	var map: Dictionary = catalog.get_map(str(catalog.get_mission(mission_id).get("map_id", "")))
+	var list: Array = []
+	for base: Dictionary in map.get("air_bases", []):
+		var runway: Dictionary = (base.get("runways", []) as Array)[0] if not (base.get("runways", []) as Array).is_empty() else {}
+		if not runway.is_empty():
+			list.append({"name": _place_name(str(base["id"])), "below": false,
+				"position": (Vector2(runway["from"][0], runway["from"][1]) + Vector2(runway["to"][0], runway["to"][1])) / 2.0})
+	for base: Dictionary in map.get("naval_bases", []):
+		var yards: Array = base.get("yards", [])
+		if not yards.is_empty():
+			list.append({"name": _place_name(str(base["id"])), "below": true,
+				"position": Vector2((float(yards[0][0]) + float(yards[0][2])) / 2.0, (float(yards[0][1]) + float(yards[0][3])) / 2.0)})
+	return list
+
+
+func _place_name(id: String) -> String:
+	var key := "map.place." + id
+	var text := Texts.t(key)
+	return id.capitalize() if text == "[%s]" % key else text
+
+
+## Bilgi panelinde seçili hedefe atak (R tuşu ya da paneldeki düğme): sağ tıkla aynı kural.
+func attack_inspected() -> void:
+	if inspected_target != null and is_instance_valid(inspected_target) and not inspected_target.is_disabled:
+		begin_attack(inspected_target)
 
 
 ## Sol tık: hedefin bilgisini gösterir; boş yere tıklayınca panel kapanır.
@@ -1203,6 +1240,28 @@ func _warn_threat(object: Node2D) -> void:
 		var low: bool = altitude != null and altitude.level <= int(_view_settings["start_altitude"]) and not _combat.release_rules.is_empty()
 		_hud.show_message(Texts.t("attack.threat_low" if low else "attack.threat", [threat.display_name,
 			int(round(sight.effective_range(threat, threat.weapon_range) * _unit_m / 1000.0))]))
+
+
+## Uçuş emrinin varış noktası bilinen, açık bir savunmanın menzilindeyse uyarır (oynanış bulgusu: haritadan
+## Tor dairesinin içine tıklanınca uyarı çıkmıyordu). Uçak zaten o menzilin içindeyse yinelemez.
+func route_threat(point: Vector2) -> Node2D:
+	var nearest: Node2D = null
+	for defense in _air_defenses:
+		if not defense.visible or defense.is_disabled or defense.is_dormant:
+			continue
+		var reach: float = sight.effective_range(defense, defense.weapon_range)
+		if defense.position.distance_to(point) <= reach and defense.position.distance_to(_aircraft.position) > reach \
+				and (nearest == null or defense.position.distance_to(point) < nearest.position.distance_to(point)):
+			nearest = defense
+	return nearest
+
+
+func _warn_route(point: Vector2) -> void:
+	var threat := route_threat(point)
+	if threat != null and attack_target == null:
+		var reach: float = sight.effective_range(threat, threat.weapon_range)
+		_hud.show_message(Texts.t("route.threat", [threat.display_name,
+			UiFormat.reference_distance(reach) if _unit_m <= 0.0 else UiFormat.meters(reach * _unit_m)]))
 
 
 ## Kataloğunda gerçek boyu olan bağımsız savunma, gerçek ölçekli haritada (§127).
@@ -1452,6 +1511,7 @@ func _connect_crash() -> void:
 func _on_crashed(at: Vector3) -> void:
 	effects_3d.explosion(at)
 	aircraft_view.visible = false
+	camera_rig.wreck = true   # kamera yerde kalmaz: geri çekilip düşüş yerine yukarıdan bakar
 	effects_3d.set_smoke("aircraft", world.ground(Vector2(at.x, at.z)) + Vector3(0, 4, 0), 3)
 	if _sfx != null:
 		_sfx.play("aircraft_down")

@@ -518,7 +518,7 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	prep.aircraft_info_button.pressed.emit()
 	var text: String = prep._info_card.get_body_text()
 	_check("araç bilgi kartı: teknik bilgi, oyun değeri, kilit, not", prep._info_card.visible and prep._info_card.title == "TUSAŞ ANKA-3"
-		and text.contains("Menşei: Türkiye") and text.contains("Azami kalkış ağırlığı: 7.250 kg") and text.contains("Gövde 90 · seyir hızı %d km/s" % roundi(63.0 * float(catalog.get_aircraft("uav_anka3")["instrument_display"]["speed_scale"]))) and text.contains("bu uçağa menzili %35") and text.contains("doğrulanmamıştır"), text)
+		and text.contains("Menşei: Türkiye") and text.contains("Azami kalkış ağırlığı: 7.250 kg") and text.contains("Gövde 90 · seyir hızı %d km/sa" % roundi(63.0 * float(catalog.get_aircraft("uav_anka3")["instrument_display"]["speed_scale"]))) and text.contains("bu uçağa menzili %35") and text.contains("doğrulanmamıştır"), text)
 	prep._info_card.hide()
 	prep.munition_rows["tolun"]["info"].pressed.emit()
 	text = prep._info_card.get_body_text()
