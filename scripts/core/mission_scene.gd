@@ -495,23 +495,37 @@ func _spawn_air_defenses(mission_data: Dictionary, saved: Dictionary = {}) -> vo
 ## Gemideki hava savunması (KURALLAR §67): hedef verisindeki `onboard_defense` savunmanın değerlerini
 ## (`defense_id`, zorlukla) alır. Ayrıca vurulamaz: `_ground_objects`'e girmez, görev hedefi ya da ödül değildir.
 func _spawn_onboard_defense(host: Node2D) -> void:
-	var spec: Dictionary = catalog.get_ground_target(host.target_id).get("onboard_defense", {})
+	var spec_source: Dictionary = catalog.get_ground_target(host.target_id)
+	var spec: Dictionary = spec_source.get("onboard_defense", {})
 	# `own`: hedefin kendi gemi savunması (§123); yoksa eski devriye gemisi kuralı (§99).
 	if host.ship_class != "" and not spec.get("own", false):
 		spec = {"defense_id": "hisar_o" if host.ship_class == "frigate" else "hisar_a", "active_min_hp_percent": 50}
 	if spec.is_empty():
 		return
+	# Birden çok savunma taşıyan gemi (§170): `onboard_extra` sıradakileri verir; ilki ana savunmadır.
+	var specs: Array = [spec]
+	if spec.get("own", false):
+		specs.append_array(spec_source.get("onboard_extra", []))
+	for extra: Dictionary in specs:
+		_add_onboard_defense(host, extra)
+
+
+func _add_onboard_defense(host: Node2D, spec: Dictionary) -> void:
 	var data: Dictionary = catalog.get_air_defense(str(spec["defense_id"]))
 	var defense: Node2D = AirDefenseScene.instantiate()
 	_ground_objects_root.add_child(defense)
-	defense.setup(host.instance_id + "_defense", data, host.position)
+	var order: int = host.onboard_defenses.size()
+	defense.setup(host.instance_id + "_defense" + ("" if order == 0 else "_%d" % (order + 1)), data, host.position)
+	defense.set_meta("mount", str(spec.get("mount", "")))
 	defense.display_name = Texts.t("defense.onboard", [host.display_name, data["display_name"]])
 	var stats := _real_defense(DifficultyRules.defense_stats(data["game_stats"], catalog.get_difficulty(difficulty_id)))
 	defense.configure(stats, catalog.settings.get("defense_degrade", {}))
 	defense.host = host
 	defense.host_min_hp_percent = float(spec["active_min_hp_percent"])
 	defense.follow_host()
-	host.onboard_defense = defense
+	if host.onboard_defense == null:
+		host.onboard_defense = defense
+	host.onboard_defenses.append(defense)
 	_air_defenses.append(defense)
 
 

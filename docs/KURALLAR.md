@@ -1728,7 +1728,7 @@ Süzülme oranları ve hızlar **oyun varsayımıdır**: üreticiler azami menzi
 |---|---|---|---|
 | `base_aircraft_park` F-16 parkı | 180 | 110 m | 4 uçak |
 | `base_fuel_farm` yakıt deposu | 160 | 90 m | art arda patlama |
-| `carrier` uçak gemisi | 600 | 330 m | RAM |
+| `carrier` uçak gemisi | 600 | 330 m | ESSM + RAM (§170) |
 | `escort_frigate` fırkateyn | 160 | 135 m | ESSM |
 | `escort_corvette` korvet | 100 | 90 m | RAM |
 | `supply_ship` lojistik destek gemisi | 60 | 150 m | savunmasız, büyük patlama |
@@ -2189,3 +2189,29 @@ Durum, o hedef için seçilecek mühimmata göre hesaplanır (elle seçimde seç
 - İsabet, hasar, menzil ve zar kuralları değişmedi; seçim yalnız oyuncunun yapacağı tıklamayı yapar. Bilgi açılırken seçim değişirse "Otomatik seçim: …" yazılır.
 - Mühimmat düğmeleri: seçim kodla değişince yalnız seçili düğme basılı görünür (önce iki düğme birden basılı kalabiliyordu).
 - Kabul: `tests/test_munition_choice.gd` (17 kontrol).
+
+## 170. Uçak gemisi: Ford sınıfı model, ESSM dikey fırlatma ve RAM yakın savunma (kullanıcı kararı, 22 Aralık 2026: "uçak gemimizi iyileştirelim, detaylandıralım; dikey atış füzeleri ve yakın savunma füzelerini de ekleyelim")
+
+**Model** (`scripts/view3d/ship_models.gd › build_carrier`, yalnız görünüm; kaynak: USS Gerald R. Ford fotoğrafları ve çizimleri). Boy 330 m değişmedi.
+
+- Su hattı gövdesi uçuş güvertesinden dardır (41 m'ye 78 m); borda güverte kenarına doğru dışa açılır, başta balb vardır.
+- Uçuş güvertesi su hattından ~20 m yukarıdadır; iskelede açılı iniş pisti (kenar, orta ve emniyet çizgileri, üç tutma teli).
+- Dört mancınık (ikisi başta, ikisi açılı pistte) ve jet egzoz saptırıcıları; üç güverte kenarı asansörü (ikisi sancakta adanın önünde, biri iskele kıçta) ve altlarında hangar ağızları.
+- Ada küçüktür ve kıça yakındır (boyun ~%70'i): sabit radar panelleri, köprüüstü camı, direk, radomlar ve döner radar.
+- Güvertede 15 jet, bir erken uyarı uçağı ve bir helikopter park halindedir (hedef değildir).
+- Bordada dört silah sponsonu: iki ESSM dikey fırlatma bloğu (2 × 4 hücre), iki RAM lançeri, üç yakın savunma topu (top yalnız görüntüdür).
+
+**Savunma.** Uçak gemisi artık iki savunma taşır (`data/ground_targets.json › carrier`): `onboard_defense` ESSM (`sea_sparrow`, `mount: vls`) ve `onboard_extra` RAM (`ram`, `mount: launcher`). Değerler §123'teki tablodan değişmedi; yalnız uçak gemisine ESSM eklendi:
+
+| Savunma | Menzil | Tavan | Güdüm | Atış aralığı | İsabet | Hasar | Kilit |
+|---|---|---|---|---|---|---|---|
+| ESSM | ≈19 km | 15.000 m | radar | 14 s | %45 | 35 | 4 s |
+| RAM | ≈10 km | 5.000 m | kızılötesi | 8 s | %50 | 30 | 2 s |
+
+- İki savunma ayrı ayrı kilitlenir ve ateş eder; ikisi de gemiyle gider ve geminin canı %50'nin altına inince susar. Ayrıca vurulamazlar (§67).
+- `onboard_extra` yalnız `own: true` olan gemilerde okunur; ek savunmanın kimliği `<gemi>_defense_2` biçimindedir. Geminin `onboard_defense` alanı ilk (uzun menzilli) savunmadır; radar ekranındaki daire ona aittir. Hedef bilgisinde her savunma ayrı satırdır.
+- ESSM, uçağa yakın taraftaki hücreden dikey çıkar; RAM yakın taraftaki lançerden çıkar.
+- Sonuç: Yüksek kademede (12.200 m) uçan uçak artık uçak gemisinin 19 km yakınında ESSM menzilindedir (önceden yalnız RAM vardı, tavanı 5.000 m).
+- Gerçeklik notu: Ford sınıfında ESSM dikey hücreden değil Mk 29 kutu lançerinden atılır; kullanıcı isteğiyle dikey fırlatma hücresi olarak modellendi.
+
+**Kabul testi:** `tests/test_girit_fleet.gd` (iki savunma, menzil ve tavan, çıkış noktaları, model ölçüsü, hasarda susma).

@@ -97,8 +97,8 @@ func update(elapsed: float) -> void:
 			if not ship.sailing:
 				var outward := path.sample_baked(0).direction_to(path.sample_baked(3))
 				ship.facing = ship.facing.slerp(outward, smoothstep(travel, _periods[i], time))
-		if ship.onboard_defense != null:
-			ship.onboard_defense.follow_host()
+		for defense in ship.onboard_defenses:
+			defense.follow_host()
 
 
 ## Seyir hızının en yüksek hıza oranı (0–1); kalkış ve yanaşmada düşer. Dümen suyu görünümü kullanır.

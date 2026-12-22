@@ -102,8 +102,8 @@ func refresh() -> void:
 			lines.append(Texts.t("info.part_sensor", [UiFormat.distance(_target.weapon_range), UiFormat.distance(_target.get_base_range())]))
 		if _target.launcher_damage > 0:
 			lines.append(Texts.t("info.part_launcher", [_target.fire_interval, _target.get_base_interval()]))
-	var onboard: Node2D = _target.get("onboard_defense")   # gemideki savunma (KURALLAR §67)
-	if onboard != null:
+	var aboard: Variant = _target.get("onboard_defenses")   # gemideki savunmalar (KURALLAR §67, §170)
+	for onboard: Node2D in (aboard if aboard != null else []):
 		if onboard.is_disabled:
 			lines.append(Texts.t("info.onboard_silent"))
 		else:

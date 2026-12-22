@@ -3,6 +3,7 @@ extends Node3D
 ## parçasıdır); yalnızca görüş çizgisi (kırmızı: görüyor, yeşil: menzilde ama arazi gizliyor) ve savunma ateşinin
 ## çıktığı nokta. Kara savunmasındaki (defense_view.gd) çizgiyle aynı kural. Yalnızca okur.
 
+const ShipModels := preload("res://scripts/view3d/ship_models.gd")
 const SEEN := Color(1.0, 0.2, 0.15)
 const HIDDEN := Color(0.25, 1.0, 0.45)
 
@@ -51,10 +52,34 @@ func update(_game_delta: float) -> void:
 
 
 func get_mast_point() -> Vector3:
+	if _on_carrier():
+		return _carrier_point(ShipModels.CARRIER_MAST)
 	if ship_view != null:
 		return ship_view.to_global(Vector3(0, 33.5 if target.host.ship_class == "frigate" else 29.5, -10))
 	return _sight.mast_point(target.position)
 
 
 func get_launch_point() -> Vector3:
+	if _on_carrier():   # uçağa yakın taraftaki hücre ya da lançer (§170)
+		var spots: Array[Vector3] = ShipModels.CARRIER_VLS if is_vertical_launch() else ShipModels.CARRIER_RAM
+		var best := _carrier_point(spots[0])
+		for spot in spots:
+			var at := _carrier_point(spot)
+			if at.distance_squared_to(_aircraft_view.position) < best.distance_squared_to(_aircraft_view.position):
+				best = at
+		return best
 	return ship_view.to_global(Vector3(0, 7.1, -36)) if ship_view != null else get_mast_point()
+
+
+## Dikey fırlatma hücresinden mi çıkar (`ground_targets.json` › `onboard_defense.mount`)?
+func is_vertical_launch() -> bool:
+	return str(target.get_meta("mount", "")) == "vls"
+
+
+func _on_carrier() -> bool:
+	return ship_view != null and target.host.ship_class == "carrier"
+
+
+# Model biriminde verilen nokta: geminin ölçeği ve dönüşüyle dünyaya çevrilir.
+func _carrier_point(local: Vector3) -> Vector3:
+	return (ship_view._model.get_child(0) as Node3D).to_global(local)

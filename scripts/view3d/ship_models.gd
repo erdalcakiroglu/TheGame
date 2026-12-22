@@ -8,6 +8,15 @@ const HULL_BLACK := Color("14181c")
 const KEEL_RED := Color("6e2a24")
 
 static var _plates: ImageTexture
+static var _materials := {}
+
+
+## Aynı renkte tek malzeme: gemi parçaları birleştirilirken çizim sayısı küçük kalır.
+static func _shared(color: Color, roughness := 0.8, metallic := 0.0) -> StandardMaterial3D:
+	var key := [color, roughness, metallic]
+	if not _materials.has(key):
+		_materials[key] = Models.material(color, roughness, metallic)
+	return _materials[key]
 
 
 ## Boyalı çelik (KURALLAR §141): levha dikişi, benek ve dikey akıntı izi taşıyan doku; düz "maket" yüzeyi kırar.
@@ -53,12 +62,12 @@ static func _hull(ship: Node3D, points: Array, keel_scale: Vector2, depth: float
 		water.append(low.lerp(top, (depth + 0.3) / (depth + top.y)))
 		boot.append(low.lerp(top, (depth + 1.5) / (depth + top.y)))
 		rim.append(top)
-	var red := Models.material(KEEL_RED, 0.8)
-	var black := Models.material(HULL_BLACK, 0.7)
+	var red := _shared(KEEL_RED, 0.8)
+	var black := _shared(HULL_BLACK, 0.7)
 	_shell(ship, keel, water, red, red)
 	_shell(ship, water, boot, black, black)
 	_shell(ship, boot, rim, side, deck)
-	var rail := Models.material(Color("c9d0d3"), 0.5, 0.4)
+	var rail := _shared(Color("c9d0d3"), 0.5, 0.4)
 	for i in rim.size():
 		var a := rim[i] * Vector3(0.97, 1, 0.99)
 		var span := rim[(i + 1) % rim.size()] * Vector3(0.97, 1, 0.99) - a
@@ -83,19 +92,19 @@ static func _dome(ship: Node3D, at: Vector3, radius: float) -> void:
 	dome.height = radius * 2.0
 	dome.radial_segments = 16
 	dome.rings = 8
-	Models.part(ship, dome, at, Models.material(Color("d9dcda"), 0.45))
+	Models.part(ship, dome, at, _shared(Color("d9dcda"), 0.45))
 
 
 ## Yakın savunma topu: beyaz radom ve altında namlu.
-static func _ciws(ship: Node3D, at: Vector3, dark: Material) -> void:
-	Models.part(ship, Models.cylinder(1.2, 1.5, 1.4, 12), at + Vector3(0, 0.7, 0), dark)
-	Models.part(ship, Models.cylinder(0.9, 0.9, 1.8, 12), at + Vector3(0, 2.3, 0), Models.material(Color("d9dcda"), 0.5))
-	_dome(ship, at + Vector3(0, 3.2, 0), 0.9)
-	Models.part(ship, Models.box(Vector3(0.45, 0.45, 2.6)), at + Vector3(0, 2.0, -1.6), dark)
+static func _ciws(ship: Node3D, at: Vector3, dark: Material, k := 1.0, yaw := 0.0) -> void:
+	Models.part(ship, Models.cylinder(1.2 * k, 1.5 * k, 1.4 * k, 12), at + Vector3(0, 0.7, 0) * k, dark)
+	Models.part(ship, Models.cylinder(0.9 * k, 0.9 * k, 1.8 * k, 12), at + Vector3(0, 2.3, 0) * k, _shared(Color("d9dcda"), 0.45))
+	_dome(ship, at + Vector3(0, 3.2, 0) * k, 0.9 * k)
+	Models.part(ship, Models.box(Vector3(0.45, 0.45, 2.6) * k), at + Vector3(0, 2.0, -1.6).rotated(Vector3.UP, yaw) * k, dark, Vector3(0, yaw, 0))
 
 
 static func _antennas(ship: Node3D, spots: Array, height: float) -> void:
-	var dark := Models.material(Color("1b2226"), 0.6, 0.4)
+	var dark := _shared(Color("1b2226"), 0.6, 0.4)
 	for spot: Vector3 in spots:
 		Models.part(ship, Models.box(Vector3(0.16, height, 0.16)), spot + Vector3(0, height * 0.5, 0), dark)
 
@@ -285,69 +294,246 @@ static func build_supply(ship: Node3D) -> void:
 	_merge(ship)
 
 
-## Uçak gemisi (KURALLAR §123): düz uçuş güvertesi, sancakta ada, güvertede park uçakları. Boy LENGTH ölçeğindedir,
-## burun yerel -Z yönünde, su hattı y = 0. Dönen düğüm radardır.
+## Uçak gemisi (KURALLAR §123, §170): Ford sınıfı düzeni. Dar su hattı gövdesi, dışa açılan borda, geniş uçuş
+## güvertesi (iskelede açılı iniş pisti), kıça yakın küçük ada, dört mancınık, üç asansör, bordadaki silah
+## sponsonları. Boy LENGTH ölçeğindedir, burun yerel -Z yönünde, su hattı y = 0. Dönen düğüm radardır.
+const CARRIER_DECK := 7.6
+## Savunma ateşinin çıktığı noktalar (model birimi): ada direği, ESSM dikey fırlatma hücreleri, RAM lançerleri.
+const CARRIER_MAST := Vector3(10.8, 29.0, 24.0)
+const CARRIER_VLS: Array[Vector3] = [Vector3(-16.9, 6.6, -9.2), Vector3(15.2, 6.6, 49.5)]
+const CARRIER_RAM: Array[Vector3] = [Vector3(11.6, 7.6, -36.0), Vector3(-16.0, 7.6, 55.0)]
+## Su hattı gövdesinin yarı genişliği: [z, yarı genişlik], baştan kıça.
+const CARRIER_STATIONS := [[-57.0, 0.0], [-49.0, 3.0], [-38.0, 5.6], [-24.0, 7.0], [-6.0, 7.6], [22.0, 7.6], [46.0, 7.4], [57.0, 6.2]]
+## Uçuş güvertesi çevresi: iskele kıçtan başa, sancaktan kıça.
+const CARRIER_OUTLINE := [Vector2(-11, 58), Vector2(-15.5, 50), Vector2(-16.5, 20), Vector2(-16.5, -4), Vector2(-10, -22),
+	Vector2(-8.5, -40), Vector2(-6.5, -58), Vector2(6.5, -58), Vector2(8.5, -40), Vector2(9.5, -30), Vector2(13.5, -24),
+	Vector2(13.5, 40), Vector2(11, 52), Vector2(10, 58)]
+
+
+static func _carrier_beam(z: float) -> float:
+	for i in range(1, CARRIER_STATIONS.size()):
+		var a: Array = CARRIER_STATIONS[i - 1]
+		var b: Array = CARRIER_STATIONS[i]
+		if z <= float(b[0]):
+			return lerpf(float(a[1]), float(b[1]), clampf(inverse_lerp(float(a[0]), float(b[0]), z), 0.0, 1.0))
+	return 6.2
+
+
+## Güverte çizgisi: iki nokta arasında ince şerit; `dash` > 0 ise kesik çizgi.
+static func _stripe(ship: Node3D, from: Vector2, to: Vector2, width: float, mat: Material, dash := 0.0) -> void:
+	var a := Vector3(from.x, CARRIER_DECK + 0.05, from.y)
+	var span := Vector3(to.x, CARRIER_DECK + 0.05, to.y) - a
+	var axes := Basis.looking_at(span.normalized(), Vector3.UP)
+	if dash <= 0.0:
+		Models.part(ship, Models.box(Vector3(width, 0.08, span.length())), a + span * 0.5, mat).basis = axes
+		return
+	for i in int(span.length() / (dash * 2.0)):
+		Models.part(ship, Models.box(Vector3(width, 0.08, dash)), a + span.normalized() * (dash * (2.0 * i + 0.5)), mat).basis = axes
+
+
+static func _frame(ship: Node3D, center: Vector2, half: Vector2, mat: Material) -> void:
+	for sx in [-1.0, 1.0]:
+		_stripe(ship, center + Vector2(sx * half.x, -half.y), center + Vector2(sx * half.x, half.y), 0.28, mat)
+		_stripe(ship, center + Vector2(-half.x, sx * half.y), center + Vector2(half.x, sx * half.y), 0.28, mat)
+
+
+static func _placed(ship: Node3D, frame: Transform3D, mesh: Mesh, at: Vector3, mat: Material, rotation := Vector3.ZERO) -> void:
+	Models.part(ship, mesh, Vector3.ZERO, mat).transform = frame * Transform3D(Basis.from_euler(rotation), at)
+
+
+## Güvertede park uçağı (yalnız görüntü): gövde, burun, ok kanat, çift dikey kuyruk. `radome`: erken uyarı uçağı.
+static func _jet(ship: Node3D, at: Vector3, yaw: float, jet: Material, dark: Material, radome := false) -> void:
+	var frame := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * 0.75), at)
+	_placed(ship, frame, Models.box(Vector3(1.1, 0.9, 5.6)), Vector3(0, 0.9, 0), jet)
+	_placed(ship, frame, Models.cylinder(0.0, 0.55, 2.0, 8), Vector3(0, 0.9, -3.8), jet, Vector3(-PI / 2.0, 0, 0))
+	_placed(ship, frame, Models.box(Vector3(0.6, 0.4, 1.4)), Vector3(0, 1.5, -1.6), dark)
+	for side in [-1.0, 1.0]:
+		_placed(ship, frame, Models.box(Vector3(3.0, 0.16, 1.7)), Vector3(side * 1.8, 0.85, 1.0), jet, Vector3(0, -side * 0.5, 0))
+		_placed(ship, frame, Models.box(Vector3(1.5, 0.14, 0.9)), Vector3(side * 1.1, 0.85, 2.9), jet, Vector3(0, -side * 0.4, 0))
+		_placed(ship, frame, Models.box(Vector3(0.14, 1.3, 1.1)), Vector3(side * 0.55, 1.9, 2.7), dark, Vector3(0, 0, -side * 0.3))
+	if radome:
+		_placed(ship, frame, Models.cylinder(2.3, 2.3, 0.3, 16), Vector3(0, 2.5, 0.8), jet)
+		_placed(ship, frame, Models.cylinder(0.3, 0.4, 1.0, 8), Vector3(0, 1.9, 0.8), dark)
+
+
+static func _helicopter(ship: Node3D, at: Vector3, yaw: float, body: Material, dark: Material) -> void:
+	var frame := Transform3D(Basis(Vector3.UP, yaw), at)
+	_placed(ship, frame, Models.box(Vector3(1.3, 1.3, 3.6)), Vector3(0, 1.0, 0), body)
+	_placed(ship, frame, Models.box(Vector3(0.4, 0.5, 3.4)), Vector3(0, 1.4, 3.2), body)
+	_placed(ship, frame, Models.box(Vector3(0.12, 1.1, 0.7)), Vector3(0, 2.0, 4.7), dark)
+	_placed(ship, frame, Models.box(Vector3(1.0, 0.5, 0.9)), Vector3(0, 1.2, -1.6), dark)
+	for turn in [0.3, 0.3 + PI / 2.0]:
+		_placed(ship, frame, Models.box(Vector3(0.28, 0.06, 6.4)), Vector3(0, 2.0, 0), dark, Vector3(0, turn, 0))
+
+
+## Bordadaki silah sponsonu: güverte kenarının altında, dışa taşan platform ve desteği.
+static func _sponson(ship: Node3D, x: float, z: float, length: float, mat: Material, deck: Material) -> void:
+	Models.part(ship, Models.box(Vector3(4.4, 1.0, length)), Vector3(x, 5.1, z), mat)
+	Models.part(ship, Models.box(Vector3(4.2, 0.06, length - 0.3)), Vector3(x, 5.62, z), deck)
+	_block(ship, Vector3(x * 0.82, 2.4, z), Vector3(4.0, 2.4, length * 0.7), 1.25, mat, mat)
+	var rail := _shared(Color("c9d0d3"), 0.5, 0.4)
+	var out := signf(x) * 2.1
+	Models.part(ship, Models.box(Vector3(0.12, 0.12, length)), Vector3(x + out, 6.5, z), rail)
+	for k in int(length / 2.0) + 1:
+		Models.part(ship, Models.box(Vector3(0.14, 0.9, 0.14)), Vector3(x + out, 6.05, z - length * 0.5 + minf(k * 2.0, length)), rail)
+
+
+## Dikey fırlatma hücreleri (ESSM): yükseltilmiş blok ve 2 × 4 kapak. `top` kapakların üst yüzüdür.
+static func _vls(ship: Node3D, top: Vector3, mat: Material, dark: Material, white: Material) -> void:
+	Models.part(ship, Models.box(Vector3(3.0, 0.9, 4.8)), top + Vector3(0, -0.5, 0), mat)
+	Models.part(ship, Models.box(Vector3(2.7, 0.06, 4.5)), top + Vector3(0, -0.04, 0), white)
+	for x in [-0.68, 0.68]:
+		for z in [-1.65, -0.55, 0.55, 1.65]:
+			Models.part(ship, Models.box(Vector3(1.12, 0.12, 0.92)), top + Vector3(x, 0, z), dark)
+
+
+## RAM lançeri: döner kaide ve dışa bakan, yukarı eğik 21'lik kutu. `top` namlu hizasıdır.
+static func _ram(ship: Node3D, top: Vector3, mat: Material, dark: Material) -> void:
+	var yaw := -signf(top.x) * PI / 2.0
+	Models.part(ship, Models.cylinder(0.75, 0.95, 1.0, 12), top + Vector3(0, -1.5, 0), dark)
+	Models.part(ship, Models.box(Vector3(0.5, 1.5, 0.9)), top + Vector3(0, -0.6, 0), mat)
+	Models.part(ship, Models.box(Vector3(1.7, 1.5, 2.3)), top, mat, Vector3(0.35, yaw, 0))
+	Models.part(ship, Models.box(Vector3(1.45, 1.25, 2.42)), top, dark, Vector3(0.35, yaw, 0))
+
+
+static func _text(ship: Node3D, text: String, at: Vector3, rotation: Vector3, pixel: float, outline := 14) -> void:
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = 96
+	label.outline_size = outline
+	label.pixel_size = pixel
+	label.modulate = Color("e6e8e2")
+	label.outline_modulate = Color("101418")
+	label.double_sided = false
+	label.position = at
+	label.rotation = rotation
+	ship.add_child(label)
+
+
 static func build_carrier(ship: Node3D) -> Node3D:
 	var hull := _paint(Color("66747e"))
-	var deck := _paint(Color("2e343a"), 0.95, 0.0)
+	var deck := _paint(Color("2b3036"), 0.95, 0.0)
 	var light := _paint(Color("8e9ba3"))
 	var dark := Models.material(Color("1b242b"), 0.55, 0.35)
+	var glass := Models.material(Color("0d2433"), 0.08, 0.7)
 	var white := Models.material(Color("d7d9cc"))
 	var yellow := Models.material(Color("d8b73a"))
-	_hull(ship, [Vector2(-9, 58), Vector2(-11, 44), Vector2(-12, 22), Vector2(-12, 0), Vector2(-11.2, -20), Vector2(-10, -36),
-			Vector2(-5, -48), Vector2(0, -58), Vector2(5, -48), Vector2(10, -36), Vector2(11.2, -20), Vector2(12, 0),
-			Vector2(12, 22), Vector2(11, 44), Vector2(9, 58)], Vector2(0.72, 0.94), 3.0, 0.0, 30.0, 7.0, hull, deck)
-	# Uçuş güvertesi gövdeden geniştir; iskelede açılı pist çıkıntısı.
-	var low := PackedVector3Array()
-	var top := PackedVector3Array()
-	for point in [Vector2(-12, 58), Vector2(-19, 30), Vector2(-19, -8), Vector2(-9, -30), Vector2(-7, -58),
-			Vector2(7, -58), Vector2(14, -30), Vector2(14, 58)]:
-		low.append(Vector3(point.x, 7.0, point.y))
-		top.append(Vector3(point.x, 8.6, point.y))
-	_shell(ship, low, top, hull, deck)
-	Models.part(ship, Models.box(Vector3(0.5, 0.1, 84)), Vector3(-7, 8.7, 12), white, Vector3(0, -0.14, 0))
-	for x in [-14.5, 0.5]:
-		Models.part(ship, Models.box(Vector3(0.35, 0.1, 80)), Vector3(x, 8.7, 14), yellow, Vector3(0, -0.14, 0))
-	for z in [-52.0, -44.0, -36.0, -28.0]:
-		Models.part(ship, Models.box(Vector3(0.5, 0.1, 5)), Vector3(0, 8.7, z), white)
-	# Ada: köprüüstü, baca, direk ve döner radar (sancak).
-	_block(ship, Vector3(10.5, 8.6, 8), Vector3(6, 8, 18), 0.85, light, deck)
-	_block(ship, Vector3(10.5, 16.6, 5), Vector3(5, 3, 8), 1.05, dark, light)
-	_block(ship, Vector3(10.5, 19.6, 10), Vector3(4, 5, 6), 0.7, light, dark)
-	Models.part(ship, Models.cylinder(0.15, 0.3, 12), Vector3(10.5, 27, 3), dark)
+	var red := Models.material(Color("a8322a"))
+	var steel := Models.material(Color("596168"), 0.5, 0.5)
+	var top := CARRIER_DECK
+	# Su hattı gövdesi: uçuş güvertesinden dardır (41 m'ye 78 m).
+	var points: Array = []
+	for i in range(CARRIER_STATIONS.size() - 1, 0, -1):
+		points.append(Vector2(-float(CARRIER_STATIONS[i][1]), float(CARRIER_STATIONS[i][0])))
+	for station: Array in CARRIER_STATIONS:
+		points.append(Vector2(float(station[1]), float(station[0])))
+	_hull(ship, points, Vector2(0.78, 0.95), 3.4, 0.0, 30.0, 4.8, hull, deck)
+	var bulb := SphereMesh.new()
+	bulb.radius = 1.5
+	bulb.height = 3.0
+	Models.part(ship, bulb, Vector3(0, -2.0, -56.5), _shared(KEEL_RED, 0.8)).scale = Vector3(1, 1, 2.2)
+	# Dışa açılan borda (gövdeden güverte kenarına), güverte levhası ve kenar yürüme yolu.
+	var flare := PackedVector3Array()
+	var under := PackedVector3Array()
+	var rim := PackedVector3Array()
+	var walk_low := PackedVector3Array()
+	var walk_top := PackedVector3Array()
+	for point: Vector2 in CARRIER_OUTLINE:
+		var z := clampf(point.y, -56.0, 57.0)
+		var beam := _carrier_beam(z)
+		flare.append(Vector3(clampf(point.x, -beam, beam), 4.7, z))
+		under.append(Vector3(point.x, top - 1.0, point.y))
+		rim.append(Vector3(point.x, top, point.y))
+		walk_low.append(Vector3(point.x * 1.04, top - 0.75, point.y * 1.008))
+		walk_top.append(Vector3(point.x * 1.04, top - 0.6, point.y * 1.008))
+	_shell(ship, flare, under, hull, hull)
+	_shell(ship, walk_low, walk_top, steel, steel)
+	_shell(ship, under, rim, hull, deck)
+	# Açılı iniş pisti: kenar çizgileri, orta çizgi, emniyet çizgisi ve üç tutma teli.
+	var aft := Vector2(4.0, 56.0)
+	var fore := Vector2(-12.0, -2.0)
+	var along := (fore - aft).normalized()
+	var across := Vector2(-along.y, along.x)   # sancağa
+	for side in [-1.0, 1.0]:
+		_stripe(ship, aft + across * side * 3.8, fore + across * side * 3.8, 0.4, white)
+	_stripe(ship, aft, fore, 0.3, yellow)
+	_stripe(ship, aft, fore, 0.5, white, 2.2)
+	_stripe(ship, aft + along * 6.0 + across * 5.2, fore + across * 5.2, 0.3, red, 1.4)
+	for share in [0.17, 0.25, 0.33]:
+		var wire: Vector2 = aft.lerp(fore, share)
+		_stripe(ship, wire - across * 4.6, wire + across * 4.6, 0.16, steel)
+	# Dört mancınık (ikisi başta, ikisi açılı pistte): ray, kenar çizgisi ve jet egzoz saptırıcısı.
+	for cat: Array in [[Vector2(-3.0, -20), Vector2(-3.6, -56)], [Vector2(3.0, -20), Vector2(3.6, -56)],
+			[Vector2(-5.5, 16), Vector2(-12.2, -2.5)], [Vector2(-9.5, 19), Vector2(-14.6, -1.5)]]:
+		var start: Vector2 = cat[0]
+		var finish: Vector2 = cat[1]
+		var run := (finish - start).normalized()
+		var edge := Vector2(-run.y, run.x) * 0.55
+		_stripe(ship, start, finish, 0.5, dark)
+		_stripe(ship, start + edge, finish + edge, 0.14, white)
+		_stripe(ship, start - edge, finish - edge, 0.14, white)
+		_stripe(ship, start - run * 2.4 - Vector2(-run.y, run.x) * 1.7, start - run * 2.4 + Vector2(-run.y, run.x) * 1.7, 2.2, steel)
+	# Üç güverte kenarı asansörü (ikisi sancakta adanın önünde, biri iskele kıçta) ve altlarındaki hangar ağızları.
+	for lift: Vector2 in [Vector2(11.3, -15), Vector2(11.3, 3), Vector2(-14.0, 34)]:
+		_frame(ship, lift, Vector2(1.9, 4.0), yellow)
+		Models.part(ship, Models.box(Vector3(5.6, 1.7, 8.6)), Vector3(lift.x * 0.93, 5.55, lift.y), dark)
+	# Mühimmat asansörleri ve güverte numarası.
+	for hatch: Vector2 in [Vector2(5.5, -12), Vector2(5.5, 8), Vector2(-2.0, -14)]:
+		_frame(ship, hatch, Vector2(0.9, 1.3), white)
+	_text(ship, "91", Vector3(0, top + 0.12, -50.5), Vector3(-PI / 2.0, 0, 0), 0.07, 0)
+	# Ada (sancak, kıça yakın): kademeli blok, köprüüstü camı, sabit radar panelleri, direk ve döner radar.
+	var island := Vector3(10.8, top, 24.0)
+	_block(ship, island, Vector3(4.6, 6.5, 11), 0.9, light, deck)
+	_block(ship, island + Vector3(0, 6.5, -0.5), Vector3(4.4, 3.2, 8.5), 0.92, light, light)
+	_block(ship, island + Vector3(0, 9.7, -1.0), Vector3(4.8, 1.3, 7.5), 1.04, glass, light)
+	_block(ship, island + Vector3(0, 11.0, -0.5), Vector3(3.8, 2.2, 5.5), 0.8, light, dark)
+	for side in [-1.0, 1.0]:
+		for z in [-2.6, 2.6]:
+			Models.part(ship, Models.box(Vector3(0.14, 2.6, 2.6)), island + Vector3(side * 2.27, 4.3, z), dark)
+		Models.part(ship, Models.box(Vector3(2.4, 2.4, 0.14)), island + Vector3(0, 4.3, side * 5.3), dark)
+		Models.part(ship, Models.box(Vector3(0.4, 0.3, 9.0)), island + Vector3(side * 2.45, 6.5, -0.5), steel)
+		_text(ship, "91", island + Vector3(side * 2.4, 1.6, 0), Vector3(0, side * PI / 2.0, 0), 0.026)
+	Models.part(ship, Models.cylinder(0.3, 0.6, 9.0, 10), island + Vector3(0, 17.5, 0), dark)
+	Models.part(ship, Models.box(Vector3(5.6, 0.3, 1.3)), island + Vector3(0, 16.4, 0), steel)
+	Models.part(ship, Models.box(Vector3(3.6, 0.3, 1.0)), island + Vector3(0, 19.4, 0), steel)
+	for side in [-1.0, 1.0]:
+		Models.part(ship, Models.box(Vector3(0.16, 3.4, 0.16)), island + Vector3(side * 2.6, 14.8, 0), steel, Vector3(0, 0, side * 0.75))
+		_dome(ship, island + Vector3(side * 2.3, 17.2, 0), 0.6)
+	_dome(ship, island + Vector3(0, 22.3, 0), 0.9)
+	_dome(ship, island + Vector3(0, 14.2, 2.4), 1.1)
+	_dome(ship, island + Vector3(0, 13.9, -3.2), 0.8)
+	Models.part(ship, Models.cylinder(0.2, 0.35, 9.0, 8), Vector3(12.9, top + 4.5, 31.2), dark)
+	_dome(ship, Vector3(12.9, top + 9.6, 31.2), 1.0)
 	var radar := Node3D.new()
 	radar.name = "Radar"
 	ship.add_child(radar)
-	radar.position = Vector3(10.5, 32, 3)
-	Models.part(radar, Models.box(Vector3(8, 2.4, 0.7)), Vector3.ZERO, light)
-	# Güvertede park uçakları (yalnız görüntü): gövde, burun, ok kanat, çift dikey kuyruk.
+	radar.position = island + Vector3(0, 20.6, 0)
+	Models.part(radar, Models.box(Vector3(5.0, 1.5, 0.5)), Vector3(0, 0, -0.9), light)
+	Models.part(radar, Models.box(Vector3(4.7, 1.3, 0.1)), Vector3(0, 0, -1.2), dark)
+	# Park uçakları: baş sancak, asansör araları, adanın arkası, iskele kıç; bir erken uyarı uçağı ve bir helikopter.
 	var jet := Models.material(Color("9aa5ac"), 0.45, 0.35)
-	for spot in [Vector3(9, 8.6, -20), Vector3(9, 8.6, -12), Vector3(9, 8.6, 26), Vector3(9, 8.6, 35),
-			Vector3(9, 8.6, 44), Vector3(-13, 8.6, 34), Vector3(-13, 8.6, 43)]:
-		Models.part(ship, Models.box(Vector3(1.1, 0.9, 5.6)), spot + Vector3(0, 0.9, 0), jet)
-		Models.part(ship, Models.cylinder(0.0, 0.55, 2.0, 8), spot + Vector3(0, 0.9, -3.8), jet, Vector3(-PI / 2.0, 0, 0))
-		Models.part(ship, Models.box(Vector3(0.6, 0.4, 1.4)), spot + Vector3(0, 1.5, -1.6), dark)
-		for side in [-1.0, 1.0]:
-			Models.part(ship, Models.box(Vector3(3.0, 0.16, 1.7)), spot + Vector3(side * 1.8, 0.85, 1.0), jet, Vector3(0, -side * 0.5, 0))
-			Models.part(ship, Models.box(Vector3(1.5, 0.14, 0.9)), spot + Vector3(side * 1.1, 0.85, 2.9), jet, Vector3(0, -side * 0.4, 0))
-			Models.part(ship, Models.box(Vector3(0.14, 1.3, 1.1)), spot + Vector3(side * 0.55, 1.9, 2.7), dark, Vector3(0, 0, -side * 0.3))
-	# Güverte işaretleri: asansör çerçeveleri, mancınık yarıkları, tutma telleri.
-	for lift in [Vector2(9.5, -3), Vector2(9.5, 19)]:
-		for edge in [-4.0, 4.0]:
-			Models.part(ship, Models.box(Vector3(7.0, 0.1, 0.3)), Vector3(lift.x, 8.66, lift.y + edge), yellow)
-		for edge in [-3.5, 3.5]:
-			Models.part(ship, Models.box(Vector3(0.3, 0.1, 8.0)), Vector3(lift.x + edge, 8.66, lift.y), yellow)
-	for x in [-3.0, 3.0]:
-		Models.part(ship, Models.box(Vector3(0.45, 0.12, 30)), Vector3(x, 8.66, -40), dark)
-	for z in [30.0, 35.0, 40.0, 45.0]:
-		Models.part(ship, Models.box(Vector3(16, 0.14, 0.18)), Vector3(-5.5, 8.7, z), white, Vector3(0, -0.14, 0))
-	_ciws(ship, Vector3(-12, 8.6, 54), dark)
-	_ciws(ship, Vector3(12, 8.6, -30), dark)
-	_dome(ship, Vector3(10.5, 25.6, 11), 1.6)
-	_dome(ship, Vector3(10.5, 21.0, -1), 1.6)
-	_antennas(ship, [Vector3(8, 19.8, 14), Vector3(13, 19.8, 14), Vector3(13, 19.8, 2)], 9.0)
-	for z in range(1, 16, 3):
-		Models.part(ship, Models.box(Vector3(0.3, 1.0, 1.8)), Vector3(7.75, 14.0, z), dark)
-	_number(ship, "R-91", 10.6, 4.2, -28)
+	for spot: Array in [[6.2, -47, 0.55], [6.7, -41.5, 0.55], [7.3, -36, 0.55], [11.2, -6, 1.2], [11.4, 10.5, 1.2], [11.4, 15, 1.2],
+			[11.3, 34.5, 1.2], [11.2, 39, 1.2], [10.3, 43.5, 1.1], [9.4, 48, 1.0], [8.8, 52.5, 0.9],
+			[-13.3, 43, -1.2], [-12.9, 47.5, -1.15], [-14.0, 12, -1.3], [-14.0, 16.5, -1.3]]:
+		_jet(ship, Vector3(float(spot[0]), top, float(spot[1])), float(spot[2]), jet, dark)
+	_jet(ship, Vector3(-13.2, top, 24.5), -1.3, jet, dark, true)
+	_helicopter(ship, Vector3(5.6, top, 25.0), 0.0, jet, dark)
+	# Silah sponsonları: ESSM dikey fırlatma hücreleri, RAM lançerleri ve yakın savunma topları.
+	_sponson(ship, -16.6, -7.0, 8.0, hull, deck)
+	_sponson(ship, 14.6, 47.0, 10.0, hull, deck)
+	_sponson(ship, 11.4, -34.0, 8.0, hull, deck)
+	_sponson(ship, -15.6, 54.0, 7.0, hull, deck)
+	for cells: Vector3 in CARRIER_VLS:
+		_vls(ship, cells, light, dark, white)
+	for launcher: Vector3 in CARRIER_RAM:
+		_ram(ship, launcher, light, dark)
+	_ciws(ship, Vector3(-17.4, 5.6, -4.2), dark, 0.6, PI / 2.0)
+	_ciws(ship, Vector3(15.4, 5.6, 44.2), dark, 0.6, -PI / 2.0)
+	_ciws(ship, Vector3(-16.4, 5.6, 51.8), dark, 0.6, PI / 2.0)
+	# Kıç açıklığı, çıpalar ve kamçı antenler.
+	Models.part(ship, Models.box(Vector3(9.0, 2.2, 0.5)), Vector3(0, 3.3, 57.0), dark)
+	for side in [-1.0, 1.0]:
+		Models.part(ship, Models.box(Vector3(0.4, 1.6, 1.2)), Vector3(side * 3.0, 3.4, -50), dark)
+	_antennas(ship, [Vector3(13.2, top, -22), Vector3(13.2, top, 9), Vector3(-16.2, top, 22), Vector3(-6.2, top, -57)], 6.0)
 	_merge(ship)
 	return radar

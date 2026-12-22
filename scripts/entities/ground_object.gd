@@ -36,6 +36,7 @@ var sailing := false
 ## Korunaklı hedef (dağ deposu, KURALLAR §92): {front_arc_deg, armor, hit_penalty}; korumasızsa boş.
 var protection: Dictionary = {}
 var onboard_defense: Node2D = null   # gemideki hava savunması (KURALLAR §67); yoksa null
+var onboard_defenses: Array = []     # gemideki bütün savunmalar (§170); ilki `onboard_defense`
 var patrol_speed := 0.0   # 0 ise sabit
 var _patrol_from := Vector2.ZERO
 var _patrol_to := Vector2.ZERO

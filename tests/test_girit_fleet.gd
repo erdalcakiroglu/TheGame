@@ -70,9 +70,10 @@ func _fleet(scene: Node) -> void:
 			ship.onboard_defense.weapon_range * scene._unit_m / 1000.0, ship.onboard_defense.position == ship.position]
 	var frigate: Node2D = scene._find_ground_object("frigate_1")
 	var corvette: Node2D = scene._find_ground_object("corvette_1")
-	_check("fırkateyn Sea Sparrow (19 km), korvet ve uçak gemisi RAM (10 km); savunma gemiyle gider",
-		absf(guns["frigate_1"][1] - 19.0) < 0.3 and absf(guns["corvette_1"][1] - 10.0) < 0.2 and absf(guns["carrier_1"][1] - 10.0) < 0.2
+	_check("fırkateyn ve uçak gemisi ESSM (19 km), korvet RAM (10 km); savunma gemiyle gider",
+		absf(guns["frigate_1"][1] - 19.0) < 0.3 and absf(guns["corvette_1"][1] - 10.0) < 0.2 and absf(guns["carrier_1"][1] - 19.0) < 0.3
 		and guns.values().all(func(g): return g[2]), guns)
+	_carrier_defenses(scene)
 	_check("gemi adları sınıfına göre", frigate.display_name == "Fırkateyn" or frigate.display_name == "Frigate", frigate.display_name)
 	var view: Node3D = scene.target_views["frigate_1"]
 	scene.naval_traffic.update(30.0)
@@ -94,6 +95,34 @@ func _fleet(scene: Node) -> void:
 	scene.naval_traffic.update(60.0)
 	_check("batan korvet durur, savunması susar, yana yatar", corvette.position == stopped and corvette.onboard_defense.is_disabled
 		and absf(scene.target_views["corvette_1"].rotation.z) > 0.3, scene.target_views["corvette_1"].rotation)
+
+
+## Uçak gemisi (KURALLAR §170): ESSM dikey fırlatma hücrelerinden, RAM lançerden çıkar; ikisi de gemiyle susar.
+func _carrier_defenses(scene: Node) -> void:
+	var carrier: Node2D = scene._find_ground_object("carrier_1")
+	var aboard: Array = carrier.onboard_defenses
+	_check("uçak gemisinde iki savunma: ESSM ve RAM", aboard.size() == 2 and aboard[0] == carrier.onboard_defense
+		and aboard[0].target_id == "sea_sparrow" and aboard[1].target_id == "ram" and aboard[1].instance_id == "carrier_1_defense_2"
+		and aboard.all(func(d): return scene._air_defenses.has(d) and not scene._ground_objects.has(d)), aboard.map(func(d): return d.instance_id))
+	_check("RAM 10 km ve 5.000 m, ESSM 15.000 m tavanlı", absf(aboard[1].weapon_range * scene._unit_m / 1000.0 - 10.0) < 0.2
+		and aboard[1].ceiling_m == 5000 and aboard[0].ceiling_m == 15000, [aboard[1].weapon_range, aboard[1].ceiling_m])
+	var essm: Node3D = scene.onboard_views[aboard[0].instance_id]
+	var ram: Node3D = scene.onboard_views[aboard[1].instance_id]
+	var ship: Node3D = scene.target_views["carrier_1"]
+	var model: Node3D = ship._model.get_child(0)
+	var deck: float = model.to_global(Vector3(0, 7.6, 0)).y
+	_check("ESSM dikey fırlatılır, RAM lançerden; çıkış noktaları ayrı ve güverte kenarında", essm.is_vertical_launch() and not ram.is_vertical_launch()
+		and essm.get_launch_point().distance_to(ram.get_launch_point()) > 10.0 * model.scale.x
+		and essm.get_launch_point().y < deck and essm.get_mast_point().y > deck, [essm.get_launch_point(), ram.get_launch_point(), deck])
+	var meshes: Array = model.find_children("*", "MeshInstance3D", true, false)
+	var size := AABB()
+	for mesh: MeshInstance3D in meshes:
+		size = size.merge(mesh.transform * mesh.get_aabb())
+	_check("model: boy 116 birim, güverte gövdeden geniş, ada sancakta, döner radar", absf(size.size.z - 116.0) < 3.0 and size.size.x > 30.0
+		and model.get_node_or_null("Radar") != null and model.get_node("Radar").position.x > 8.0 and meshes.size() < 24, [size.size, meshes.size()])
+	carrier.apply_damage(carrier.max_hp * 0.6)
+	scene.naval_patrol.update(30.0)
+	_check("gemi yarıdan çok hasar alınca iki savunma da susar", aboard.all(func(d): return d.is_disabled), aboard.map(func(d): return d.is_disabled))
 
 
 func _blasts(scene: Node) -> void:

@@ -1177,7 +1177,10 @@ func _setup_targets() -> void:
 				part = vehicles[0] if not vehicles.is_empty() else null
 				others = vehicles.slice(1)
 			var at: Vector2 = object.position
-			view.setup_part(object, part, Vector3(at.x, terrain.get_surface(at), at.y), object.get_visual_size(), part_effects, _part_scale,
+			var ground_y: float = terrain.get_surface(at)
+			if part != null and object.part.begins_with(Packages.FIELD_PART):   # köprü tabliyesi vadinin üstündedir (§171)
+				ground_y = maxf(ground_y, part.global_position.y)
+			view.setup_part(object, part, Vector3(at.x, ground_y, at.y), object.get_visual_size(), part_effects, _part_scale,
 				1.0 / _unit_m if _unit_m > 0.0 else 0.1,
 				others,
 				_target_enlarge("runways") if object.part.get_slice("/", 1) == "runways" else 1.0)   # öteki parçalar üssün ölçeğinde (§132)
@@ -1255,8 +1258,8 @@ func _fit_base_parts() -> void:
 func within_radar(object: Node2D) -> bool:
 	if _unit_m <= 0.0 or object.get("is_tracking") == true:   # kilitleyen savunma her uzaklıkta (§131)
 		return true
-	var onboard: Variant = object.get("onboard_defense")
-	if onboard != null and onboard.is_tracking and not onboard.is_disabled:
+	var onboard: Variant = object.get("onboard_defenses")
+	if onboard != null and (onboard as Array).any(func(d): return d.is_tracking and not d.is_disabled):
 		return true
 	var sensors: Dictionary = _aircraft.sensors
 	var reach: float = maxf(float(sensors["scan_radius"]), float(sensors["camera_range"])) * sight.sensor_factor() \

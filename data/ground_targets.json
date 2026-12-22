@@ -256,7 +256,8 @@
       "id": "carrier",
       "sprite_id": "",
       "max_hp": 600,
-      "onboard_defense": {"defense_id": "ram", "active_min_hp_percent": 50, "own": true},
+      "onboard_defense": {"defense_id": "sea_sparrow", "active_min_hp_percent": 50, "own": true, "mount": "vls"},
+      "onboard_extra": [{"defense_id": "ram", "active_min_hp_percent": 50, "mount": "launcher"}],
       "visual": { "shape": "ship", "size": 60, "size_m": 330, "color": "75808a", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
@@ -300,6 +301,19 @@
       "max_hp": 60,
       "blast": {"bursts": 12, "seconds": 5.0, "radius_m": 60},
       "visual": { "shape": "base_part", "size": 24, "size_m": 150, "color": "75808a", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
+    },
+    {
+      "id": "road_bridge",
+      "sprite_id": "",
+      "max_hp": 140,
+      "visual": { "shape": "base_part", "size": 48, "size_m": 480, "color": "8a8780", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },
