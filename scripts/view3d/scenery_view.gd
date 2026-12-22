@@ -8,10 +8,10 @@ const UnitMeshes := preload("res://scripts/view3d/unit_meshes.gd")
 const SitePlan := preload("res://scripts/view3d/site_plan.gd")
 const SoldierGroup := preload("res://scripts/view3d/soldier_group.gd")
 const Models := preload("res://scripts/view3d/models.gd")
+const Packages := preload("res://scripts/data/content_packages.gd")
 
-const TARGET_MESHES := ["tank", "howitzer", "armored"]   # hedef olan birlikte tek tek vurulan araçlar (§162)
 
-var batteries: Array = []   # {id, kind, position: Vector2, node: Node3D, units: araç sayısı, target: GroundObject ya da null}
+var batteries: Array = []   # {id, kind, position: Vector2, node: Node3D, units: araç sayısı, targets: [GroundObject]}
 var parts := {}             # hedef olan birlik kimliği → [MeshInstance3D] (araçlar, vurulma sırasıyla)
 
 
@@ -19,8 +19,14 @@ var parts := {}             # hedef olan birlik kimliği → [MeshInstance3D] (a
 ## soldier_settings: view3d.json › soldiers; piyade mevzisinde (`soldiers` sayısı verilmiş tür) devriye gezen askerler (§161).
 func build(items: Array, terrain: RefCounted, settings: Dictionary, unit: float, heat: Material = null,
 		soldier_settings: Dictionary = {}) -> void:
+	var tank_units := 0
 	for item in items:
 		var layout: Dictionary = settings[str(item["kind"])]
+		# Tank bataryasının tipi (§165): birlik kaydındaki `tank`; yoksa bataryalar sırayla Leopard, M60, Abrams olur.
+		var tank_type := ""
+		if layout["units"].any(func(u): return u["mesh"] == "tank"):
+			tank_type = str(item.get("tank", Packages.TANK_TYPES[tank_units % Packages.TANK_TYPES.size()]))
+			tank_units += 1
 		var at := Vector2(item["position"][0], item["position"][1])
 		var forward := SitePlan.facing(float(item["facing_deg"]))
 		var right := Vector2(-forward.y, forward.x)
@@ -34,10 +40,12 @@ func build(items: Array, terrain: RefCounted, settings: Dictionary, unit: float,
 			var offset := Vector2(spec["at"][0], spec["at"][1]) * unit   # sağa, öne (metre)
 			var point := right * offset.x + forward * offset.y
 			var yaw := atan2(-forward.x, -forward.y) - deg_to_rad(float(spec.get("yaw_deg", 0.0)))
-			var mesh := UnitMeshes.mesh(str(spec["mesh"]), deg_to_rad(float(spec.get("gun_deg", 0.0))), deg_to_rad(float(spec.get("turret_deg", 0.0))))
+			var mesh_kind := "tank_" + tank_type if spec["mesh"] == "tank" else str(spec["mesh"])
+			var mesh := UnitMeshes.mesh(mesh_kind, deg_to_rad(float(spec.get("gun_deg", 0.0))), deg_to_rad(float(spec.get("turret_deg", 0.0))))
 			if mesh == null:
 				continue
-			if item.has("target_id") and TARGET_MESHES.has(str(spec["mesh"])):   # hedef parçası: kendi düğümü olur
+			# Hedef parçası kendi düğümü olur: bataryada her tank ya da obüs (§166), piyade mevziinde zırhlı araçlar (§162).
+			if item.has("target_id") and str(spec["mesh"]) == str(Packages.UNIT_VEHICLES.get(str(item["kind"]), "armored")):
 				var vehicle := MeshInstance3D.new()
 				vehicle.mesh = mesh
 				vehicle.transform = _on_ground(terrain, at + point, yaw, Vector3(point.x, 0, point.y))
@@ -79,8 +87,8 @@ func build(items: Array, terrain: RefCounted, settings: Dictionary, unit: float,
 			gunner.position = Vector3(away.x, terrain.get_surface(at + away), away.y)
 			gunner.rotation.y = atan2(-forward.x, -forward.y)
 			holder.add_child(gunner)
-		batteries.append({"id": str(item["id"]), "kind": str(item["kind"]), "position": at, "node": holder, "soldiers": soldiers, "target": null,
-			"gunner": gunner,
+		batteries.append({"id": str(item["id"]), "kind": str(item["kind"]), "position": at, "node": holder, "soldiers": soldiers, "targets": [],
+			"gunner": gunner, "tank": tank_type,
 			"units": layout["units"].filter(func(u): return ["tank", "howitzer"].has(u["mesh"])).size()})
 
 
@@ -128,6 +136,14 @@ static func _gunner(spec: Dictionary, heat: Material) -> Node3D:
 	return node
 
 
+## Tank bataryasının tipi ("m60", "leopard", "abrams"); tank bataryası değilse boş.
+func tank_type(id: String) -> String:
+	for battery in batteries:
+		if battery["id"] == id:
+			return str(battery["tank"])
+	return ""
+
+
 ## Nişancının fırlatıcı ucu (dünya koordinatı); birlikte nişancı yoksa ya da mevzi susmuşsa null.
 func launch_point(id: String) -> Variant:
 	for battery in batteries:
@@ -140,13 +156,15 @@ func launch_point(id: String) -> Variant:
 ## aircraft_at: uçağın yeri; verilirse nişancılar ona döner.
 func update(is_revealed: Callable, game_delta := 0.0, aircraft_at: Variant = null) -> void:
 	for battery in batteries:
-		var target: Node2D = battery["target"]
-		battery["node"].visible = is_revealed.call(battery["position"]) or (target != null and target.visible)
+		var targets: Array = battery["targets"]
+		battery["node"].visible = is_revealed.call(battery["position"]) or targets.any(func(t): return t.visible)
 		if battery["soldiers"] != null:
-			battery["soldiers"].visible = target == null or target.hp > 0   # imha edilen mevzide asker kalmaz
+			battery["soldiers"].visible = targets.is_empty() or targets.any(func(t): return t.hp > 0)   # imha edilen mevzide asker kalmaz
+			if battery["node"].visible and battery["soldiers"].visible:
+				battery["soldiers"].update(game_delta)
 		var gunner: Node3D = battery["gunner"]
 		if gunner != null:   # mevzinin savunması sustuysa (§163) nişancı da yoktur
-			gunner.visible = target != null and target.onboard_defense != null and not target.onboard_defense.is_disabled
+			gunner.visible = not targets.is_empty() and targets[0].onboard_defense != null and not targets[0].onboard_defense.is_disabled
 			if gunner.visible and aircraft_at != null:
 				var to: Vector3 = (aircraft_at as Vector3) - gunner.global_position
 				var holder: Node3D = battery["node"]
@@ -155,9 +173,14 @@ func update(is_revealed: Callable, game_delta := 0.0, aircraft_at: Variant = nul
 				battery["soldiers"].update(game_delta)
 
 
-## Hedef olan birliği oyun nesnesine bağlar; araç düğümlerini döndürür (yoksa boş).
-func bind_target(id: String, target: Node2D) -> Array:
+## Hedefi birliğe bağlar; araç düğümlerini döndürür (yoksa boş). path: "<kimlik>" ya da "<kimlik>/<araç sırası>".
+func bind_target(path: String, target: Node2D) -> Array:
+	var id := path.get_slice("/", 0)
 	for battery in batteries:
 		if battery["id"] == id:
-			battery["target"] = target
-	return parts.get(id, [])
+			battery["targets"].append(target)
+	var vehicles: Array = parts.get(id, [])
+	if path.contains("/"):   # bataryanın tek aracı (§166)
+		var index := int(path.get_slice("/", 1))
+		return [vehicles[index]] if index < vehicles.size() else []
+	return vehicles

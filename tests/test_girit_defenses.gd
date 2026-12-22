@@ -111,19 +111,27 @@ func _init() -> void:
 	_check("birlikler mevziyle ve birbirleriyle çakışmıyor", clash.is_empty(), clash)
 	var infantry: Array = guards.filter(func(b): return b["kind"] == "infantry_position")
 	_check("piyade mevziinde askerler var, bataryada yok", infantry.all(func(b): return b["soldiers"] != null) and guards.filter(func(b): return b["kind"] != "infantry_position").all(func(b): return b["soldiers"] == null), infantry.map(func(b): return b["soldiers"]))
-	# Birlikler gerçek hedeftir (§162): araçlar tek tek yanar, imha edilen mevzide asker kalmaz.
-	var units: Array = guards.map(func(b): return scene._find_ground_object(b["id"]))
-	_check("birlikler vurulabilir hedef, savunma değil", units.all(func(u): return u != null and u.max_hp > 0 and not scene._air_defenses.has(u)), units)
-	var tanks: Node2D = scene._find_ground_object("s300_tanks_w")
+	# Birlikler gerçek hedeftir (§162, §166): bataryada her tank ve her obüs ayrı hedef, piyade mevzii tek hedef.
+	var units: Array = []
+	for b in guards:
+		units.append_array([scene._find_ground_object(b["id"])] if b["kind"] == "infantry_position" else range(1, 5).map(func(n): return scene._find_ground_object("%s_%d" % [b["id"], n])))
+	_check("19 hedef (8 tank, 8 obüs, 3 mevzi) vurulabilir, savunma değil", units.size() == 19 and units.all(func(u): return u != null and u.max_hp > 0 and not scene._air_defenses.has(u)), units)
+	var cirit: Dictionary = scene.catalog.get_munition("cirit")["game_stats"]
+	var tanks: Node2D = scene._find_ground_object("s300_tanks_w_1")
 	var tank_view: Node3D = scene.target_views[tanks.instance_id]
-	_check("tank bataryası beş araçla (dört tank, bir zırhlı) hedefe bağlı", tank_view._nodes.size() == 5 and tank_view._kind == "units"
-		and tank_view.global_position.distance_to(Vector3(tanks.position.x, tank_view.global_position.y, tanks.position.y)) < 0.1, tank_view._nodes.size())
-	tanks.apply_damage(tanks.max_hp / 2)
+	var battery_w: Dictionary = guards.filter(func(b): return b["id"] == "s300_tanks_w")[0]
+	_check("her tank kendi modeline bağlı tek hedef; adı tank tipini söyler", tank_view._nodes.size() == 1 and tank_view._kind == "units"
+		and tank_view.global_position.distance_to(Vector3(tanks.position.x, tank_view.global_position.y, tanks.position.y)) < 0.1
+		and (tank_view._nodes[0] as Node3D).global_position.distance_to(tank_view.global_position) < 1.0
+		and tanks.position.distance_to(battery_w["position"]) > 20.0 and tanks.display_name.contains("Leopard 2A4")
+		and scene._find_ground_object("s300_tanks_e_1").display_name.contains("M1A2"), [tank_view._nodes.size(), tanks.display_name, tanks.position])
+	var gun: Node2D = scene._find_ground_object("s300_guns_1_3")
+	_check("tek Cirit bir tankı ve bir obüsü devre dışı bırakır", tanks.max_hp <= int(cirit["damage"]) and gun.max_hp <= int(cirit["damage"]), [tanks.max_hp, gun.max_hp, cirit["damage"]])
+	tanks.apply_damage(int(cirit["damage"]))
 	tank_view.show_damage(tanks.get_state_index(), tanks.hp)
-	_check("yarı hasarda iki araç yanmış", tank_view._ruined == 2, tank_view._ruined)
-	tanks.apply_damage(tanks.max_hp)
-	tank_view.show_damage(tanks.get_state_index(), tanks.hp)
-	_check("imhada bütün araçlar yanmış", tanks.hp == 0 and tank_view._ruined == 5, [tanks.hp, tank_view._ruined])
+	var second: Node2D = scene._find_ground_object("s300_tanks_w_2")
+	_check("vurulan tank yanar, yanındaki sağlam kalır", tanks.hp == 0 and tank_view._ruined == 1 and second.hp == second.max_hp
+		and scene.target_views[second.instance_id]._ruined == 0, [tanks.hp, tank_view._ruined, second.hp])
 	# Piyade mevziinde omuzdan atılan füze (§163): FIM-92 Stinger, 4,8 km, kızılötesi; mevzi yarı hasarda susar.
 	var posts: Array = guards.filter(func(b): return b["kind"] == "infantry_position").map(func(b): return scene._find_ground_object(b["id"]))
 	var stingers: Array = posts.map(func(p): return p.onboard_defense)

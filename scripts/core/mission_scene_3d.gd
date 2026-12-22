@@ -1060,7 +1060,12 @@ func _setup_targets() -> void:
 			var part: Node3D = _base_part(object.part)
 			var others: Array = object.parts.slice(1).map(_base_part).filter(func(node): return node != null)
 			if object.part.begins_with(Packages.FIELD_PART):   # hedef olan kara birliği (§162): araçlar birlik görünümünde
-				var vehicles: Array = scenery.bind_target(object.part.trim_prefix(Packages.FIELD_PART), object)
+				var unit_path: String = str(object.part).trim_prefix(Packages.FIELD_PART)
+				var unit_id: String = unit_path.get_slice("/", 0)
+				var vehicles: Array = scenery.bind_target(unit_path, object)
+				var tank_name := str(_view_settings["scenery"].get("tank_names", {}).get(scenery.tank_type(unit_id), ""))
+				if tank_name != "":   # hedef yazısında tankın tipi (§165)
+					object.display_name = "%s · %s" % [object.display_name, tank_name]
 				part = vehicles[0] if not vehicles.is_empty() else null
 				others = vehicles.slice(1)
 			var at: Vector2 = object.position

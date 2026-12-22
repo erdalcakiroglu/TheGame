@@ -1,5 +1,6 @@
 extends RefCounted
 ## Yalnızca veri okur. Paketler motor betiği, sahne veya kaynak yolu seçemez.
+const ViewSettings := preload("res://scripts/view3d/view_settings.gd")   # birlik dizilişleri (§166)
 const MAP_FILES := ["map.json", "vegetation.json", "terrain.bin", "preview.png", "credits.txt"]
 const LANGS := ["tr", "en"]
 const MAX_JSON := 262144
@@ -598,6 +599,8 @@ func _mission(pack: Dictionary) -> Dictionary:
 
 
 const SCENERY_KINDS := ["tank_battery", "artillery_battery", "infantry_position"]   # kara birlikleri (KURALLAR §93, §161)
+const TANK_TYPES := ["leopard", "m60", "abrams"]   # tank bataryasının tipi (§165); verilmezse sırayla dağıtılır
+const UNIT_VEHICLES := {"tank_battery": "tank", "artillery_battery": "howitzer"}   # bataryada tek tek hedef olan araç (§166)
 const FIELD_PART := "field/units/"   # hedef olan birliğin parça yolu öneki (§162)
 const PART_LISTS := {"naval_bases": ["piers", "ships", "buildings"], "air_bases": ["runways", "shelters", "buildings", "aircraft"]}
 
@@ -692,24 +695,47 @@ func _scenery(list: Variant, map: Dictionary) -> Variant:
 				or not _point(item.get("position"), map.world_size) or not _number(item.get("facing_deg"), 0.0, 360.0):
 			return null
 		for key: String in item.keys():
-			if key not in ["id", "kind", "position", "facing_deg", "target_id"]:
+			if key not in ["id", "kind", "position", "facing_deg", "target_id", "tank"]:
 				return null
 		if item.has("target_id") and not _id(item.target_id):
+			return null
+		if item.has("tank") and (item.kind != "tank_battery" or item.tank not in TANK_TYPES):
 			return null
 		seen[item.id] = true
 		var unit := {"id": item.id, "kind": item.kind, "position": item.position.duplicate(), "facing_deg": float(item.facing_deg)}
 		if item.has("target_id"):   # vurulabilir birlik (§162): araçları tek tek hedef parçasıdır
 			unit["target_id"] = item.target_id
+		if item.has("tank"):
+			unit["tank"] = item.tank
 		units.append(unit)
 	return units
 
 
-## Hedef olan birliklerin hedef kayıtları (KURALLAR §162). Parça yolu "field/units/<kimlik>": model birlik görünümündedir.
+## Hedef olan birliklerin hedef kayıtları (KURALLAR §162, §166). Parça yolu "field/units/<kimlik>" (birlik tek hedef) ya da
+## "field/units/<kimlik>/<sıra>" (bataryanın tek aracı); model birlik görünümündedir.
 static func _unit_targets(units: Array) -> Array:
+	var view: Dictionary = ViewSettings.read()
+	var layouts: Dictionary = view.get("scenery", {})
+	var scale := float(view.get("model_scale", 1.0))
 	var spawns := []
 	for unit: Dictionary in units:
-		if unit.has("target_id"):
+		if not unit.has("target_id"):
+			continue
+		var mesh := str(UNIT_VEHICLES.get(unit.kind, ""))
+		if mesh == "":   # birlik tek hedeftir (piyade mevzii)
 			spawns.append({"id": unit.id, "target_id": unit.target_id, "part": FIELD_PART + str(unit.id), "position": unit.position.duplicate()})
+			continue
+		# Tank ve topçu bataryası (§166): her araç ayrı hedeftir; yeri dizilişten (view3d.json › scenery) hesaplanır.
+		var forward := Vector2.UP.rotated(deg_to_rad(float(unit.facing_deg)))
+		var right := Vector2(-forward.y, forward.x)
+		var index := 0
+		for spec: Dictionary in layouts.get(unit.kind, {}).get("units", []):
+			if spec.get("mesh") != mesh:
+				continue
+			var at := Vector2(unit.position[0], unit.position[1]) + (right * float(spec.at[0]) + forward * float(spec.at[1])) * scale
+			spawns.append({"id": "%s_%d" % [unit.id, index + 1], "target_id": unit.target_id,
+				"part": "%s%s/%d" % [FIELD_PART, unit.id, index], "position": [at.x, at.y]})
+			index += 1
 	return spawns
 
 

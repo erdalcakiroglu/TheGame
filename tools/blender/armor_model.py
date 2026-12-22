@@ -3,12 +3,13 @@
 Kullanım (proje kökünden):
     blender -b --factory-startup -P tools/blender/armor_model.py -- assets/models/ground/armor.glb
 
-Genel tiplerdir (gerçek bir ürünün kopyası değildir; işaret ve yazı yoktur). Koordinatlar Godot düzenindedir
-(x sağ, y yukarı, burun -z, metre); palet altı y = 0. Palet ve tekerler korkut_model.py'den ölçüleri değiştirilerek
-kullanılır. Üç model tek dosyadadır, AO pişirmesinde birbirini gölgelemesin diye x boyunca aralıklı kurulur; her
-birinin yeri "<ad>Origin" noktasıdır:
-- "Tank": alçak gövdeli ana muharebe tankı; kama önlü kule, 120 mm düz namlu (duman tahliye şişkinliği, ısı gömleği),
-  yan etekler, arkada motor ızgarası, kule arkasında sepet, komutan kapağı, makineli tüfek, sis atıcılar, antenler.
+Tanklar gerçek tiplerin ölçü ve biçimine göre kurulur (kullanıcı kararı, 22 Aralık 2026); obüs ve siper genel tiptir.
+İşaret ve yazı yoktur. Koordinatlar Godot düzenindedir (x sağ, y yukarı, burun -z, metre); palet altı y = 0. Palet ve
+tekerler korkut_model.py'den ölçüleri değiştirilerek kullanılır. Modeller tek dosyadadır, AO pişirmesinde birbirini
+gölgelemesin diye x boyunca aralıklı kurulur; her birinin yeri "<ad>Origin" noktasıdır:
+- "TankM60": M60A3 (gövde 6,95 m). Yüksek döküm gövde, eteksiz altı teker, iğne burunlu yuvarlak kule, iri kubbe, 105 mm.
+- "TankLeopard": Leopard 2A4 (7,72 m). Alçak gövde, önü kalın etekler, iki yuvarlak fan, dik yüzlü kutu kule, 120 mm.
+- "TankAbrams": M1A2 Abrams (7,93 m). Çok alçak geniş gövde, boydan boya etek, eğik yanaklı geniş kule, uzun sepet, 120 mm.
 - "Howitzer": paletli kundağı motorlu 155 mm obüs; iri köşeli arka kule, uzun namlu ve çift bölmeli namlu ağzı freni,
   yürüyüş desteği, yan dolaplar, tavanda makineli tüfek.
 - "Berm": aracın çevresinde arkası açık, at nalı biçimli toprak siper ve önünde kum torbaları.
@@ -91,77 +92,196 @@ def antenna(name, at, root, height=2.4):
     cylinder(name, foot, foot + Vector((0, height, 0.15)), 0.014, "dark", root, sides=5)
 
 
-# --- Tank ---------------------------------------------------------------------------------------
+# --- Tanklar ------------------------------------------------------------------------------------
 
-def build_tank(root):
-    gear(1.38, 0.6, [-2.45, -1.63, -0.81, 0.01, 0.83, 1.65, 2.47], 0.35, (3.25, 0.62, 0.33), (-3.2, 0.62, 0.31))
-    deck = 1.52
-    # Gövde: kama ön, düz güverte, hafif yükselen motor bölmesi
-    solid("HullUpper", sym([(1.1, 1.02, -3.75), (1.1, 1.14, -3.72), (1.72, 1.1, -3.1), (1.72, deck - 0.12, -1.9), (1.6, deck, -1.8),
-                            (1.6, deck, 1.4), (1.6, deck + 0.14, 1.75), (1.6, deck + 0.14, 3.55), (1.72, deck - 0.1, 3.6),
-                            (1.6, 1.0, 3.7), (1.72, 1.0, -3.0)]), "paint", root)
-    solid("HullLower", sym([(1.02, 0.46, -2.7), (1.02, 0.98, -3.72), (1.02, 1.05, -3.6), (1.02, 1.05, 3.55), (1.02, 0.46, 3.1)]), "paint", root)
+def gun(root, trun, tip_z, radius, evacuator, bands, shield):
+    """Yatay namlu: kalkan (shield: [(z, r), ...]), namlu, duman tahliye şişkinliği (z0, z1, r), kuşaklar, ağız."""
+    g = P(*trun)
+    tube("GunShield", [(g + Vector((0, 0, z)), r) for z, r in shield], "paint", root, sides=16)
+    start = shield[-1][0] + 0.1
+    tube("GunBarrel", [(g + Vector((0, 0, start)), radius * 1.12), (g + Vector((0, 0, (start + tip_z) * 0.5)), radius * 1.05),
+                       (g + Vector((0, 0, tip_z)), radius)], "paint", root, sides=14)
+    z0, z1, r = evacuator
+    tube("GunEvacuator", [(g + Vector((0, 0, z0 + 0.12)), radius), (g + Vector((0, 0, z0)), r), (g + Vector((0, 0, z1)), r),
+                          (g + Vector((0, 0, z1 - 0.12)), radius)], "paint", root, sides=14)
+    for k, z in enumerate(bands):
+        cylinder("GunBand%d" % k, g + Vector((0, 0, z)), g + Vector((0, 0, z - 0.06)), radius * 1.2, "dark", root, sides=12)
+    cylinder("GunMuzzle", g + Vector((0, 0, tip_z + 0.05)), g + Vector((0, 0, tip_z - 0.12)), radius * 1.1, "dark", root, sides=14)
+
+
+def lamps(root, x, y, z):
     for side, tag in ((-1, "L"), (1, "R")):
-        # Yan etekler: ön iki levha kalın, arkası ince; alt kenarı kesik
-        x = side * 1.76
-        for k in range(6):
-            z0 = -3.15 + k * 1.1
-            thick = 0.09 if k < 2 else 0.045
-            lo, hi = sorted((x, x + side * thick))
-            box("HullSkirt%s%d" % (tag, k), P(lo, 0.72 if k < 5 else 0.82, z0), P(hi, 1.36, z0 + 1.07), "paint", root)
-        # Çamurluk üstü dolaplar, far, çeki kancası, egzoz ızgarası
-        lo, hi = sorted((side * 1.3, side * 1.7))
-        box("HullBin" + tag, P(lo, deck - 0.02, 0.2), P(hi, deck + 0.2, 1.5), "paint", root)
-        box("HullLamp" + tag, P(side * 1.25 - 0.12, 1.2, -3.5), P(side * 1.25 + 0.12, 1.36, -3.36), "glass", root)
-        box("HullLampGuard" + tag, P(side * 1.25 - 0.17, 1.14, -3.42), P(side * 1.25 + 0.17, 1.42, -3.28), "paint", root)
-        box("HullTow" + tag, P(side * 0.7 - 0.08, 0.78, -3.72), P(side * 0.7 + 0.08, 0.92, -3.55), "dark", root)
-        box("HullExhaust" + tag, P(side * 1.05 - 0.4, 1.12, 3.62), P(side * 1.05 + 0.4, 1.46, 3.76), "grille", root)
-        cylinder("HullFan" + tag, P(side * 0.75, deck + 0.13, 2.85), P(side * 0.75, deck + 0.17, 2.85), 0.5, "grille", root, sides=22)
-        cylinder("HullCable" + tag, P(side * 1.5, deck + 0.05, -1.7), P(side * 1.5, deck + 0.05, 0.1), 0.03, "dark", root, sides=6)
-    for k in range(7):
-        box("HullSlat%d" % k, P(-1.2, deck + 0.13, 1.85 + k * 0.07), P(1.2, deck + 0.16, 1.88 + k * 0.07), "grille", root)
-    box("HullHatch", P(0.35, deck - 0.02, -1.95), P(0.95, deck + 0.07, -1.4), "paint", root)
+        box("HullLamp" + tag, P(side * x - 0.12, y, z - 0.14), P(side * x + 0.12, y + 0.16, z), "glass", root)
+        box("HullLampGuard" + tag, P(side * x - 0.17, y - 0.06, z - 0.06), P(side * x + 0.17, y + 0.22, z + 0.08), "paint", root)
+
+
+def rack(root, x, y, z0, z1, rows=5):
+    """Kule arkası sepet: yatay çubuklar ve içinde branda rulosu."""
+    for k in range(rows):
+        yy = y + k * 0.13
+        box("TurretRack%d" % k, P(-x, yy, z0), P(x, yy + 0.03, z1), "dark", root)
+    solid("TurretRoll", sym([(x - 0.25, y + 0.04, z0 + 0.05), (x - 0.25, y + 0.04, z1 - 0.07), (x - 0.3, y + 0.46, z0 + 0.1),
+                             (x - 0.3, y + 0.46, z1 - 0.12)]), "tarp", root)
+
+
+def build_m60(root):
+    """M60A3: yüksek döküm gövde, kayık burun, eteksiz altı teker ve üç taşıyıcı makara, iğne burunlu yuvarlak
+    döküm kule, sağda iri komutan kubbesi, 105 mm namlu (şişkinlik ortada), kule arkasında sepet."""
+    gear(1.44, 0.6, [-2.2, -1.36, -0.52, 0.32, 1.16, 2.0], 0.34, (2.95, 0.72, 0.32), (-3.0, 0.66, 0.3))
+    deck = 1.58
+    solid("HullUpper", sym([(0.55, 0.92, -3.5), (1.15, 1.0, -3.28), (0.6, 1.32, -3.3), (1.3, 1.38, -2.85), (1.48, 1.28, -2.6),
+                            (1.5, deck, -1.85), (1.5, deck, 1.25), (1.5, deck + 0.2, 1.55), (1.5, deck + 0.2, 3.42),
+                            (1.5, 1.02, 3.5), (1.5, 1.02, -2.5)]), "paint", root)
+    solid("HullLower", sym([(1.06, 0.48, -2.7), (1.06, 0.95, -3.45), (1.06, 1.05, -3.3), (1.06, 1.05, 3.45), (1.06, 0.48, 3.0)]), "paint", root)
+    for side, tag in ((-1, "L"), (1, "R")):
+        lo, hi = sorted((side * 1.1, side * 1.78))
+        box("HullFender" + tag, P(lo, 1.2, -3.25), P(hi, 1.25, 3.45), "paint", root)
+        lo, hi = sorted((side * 1.52, side * 1.78))
+        box("HullBinA" + tag, P(lo, 1.25, -2.3), P(hi, 1.55, -1.2), "paint", root)
+        box("HullBinB" + tag, P(lo, 1.25, -1.1), P(hi, 1.55, 0.0), "paint", root)
+        box("HullAirCleaner" + tag, P(lo, 1.25, 0.3), P(hi, 1.68, 1.35), "paint", root)
+        for k, z in enumerate((-1.3, 0.0, 1.3)):   # taşıyıcı makaralar
+            cylinder("HullRoller%s%d" % (tag, k), P(side * 1.44 - 0.2, 1.02, z), P(side * 1.44 + 0.2, 1.02, z), 0.13, "rubber", root, sides=12)
+        box("HullTow" + tag, P(side * 0.6 - 0.08, 0.78, -3.5), P(side * 0.6 + 0.08, 0.92, -3.36), "dark", root)
+        box("HullGrilleDoor" + tag, P(side * 0.7 - 0.62, 1.04, 3.5), P(side * 0.7 + 0.62, 1.74, 3.58), "grille", root)
+    lamps(root, 1.2, 1.3, -3.05)
+    for k in range(9):
+        box("HullSlat%d" % k, P(-1.3, deck + 0.2, 1.7 + k * 0.19), P(1.3, deck + 0.23, 1.8 + k * 0.19), "grille", root)
+    box("HullHatch", P(-0.32, deck - 0.02, -2.5), P(0.32, deck + 0.06, -1.95), "paint", root)
     for k in range(3):
-        box("HullPeriscope%d" % k, P(0.4 + k * 0.19, deck + 0.02, -2.02), P(0.53 + k * 0.19, deck + 0.09, -1.95), "glass", root)
-    for k in range(6):   # ön zırhta yedek palet baklaları
-        box("HullSpare%d" % k, P(-0.95 + k * 0.33, 1.2, -3.2), P(-0.68 + k * 0.33, 1.27, -2.85), "rubber", root)
+        box("HullPeriscope%d" % k, P(-0.27 + k * 0.19, deck + 0.02, -2.58), P(-0.14 + k * 0.19, deck + 0.09, -2.5), "glass", root)
     kk.build_running_gear("", root)
-    # Kule
-    ring = (0.0, deck, -0.35)
-    trun = (0.0, deck + 0.42, -1.75)
+    ring = (0.0, deck, -0.5)
+    trun = (0.0, deck + 0.62, -2.05)
+    turret_marks(ring, trun, root)
+    b = deck + 0.04
+    cylinder("TurretRingBase", P(0, deck - 0.02, -0.5), P(0, b + 0.12, -0.5), 1.12, "paint", root, sides=28)
+    tube("TurretBody", [(P(0, b + 0.58, -2.5), 0.4), (P(0, b + 0.6, -2.0), 0.85), (P(0, b + 0.6, -1.1), 1.28), (P(0, b + 0.6, -0.2), 1.46),
+                        (P(0, b + 0.6, 0.7), 1.4), (P(0, b + 0.58, 1.5), 1.12), (P(0, b + 0.55, 2.15), 0.72)], "paint", root, sides=22, squash=0.4)
+    top = b + 1.14
+    cylinder("TurretCupola", P(0.55, top - 0.12, 0.15), P(0.55, top + 0.38, 0.15), 0.44, "paint", root, sides=18)   # M19 kubbesi
+    cylinder("TurretCupolaTop", P(0.55, top + 0.38, 0.15), P(0.55, top + 0.5, 0.15), 0.34, "paint", root, sides=18)
+    for k in range(6):
+        ang = 2 * math.pi * k / 6
+        c = P(0.55, top + 0.26, 0.15) + Vector((math.cos(ang) * 0.43, 0, math.sin(ang) * 0.43))
+        box("TurretCupolaGlass%d" % k, c - Vector((0.07, 0.05, 0.07)), c + Vector((0.07, 0.05, 0.07)), "glass", root)
+    cylinder("TurretCupolaGun", P(0.55, top + 0.26, -0.2), P(0.55, top + 0.3, -1.35), 0.03, "dark", root, sides=8)
+    hatch("TurretHatchB", (-0.6, top - 0.1, 0.25), 0.34, root)
+    for side, tag in ((-1, "L"), (1, "R")):   # telemetre kulakları, sis atıcılar
+        cylinder("TurretEar" + tag, P(side * 1.2, b + 0.92, -0.75), P(side * 1.52, b + 0.92, -0.75), 0.13, "paint", root, sides=12)
+        smoke("TurretSmoke" + tag, (side * 1.45, b + 0.55, -0.1), side, root, count=6)
+    box("TurretSight", P(0.2, top - 0.1, -1.15), P(0.6, top + 0.12, -0.75), "paint", root)
+    box("TurretSightGlass", P(0.26, top - 0.04, -1.17), P(0.54, top + 0.08, -1.14), "glass", root)
+    rack(root, 1.15, b + 0.2, 1.95, 2.75)
+    antenna("TurretAntennaL", (-0.95, top - 0.2, 1.6), root)
+    antenna("TurretAntennaR", (0.95, top - 0.2, 1.6), root)
+    gun(root, trun, -5.35, 0.08, (-2.75, -3.45, 0.14), (-1.4, -2.1, -4.0, -4.7), [(0.25, 0.42), (-0.25, 0.36), (-0.75, 0.16)])
+
+
+def build_leopard(root):
+    """Leopard 2A4: alçak gövde, uzun eğik ön zırh, yedi teker, önü kalın yan etekler, motor güvertesinde iki yuvarlak
+    fan; dik yüzlü kutu kule, önde sağda nişangâh oyuğu, solda komutan periskopu, 120 mm namlu."""
+    gear(1.42, 0.63, [-2.62, -1.76, -0.9, -0.04, 0.82, 1.68, 2.54], 0.35, (3.38, 0.66, 0.33), (-3.38, 0.64, 0.31))
+    deck = 1.46
+    solid("HullUpper", sym([(1.2, 0.98, -3.86), (1.2, 1.1, -3.84), (1.76, 1.08, -3.4), (1.76, deck - 0.06, -2.05), (1.66, deck, -1.95),
+                            (1.66, deck, 3.7), (1.76, deck - 0.08, 3.75), (1.76, 1.0, 3.8), (1.76, 1.0, -3.3)]), "paint", root)
+    solid("HullLower", sym([(1.04, 0.46, -2.9), (1.04, 0.95, -3.82), (1.04, 1.05, -3.7), (1.04, 1.05, 3.75), (1.04, 0.46, 3.3)]), "paint", root)
+    for side, tag in ((-1, "L"), (1, "R")):
+        x = side * 1.78
+        for k in range(7):
+            z0 = -3.4 + k * 1.02
+            heavy = k < 3
+            lo, hi = sorted((x, x + side * (0.11 if heavy else 0.04)))
+            box("HullSkirt%s%d" % (tag, k), P(lo, 0.6 if heavy else 0.78, z0), P(hi, 1.38, z0 + 0.99), "paint", root)
+        cylinder("HullFan" + tag, P(side * 0.8, deck, 2.75), P(side * 0.8, deck + 0.05, 2.75), 0.62, "grille", root, sides=24)
+        cylinder("HullFanHub" + tag, P(side * 0.8, deck + 0.05, 2.75), P(side * 0.8, deck + 0.08, 2.75), 0.18, "paint", root, sides=14)
+        cylinder("HullExhaust" + tag, P(side * 1.2, 1.2, 3.78), P(side * 1.2, 1.2, 3.86), 0.24, "grille", root, sides=16)
+        box("HullTow" + tag, P(side * 0.7 - 0.08, 0.78, -3.86), P(side * 0.7 + 0.08, 0.92, -3.7), "dark", root)
+        cylinder("HullCable" + tag, P(side * 1.5, deck + 0.04, 0.4), P(side * 1.5, deck + 0.04, 2.0), 0.03, "dark", root, sides=6)
+    lamps(root, 1.3, 1.16, -3.55)
+    box("HullRearGrille", P(-0.75, 1.02, 3.78), P(0.75, 1.4, 3.84), "grille", root)
+    box("HullHatch", P(0.45, deck - 0.02, -2.15), P(1.1, deck + 0.07, -1.55), "paint", root)
+    for k in range(3):
+        box("HullPeriscope%d" % k, P(0.5 + k * 0.2, deck + 0.02, -2.22), P(0.64 + k * 0.2, deck + 0.09, -2.15), "glass", root)
+    kk.build_running_gear("", root)
+    ring = (0.0, deck, -0.3)
+    trun = (0.0, deck + 0.48, -2.1)
     turret_marks(ring, trun, root)
     b = deck + 0.06
-    cylinder("TurretRingBase", P(0, deck - 0.02, -0.35), P(0, b + 0.06, -0.35), 1.12, "paint", root, sides=28)
-    solid("TurretBody", sym([(0.42, b + 0.05, -2.55), (0.42, b + 0.5, -2.3), (1.5, b + 0.05, -1.15), (1.42, b + 0.72, -0.9), (0.5, b + 0.78, -1.1),
-                             (1.5, b + 0.05, 1.2), (1.38, b + 0.78, 1.2), (1.2, b + 0.2, 2.1), (1.15, b + 0.74, 2.1)]), "paint", root)
-    box("TurretMantlet", P(-0.42, b + 0.12, -2.3), P(0.42, b + 0.66, -1.4), "paint", root)
+    cylinder("TurretRingBase", P(0, deck - 0.02, -0.3), P(0, b + 0.06, -0.3), 1.15, "paint", root, sides=28)
+    solid("TurretBody", sym([(1.5, b + 0.02, -2.3), (1.5, b + 0.84, -2.22), (1.62, b + 0.02, 0.9), (1.62, b + 0.9, 0.9), (1.5, b + 0.9, -1.9)]), "paint", root)
+    solid("TurretBustle", sym([(1.5, b + 0.14, 0.9), (1.5, b + 0.9, 0.9), (1.38, b + 0.14, 2.5), (1.38, b + 0.86, 2.5)]), "paint", root)
+    box("TurretMantlet", P(-0.4, b + 0.1, -2.42), P(0.4, b + 0.72, -2.2), "paint", root)
+    box("TurretEmes", P(0.6, b + 0.52, -2.33), P(1.2, b + 0.82, -2.2), "glass", root)        # nişancı nişangâhı oyuğu
+    box("TurretEmesHood", P(0.55, b + 0.82, -2.32), P(1.25, b + 0.9, -1.9), "paint", root)
+    cylinder("TurretPeri", P(-0.45, b + 0.9, -1.0), P(-0.45, b + 1.32, -1.0), 0.17, "paint", root, sides=14)   # PERI R17
+    box("TurretPeriGlass", P(-0.55, b + 1.08, -1.2), P(-0.35, b + 1.26, -1.15), "glass", root)
+    hatch("TurretHatchA", (0.55, b + 0.9, -0.1), 0.37, root)
+    hatch("TurretHatchB", (-0.6, b + 0.9, 0.2), 0.34, root)
+    machine_gun("TurretMg", (-0.6, b + 1.05, -0.25), root)
     for side, tag in ((-1, "L"), (1, "R")):
-        smoke("TurretSmoke" + tag, (side * 1.42, b + 0.35, 0.25), side, root)
-        lo, hi = sorted((side * 1.36, side * 1.5))
-        box("TurretSideBox" + tag, P(lo, b + 0.2, 0.7), P(hi, b + 0.62, 1.7), "paint", root)
-    box("TurretSight", P(0.45, b + 0.74, -0.95), P(0.95, b + 1.02, -0.45), "paint", root)       # nişancı periskopu
-    box("TurretSightGlass", P(0.52, b + 0.8, -0.97), P(0.88, b + 0.97, -0.94), "glass", root)
-    cylinder("TurretPano", P(0.5, b + 0.74, 0.0), P(0.5, b + 1.22, 0.0), 0.17, "paint", root, sides=14)   # komutan periskopu
-    box("TurretPanoGlass", P(0.4, b + 0.98, -0.2), P(0.6, b + 1.16, -0.15), "glass", root)
-    hatch("TurretHatchA", (0.6, b + 0.74, 0.7), 0.36, root)
-    hatch("TurretHatchB", (-0.6, b + 0.74, 0.6), 0.34, root)
-    machine_gun("TurretMg", (-0.6, b + 0.9, 0.12), root)
-    # Arka sepet ve yükü
-    for k in range(5):
-        y = b + 0.16 + k * 0.13
-        box("TurretRack%d" % k, P(-1.2, y, 2.1), P(1.2, y + 0.03, 2.62), "dark", root)
-    solid("TurretRoll", sym([(0.95, b + 0.2, 2.15), (0.95, b + 0.2, 2.55), (0.9, b + 0.62, 2.2), (0.9, b + 0.62, 2.5)]), "tarp", root)
-    antenna("TurretAntennaL", (-1.05, b + 0.74, 1.95), root)
-    antenna("TurretAntennaR", (1.05, b + 0.74, 1.95), root)
-    # Namlu: yatay; duman tahliye şişkinliği ortada
-    g = P(*trun)
-    tube("GunShield", [(g + Vector((0, 0, 0.1)), 0.3), (g + Vector((0, 0, -0.75)), 0.2)], "paint", root, sides=16)
-    tube("GunBarrel", [(g + Vector((0, 0, -0.6)), 0.125), (g + Vector((0, 0, -2.5)), 0.115), (g + Vector((0, 0, -5.05)), 0.1)], "paint", root, sides=14)
-    tube("GunEvacuator", [(g + Vector((0, 0, -2.45)), 0.12), (g + Vector((0, 0, -2.6)), 0.19), (g + Vector((0, 0, -3.15)), 0.19),
-                          (g + Vector((0, 0, -3.3)), 0.12)], "paint", root, sides=14)
-    for k, z in enumerate((-1.3, -1.95, -3.75, -4.45)):
-        cylinder("GunBand%d" % k, g + Vector((0, 0, z)), g + Vector((0, 0, z - 0.06)), 0.135, "dark", root, sides=12)
-    cylinder("GunMuzzle", g + Vector((0, 0, -5.0)), g + Vector((0, 0, -5.2)), 0.118, "dark", root, sides=14)
+        smoke("TurretSmoke" + tag, (side * 1.6, b + 0.4, 1.3), side, root, count=8)
+        lo, hi = sorted((side * 1.4, side * 1.62))
+        box("TurretSideBox" + tag, P(lo, b + 0.25, 2.5), P(hi, b + 0.8, 3.05), "paint", root)
+    box("TurretRearBox", P(-1.3, b + 0.2, 2.5), P(1.3, b + 0.82, 2.95), "paint", root)
+    antenna("TurretAntennaL", (-1.2, b + 0.88, 2.2), root)
+    antenna("TurretAntennaR", (1.2, b + 0.88, 2.2), root)
+    gun(root, trun, -3.75, 0.105, (-1.55, -2.25, 0.18), (-0.85, -1.4, -2.75, -3.3), [(0.1, 0.34), (-0.35, 0.3), (-0.6, 0.2)])
+
+
+def build_abrams(root):
+    """M1A2 Abrams: çok alçak ve geniş gövde, neredeyse yatay ön zırh, yedi teker, boydan boya zırh etek, arkada büyük
+    egzoz ızgarası; geriye süpürülmüş eğik yanaklı alçak geniş kule, uzun arka sepet, solda bağımsız termal görüş
+    kulesi, sağda komutan kubbesi ve ağır makineli tüfek, 120 mm namlu."""
+    gear(1.42, 0.63, [-2.78, -1.9, -1.02, -0.14, 0.74, 1.62, 2.5], 0.32, (3.42, 0.7, 0.33), (-3.52, 0.62, 0.3))
+    deck = 1.36
+    solid("HullUpper", sym([(1.25, 0.94, -3.96), (1.25, 1.04, -3.94), (1.76, 1.06, -3.5), (1.76, deck - 0.05, -2.75), (1.66, deck, -2.6),
+                            (1.66, deck, 1.3), (1.66, deck + 0.14, 1.6), (1.66, deck + 0.14, 3.85), (1.76, deck, 3.9),
+                            (1.76, 0.98, 3.96), (1.76, 0.98, -3.4)]), "paint", root)
+    solid("HullLower", sym([(1.04, 0.44, -3.0), (1.04, 0.9, -3.92), (1.04, 1.02, -3.8), (1.04, 1.02, 3.9), (1.04, 0.44, 3.4)]), "paint", root)
+    for side, tag in ((-1, "L"), (1, "R")):
+        x = side * 1.78
+        for k in range(7):
+            z0 = -3.5 + k * 1.04
+            lo, hi = sorted((x, x + side * 0.07))
+            box("HullSkirt%s%d" % (tag, k), P(lo, 0.62, z0), P(hi, 1.32, z0 + 1.01), "paint", root)
+        box("HullTow" + tag, P(side * 0.75 - 0.08, 0.74, -3.96), P(side * 0.75 + 0.08, 0.88, -3.8), "dark", root)
+        box("HullGrilleSide" + tag, P(side * 1.12 - 0.42, 1.02, 3.94), P(side * 1.12 + 0.42, 1.44, 4.0), "grille", root)
+    lamps(root, 1.35, 1.1, -3.6)
+    box("HullGrille", P(-0.62, 1.0, 3.94), P(0.62, 1.48, 4.02), "grille", root)
+    for k in range(10):
+        box("HullSlat%d" % k, P(-1.4, deck + 0.14, 1.75 + k * 0.2), P(1.4, deck + 0.17, 1.86 + k * 0.2), "grille", root)
+    box("HullHatch", P(-0.34, deck - 0.02, -2.95), P(0.34, deck + 0.06, -2.4), "paint", root)   # sürücü ortada
+    for k in range(3):
+        box("HullPeriscope%d" % k, P(-0.28 + k * 0.2, deck + 0.02, -3.02), P(-0.14 + k * 0.2, deck + 0.09, -2.95), "glass", root)
+    kk.build_running_gear("", root)
+    ring = (0.0, deck, -0.55)
+    trun = (0.0, deck + 0.42, -2.35)
+    turret_marks(ring, trun, root)
+    b = deck + 0.05
+    cylinder("TurretRingBase", P(0, deck - 0.02, -0.55), P(0, b + 0.05, -0.55), 1.15, "paint", root, sides=28)
+    solid("TurretBody", sym([(0.48, b + 0.02, -2.8), (0.48, b + 0.6, -2.6), (1.78, b + 0.02, -1.0), (1.72, b + 0.78, -0.85), (0.6, b + 0.8, -1.3),
+                             (1.78, b + 0.02, 1.3), (1.72, b + 0.82, 1.3)]), "paint", root)
+    solid("TurretBustle", sym([(1.72, b + 0.16, 1.3), (1.72, b + 0.82, 1.3), (1.6, b + 0.16, 3.0), (1.55, b + 0.78, 3.0)]), "paint", root)
+    box("TurretMantlet", P(-0.46, b + 0.08, -2.85), P(0.46, b + 0.6, -2.5), "paint", root)
+    box("TurretDoghouse", P(0.45, b + 0.8, -1.25), P(1.05, b + 1.12, -0.6), "paint", root)       # nişancı birincil nişangâhı
+    box("TurretDoghouseGlass", P(0.52, b + 0.86, -1.27), P(0.98, b + 1.06, -1.24), "glass", root)
+    cylinder("TurretCitv", P(-0.75, b + 0.8, -0.9), P(-0.75, b + 1.3, -0.9), 0.2, "paint", root, sides=14)   # bağımsız termal görüş
+    box("TurretCitvGlass", P(-0.87, b + 1.02, -1.13), P(-0.63, b + 1.24, -1.08), "glass", root)
+    hatch("TurretHatchA", (0.6, b + 0.82, 0.25), 0.4, root)
+    hatch("TurretHatchB", (-0.62, b + 0.82, 0.45), 0.34, root)
+    machine_gun("TurretMg", (0.6, b + 1.02, -0.2), root)
+    machine_gun("TurretMgB", (-0.62, b + 0.98, 0.0), root)
+    for side, tag in ((-1, "L"), (1, "R")):
+        lo, hi = sorted((side * 1.74, side * 1.9))
+        box("TurretSmoke" + tag, P(lo, b + 0.3, -0.5), P(hi, b + 0.62, 0.0), "dark", root)       # sis atıcı kutusu
+        box("TurretSideBox" + tag, P(lo, b + 0.22, 0.3), P(hi, b + 0.66, 1.6), "paint", root)
+        box("TurretRailSide" + tag, P(lo - 0.02, b + 0.74, 1.4), P(hi, b + 0.78, 3.55), "dark", root)
+    rack(root, 1.55, b + 0.2, 3.0, 3.55)
+    cylinder("TurretWind", P(0, b + 0.8, 2.6), P(0, b + 1.35, 2.6), 0.035, "dark", root, sides=6)   # rüzgâr algılayıcı
+    antenna("TurretAntennaL", (-1.4, b + 0.8, 2.8), root)
+    antenna("TurretAntennaR", (1.4, b + 0.8, 2.8), root)
+    gun(root, trun, -3.5, 0.105, (-1.5, -2.2, 0.19), (-0.9, -2.7, -3.1), [(0.1, 0.36), (-0.4, 0.3), (-0.65, 0.2)])
 
 
 # --- Obüs ---------------------------------------------------------------------------------------
@@ -259,7 +379,8 @@ def build_berm(root):
 def main():
     out = sys.argv[sys.argv.index("--") + 1]
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    for i, (name, build) in enumerate((("Tank", build_tank), ("Howitzer", build_howitzer), ("Berm", build_berm))):
+    for i, (name, build) in enumerate((("TankM60", build_m60), ("TankLeopard", build_leopard), ("TankAbrams", build_abrams),
+                                       ("Howitzer", build_howitzer), ("Berm", build_berm))):
         kk.OFFSET = Vector((i * 20.0, 0, 0))
         root = empty(name)
         marker(name + "Origin", P(0, 0, 0), root)

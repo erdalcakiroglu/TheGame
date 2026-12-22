@@ -335,10 +335,10 @@
       ]
     },
     {
-      "id": "tank_battery",
+      "id": "tank",
       "sprite_id": "",
-      "max_hp": 200,
-      "visual": { "shape": "base_part", "size": 13, "size_m": 130, "color": "4d5535", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
+      "max_hp": 30,
+      "visual": { "shape": "base_part", "size": 1, "size_m": 10, "color": "4d5535", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },
@@ -348,10 +348,10 @@
       ]
     },
     {
-      "id": "artillery_battery",
+      "id": "howitzer",
       "sprite_id": "",
-      "max_hp": 160,
-      "visual": { "shape": "base_part", "size": 13, "size_m": 130, "color": "4d5535", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
+      "max_hp": 30,
+      "visual": { "shape": "base_part", "size": 1, "size_m": 12, "color": "4d5535", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
       "visual_states": [
         { "id": "intact", "min_hp_percent": 75 },
         { "id": "light_damage", "min_hp_percent": 50 },

@@ -15,7 +15,10 @@ const BERM_PAINT := {
 }
 ## tür → dosya, modeldeki kök, parça öneki, merkez işaretçisi, gövde dönüşü (burun -Z olsun), boya tablosu.
 const KINDS := {
-	"tank": {"file": "armor", "node": "Tank", "origin": "TankOrigin", "paint": "convoy"},
+	# Tanklar (KURALLAR §165): gerçek tipler; diziliş "tank" der, tipi birlik seçer (scenery_view.gd).
+	"tank_m60": {"file": "armor", "node": "TankM60", "origin": "TankM60Origin", "paint": "convoy"},
+	"tank_leopard": {"file": "armor", "node": "TankLeopard", "origin": "TankLeopardOrigin", "paint": "convoy"},
+	"tank_abrams": {"file": "armor", "node": "TankAbrams", "origin": "TankAbramsOrigin", "paint": "convoy"},
 	"howitzer": {"file": "armor", "node": "Howitzer", "origin": "HowitzerOrigin", "paint": "convoy"},
 	"berm": {"file": "armor", "node": "Berm", "origin": "BermOrigin", "paint": "berm"},
 	"truck": {"file": "convoy", "node": "Convoy", "prefix": "TruckA", "origin": "TruckAAxis", "yaw": PI / 2.0, "paint": "convoy"},

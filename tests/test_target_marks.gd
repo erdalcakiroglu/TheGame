@@ -112,7 +112,7 @@ func _girit() -> void:
 		for other in kastelli:
 			if other != id:
 				closest = minf(closest, marks[id].distance_to(marks[other]))
-	_check("Kastelli'nin 11 hedefi (7 üs parçası, 4 birlik) işaretli, işaretler ayrık", kastelli.size() == 11 and closest >= spacing - 0.01, [kastelli.size(), closest])
+	_check("Kastelli'nin 17 hedefi (7 üs parçası, 4 tank, 4 obüs, 2 mevzi) işaretli, işaretler ayrık", kastelli.size() == 17 and closest >= spacing - 0.01, [kastelli.size(), closest])
 	_check("her işarete tıklayınca kendi hedefi seçilir", wrong.is_empty(), wrong)
 	var camera: Camera3D = scene.get_viewport().get_camera_3d()
 	var aim: Vector2 = camera.unproject_position(scene.target_views[target.instance_id].get_aim_point())

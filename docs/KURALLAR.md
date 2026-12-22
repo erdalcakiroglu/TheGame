@@ -1904,7 +1904,7 @@ Sonuç: zirveleri yükseltmek oynanışı pratikte değiştirmiyor. Tor bataryal
 ## 148. Geniş bekleme dairesi ve jet buhar bulutu (kullanıcı kararı, 20 Aralık 2026)
 
 - Tıklanan noktaya varan uçağın bekleme dairesi 3 kat geniştir (`game_settings.json › flight_feel.loiter_radius_factor`): hız aynı, dönüş hızı üçte bir. Saldırı çemberi (mühimmat menziline bağlı) ve iniş dönüşleri değişmez.
-- Jet motorlu uçakların kanatları çevresinde, havadayken ve oyun hızı 5x iken çok hafif bir buhar bulutu belirir (`view3d.json › jet_vapor`; saydamlık 0,22, kanat açıklığının %95'i, gövde boyunun %45'i). Kanat açıklığı gövde boyunun `max_span_ratio` (2,2) katını aşan uçakta (RQ-4B Global Hawk) bulut oluşmaz. Bulut ışık yaymaz: gün saatine (`daytime_light`; gece 0,3) ve havaya (`weather_light`; yağmur 0,55) göre soluklaşır. Amaç yalnız hız hissi vermektir (kullanıcı kararı: kanat ucu çizgileri yerine; İHA'lar ses üstü uçmuyor). Yalnız görüntüdür.
+- Jet motorlu uçakların kanatları çevresinde, havadayken ve oyun hızı 5x iken çok hafif bir buhar bulutu belirir (`view3d.json › jet_vapor`; saydamlık 0,22, kanat açıklığının %95'i, gövde boyunun %45'i). Kanat açıklığı gövde boyunun `max_span_ratio` (2,2) katını aşan uçakta (RQ-4B Global Hawk) bulut oluşmaz. Bulut ışık yaymaz: gün saatine (`daytime_light`; gece 0,3) ve havaya (`weather_light`; yağmur 0,55) göre soluklaşır. Amaç yalnız hız hissi vermektir (kullanıcı kararı: kanat ucu çizgileri yerine; İHA'lar ses üstü uçmuyor). Yalnız görüntüdür. **ANKA-3 ve KIZILELMA'da bulut yoktur** (kullanıcı kararı, 22 Aralık 2026: "ANKA-3'te kanatlardaki rüzgâr efektini kaldıralım", "KIZILELMA'dakini de kaldıralım"; `jet_vapor › skip`); yalnız HONAZ'da sürer.
 
 ## 149. Görev görüntüsü serbest uçuş netliğinde (kullanıcı kararı, 21 Aralık 2026)
 
@@ -2058,8 +2058,8 @@ Kaynak: kullanıcının topladığı görüntüler ve notlar (`Desktop/SavunmaSi
 
 | Hedef (`ground_targets.json`) | Can | Boy | Tek tek vurulan araçlar |
 |---|---|---|---|
-| `tank_battery` Tank bataryası | 200 | 130 m | 4 tank, 1 zırhlı araç |
-| `artillery_battery` Topçu bataryası | 160 | 130 m | 4 obüs, 1 zırhlı araç |
+| ~~`tank_battery` Tank bataryası~~ | — | — | §166 ile kalktı: her tank ayrı hedef (`tank`, 30) |
+| ~~`artillery_battery` Topçu bataryası~~ | — | — | §166 ile kalktı: her obüs ayrı hedef (`howitzer`, 30) |
 | `infantry_position` Piyade mevzii | 90 | 110 m | 2 zırhlı araç |
 
 - **Hasar görüntüsü:** can düştükçe araçlar sırayla yanar (kararır, süspansiyonu çöker, yana yatar); hasar 2. kademeden sonra duman çıkar. İmha edilen piyade mevziinde asker kalmaz. Siperler, kamyonlar, sandıklar ve ağ yerinde kalır.
@@ -2079,7 +2079,7 @@ Kaynak: kullanıcının topladığı görüntüler ve notlar (`Desktop/SavunmaSi
 - Tanım `ground_targets.json › infantry_position › onboard_defense`. Kabul: `tests/test_girit_defenses.gd`.
 
 ## 164. Kastelli ve Tympaki çevresinde koruma birlikleri (kullanıcı kararı, 22 Aralık 2026: "1, 2 yapalım")
-- İki hava üssünün çevresine dörder birlik eklendi; hepsi §162'deki gibi vurulabilir hedeftir, piyade mevzilerinde Stinger vardır (§163). Girit Harekâtı **53 hedef** olur (45 + 8); toplam 15 birlik.
+- İki hava üssünün çevresine dörder birlik eklendi; hepsi §162'deki gibi vurulabilir hedeftir, piyade mevzilerinde Stinger vardır (§163). Girit Harekâtı **53 hedef** olur (45 + 8); toplam 15 birlik. (§166 ile 77 hedef.)
 - Yerler arazi ölçülerek seçildi: Kastelli'de doğu dağlıktır, düzlük batıda ve güneydedir; Tympaki'de deniz batıdadır, düzlük güneyde ve doğudadır.
 
 | Kimlik | Tür | Konum | Yön | Görev |
@@ -2095,3 +2095,30 @@ Kaynak: kullanıcının topladığı görüntüler ve notlar (`Desktop/SavunmaSi
 
 - Suda Hava Üssü ve deniz üslerine birlik konmadı (Suda'yı Patriot, iki Tor-M1 ve filo korur).
 - Kabul: `tests/test_girit_defenses.gd` (üs başına sayılar, karada, kaplama dışında, birbirine ve savunmalara girmez), `tests/test_girit_strike.gd` (53 hedef).
+
+## 165. Tank tipleri: M60A3, Leopard 2A4, M1A2 Abrams (kullanıcı kararı, 22 Aralık 2026: "Kara araçlarındaki tankları M60, Leopar ve Abrams tankları ile değiştirelim")
+
+- Eski tek tank modeli kalktı; yerine üç tip geldi (`tools/blender/armor_model.py` → `assets/models/ground/armor.glb`, düğümler `TankM60`, `TankLeopard`, `TankAbrams`; `unit_meshes.gd` türleri `tank_m60`, `tank_leopard`, `tank_abrams`).
+  - **M60A3:** yüksek gövde, yuvarlak döküm kule, büyük komutan kubbesi, 105 mm top.
+  - **Leopard 2A4:** köşeli, dik yüzlü kutu kule, 120 mm top.
+  - **M1A2 Abrams:** alçak ve geniş kule, boydan boya yan etekler, 120 mm top.
+- Bir bataryadaki dört tank aynı tiptir. Görev paketinde tank bataryasına isteğe bağlı `tank` alanı yazılır (`leopard`, `m60`, `abrams`; `content_packages.gd › TANK_TYPES`); yazılmazsa bataryalar sırayla Leopard, M60, Abrams olur (eski görevlerdeki süs bataryaları dahil).
+- Girit: `s300_tanks_w` Leopard 2A4, `s300_tanks_e` M1A2 Abrams, `kastelli_tanks_w` M60A3, `tympaki_tanks_s` Leopard 2A4.
+- Hedef etiketinde tip adı yazar ("Tank · Leopard 2A4"); adlar `data/view3d.json › scenery › tank_names`.
+- Gerçeklik notu: Yunanistan M60A3 ve Leopard 2A4 kullanmıştır; M1A2 Abrams kullanmaz, kullanıcı kararıyla eklendi.
+- Tipler yalnız görünüştür; üçünün de sağlamlığı aynıdır (§166).
+
+## 166. Her tank ve her obüs ayrı hedef (kullanıcı kararı, 22 Aralık 2026: "Her bir tank ve top tek bir Cirit ile disable edilebilecek şekilde hedef olarak yapalım")
+
+- Tank ve topçu bataryası artık tek hedef değildir: bataryadaki **dört tankın ya da dört obüsün her biri ayrı hedeftir**. §162'deki `tank_battery` ve `artillery_battery` hedef türleri kalktı; yerlerine `tank` ve `howitzer` geldi (`data/ground_targets.json`).
+
+| Hedef türü | Sağlamlık | Boy (`size_m`) |
+|---|---|---|
+| `tank` Tank | 30 | 10 m |
+| `howitzer` Kundağı motorlu obüs | 30 | 12 m |
+
+- **Tek Cirit:** Cirit hasarı 30'dur (`data/munitions.json`), yani isabet eden tek Cirit bir tankı ya da obüsü devre dışı bırakır. Cirit'in isabet olasılığı %85 olduğundan ıskalayabilir; isabet garantisi yoktur.
+- Hedef kimliği `<birlik>_<1..4>` (örnek `s300_tanks_w_3`), parça yolu `field/units/<birlik>/<sıra>`; yeri batarya dizilişinden hesaplanır (`content_packages.gd › _unit_targets`, diziliş `data/view3d.json › scenery`). Vurulan araç yanar, yanındakiler sağlam kalır.
+- Bataryadaki zırhlı araç, kamyon ve tanker artık hedef değil, süstür. Piyade mevzii değişmedi: tek hedef (90), Stinger'ı ile (§163).
+- Girit Harekâtı **77 hedef** olur: 8 batarya × 4 araç = 32 hedef, eski 8 batarya hedefinin yerine (53 − 8 + 32). Paket biçimi değişmedi: bataryada `target_id` `tank` ya da `howitzer` yazılır.
+- Kabul: `tests/test_girit_defenses.gd` (19 hedef S-300 çevresinde, tek araç tek model, tek Cirit, komşu sağlam), `tests/test_girit_strike.gd` (77 hedef, 84 nesne), `tests/test_target_marks.gd` (Kastelli 17 işaret).
