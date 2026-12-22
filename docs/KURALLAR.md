@@ -1996,19 +1996,20 @@ Kademeler dörde çıktı (`data/view3d.json › altitudes`): **Çok alçak** 50
 
 ## 158. S-300 PMU1 bataryası 3B modeli (kullanıcı isteği, 22 Aralık 2026: "S-300'ü geliştirelim")
 
-Kaynak: kullanıcının topladığı görüntüler ve notlar (`Desktop/SavunmaSistemleri/S-300`); yalnız ölçü ve biçim alındı. Model `tools/blender/s300_model.py` → `assets/models/ground/s300.glb` (634 parça, ~17,9 bin yüz). Dosya yoksa eski kod çizimi kullanılır.
+Kaynak: kullanıcının topladığı görüntüler ve notlar (`Desktop/SavunmaSistemleri/S-300`); yalnız ölçü ve biçim alındı. Model `tools/blender/s300_model.py` → `assets/models/ground/s300.glb` (863 parça, ~21,5 bin yüz). Dosya yoksa eski kod çizimi kullanılır.
 
 - **Birimler** (gerçek ölçek, metre):
   - Dört **fırlatma aracı** (5P85SE): dört dingilli MAZ-543M (11,6 m), motorun iki yanında ayrı kabinler, cihaz kabı ve güç ünitesi. Atış düzeninde dört kanister (7,8 m, çap 1 m) aracın arkasında dik durur, tabanları yere dayanır; kaldırma kolu ve iki piston.
   - **Angajman radarı** (30N6E1): aynı şaside cihaz kabini ve arkada dönen anten kabini; üstünde 28° geriye yatık düz faz dizisi. Oyunda anten uçağı görünce yatayda ona döner.
   - **Arama radarı** (64N6E): yarı römorkta dönen kabin ve iki yüzlü büyük dizi; sürekli döner.
   - **Komuta aracı** (54K6E): aynı şaside uzun kapalı kabin, klima kutuları, kamçı antenler, veri bağı direği.
+  - **Alçak irtifa radarı** (76N6, 40V6M direğinde): yarı römork tabanında 24 m kare kesitli kafes direk, gergi halatları, tepede platform, verici kabini ve üst üste iki düz anten. Anten oyunda dönmez.
 - **Düzen** (`target_models.gd › S300_*`): dağınık mevzi; radarlar ve komuta ortada, fırlatma araçları dört köşede. Düzlenen saha bunun için büyütüldü (`air_defense.json › s300 › visual.size` 64, `size_m` 40; §127). Mevzideki paket bitkileri temizlenir (§156).
 - **Boya:** Rus yeşili; yazı, logo ve işaret yoktur.
-- **Hasar:** arama radarı durur ve düşer (1), angajman anteni öne yatar ve A, D kanisterleri araçlarının üstüne devrilir (2), B, C kanisterleri devrilir ve komuta aracı yanar (3), araçlar yanar (4).
+- **Hasar:** arama radarı durur ve düşer, kafes direk devrilir (1), angajman anteni öne yatar ve A, D kanisterleri araçlarının üstüne devrilir (2), B, C kanisterleri devrilir ve komuta aracı yanar (3), araçlar yanar (4).
 - **Atış:** füze sırayla sağlam fırlatma araçlarının kanister tepesinden **dik** çıkar, yolu yay çizer; çıkış alevi ve dumanı yukarı doğrudur (§156'daki efekt). Uçuştaki füze 48N6E biçimindedir: kalın uzun gri gövde, uzun açık renk sivri burun, iki koyu kuşak, kuyrukta dört küçük kanat.
 - Yalnız görüntüdür: menzil, can, isabet ve öbür oyun değerleri (§120) değişmedi.
-- **Bilinen eksik:** 76N6 alçak irtifa radarı ve direği yok; kanister kapakları açılmaz; araçlar tek zemin yüksekliğinde durur.
+- **Bilinen eksik:** kanister kapakları açılmaz; araçlar tek zemin yüksekliğinde durur.
 - **Denetim:** `tests/test_ground_kit.gd`, `tests/test_mission3d.gd`.
 
 ## 159. Girit serbest uçuşunda bütün yer ve deniz unsurları etkin (kullanıcı kararı, 22 Aralık 2026: "tüm yapı aktif olsun, tüm yer ve deniz araçları")

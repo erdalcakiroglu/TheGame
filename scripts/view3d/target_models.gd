@@ -1418,8 +1418,8 @@ static func _tor_m1(root: Node3D, _size: float) -> void:
 ## kendi ekseninde dönen "Dish"). Hasarda panel kopar (2), kanisterler devrilir (3), araçlar yanar (4).
 ## S-300 PMU1 bataryası (Blender modeli, KURALLAR §158): dört 5P85SE fırlatma aracı (MAZ-543M; arkada dik duran dört
 ## kanister "Tube"), 30N6E1 angajman radarı (dönen kabin ve yatık düz dizi "Antenna"; uçağa döner), 64N6E arama radarı
-## (yarı römorkta iki yüzlü büyük dizi "Dish"; sürekli döner) ve 54K6E komuta aracı. Hasarda arama radarı durur ve
-## düşer (1), angajman anteni öne yatar (2), kanisterler araçların üstüne devrilir (2, 3), araçlar yanar (4).
+## (yarı römorkta iki yüzlü büyük dizi "Dish"; sürekli döner), 54K6E komuta aracı ve 24 m kafes direkte 76N6 alçak
+## irtifa radarı ("Mast"). Hasarda arama radarı durur ve düşer, kafes direk devrilir (1), angajman anteni öne yatar (2), kanisterler araçların üstüne devrilir (2, 3), araçlar yanar (4).
 const S300_PATH := "res://assets/models/ground/s300.glb"
 const S300_PAINT := {
 	"paint": [Color(0.2, 0.25, 0.15), 0.72, 0.1, PAINT],
@@ -1439,6 +1439,7 @@ const S300_LAUNCHERS := [["A", Vector3(-52.0, 0.0, -44.0), 0.9, 2], ["B", Vector
 const S300_RADAR := [Vector3(0.0, 0.0, -20.0), PI / 2.0]
 const S300_SEARCH := [Vector3(20.0, 0.0, 14.0), 0.12]
 const S300_COMMAND := [Vector3(-18.0, 0.0, 12.0), -0.1]
+const S300_LOW := [Vector3(27.0, 0.0, -22.0), 0.3]
 const S300_TUBE_TILT := -1.2          # dik kanisterler menteşeden öne, aracın üstüne yatar
 const S300_MUZZLE := Vector3(0.0, 6.9, 1.19)   # TubeAxis'e göre dört kanisterin tepe ortası (m)
 
@@ -1466,6 +1467,9 @@ static func _s300(root: Node3D, size: float) -> void:
 	search["Dish"].set_meta("fall", 1)
 	var command := _model_vehicle(root, S300_PATH, "S300Command", S300_COMMAND[0], S300_COMMAND[1], [], "K", S300_PAINT)
 	command["Hull"].set_meta("fall", 3)
+	var low := _model_vehicle(root, S300_PATH, "S300Low", S300_LOW[0], S300_LOW[1], [["Mast", "Mast", "MastFoot", ""]], "L", S300_PAINT)
+	low["Hull"].set_meta("fall", 4)
+	_bend(low["Mast"], 1, S300_LOW[1], 1.45)   # kafes direk arkaya devrilir
 
 
 ## Model dosyası yoksa eski kod çizimi.

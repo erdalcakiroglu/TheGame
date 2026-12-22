@@ -661,11 +661,11 @@ func _samp_t_thaad_tests() -> void:
 	_check("3. hasarda pistonlar çöker, blok öne yığılır", TargetModels.is_fallen(block, 3) and slumped.dot(Vector3.UP) < 0.5
 		and slumped.dot(Vector3.FORWARD) > 0.8, slumped)
 	samp.free()
-	# S-300 PMU1 bataryası (KURALLAR §158): Blender modeli, yedi araç.
+	# S-300 PMU1 bataryası (KURALLAR §158): Blender modeli, sekiz araç.
 	var s300: Node3D = TargetModels.build("air_defense", 64.0, "s300")
-	var s300_units := ["HullA", "HullB", "HullC", "HullD", "TubeA", "TubeB", "TubeC", "TubeD", "HullR", "AntennaR", "HullS", "DishS", "HullK"]
-	_check("S-300: dört fırlatma aracı, angajman radarı, arama radarı ve komuta aracı kurulur",
-		s300_units.all(func(n): return s300.get_node_or_null(n) != null) and s300.find_children("Hull*", "Node3D", false, false).size() == 7,
+	var s300_units := ["HullA", "HullB", "HullC", "HullD", "TubeA", "TubeB", "TubeC", "TubeD", "HullR", "AntennaR", "HullS", "DishS", "HullK", "HullL", "MastL"]
+	_check("S-300: dört fırlatma aracı, angajman radarı, arama radarı, komuta aracı ve direkli alçak irtifa radarı kurulur",
+		s300_units.all(func(n): return s300.get_node_or_null(n) != null) and s300.find_children("Hull*", "Node3D", false, false).size() == 8,
 		[s300_units.filter(func(n): return s300.get_node_or_null(n) == null), s300.find_children("Hull*", "Node3D", false, false).size()])
 	var tube_a := s300.get_node_or_null("TubeA") as Node3D
 	var tube_top: Vector3 = tube_a.transform * (tube_a.get_meta("muzzle", Vector3.ZERO) as Vector3) if tube_a != null else Vector3.ZERO
@@ -677,8 +677,8 @@ func _samp_t_thaad_tests() -> void:
 		Vector2(s300_radar.position.x, s300_radar.position.z).length() < 30.0
 		and s300_tubes.all(func(t): return absf(t.position.x) < 64.0 and absf(t.position.z) < 64.0 and Vector2(t.position.x, t.position.z).length() > 45.0)
 		and s300_tubes[0].position.distance_to(s300_tubes[3].position) > 100.0, s300_tubes.map(func(t): return t.position))
-	_check("S-300 hasar sırası: arama radarı 1, angajman anteni 2, kanisterler 2-3, araçlar 3-4",
-		int(s300.get_node("DishS").get_meta("fall", -1)) == 1 and int(s300_radar.get_meta("fall", -1)) == 2
+	_check("S-300 hasar sırası: arama radarı ve kafes direk 1, angajman anteni 2, kanisterler 2-3, araçlar 3-4",
+		int(s300.get_node("DishS").get_meta("fall", -1)) == 1 and int(s300.get_node("MastL").get_meta("fall", -1)) == 1 and int(s300_radar.get_meta("fall", -1)) == 2
 		and s300_tubes.all(func(t): return int(t.get_meta("fall", -1)) in [2, 3] and str(t.get_meta("collapse", "")) == "bend")
 		and int(s300.get_node("HullR").get_meta("fall", -1)) == 4, null)
 	s300.free()

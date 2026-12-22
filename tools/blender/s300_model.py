@@ -8,13 +8,15 @@ Kaynak: kullanıcının topladığı görüntüler ve notlar (Desktop/SavunmaSis
 - Angajman radarı (30N6E1): aynı şasi, cihaz kabini ve arkada dönen anten kabini; üstünde geriye yatık düz faz dizisi.
 - Arama radarı (64N6E): yarı römorkta dönen anten kabini ve iki yüzlü büyük dizi (sürekli döner).
 - Komuta aracı (54K6E): aynı şaside uzun kapalı kabin, kamçı antenler.
+- Alçak irtifa radarı (76N6): yarı römork tabanlı 24 m kafes direğin (40V6M) tepesinde kabin ve üst üste iki düz anten.
 Yalnızca ölçü ve biçim; oyuna resim, yazı ya da logo eklenmez.
 
 Birim metre, Godot koordinatı (araç önü −z, y yukarı). Model atış düzenindedir, açılıp kapanmaz.
 
 Fırlatıcı ("S300", x 0): "Tube*" (kanisterler ve kaldırma kolu, "TubeAxis" arka menteşe), gövde "Hull*".
 Angajman radarı ("S300Radar", x 8): "Antenna*" ("AntennaAxis"), gövde "Hull*". Arama radarı ("S300Search", x 16):
-"Search*" ("SearchAxis"), gövde "Hull*". Komuta ("S300Command", x 24): gövde "Hull*".
+"Search*" ("SearchAxis"), gövde "Hull*". Komuta ("S300Command", x 24): gövde "Hull*". Alçak irtifa radarı
+("S300Low", x 32): "Mast*" (kafes direk ve tepesi, "MastFoot"), gövde "Hull*".
 """
 import math
 import os
@@ -64,7 +66,7 @@ TUBE_BASE = 0.22
 TUBE_X = (-0.56, 0.56)
 TUBE_Z = (6.20, 7.28)
 
-LAUNCHER_X, RADAR_X, SEARCH_X, COMMAND_X = 0.0, 8.0, 16.0, 24.0
+LAUNCHER_X, RADAR_X, SEARCH_X, COMMAND_X, LOW_X = 0.0, 8.0, 16.0, 24.0, 32.0
 
 
 def build_maz(parent):
@@ -367,6 +369,75 @@ def command_vehicle():
     kk.OFFSET = Vector()
 
 
+# --- 76N6 alçak irtifa radarı, 40V6M direğinde -------------------------------------------------------
+
+MAST_H = 24.0
+MAST_BASE = 1.75
+
+
+def low_vehicle():
+    kk.OFFSET = Vector((LOW_X, 0, 0))
+    root = empty("S300Low")
+    marker("S300LowOrigin", P(0, 0, 0.0), root)
+    th.build_trailer(root, -4.60, 4.80, 1.30, (2.90, 4.10), 0.55, front_legs=False)
+    box("HullMastBase", P(-1.20, 1.30, -1.40), P(1.20, MAST_BASE, 1.40), "paint", root)
+    box("HullWinch", P(-0.90, 1.30, 2.00), P(0.90, 2.20, 3.60), "paint", root)
+    cylinder("HullWinchDrum", P(-0.70, 2.45, 2.80), P(0.70, 2.45, 2.80), 0.32, "dark", root, sides=14)
+    box("HullCableBox", P(-1.00, 1.30, -4.20), P(1.00, 2.30, -2.60), "paint", root)
+    for side in (-1, 1):
+        for tag, z in (("F", -1.10), ("R", 1.10)):
+            xbox("HullOutrigger%s%d" % (tag, side), side, 1.20, 3.20, 0.98, 1.16, z - 0.12, z + 0.12, "paint", root)
+    marker("MastFoot", P(0.0, MAST_BASE, 0.0), root)
+    # Kare kesitli kafes direk: dört ayak, her bölmede yatay çerçeve ve çaprazlar; yukarı doğru hafif daralır
+    def leg(k, y):
+        half = 0.80 - 0.30 * (y - MAST_BASE) / MAST_H
+        sx, sz = ((-1, -1), (1, -1), (1, 1), (-1, 1))[k]
+        return P(sx * half, y, sz * half)
+    top = MAST_BASE + MAST_H
+    for k in range(4):
+        cylinder("MastLeg%d" % k, leg(k, MAST_BASE), leg(k, top), 0.07, "paint", root, sides=8)
+    bays = 12
+    for b in range(bays):
+        y0 = MAST_BASE + MAST_H * b / bays
+        y1 = MAST_BASE + MAST_H * (b + 1) / bays
+        for k in range(4):
+            n = (k + 1) % 4
+            cylinder("MastRing%d_%d" % (b, k), leg(k, y1), leg(n, y1), 0.035, "paint", root, sides=6)
+            a, c = (leg(k, y0), leg(n, y1)) if b % 2 == 0 else (leg(n, y0), leg(k, y1))
+            cylinder("MastBrace%d_%d" % (b, k), a, c, 0.03, "paint", root, sides=6)
+    # Tırmanma merdiveni ve kablo demeti (bir yüzde)
+    sm.ladder("MastLadder", P(0.0, MAST_BASE + 0.2, -0.84), P(0.0, top - 0.2, -0.54), 0.36, 40, root)
+    cylinder("MastCable", P(0.55, MAST_BASE, 0.80), P(0.38, top, 0.50), 0.045, "dark", root, sides=6)
+    # Tepe platformu, korkuluk ve verici kabini
+    box("MastPlatform", P(-1.45, top, -1.45), P(1.45, top + 0.12, 1.45), "paint", root)
+    for k in range(4):
+        sx, sz = ((-1, -1), (1, -1), (1, 1), (-1, 1))[k]
+        nx, nz = ((-1, -1), (1, -1), (1, 1), (-1, 1))[(k + 1) % 4]
+        cylinder("MastRailPost%d" % k, P(sx * 1.40, top + 0.12, sz * 1.40), P(sx * 1.40, top + 1.10, sz * 1.40), 0.03, "paint", root, sides=6)
+        cylinder("MastRail%d" % k, P(sx * 1.40, top + 1.10, sz * 1.40), P(nx * 1.40, top + 1.10, nz * 1.40), 0.03, "paint", root, sides=6)
+    box("MastCabin", P(-1.00, top + 0.12, -0.70), P(1.00, top + 1.90, 1.10), "paint", root)
+    for k in range(4):
+        y = top + 0.70 + k * 0.16
+        xbox("MastCabinLouver%d" % k, 1, 1.00, 1.02, y, y + 0.06, -0.30, 0.80, "grille", root)
+    # İki düz anten üst üste (verici altta, alıcı üstte), aralarında perde; yüzleri −z'ye bakar
+    for k, (y0, y1) in enumerate(((top + 2.05, top + 3.55), (top + 3.85, top + 5.35))):
+        box("MastPanel%d" % k, P(-1.90, y0, -0.55), P(1.90, y1, -0.25), "paint", root)
+        box("MastPanelFace%d" % k, P(-1.78, y0 + 0.10, -0.59), P(1.78, y1 - 0.10, -0.55), "aperture", root)
+        for side in (-1, 1):
+            cylinder("MastPanelStay%d%d" % (k, side), P(side * 1.30, (y0 + y1) / 2, -0.25), P(side * 0.70, top + 1.90, 0.60), 0.05, "metal", root, sides=6)
+    box("MastScreen", P(-2.10, top + 3.62, -0.95), P(2.10, top + 3.78, 0.15), "seam", root)
+    cylinder("MastPanelPost", P(0.0, top + 1.90, -0.10), P(0.0, top + 5.35, -0.10), 0.10, "paint", root, sides=8)
+    # Gergi halatları: direğin iki kademesinden dört yöne, açılmış kolların ucuna
+    for k in range(4):
+        sx, sz = ((-1, 0), (1, 0), (0, -1), (0, 1))[k]
+        anchor = P(sx * 3.10, 1.05, sz * 1.10) if sx != 0 else P(0.0, 1.30, sz * 4.30)
+        for j, y in enumerate((MAST_BASE + MAST_H * 0.5, MAST_BASE + MAST_H * 0.92)):
+            half = 0.80 - 0.30 * (y - MAST_BASE) / MAST_H
+            cylinder("MastGuy%d%d" % (k, j), anchor, P(sx * half, y, sz * half), 0.018, "dark", root, sides=5)
+    sm.build_jacks(root, (("FL", -1, -1.10), ("FR", 1, -1.10), ("RL", -1, 1.10), ("RR", 1, 1.10)), 3.20, "Leg")
+    kk.OFFSET = Vector()
+
+
 def main():
     out = sys.argv[sys.argv.index("--") + 1]
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -374,6 +445,7 @@ def main():
     radar_vehicle()
     search_vehicle()
     command_vehicle()
+    low_vehicle()
     bake_ao()
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     print("S300 parts:", len(meshes), "faces:", sum(len(o.data.polygons) for o in meshes))
