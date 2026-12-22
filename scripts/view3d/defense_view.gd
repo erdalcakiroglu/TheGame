@@ -19,7 +19,7 @@ var _salvo := 0                # sıradaki fırlatıcıyı seçer (yalnız gör�
 var _deploy_known := false    # ilk karede açılan parçalar doğrudan yerine konur
 var canister: Dictionary = {}  # view3d.json › canister: kapak fırlaması ve yeniden dolum süreleri
 var _packs := {}               # kapaklı fırlatıcı → {fired: atılan kanister, reload: kalan süre ya da -1}
-var _lids: Array = []          # havadaki kapaklar: {node, rest, age, velocity}
+var _lids: Array = []          # havadaki kapaklar: {node, rest, age, velocity, pivot, offset}
 
 
 func setup_defense(terrain: RefCounted, sight: RefCounted, aircraft_view: Node3D) -> void:
@@ -82,7 +82,7 @@ func get_launch_point() -> Vector3:
 	var cap: Array = caps[int(state["fired"]) % caps.size()]
 	if int(state["fired"]) < caps.size():
 		var lid: Node3D = cap[0]
-		_lids.append({"node": lid, "rest": lid.transform, "age": 0.0,
+		_lids.append({"node": lid, "rest": lid.transform, "age": 0.0, "pivot": cap[1], "offset": Vector3.ZERO,
 			"velocity": Vector3(0.35 if cap[1].x > 0.0 else -0.35, 1.0, 0.25).normalized() * float(canister.get("lid_speed", 9.0))})
 	state["fired"] = int(state["fired"]) + 1
 	if int(state["fired"]) >= caps.size() and float(state["reload"]) < 0.0:
@@ -99,8 +99,11 @@ func _update_canisters(game_delta: float) -> void:
 		var node: Node3D = lid["node"]
 		lid["age"] += game_delta
 		lid["velocity"] += Vector3.DOWN * gravity * game_delta
-		node.position += lid["velocity"] * game_delta
-		node.rotate_object_local(Vector3.RIGHT, 6.0 * game_delta)
+		lid["offset"] += lid["velocity"] * game_delta
+		# Kapak kendi merkezi çevresinde takla atar (düğümün başı menteşededir, kapak ondan uzaktadır).
+		var pivot: Vector3 = lid["pivot"]
+		node.transform = (lid["rest"] as Transform3D) * Transform3D(Basis(), lid["offset"] + pivot) \
+			* Transform3D(Basis(Vector3.RIGHT, 6.0 * float(lid["age"])), Vector3.ZERO) * Transform3D(Basis(), -pivot)
 		if lid["age"] >= life:   # yere düşen kapak kaybolur; düğüm yeniden dolum için yerine döner
 			node.visible = false
 			node.transform = lid["rest"]

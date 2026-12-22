@@ -58,9 +58,11 @@ func _init() -> void:
 	var caps: Array = s300_view._model.find_children("Cap*", "Node3D", true, false).filter(func(n): return not n is MeshInstance3D)
 	var mouth: Vector3 = s300_view.get_launch_point()
 	var flying: int = s300_view._lids.size()
-	var lid_rest: Vector3 = s300_view._lids[0]["node"].position if flying == 1 else Vector3.ZERO
-	s300_view._update_canisters(0.5)
-	var lid_moved: bool = flying == 1 and s300_view._lids[0]["node"].visible and s300_view._lids[0]["node"].position.y > lid_rest.y + 1.0
+	for i in 5:
+		s300_view._update_canisters(0.1)
+	# Kapağın merkezi ağzın 1,5–5 m üstünde ve yanında olmalı: kendi çevresinde döner, menteşe çevresinde savrulmaz.
+	var lid_at: Vector3 = (s300_view._lids[0]["node"].transform * (s300_view._lids[0]["pivot"] as Vector3)) - (s300_view._lids[0]["pivot"] as Vector3) if flying == 1 else Vector3.ZERO
+	var lid_moved: bool = flying == 1 and s300_view._lids[0]["node"].visible and lid_at.y > 1.5 and lid_at.y < 5.0 and Vector2(lid_at.x, lid_at.z).length() < 3.0
 	s300_view._update_canisters(1.5)
 	var open_caps: Array = caps.filter(func(n): return not n.visible)
 	_check("atılan kapak önce yukarı fırlar, sonra kaybolur", lid_moved and s300_view._lids.is_empty(), [flying, lid_moved])
