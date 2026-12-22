@@ -69,6 +69,13 @@
     {"id": "tympaki_tanks_s", "kind": "tank_battery", "position": [14230, 8660], "facing_deg": 250, "target_id": "tank", "tank": "leopard"},
     {"id": "tympaki_guns_e", "kind": "artillery_battery", "position": [14980, 8620], "facing_deg": 270, "target_id": "howitzer"},
     {"id": "tympaki_infantry_n", "kind": "infantry_position", "position": [14450, 8130], "facing_deg": 0, "target_id": "infantry_position"},
-    {"id": "tympaki_infantry_s", "kind": "infantry_position", "position": [14680, 8590], "facing_deg": 200, "target_id": "infantry_position"}
+    {"id": "tympaki_infantry_s", "kind": "infantry_position", "position": [14680, 8590], "facing_deg": 200, "target_id": "infantry_position"},
+    {"id": "bridge_1", "kind": "bridge", "position": [8442, 4016], "facing_deg": 133.3, "span": 48.1, "target_id": "road_bridge"},
+    {"id": "bridge_2", "kind": "bridge", "position": [10861, 5136], "facing_deg": 88.8, "span": 48.0, "target_id": "road_bridge"},
+    {"id": "bridge_3", "kind": "bridge", "position": [14607, 5278], "facing_deg": 95.9, "span": 48.3, "target_id": "road_bridge"},
+    {"id": "bridge_4", "kind": "bridge", "position": [16706, 5858], "facing_deg": 105.8, "span": 47.8, "target_id": "road_bridge"},
+    {"id": "bridge_5", "kind": "bridge", "position": [18327, 6622], "facing_deg": 114.4, "span": 48.3, "target_id": "road_bridge"},
+    {"id": "bridge_6", "kind": "bridge", "position": [16815, 7334], "facing_deg": 240.3, "span": 48.4, "target_id": "road_bridge"},
+    {"id": "bridge_7", "kind": "bridge", "position": [14914, 7923], "facing_deg": 245.1, "span": 47.4, "target_id": "road_bridge"}
   ]
 }

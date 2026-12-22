@@ -63,6 +63,9 @@ static func _disc_valid(d: Variant) -> bool:
 
 
 ## Servis yolu (KURALLAR §147): en az iki [x, y] noktalı çizgi.
+const ROAD_CLASSES := ["motorway", "road", "track"]   # otoban, asfalt kol, toprak yol (§172)
+
+
 static func _road_valid(road: Variant) -> bool:
 	return road is Array and road.size() >= 2 and road.size() <= 5000 and road.all(_road_point_valid)
 
@@ -150,7 +153,14 @@ static func vegetation_valid(v: Dictionary) -> bool:
 	if not (roads is Array and roads.size() <= 200 and roads.all(_road_valid) and style is Dictionary
 			and _number(style.get("width", 1.6), 0.5, 20) and _number(style.get("step", 4), 1, 40)
 			and _number(style.get("lift", 0.25), 0, 5) and _number(style.get("draw", 9000), 100, 40000)
-			and _number(style.get("clearance", 2.5), 0, 20)):
+			and _number(style.get("clearance", 2.5), 0, 20) and _number(style.get("road_width", 3.0), 0.5, 20)
+			and _number(style.get("dash", 6.0), 0.5, 100)):
+		return false
+	# Yol sınıfları ve tüneller (KURALLAR §172): sınıf listesi verilmişse her yol parçası için bir sınıf.
+	var classes: Variant = v.get("service_road_classes", [])
+	var tunnels: Variant = v.get("road_tunnels", [])
+	if not (classes is Array and (classes.is_empty() or classes.size() == roads.size()) and classes.all(func(c): return c in ROAD_CLASSES)
+			and tunnels is Array and tunnels.size() <= 64 and tunnels.all(func(t): return _numbers(t, 4, -100000, 100000))):
 		return false
 	var dunes: Variant = v.get("dunes")
 	return dunes is Dictionary and _number(dunes.get("sample_area"), 500, 1e6) and _number(dunes.get("max_m"), 0, 50) \
@@ -598,7 +608,7 @@ func _mission(pack: Dictionary) -> Dictionary:
 
 
 
-const SCENERY_KINDS := ["tank_battery", "artillery_battery", "infantry_position"]   # kara birlikleri (KURALLAR §93, §161)
+const SCENERY_KINDS := ["tank_battery", "artillery_battery", "infantry_position", "bridge"]   # kara birlikleri (KURALLAR §93, §161), yol köprüsü (§171)
 const TANK_TYPES := ["leopard", "m60", "abrams"]   # tank bataryasının tipi (§165); verilmezse sırayla dağıtılır
 const UNIT_VEHICLES := {"tank_battery": "tank", "artillery_battery": "howitzer"}   # bataryada tek tek hedef olan araç (§166)
 const FIELD_PART := "field/units/"   # hedef olan birliğin parça yolu öneki (§162)
@@ -695,8 +705,10 @@ func _scenery(list: Variant, map: Dictionary) -> Variant:
 				or not _point(item.get("position"), map.world_size) or not _number(item.get("facing_deg"), 0.0, 360.0):
 			return null
 		for key: String in item.keys():
-			if key not in ["id", "kind", "position", "facing_deg", "target_id", "tank"]:
+			if key not in ["id", "kind", "position", "facing_deg", "target_id", "tank", "span"]:
 				return null
+		if item.has("span") != (item.kind == "bridge") or (item.has("span") and not _number(item.span, 10.0, 200.0)):
+			return null
 		if item.has("target_id") and not _id(item.target_id):
 			return null
 		if item.has("tank") and (item.kind != "tank_battery" or item.tank not in TANK_TYPES):
@@ -707,6 +719,8 @@ func _scenery(list: Variant, map: Dictionary) -> Variant:
 			unit["target_id"] = item.target_id
 		if item.has("tank"):
 			unit["tank"] = item.tank
+		if item.has("span"):   # köprünün boyu (birim, §171)
+			unit["span"] = float(item.span)
 		units.append(unit)
 	return units
 

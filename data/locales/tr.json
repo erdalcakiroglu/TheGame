@@ -535,6 +535,7 @@
   "data.ground_target.escort_frigate.name": "Fırkateyn",
   "data.ground_target.escort_corvette.name": "Korvet",
   "data.ground_target.supply_ship.name": "Lojistik destek gemisi",
+  "data.ground_target.road_bridge.name": "Yol köprüsü",
   "data.air_defense.sea_sparrow.name": "Sea Sparrow",
   "data.air_defense.stinger.name": "FIM-92 Stinger",
   "data.air_defense.ram.name": "RAM",

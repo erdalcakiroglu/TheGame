@@ -5,6 +5,7 @@ const Rock := preload("res://scripts/view3d/outcrops.gd")
 const ROAD_SHADER := preload("res://scripts/view3d/road.gdshader")
 const ROAD_CELL := 2.0       # ağaç temizliği için yol ızgarası (birim)
 const ROAD_CHUNK := 64       # bir yol ağındaki en çok parça: uzak parçalar ayrı ayrı elenir
+const ShipModels := preload("res://scripts/view3d/ship_models.gd")
 var counts := {}
 var landmarks := {}
 var _height: Callable
@@ -133,42 +134,92 @@ func _plan_service_roads(origin: Vector2) -> void:
 					_road_cells[cell + Vector2i(x, y)] = true
 
 
-## Toprak yol şeridi: her noktada iki kenar ve orta araziye oturur.
+## Yol şeridi (KURALLAR §147, §172): her noktada iki kenar ve orta araziye oturur. Sınıfa göre otoban (bölünmüş asfalt),
+## asfalt kol ya da toprak yol; sınıf listesi yoksa hepsi toprak yoldur.
 func _build_service_roads() -> void:
 	var style: Dictionary = _rules.get("service_road", {})
-	var half := float(style.get("width", 1.6)) / 2.0
 	var lift := float(style.get("lift", 0.4))
-	var material := ShaderMaterial.new()
-	material.shader = ROAD_SHADER
-	material.set_shader_parameter("paved", false)
-	material.set_shader_parameter("half_width", half)
-	for path in road_paths:
+	var classes: Array = _rules.get("service_road_classes", [])
+	var materials := {}
+	for index in road_paths.size():
+		var path := road_paths[index]
+		var kind := str(classes[index]) if index < classes.size() else "track"
+		var half := float(style.get("road_width" if kind == "road" else "width", 1.6)) / 2.0
+		if not materials.has(kind):
+			var look := ShaderMaterial.new()
+			look.shader = ROAD_SHADER
+			look.set_shader_parameter("paved", kind != "track")
+			look.set_shader_parameter("motorway", kind == "motorway")
+			look.set_shader_parameter("dash_period", float(style.get("dash", 6.0)))
+			look.set_shader_parameter("half_width", half)
+			materials[kind] = look
+		var along := 0.0
 		var from := 0
 		while from < path.size() - 1:
 			var to := mini(from + ROAD_CHUNK, path.size() - 1)
 			var surface := SurfaceTool.new()
 			surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 			for i in range(from, to + 1):
+				if i > from:
+					along += path[i].distance_to(path[i - 1])
 				var side := (path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]).orthogonal().normalized()
+				var level: float = float(_height.call(path[i])) + lift   # yol enine düzdür: kenarlar ortanın kotunda (§172)
 				for across in [-1.0, 0.0, 1.0]:
 					var at: Vector2 = path[i] + side * half * across
 					surface.set_normal(Vector3.UP)
-					surface.set_uv(Vector2(across, -1.0))
-					surface.add_vertex(Vector3(at.x, float(_height.call(at)) + lift, at.y))
+					surface.set_uv(Vector2(across, -1.0 if kind == "track" else along))
+					surface.add_vertex(Vector3(at.x, maxf(level, float(_height.call(at)) + lift) if kind == "track" else level, at.y))
 			for i in to - from:
 				for lane in 2:
 					var a := i * 3 + lane
-					for index in [a, a + 1, a + 3, a + 1, a + 4, a + 3]:
-						surface.add_index(index)
+					for corner in [a, a + 1, a + 3, a + 1, a + 4, a + 3]:
+						surface.add_index(corner)
 			var instance := MeshInstance3D.new()
 			instance.mesh = surface.commit()
-			instance.material_override = material
+			instance.material_override = materials[kind]
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			instance.visibility_range_end = float(style.get("draw", 9000.0))
 			instance.visibility_range_end_margin = 200.0
 			instance.add_to_group(&"service_road")
 			add_child(instance)
 			from = to
+	_build_tunnels(style)
+
+
+## Tünel ağızları (KURALLAR §172): tünelin iki ucunda beton portal; içerisi çizilmez, yol portalda biter.
+## Yalnız görüntüdür.
+func _build_tunnels(style: Dictionary) -> void:
+	var portal: Dictionary = style.get("portal", {})
+	var width := float(style.get("width", 5.0))
+	var tall := float(portal.get("height", 4.2))
+	var opening := float(portal.get("opening", 3.0))
+	var wing := float(portal.get("wing", 5.0))
+	var concrete := ShipModels._shared(Color("9a968c"), 0.9)
+	var trim := ShipModels._shared(Color("c4c0b4"), 0.85)
+	var dark := ShipModels._shared(Color("050607"), 1.0)
+	for tunnel: Array in _rules.get("road_tunnels", []):
+		var ends := [_origin + Vector2(tunnel[0], tunnel[1]), _origin + Vector2(tunnel[2], tunnel[3])]
+		for k in 2:
+			var at: Vector2 = ends[k]
+			var out: Vector2 = (at - ends[1 - k]).normalized()   # tünelden dışarı
+			var node := Node3D.new()
+			node.name = "TunnelPortal"
+			add_child(node)
+			node.position = Vector3(at.x, float(_height.call(at)), at.y)
+			node.basis = Basis.looking_at(Vector3(out.x, 0, out.y), Vector3.UP)   # −z dışarı
+			Models.part(node, Models.box(Vector3(width + 5.0, tall + 2.0, 1.2)), Vector3(0, tall * 0.5 - 1.0, 0.7), concrete)
+			Models.part(node, Models.box(Vector3(width + 0.8, opening, 0.3)), Vector3(0, opening * 0.5, 0.0), dark)
+			Models.part(node, Models.box(Vector3(width + 1.8, 0.45, 0.4)), Vector3(0, opening + 0.22, -0.05), trim)
+			Models.part(node, Models.box(Vector3(width + 5.4, 0.4, 1.5)), Vector3(0, tall + 0.1, 0.6), trim)
+			Models.part(node, Models.box(Vector3(0.3, opening, 0.34)), Vector3(0, opening * 0.5, -0.03), concrete)   # iki tüp arası
+			for side in [-1.0, 1.0]:
+				Models.part(node, Models.box(Vector3(0.5, opening + 0.45, 0.4)), Vector3(side * (width * 0.5 + 0.65), (opening + 0.45) * 0.5, -0.05), trim)
+				Models.part(node, Models.box(Vector3(0.7, tall, wing)), Vector3(side * (width * 0.5 + 2.4), tall * 0.5 - 1.0, -wing * 0.5 + 0.2),
+					concrete, Vector3(0, -side * 0.28, 0))
+			ShipModels._merge(node)
+			for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+				mesh.visibility_range_end = float(style.get("draw", 9000.0))
+			node.add_to_group(&"tunnel_portal")
 
 
 ## Orman kümeleri (KURALLAR §140): paketin verdiği daireler sık ağaçla dolar; tür yükseklik kuşağından gelir.

@@ -129,7 +129,15 @@ def level(terrain, pads, config):
                 heights = terrain.tile((col // SIZE, row // SIZE))[0]
                 heights[(row % SIZE) * SIZE + col % SIZE] = new
                 touched.add((col, row))
-    # Zemin tonu ve doku: değişen örnekler ve komşuları (eğim onlardan hesaplanır).
+    repaint(terrain, touched, config)
+    return len(touched)
+
+
+def repaint(terrain, touched, config):
+    """Zemin tonu, doku ve kıyı uzaklığı: değişen örnekler ve komşuları (eğim onlardan hesaplanır)."""
+    unit_m = float(config["unit_m"])
+    surface = config["surface"]
+    ramp, palette = surface["ramp_m"], surface["tone"]
     around = {(c + dc, r + dr) for c, r in touched for dc in (-1, 0, 1) for dr in (-1, 0, 1)
               if 0 <= c + dc < terrain.cols and 0 <= r + dr < terrain.rows}
     rock_slope, rock_height = surface["rock_slope"], surface["rock_height_m"]
@@ -147,7 +155,6 @@ def level(terrain, pads, config):
             tone[index * 4 + channel] = int(_interp(h, ramp, [p[channel] for p in palette]))
     # Kıyı uzaklığı (yalnız su rengi): değişen alanların çevresinde yeniden.
     _coast(terrain, touched)
-    return len(touched)
 
 
 def _coast(terrain, touched):

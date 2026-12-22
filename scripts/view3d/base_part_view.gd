@@ -215,9 +215,14 @@ func _ruin_node(node: Node3D) -> void:
 			node.position.y = -7.0 * node.scale.y
 		"piers":
 			pass
-		"units":   # kara birliğinin aracı (§162): yanar, süspansiyonu çöker, yana yatar
-			node.rotate_object_local(Vector3.FORWARD, 0.14)
-			node.scale.y *= 0.85
+		"units":
+			if node.has_meta("ruin_tilt"):   # köprü açıklığı (§171): bir ucu ayakta kalır, öbür ucu vadiye iner
+				var tilt := float(node.get_meta("ruin_tilt"))
+				node.rotation.x = tilt
+				node.position.y -= absf(sin(tilt)) * float(node.get_meta("ruin_half"))
+			else:   # kara birliğinin aracı (§162): yanar, süspansiyonu çöker, yana yatar
+				node.rotate_object_local(Vector3.FORWARD, 0.14)
+				node.scale.y *= 0.85
 		_:
 			node.scale.y *= 0.4
 

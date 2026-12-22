@@ -2215,3 +2215,70 @@ Durum, o hedef için seçilecek mühimmata göre hesaplanır (elle seçimde seç
 - Gerçeklik notu: Ford sınıfında ESSM dikey hücreden değil Mk 29 kutu lançerinden atılır; kullanıcı isteğiyle dikey fırlatma hücresi olarak modellendi.
 
 **Kabul testi:** `tests/test_girit_fleet.gd` (iki savunma, menzil ve tavan, çıkış noktaları, model ölçüsü, hasarda susma).
+
+## 171. Girit: kara birliklerine yollar ve yol köprüleri (kullanıcı kararı, 23 Aralık 2026: "yer üniteleri arasında yol ve köprüleri ekleyelim; köprüler hedef olabilir; yol ve köprüler geniş olsun")
+
+**Yollar** (yalnız görüntü, §147'nin devamı).
+- Genişlik 1,6 → **5 birim (50 m)** (`terrain_defaults.json › vegetation.service_road.width`). Ölçek gerçek değildir: araçlar ve birlikler de büyütülmüş çizildiği için yol onlarla orantılıdır.
+- Her kara birliği (tank ve topçu bataryası, piyade mevzii) ve S-300 mevzii yola bağlıdır: 15 yeni kol. Kollar her kümede en kısa ağaçla seçildi (S-300 kümesi Souda–Kastelli ana yoluna, Kastelli ve Tympaki birlikleri üs kapısındaki yola bağlanır) ve `tools/maps/girit.json › roads.links` içinde "birlik …" adıyla durur.
+- `tympaki_infantry_n` üs alanının içinde ve ana yolun kenarındadır; ayrı kolu yoktur. Kyriamadi adacığında yol yoktur (§147).
+
+**Köprüler.** Ana yolların vadi geçişlerinde köprüler vardır (ilk sürümde 8; güzergâh düzleştirilince 7 oldu, güncel liste §173'tedir; aşağıdaki tablo ilk sürümündür).
+- Yerleri `tools/map/roads.py` bulur (`roads.bridges`): yolun 4 nokta arayla (≈480 m) iki ucu düz bir tabliyeyle bağlanır; altındaki arazi en az 24 m aşağıda, iki uç arasındaki kot farkı en çok 30 m, köprüler arasında yol boyunca en az 150 nokta (≈18 km) olmalıdır. Sonuç `tools/maps/girit_bridges.json` dosyasına yazılır ve görev paketlerinin (`girit_strike_v1`, `girit_recon_v2`) `scenery` listesine `kind: "bridge"` olarak işlenir: `{id, kind, position, facing_deg, span, target_id}`.
+- Yol köprünün iki yakasında ayrı parçalara bölünür; tabliyenin altında yol çizilmez (5 ana yol + 15 kol, köprülerde bölününce 28 parça; tünellerle birlikte 35, §172).
+
+| Köprü | Konum | Boy | Vadi derinliği |
+|---|---|---|---|
+| `bridge_1` | (8224, 3798) | 453 m | 47 m |
+| `bridge_2` | (10859, 5044) | 455 m | 39 m |
+| `bridge_3` | (12666, 4848) | 480 m | 46 m |
+| `bridge_4` | (14748, 5299) | 461 m | 39 m |
+| `bridge_5` | (16424, 5348) | 425 m | 36 m |
+| `bridge_6` | (18016, 6110) | 475 m | 75 m |
+| `bridge_7` | (18180, 8028) | 481 m | 28 m |
+| `bridge_8` | (16563, 8474) | 482 m | 25 m |
+
+- **Hedef:** yeni tür `road_bridge` (`data/ground_targets.json`), can **140** (eski haritalardaki köprüyle aynı, §65). Görev hedefidir: Girit Harekâtı'nın hedef sayısı 77 → 85 (7 köprüyle güncel sayı **84**, §173). Savunması yoktur; onarım kuralı öbür sabit hedeflerle aynıdır.
+- **Görünüm** (`view3d.json › scenery.bridge`, birim): genişlik 6,4 (yoldan geniş), üç açıklık, iki şeritli asfalt, korkuluk, orta açıklıkta çelik kafes (yükseklik 2,4), açıklık birleşimlerinde araziye inen çift kolonlu ayaklar ve iki uçta kenar ayağı.
+- **Yıkılış:** açıklıklar hasarla sırayla iner (önce orta, sonra iki yan): canın üçte biri gidince biri, üçte ikisi gidince ikisi, imhada üçü. İnen açıklığın bir ucu ayakta kalır, öbür ucu vadiye iner (`collapse_deg` 18); ayaklar yerinde kalır.
+- Köprünün yıkılması başka bir kuralı değiştirmez (Girit'te yol trafiği yoktur).
+
+**Kabul testi:** `tests/test_girit_bridges.gd`.
+
+## 172. Girit: otoban, arazi tesviyesi ve tüneller (kullanıcı kararı, 23 Aralık 2026: "yollar otoban gibi olmalı, köprü ve tüneller daha düzgün görünmeli; gerekirse araziyi düzelt")
+
+Hepsi görünüm ve arazidir; hedef, savunma ve puan kuralları değişmez. §171'deki sayılar şöyle düzeltildi: birlik kolu 15'tir (S-300 kümesi 8, Kastelli 4, Tympaki 3); yol parçası sayısı köprü ve tünellerde bölününce 35'tir.
+
+- **Yol sınıfları** (`vegetation.json › service_road_classes`, her yol parçası için bir sınıf): `motorway` ana yollar (Souda–Kastelli, Kastelli–Tympaki), `road` üs bağlantıları ve birlik kolları, `track` toprak yol (Girit'te kalmadı; sınıf listesi olmayan pakette hepsi toprak yoldur).
+- **Otoban:** bölünmüş asfalt, genişlik 5 birim; ortada beton refüj, iki yanında sürekli çizgi, her yönde iki şerit ve kesikli şerit çizgisi (tekrar boyu `service_road.dash` 6 birim), dışta kenar çizgisi ve banket. Asfalt kol 3 birim (`road_width`), tek kesikli orta çizgi. Yol enine düzdür: kenarlar ortanın kotundadır.
+- **Arazi tesviyesi** (`tools/map/roads.py`, `tools/maps/girit.json › roads.grade`): yolun kotu arazi kesitinin yumuşatılmışıdır (ana yolda 120, kollarda 30 geçiş). Yarma ve dolgu en çok 2 birimdir (20 m). Yolun 4 birim yakınındaki arazi yol kotuna getirilir, sonraki 9 birimde eski araziye karışır. Deniz, üs alanları, köprü açıklıkları ve tünel içi değişmez. 74.078 arazi örneği değişti; `terrain.bin` yeniden yazıldı.
+- **Tüneller:** ana yolda yumuşatılmış kotun arazinin 32 m'den fazla altında kaldığı sırtlar tünel olur (ağız, yarmanın 20 m'yi geçtiği yerdedir; en az 4 nokta; köprülere en az 4 nokta uzak). 7 tünel bulundu (`vegetation.json › road_tunnels`: [x1, y1, x2, y2], harita ortasına göre): Souda–Kastelli yolunda 4 (962, 926, 577, 480 m), Kastelli–Tympaki yolunda 3 (481, 368, 481 m). Tünelin içinde arazi değişmez ve yol çizilmez; iki ucunda çift tüplü beton portal ve kanat duvarları vardır (`service_road.portal`). Tüneller hedef değildir.
+- **Köprü tabliyesi** otoban düzenindedir: ortada beton bariyer, iki yanında sürekli çizgi, her yönde kesikli şerit çizgisi. Köprülerin yeri, canı ve yıkılışı §171'deki gibidir.
+- Araç tesviye edilmemiş araziyle çalıştırılmalıdır (önce `terrain.py` ve `level.py`): tesviyeli araziyle yeniden çalıştırılırsa köprü ve tünel yerleri kayabilir.
+
+**Kabul testi:** `tests/test_girit_bridges.gd` (yol sınıfları, tünel ve portal sayısı, tünel üstündeki arazi, tesviye ölçümü).
+
+## 173. Girit: düz güzergâh (kullanıcı kararı, 23 Aralık 2026: "yollar gereksiz miktarda kıvrımlı olmuş; araziyi değiştirerek yolları daha düz ve modern hale getir")
+
+Yollar arazinin kıvrımını izlemez; uzun düz hatlardan ve geniş kurplardan oluşur, fark arazi tesviyesi, köprü ve tünelle kapatılır. §171 ve §172'deki sayıların güncel hali buradadır.
+
+- **Düzleştirme** (`tools/map/roads.py › straighten`, `tools/maps/girit.json › roads.straight`): arazi güzergâhı bulunduktan sonra her noktadan, arazisi iki ucu birleştiren doğrudan en çok `relief` **10 birim (100 m)** sapan en uzak noktaya düz gidilir; bir düz hat en çok `max_segment` **2500 birim (25 km)** olur. Hat denize, üs alanına ve kıyıya (48 birimden yakın) giremez. Köşeler `curve` 120 birim (her iki yandan 1,2 km) kesilip eğriyle yuvarlatılır. Bir bağlantı 10 birimle kurulamazsa sırayla 6, 4 ve 2,5 denenir; hiçbiri olmazsa arazi güzergâhı kalır (Girit'te her bağlantı 10 ile kuruldu).
+- **Güzergâh araması** eğimi daha az cezalandırır: `roads.slope_cost` 60 → **5** (yol sırtlardan kaçmak için dolanmaz).
+- **Tesviye sınırları** (`roads.grade`): yarma en çok 2 → **3,5 birim (35 m)**, dolgu en çok 2 → **4 birim (40 m)**; yol kotuna getirilen şerit 4 birim, eski araziye karışma 9 → **12 birim**. 80.827 arazi örneği değişti.
+- **Tüneller:** yumuşatılmış kotun arazinin **45 m**'den fazla altında kaldığı sırtlar tünel olur (ağız, yarmanın 25 m'yi geçtiği yerdedir). **14 tünel:** Souda–Kastelli yolunda 12 (710, 484, 1080, 720, 361, 473, 364, 474, 481, 1197, 716, 604 m), Kastelli–Tympaki yolunda 2 (954, 605 m).
+- **Köprüler** yolun kotundan ölçülür (`roads.bridges`): 4 nokta (≈480 m) açıklığın iki ucu yumuşatılmış yol kotunda düz bağlanır; altındaki arazi en az `min_depth` **32 m** aşağıda olmalı, açıklık boyunca tabliyeyle arazi arasında en az `min_clearance` 3 m kalmalıdır. Böylece köprü, tesviyeden sonra da altı boş kalan gerçek vadilere kurulur. **7 köprü** (hedef sayısı 85 → **84**):
+
+| Köprü | Konum | Boy | Vadi derinliği |
+|---|---|---|---|
+| `bridge_1` | (8442, 4016) | 481 m | 67 m |
+| `bridge_2` | (10861, 5136) | 480 m | 89 m |
+| `bridge_3` | (14607, 5278) | 483 m | 98 m |
+| `bridge_4` | (16706, 5858) | 478 m | 85 m |
+| `bridge_5` | (18327, 6622) | 483 m | 46 m |
+| `bridge_6` | (16815, 7334) | 484 m | 106 m |
+| `bridge_7` | (14914, 7923) | 474 m | 34 m |
+
+- **Sonuç:** Souda–Kastelli 147,5 → **135,3 km**, toplam dönüş 2626° → 1078°; Kastelli–Tympaki 56,6 → **50,4 km**. 5 ana yol + 15 kol, köprü ve tünellerde bölününce **41 yol parçası**. Birlik kollarının ana yola bağlandığı noktalar yeni güzergâha taşındı (S-300 kümesi [10141, 5136], Tympaki [14499, 8073]).
+- Araç her zaman tesviye edilmemiş araziyle çalıştırılır: `python tools/map/roads.py tools/maps/girit.json <tesviyesiz terrain.bin>` (Girit için `git show d952100:content/girit_v2/terrain.bin`).
+
+**Kabul testi:** `tests/test_girit_bridges.gd` (7 köprü, 41 yol parçası, 14 tünel ve 28 portal, tesviye ölçümü).

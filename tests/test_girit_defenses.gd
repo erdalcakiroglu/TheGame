@@ -78,7 +78,7 @@ func _init() -> void:
 	patriot.apply_damage(patriot.max_hp)
 	_check("Patriot vurulabilir", patriot.is_disabled, patriot.hp)
 	# S-300'ü koruyan birlikler (KURALLAR §161): yalnız görüntü, karada, mevziyle ve birbirleriyle çakışmaz.
-	var all_units: Array = scene.scenery.batteries
+	var all_units: Array = scene.scenery.batteries.filter(func(b): return b["kind"] != "bridge")   # köprüler birlik değildir (§171)
 	var guards: Array = all_units.filter(func(b): return str(b["id"]).begins_with("s300_"))
 	# Kastelli ve Tympaki çevresindeki birlikler (§164): üs başına bir tank, bir topçu, iki piyade; karada, kaplamanın dışında.
 	for base in ["kastelli", "tympaki"]:

@@ -45,6 +45,7 @@
     ]
   },
   "scenery": {
+    "bridge": { "half": [4, 6], "units": [], "span": 48, "width": 6.4, "truss_height": 2.4, "lift": 0.45, "collapse_deg": 18 },
     "draw_distance": 2600,
     "tank_battery": {
       "half": [115, 62],

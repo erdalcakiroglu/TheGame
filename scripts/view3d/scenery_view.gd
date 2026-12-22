@@ -9,6 +9,7 @@ const SitePlan := preload("res://scripts/view3d/site_plan.gd")
 const SoldierGroup := preload("res://scripts/view3d/soldier_group.gd")
 const Models := preload("res://scripts/view3d/models.gd")
 const Packages := preload("res://scripts/data/content_packages.gd")
+const ShipModels := preload("res://scripts/view3d/ship_models.gd")
 
 
 var batteries: Array = []   # {id, kind, position: Vector2, node: Node3D, units: araç sayısı, targets: [GroundObject]}
@@ -34,6 +35,8 @@ func build(items: Array, terrain: RefCounted, settings: Dictionary, unit: float,
 		holder.name = str(item["id"])
 		holder.position = Vector3(at.x, 0.0, at.y)
 		add_child(holder)
+		if str(item["kind"]) == "bridge":
+			_bridge(item, holder, terrain, layout, float(settings["draw_distance"]))
 		var groups := {}   # ağ → [Transform3D]
 		var names := {}
 		for spec in layout["units"]:
@@ -90,6 +93,87 @@ func build(items: Array, terrain: RefCounted, settings: Dictionary, unit: float,
 		batteries.append({"id": str(item["id"]), "kind": str(item["kind"]), "position": at, "node": holder, "soldiers": soldiers, "targets": [],
 			"gunner": gunner, "tank": tank_type,
 			"units": layout["units"].filter(func(u): return ["tank", "howitzer"].has(u["mesh"])).size()})
+
+
+## Yol köprüsü (KURALLAR §171): yolun vadi geçişinde üç açıklıklı köprü. Tabliye iki yakanın kotunu düz bağlar, ayaklar
+## araziye iner. Açıklıklar hedef parçasıdır (önce orta, sonra iki yan): hasar aldıkça bir ucundan vadiye inerler.
+## Ölçüler view3d.json › scenery › bridge (birim). Köprünün önü (−z) `facing_deg` yönüdür.
+func _bridge(item: Dictionary, holder: Node3D, terrain: RefCounted, look: Dictionary, draw: float) -> void:
+	var at := Vector2(item["position"][0], item["position"][1])
+	var forward := SitePlan.facing(float(item["facing_deg"]))
+	var span := float(item.get("span", look["span"]))
+	var width := float(look["width"])
+	var from := at - forward * span * 0.5
+	var to := at + forward * span * 0.5
+	var a := Vector3(from.x, terrain.get_surface(from) + float(look["lift"]), from.y)
+	var b := Vector3(to.x, terrain.get_surface(to) + float(look["lift"]), to.y)
+	holder.position = (a + b) * 0.5
+	holder.basis = Basis.looking_at((b - a).normalized(), Vector3.UP)
+	var concrete := ShipModels._shared(Color("9a968c"), 0.9)
+	var asphalt := ShipModels._shared(Color("2f3133"), 0.95)
+	var paint := ShipModels._shared(Color("dcdcd2"), 0.8)
+	var steel := ShipModels._shared(Color("5d6a70"), 0.55, 0.5)
+	var piece := (b - a).length() / 3.0
+	var tilt := deg_to_rad(float(look["collapse_deg"]))
+	var spans: Array = []
+	for k in [1, 0, 2]:   # vurulma sırası: orta, başlangıç yakası, öbür yaka
+		var node := Node3D.new()
+		node.name = "Span%d" % k
+		node.position = Vector3(0, 0, (1 - k) * piece)
+		holder.add_child(node)
+		for side in [-1.0, 1.0]:
+			Models.part(node, Models.box(Vector3(0.5, 0.7, piece)), Vector3(side * width * 0.28, -0.65, 0), concrete)
+			Models.part(node, Models.box(Vector3(0.2, 0.5, piece)), Vector3(side * (width * 0.5 - 0.1), 0.25, 0), concrete)
+			Models.part(node, Models.box(Vector3(0.12, 0.02, piece)), Vector3(side * (width * 0.5 - 0.75), 0.06, 0), paint)
+		Models.part(node, Models.box(Vector3(width, 0.3, piece)), Vector3(0, -0.15, 0), concrete)
+		Models.part(node, Models.box(Vector3(width - 0.9, 0.05, piece)), Vector3(0, 0.02, 0), asphalt)
+		# Otoban düzeni (§172): ortada beton bariyer, iki yanında sürekli çizgi, her yönde kesikli şerit çizgisi.
+		Models.part(node, Models.box(Vector3(0.3, 0.32, piece)), Vector3(0, 0.2, 0), concrete)
+		for side in [-1.0, 1.0]:
+			Models.part(node, Models.box(Vector3(0.1, 0.02, piece)), Vector3(side * 0.4, 0.06, 0), paint)
+			for n in int(piece / 6.0):
+				Models.part(node, Models.box(Vector3(0.1, 0.02, 2.4)), Vector3(side * width * 0.22, 0.06, -piece * 0.5 + 1.2 + n * 6.0), paint)
+		if k == 1:
+			_truss(node, width, piece, float(look["truss_height"]), steel)
+		ShipModels._merge(node)
+		node.set_meta("ruin_tilt", tilt if k != 0 else -tilt)   # yan açıklığın ortaya bakan ucu iner
+		node.set_meta("ruin_half", piece * 0.5)
+		spans.append(node)
+	# Ayaklar ve kenar ayakları hedef parçası değildir: açıklık inse de yerinde kalır.
+	var piers := Node3D.new()
+	piers.name = "Piers"
+	holder.add_child(piers)
+	for z in [-piece * 0.5, piece * 0.5]:
+		var foot: Vector3 = holder.transform * Vector3(0, 0, z)
+		var tall := maxf(foot.y - 1.5 - terrain.get_surface(Vector2(foot.x, foot.z)) + 1.0, 1.0)
+		Models.part(piers, Models.box(Vector3(width * 0.9, 0.5, 0.9)), Vector3(0, -1.25, z), concrete)
+		for side in [-1.0, 1.0]:
+			Models.part(piers, Models.cylinder(0.45, 0.6, tall, 10), Vector3(side * width * 0.28, -1.5 - tall * 0.5, z), concrete)
+	for z in [-piece * 1.5, piece * 1.5]:
+		Models.part(piers, Models.box(Vector3(width + 0.8, 2.6, 1.8)), Vector3(0, -1.3, z + signf(z) * 0.7), concrete)
+	ShipModels._merge(piers)
+	for mesh: MeshInstance3D in holder.find_children("*", "MeshInstance3D", true, false):
+		mesh.visibility_range_end = draw
+	if item.has("target_id"):
+		parts[str(item["id"])] = spans
+
+
+## Orta açıklığın çelik kafesi: iki yanda üst başlık, dikmeler, çaprazlar ve üst bağlar.
+static func _truss(node: Node3D, width: float, length: float, height: float, steel: Material) -> void:
+	const PANELS := 6
+	var panel := length / PANELS
+	var slant := Vector2(panel, height).length()
+	for side in [-1.0, 1.0]:
+		var x: float = side * (width * 0.5 - 0.3)
+		Models.part(node, Models.box(Vector3(0.26, 0.26, length)), Vector3(x, height, 0), steel)
+		for i in PANELS + 1:
+			var z: float = -length * 0.5 + i * panel
+			Models.part(node, Models.box(Vector3(0.2, height, 0.2)), Vector3(x, height * 0.5, z), steel)
+			if i < PANELS:
+				var lean: float = atan2(panel, height) * (1.0 if i % 2 == 0 else -1.0)
+				Models.part(node, Models.box(Vector3(0.16, slant, 0.16)), Vector3(x, height * 0.5, z + panel * 0.5), steel, Vector3(lean, 0, 0))
+	for i in PANELS + 1:
+		Models.part(node, Models.box(Vector3(width - 0.6, 0.16, 0.16)), Vector3(0, height, -length * 0.5 + i * panel), steel)
 
 
 ## Araç bulunduğu yerin eğimine yatar.

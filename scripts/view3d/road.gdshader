@@ -7,6 +7,8 @@ render_mode skip_vertex_transform, cull_disabled;
 
 uniform bool paved = true;
 uniform bool wet = false;
+uniform bool motorway = false;       // bölünmüş yol: ortada refüj, her yönde iki şerit (KURALLAR §172)
+uniform float dash_period = 22.0;    // kesikli çizginin tekrar boyu (birim)
 uniform float half_width = 7.5;      // birim
 uniform vec2 pull = vec2(0.002, 0.022);     // yakında ve uzakta uzaklığın bu payı kadar öne
 uniform vec2 pull_range = vec2(650.0, 1900.0);   // arazi ağının kabalaşmaya başladığı ve iyice kabalaştığı uzaklık
@@ -48,7 +50,15 @@ void fragment() {
 		vec3 road = asphalt * (0.88 + big * 0.22 + (fine - 0.5) * 0.14 * near);
 		road *= 1.0 - 0.13 * (1.0 - smoothstep(0.0, 0.16, abs(across - 0.45)));   // teker izi
 		float edge_line = 1.0 - smoothstep(0.018, 0.034, abs(across - 0.80));
-		float dash = step(fract(UV.y / 22.0), 0.4) * (1.0 - smoothstep(0.016, 0.032, across));
+		float dash = step(fract(UV.y / dash_period), 0.4) * (1.0 - smoothstep(0.016, 0.032, across));
+		if (motorway) {
+			// Refüj (beton bariyerli orta şerit), iki yanında sürekli çizgi, her yönde şerit ayıran kesikli çizgi.
+			dash = step(fract(UV.y / dash_period), 0.4) * (1.0 - smoothstep(0.012, 0.026, abs(across - 0.45)));
+			float inner = 1.0 - smoothstep(0.012, 0.026, abs(across - 0.11));
+			dash = max(dash, inner);
+			road *= 1.0 - 0.10 * (1.0 - smoothstep(0.0, 0.1, abs(across - 0.28))) - 0.10 * (1.0 - smoothstep(0.0, 0.1, abs(across - 0.62)));
+			road = mix(road, vec3(0.50, 0.50, 0.47) * (0.9 + fine * 0.2), 1.0 - smoothstep(0.045, 0.065, across));
+		}
 		road = mix(road, vec3(0.62, 0.61, 0.56), max(edge_line, dash) * (0.55 + fine * 0.3) * float(marked));
 		color = mix(road, soil, smoothstep(0.86, 0.93, across + (fine - 0.5) * 0.08));
 	} else {

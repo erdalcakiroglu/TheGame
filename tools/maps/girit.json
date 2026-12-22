@@ -22,13 +22,7 @@
     "tone": [[222, 214, 190], [246, 230, 198], [244, 224, 190], [232, 222, 192], [216, 215, 194],
              [230, 222, 196], [246, 236, 214], [247, 241, 228], [255, 255, 253]]
   },
-  "roads": {"grid": 24, "max_slope": 0.3, "slope_cost": 60, "min_height_m": 3, "base_margin": 14, "step": 12, "links": [
-    ["souda_ab - patriot", [8515, 2795], [8330, 2720]],
-    ["souda_ab - souda_nb", [8515, 2795], [8540, 3320]],
-    ["souda_ab - marathi", [8515, 2795], [8690, 3320]],
-    ["souda_ab - kastelli", [8515, 2795], [19035, 6850]],
-    ["kastelli - tympaki", [19035, 6850], [14202, 8095]]
-  ]},
+  "roads": {"grid": 24, "max_slope": 0.3, "slope_cost": 5, "min_height_m": 3, "base_margin": 14, "step": 12, "links": [["souda_ab - patriot", [8515, 2795], [8330, 2720]], ["souda_ab - souda_nb", [8515, 2795], [8540, 3320]], ["souda_ab - marathi", [8515, 2795], [8690, 3320]], ["souda_ab - kastelli", [8515, 2795], [19035, 6850]], ["kastelli - tympaki", [19035, 6850], [14202, 8095]], ["birlik s300: hub - s300", [10141, 5136], [10140, 5278]], ["birlik s300: s300 - s300_infantry_w", [10140, 5278], [10022, 5446]], ["birlik s300: s300_infantry_w - s300_infantry_s", [10022, 5446], [10230, 5506]], ["birlik s300: s300_infantry_s - s300_infantry_n", [10230, 5506], [10388, 5326]], ["birlik s300: s300_infantry_w - s300_tanks_w", [10022, 5446], [9801, 5336]], ["birlik s300: s300_infantry_s - s300_guns_1", [10230, 5506], [10440, 5686]], ["birlik s300: s300_guns_1 - s300_guns_2", [10440, 5686], [10589, 5866]], ["birlik s300: s300_guns_1 - s300_tanks_e", [10440, 5686], [10619, 5506]], ["birlik kastelli: hub - kastelli_infantry_n", [19035, 6850], [18830, 6686]], ["birlik kastelli: hub - kastelli_tanks_w", [19035, 6850], [18776, 7010]], ["birlik kastelli: hub - kastelli_infantry_s", [19035, 6850], [19130, 7274]], ["birlik kastelli: kastelli_infantry_s - kastelli_guns_s", [19130, 7274], [18830, 7496]], ["birlik tympaki: hub - tympaki_infantry_s", [14499, 8073], [14682, 8584]], ["birlik tympaki: tympaki_infantry_s - tympaki_guns_e", [14682, 8584], [14986, 8620]], ["birlik tympaki: tympaki_infantry_s - tympaki_tanks_s", [14682, 8584], [14236, 8658]]], "straight": {"relief": [10.0, 6.0, 4.0, 2.5], "max_segment": 2500, "curve": 120}, "grade": {"passes": 120, "spur_passes": 30, "finish_passes": 6, "max_cut": 3.5, "max_fill": 4.0, "core": 4.0, "blend": 12.0, "tunnel": {"min_cut": 4.5, "portal_cut": 2.5, "min_points": 4, "edge_points": 10}}, "bridges": {"span_points": 4, "min_depth": 3.2, "max_rise": 3.0, "min_clearance": 0.3, "spacing_points": 150, "roads": ["souda_ab - kastelli", "kastelli - tympaki"]}},
   "forests": {"seed": 5, "count": 130, "discs": 4, "radius": [60, 125], "height_m": [40, 1200], "max_slope": 0.45, "keep": 700},
   "base_layouts": ["tools/base/layouts/girit/souda_ab.json", "tools/base/layouts/girit/kastelli.json", "tools/base/layouts/girit/tympaki.json"],
   "pads": [
