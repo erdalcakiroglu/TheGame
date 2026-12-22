@@ -26,6 +26,8 @@ import bmesh
 from mathutils import Vector  # noqa: E402
 
 GROUND = 1.74
+BAY_IN, BAY_OUT = 0.055, 0.91
+BAY_FRONT, BAY_REAR = -1.94, 2.06
 BODY_RING = 80
 NOSE_Z = -4.45
 SWEEP = math.tan(math.radians(48.4))   # hücum kenarı ok açısı
@@ -648,7 +650,8 @@ def build_markings():
     ribs = []
     for side, tag in ((-1, "L"), (1, "R")):
         below = projector(tree, (0, -2, 0), (side, 0, 0), (0, 0, 1), (0, 1, 0))
-        decal("BayDoors" + tag, outline(0.04, -1.41, 0.87, 3.15) + outline(1.12, 0.05, 1.18, 1.06)
+        decal("BayDoors" + tag, outline(BAY_IN-0.012, BAY_FRONT-0.012, BAY_OUT-BAY_IN+0.024, BAY_REAR-BAY_FRONT+0.024)
+              + outline(1.12, 0.05, 1.18, 1.06)
               + outline(0.01, -3.12, 0.24, 0.98), below, 0, "skin_dark")
         # Takım toplandığında yuva gölgeleri de Gear ile gizlenir.
         wells = rect_tris(1.15, 2.27, 0.095, 1.045, 12, 12) + rect_tris(0, 0.23, -3.10, -2.16, 4, 12)
@@ -673,6 +676,57 @@ def build_markings():
     decal("SpinePanel", rect_tris(-hw, hw, 0, 1, 44, 44), dorsal, 0, "skin_dark")
 
 
+def build_bays():
+    """Kapakları boyanmış alt yüzeyden ayır. Kapalıyken eğrilik, UV ve köşe renkleri korunur."""
+    body = bpy.data.objects["Body"].data
+    bm = bmesh.new()
+    bm.from_mesh(body)
+    for axis, offsets in [(0, (-BAY_OUT, -BAY_IN, BAY_IN, BAY_OUT)), (1, (-BAY_REAR, -BAY_FRONT))]:
+        for offset in offsets:
+            faces = [f for f in bm.faces if all(v.co.z < 0 for v in f.verts)
+                     and any(abs(v.co.x) < 1.25 and abs(v.co.y) < 2.5 for v in f.verts)]
+            edges = {e for f in faces for e in f.edges}
+            verts = {v for e in edges for v in e.verts}
+            normal = Vector((0, 0, 0))
+            normal[axis] = 1
+            bmesh.ops.bisect_plane(bm, geom=faces + list(edges) + list(verts),
+                                   plane_co=normal * offset, plane_no=normal, dist=0.00001)
+
+    for side, tag in [(-1, "L"), (1, "R")]:
+        def inside(face):
+            x, y, z = face.calc_center_median()
+            return z < 0 and BAY_IN < side*x < BAY_OUT and BAY_FRONT < -y < BAY_REAR
+
+        door_mesh = bm.copy()
+        bmesh.ops.delete(door_mesh, geom=[f for f in door_mesh.faces if not inside(f)], context="FACES")
+        assert len(door_mesh.faces) > 10
+        door_mesh.verts.index_update()
+        boundary = [(e.verts[0].index, e.verts[1].index) for e in door_mesh.edges if e.is_boundary]
+        door_obj = finish("BayHatch" + tag, door_mesh, "skin", recalc=False)
+        door_obj.modifiers.new("Thickness", "SOLIDIFY").thickness = 0.024
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if inside(f)], context="FACES")
+        # Haznenin dört duvarı açıklık çevresini izler. Tavan içe bakar.
+        well = bmesh.new()
+        lip, roof = {}, {}
+        for i, j in boundary:
+            for k in (i, j):
+                if k not in lip:
+                    v = door_obj.data.vertices[k].co
+                    lip[k] = well.verts.new(v)
+                    roof[k] = well.verts.new((v.x, v.y, 0.49))
+            well.faces.new((lip[i], lip[j], roof[j], roof[i]))
+        rim = [e for e in well.edges if all(v.co.z > 0.48 for v in e.verts)]
+        bmesh.ops.holes_fill(well, edges=rim)
+        bmesh.ops.recalc_face_normals(well, faces=well.faces[:])
+        if max(well.faces, key=lambda f: f.calc_center_median().z).normal.z > 0:
+            bmesh.ops.reverse_faces(well, faces=well.faces[:])
+        finish("BayWell" + tag, well, "inlet", recalc=False)
+        for end, z in [("A", BAY_FRONT), ("B", BAY_REAR)]:
+            marker("BayHatch" + tag + "Hinge" + end, (side*BAY_OUT, surface_y(BAY_OUT, z, False)-0.04, z))
+    bm.to_mesh(body)
+    bm.free()
+
+
 def main():
     out = sys.argv[sys.argv.index("--") + 1]
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -682,6 +736,7 @@ def main():
     build_gear()
     bake_ao()
     build_markings()  # İnce boya katmanları gövdeye gölge düşürmez.
+    build_bays()
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     print("ANKA3 parts:", len(meshes), "faces:", sum(len(o.data.polygons) for o in meshes))
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_yup=True,

@@ -6,6 +6,7 @@ signal crashed(at: Vector3)   # düşen uçak yere çarptı
 
 const AircraftModels := preload("res://scripts/view3d/aircraft/catalog.gd")
 const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
+const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const SKIN_SHADER := preload("res://scripts/view3d/aircraft/skin.gdshader")
 const VaporCone := preload("res://scripts/view3d/vapor_cone.gd")
 const MAX_HITS := 6   # boyadaki iz sayısı (skin.gdshader › hits)
@@ -18,6 +19,7 @@ var game_speed := 1.0      # oyun saatinin hızı (sahne her karede verir)
 var vapor: Node3D          # jet buhar bulutu (KURALLAR §148)
 var _aircraft: Node2D
 var _stations: Array[Node] = []     # kanat altı istasyonları, içten dışa
+var _bays: Array = []               # bağımsız iç hazne kapakları, soldan sağa
 var _store_scale: Dictionary = {}
 var _store_shape: Dictionary = {}   # mühimmat kimliği -> biçim (data/view3d.json › store_shape); yoksa füze
 var _released_from := Vector3.INF   # son boşalan istasyon (yerel konum)
@@ -168,6 +170,7 @@ func _load_body(type_id: String, title: String, scale_factor: float) -> void:
 	_gear_state = 1.0 if not _retract.is_empty() and _gear_up_wanted() else 0.0
 	_apply_gear()
 	_stations = Kit.stations_of(body)
+	_bays = body.get_meta("bays", [])
 	_setup_recovery(type_id, body)
 
 
@@ -207,23 +210,14 @@ func _setup_recovery(type_id: String, body: Node3D) -> void:
 	_bag_lift = maxf(0.0, float(parts["airbag_depth"]) * _scale_factor - 0.5)
 
 
-## Kalan mühimmatı istasyonlara dizer: büyükler içte, istasyondan fazlası görünmez (gövdede iç yuvalı
-## uçaklarda istasyon yoktur).
+## Kalan mühimmatı önizleme ile aynı sıraya diz. İç yükler özel askıları doldurmaz.
 func show_stores() -> void:
-	var rounds: Array = []
 	var ids: Array = _aircraft.get_ammo_ids()
-	ids.sort_custom(func(a, b): return float(_store_scale.get(a, 1.0)) > float(_store_scale.get(b, 1.0)))
+	var ammo := {}
 	for id in ids:
-		for i in _aircraft.get_ammo(id):
-			rounds.append(id)
-	for i in _stations.size():
-		var store: Node3D = _stations[i].get_node("Store")
-		var loaded := i < rounds.size()
-		if store.visible and not loaded:
-			_released_from = _stations[i].position
-		store.visible = loaded
-		if loaded:
-			Kit.dress_store(store, rounds[i], _store_scale, _store_shape)
+		ammo[id] = _aircraft.get_ammo(id)
+	var rounds := Kit.rounds_of(ammo, ids, _store_scale)
+	_released_from = Kit.show_stores(_stations, rounds, _store_scale, _store_shape, _aircraft.get_planned_loadout())
 
 
 ## Kanat altında görünen mühimmatların biçimleri (istasyon sırasıyla).
@@ -242,6 +236,15 @@ func get_shown_stores() -> Array:
 		.map(func(s): return str(s.get_node("Store").get_meta("munition_id")))
 
 
+## Atış sinyali sayım düştükten sonra gelir. Çift yükte önce sağ, sonra sol kapak açılır.
+func begin_bay_release(munition_id: String, seconds: float) -> Dictionary:
+	if _bays.is_empty() or seconds <= 0.0 or munition_id != "somj" \
+			or not LoadoutRules.anka3_internal_som(_aircraft.get_planned_loadout()):
+		return {}
+	var index := mini(_aircraft.get_ammo("somj"), _bays.size() - 1)
+	return _bays[index].release(seconds)
+
+
 ## Atışın çıktığı nokta (dünya): az önce boşalan istasyon, yoksa gövdenin altı.
 func get_release_point() -> Vector3:
 	if _released_from == Vector3.INF:
@@ -257,6 +260,8 @@ func update(altitude: float, game_delta: float) -> void:
 	if _falling:
 		return
 	if game_delta > 0.0:
+		for bay in _bays:
+			bay.advance(game_delta)
 		var airborne: bool = _aircraft.is_airborne()
 		var turn := wrapf(_aircraft.rotation - _last_rotation, -PI, PI) / game_delta
 		var climb := (altitude - _last_altitude) / game_delta

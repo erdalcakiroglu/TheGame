@@ -72,7 +72,7 @@ func update() -> void:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			node.material_override = _material
 			add_child(node)
-			_shown[id] = {"node": node, "level": -1, "at": Vector2.INF, "cells": 0, "range": -1.0}
+			_shown[id] = {"node": node, "level": -1, "at": Vector2.INF, "cells": 0, "reach": -1.0}
 		var entry: Dictionary = _shown[id]
 		entry["node"].visible = active
 		if not active:
@@ -80,11 +80,12 @@ func update() -> void:
 				_job = {}
 			continue
 		var moved: bool = (entry["at"] as Vector2).distance_to(defense.position) > REFRESH_DISTANCE
-		var shrunk: bool = not is_equal_approx(float(entry["range"]), defense.weapon_range)   # sensörü vurulunca menzil kısalır
-		var stale: bool = entry["level"] != _altitude.level or moved or shrunk
+		# Aynı kademede de sensör hasarı ve dış yükün değişmesi örtüyü etkiler.
+		var reach: float = _sight.effective_range(defense, defense.weapon_range, _meters[_altitude.level])
+		var stale: bool = entry["level"] != _altitude.level or moved or not is_equal_approx(entry["reach"], reach)
 		var running: bool = _job.get("id", "") == id
 		if budget > 0 and (running or (_job.is_empty() and stale)):
-			_advance_job(entry, defense)
+			_advance_job(entry, defense, reach)
 			budget -= 1
 
 
@@ -93,10 +94,9 @@ func cell_count(instance_id: String) -> int:
 
 
 ## Hesabın bir parçasını yapar; bitince ağı yeniler. Süren hesap sırasında eski örtü görünür kalır.
-func _advance_job(entry: Dictionary, defense: Node2D) -> void:
-	if _job.is_empty() or _job["level"] != _altitude.level:
-		var reach: float = _sight.effective_range(defense, defense.weapon_range, _meters[_altitude.level])
-		_job = {"id": defense.instance_id, "level": _altitude.level, "at": defense.position, "reach": reach, "range": defense.weapon_range,
+func _advance_job(entry: Dictionary, defense: Node2D, reach: float) -> void:
+	if _job.is_empty() or _job["level"] != _altitude.level or not is_equal_approx(_job["reach"], reach):
+		_job = {"id": defense.instance_id, "level": _altitude.level, "at": defense.position, "reach": reach,
 			"step": maxf(STEP, reach / CELLS_ACROSS), "column": 0, "cells": []}
 	var count := -1 if float(_job["reach"]) <= QUICK_REACH else COLUMNS_PER_FRAME
 	var done := true
@@ -118,6 +118,6 @@ func _advance_job(entry: Dictionary, defense: Node2D) -> void:
 	entry["node"].mesh = surface.commit() if not cells.is_empty() else null
 	entry["level"] = _job["level"]
 	entry["at"] = _job["at"]
-	entry["range"] = _job["range"]
+	entry["reach"] = _job["reach"]
 	entry["cells"] = cells.size()
 	_job = {}

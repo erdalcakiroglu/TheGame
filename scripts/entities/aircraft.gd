@@ -10,6 +10,7 @@ enum State { READY, MOVING, RETURNING, DISABLED, SERVICING }
 ## DESCENT: paraşütle iniyor (yalnız paraşütle inen uçak, KURALLAR §70). Kayıtta sayı olarak tutulur: sona eklenir.
 enum Phase { PARKED, TAKEOFF, ENROUTE, LOITER, APPROACH, FINAL, MANUAL, ORBIT, ROLLOUT, DESCENT }
 
+const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const SUBSTEP_SECONDS := 1.0 / 60.0   # uçuş sabit adımla ilerler: yol kare hızından bağımsız
 const ARRIVE_RADIUS := 6.0      # hedef noktaya "vardı" sayılan uzaklık
 const FINAL_OFFSET := 4.0       # pist uzantısına "oturdu" sayılan eksen sapması
@@ -142,7 +143,10 @@ var _recovery_outbound := false         # paraşüt açılamadı: dışarı uçu
 
 
 ## Araç üssün (başlangıç noktasının) üzerinde başlar; üs yarıçapı içindeyken "üste" sayılır.
-var radar_signature := 1.0   # radarlı savunmaların bu uçağı fark etme menzili çarpanı
+var _signature_stats := {}
+var radar_signature: float:   # radarlı savunmaların bu uçağı fark etme menzili çarpanı
+	get:
+		return LoadoutRules.radar_signature(_signature_stats, _loadout, get_ammo("somj"))
 
 
 ## Ani hareketleri yumuşatan ayarlar (KURALLAR §126, `game_settings.json › flight_feel`). Verilmezse (0 ve 1) hız ve
@@ -158,7 +162,7 @@ func setup(aircraft_data: Dictionary, start_position: Vector2, world_size: Vecto
 	display_name = str(aircraft_data["display_name"])
 	_move_speed = float(aircraft_data["game_stats"]["move_speed"])
 	max_hp = int(aircraft_data["game_stats"]["hp"])
-	radar_signature = float(aircraft_data["game_stats"]["radar_signature"])
+	_signature_stats = aircraft_data["game_stats"]
 	hp = max_hp
 	max_energy = float(aircraft_data["game_stats"]["energy"])
 	energy = max_energy

@@ -658,6 +658,9 @@ func _refresh() -> void:
 	start_reason_label.visible = reason != ""
 	var empty := LoadoutRules.count(loadout) == 0
 	validation_label.text = reason if reason != "" else (Texts.t("prep.recon_no_ammo") if empty and _is_recon() else "")
+	if reason == "" and int(loadout.get("somj", 0)) > 0:
+		var entry: Dictionary = state.get_aircraft(aircraft_uid)
+		validation_label.text = UiFormat.somj_location(catalog.get_aircraft(str(entry["type_id"])), loadout)
 	validation_label.add_theme_color_override("font_color", UiTokens.WARNING if reason != "" else UiTokens.INFO)
 	_show_difficulty_info()
 	_update_steps()

@@ -382,6 +382,8 @@
   "briefing.min_range_tip": "Asgari atış mesafesi: %s (daha yakından atılamaz).",
   "briefing.cost": "Yükleme değeri",
   "briefing.cost_value": "%s kredi",
+  "briefing.somj_internal": "SOM-J iç haznede · Radar izi %%%d",
+  "briefing.somj_external": "SOM-J kanat altında · Radar izi %%%d",
   "briefing.credits": "Eldeki kredi",
   "briefing.full": "Kapasite dolu",
   "briefing.no_stock": "Depoda kalmadı",

@@ -28,6 +28,7 @@ var fit_any_yaw := true       # true: her dönüş açısında sığar (dönen �
 var fit_aspect := 0.0         # > 0: görsel en çok bu en/boy oranına kırpılır (kart); uçak dikeyde o banda sığdırılır
 var yaw := START_YAW
 var pitch := START_PITCH
+var _underwing_view := false
 var zoom := DEFAULT_ZOOM
 var _radius := 10.0
 var _target := Vector3.ZERO
@@ -91,6 +92,19 @@ func show_aircraft(type_id: String, title: String, model_scale: float, on_launch
 	model = AircraftCatalog.build_display(type_id, title) if on_launcher else AircraftCatalog.build(type_id, title)
 	model.scale = Vector3.ONE * model_scale
 	add_child(model)
+	# Uçan kanat üstten iki askıyı da örter. Yük adedi değişirken kameraya dokunma.
+	# Sabit kart görüntüsünün kendi açısı vardır.
+	var underwing := fit_any_yaw and type_id == "uav_anka3"
+	if underwing != _underwing_view:
+		_underwing_view = underwing
+		yaw = -158.0 if underwing else START_YAW
+		pitch = MIN_PITCH if underwing else START_PITCH
+	if underwing:
+		var fill := DirectionalLight3D.new()
+		fill.rotation_degrees = Vector3(24, -155, 0)
+		fill.light_energy = 0.8
+		fill.light_specular = 0.0
+		model.add_child(fill)
 	var bounds := body_bounds(model)
 	var center := bounds.get_center() * model_scale
 	model.position = Vector3(-center.x, -bounds.position.y * model_scale, -center.z)   # zemine oturur, ortalanır
@@ -109,12 +123,7 @@ func show_aircraft(type_id: String, title: String, model_scale: float, on_launch
 func show_stores(rounds: Array, scales: Dictionary, shapes: Dictionary) -> void:
 	if model == null:
 		return
-	var stations := Kit.stations_of(model)
-	for i in stations.size():
-		var store: Node3D = stations[i].get_node("Store")
-		store.visible = i < rounds.size()
-		if store.visible:
-			Kit.dress_store(store, str(rounds[i]), scales, shapes)
+	Kit.show_stores(Kit.stations_of(model), rounds, scales, shapes)
 
 
 ## Önizlemede görünen mühimmatların biçimleri (istasyon sırasıyla).

@@ -3,6 +3,7 @@ extends RefCounted
 ## Yalnızca görünümdür; oyun kuralı içermez.
 
 const Models := preload("res://scripts/view3d/models.gd")
+const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const SKIN_SHADER := preload("res://scripts/view3d/aircraft/skin.gdshader")
 
 const RING := 28
@@ -261,7 +262,7 @@ static func gear(parent: Node3D, legs: Array, wheel: float) -> void:
 		Models.part(node, Models.cylinder(wheel * 0.42, wheel * 0.42, wheel * 0.72, 12), leg[1], steel, Vector3(0, 0, PI / 2.0))
 
 
-## Kanat altı askı ve mühimmat (süs; uçağın gerçek yüküne bağlı değil).
+## Ortak kanat altı askısı. Görünen mühimmatı yüklemeye göre show_stores seçer.
 static func munition(parent: Node3D, at: Vector3, pylon: float, body: Material, size := 1.0) -> void:
 	var black := dark()
 	# İstasyon: pilon sabit durur, altındaki mühimmat ("Store") yüklemeye göre gösterilir ve ölçeklenir.
@@ -303,6 +304,37 @@ static func stations_of(body: Node3D) -> Array[Node]:
 	stations.sort_custom(func(a, b): return absf(a.position.x) < absf(b.position.x) - 0.01 \
 		or (is_equal_approx(absf(a.position.x), absf(b.position.x)) and a.position.x < b.position.x))
 	return stations
+
+
+## Önizleme ve uçuş aynı yerleşimi kullanır. Özel askılarda yalnızca o mühimmatın
+## modeli kurulur. Uçuşta boşalan askı, planlanan yük değiştirilene kadar kalır.
+static func show_stores(stations: Array[Node], rounds: Array, scales: Dictionary, shapes: Dictionary,
+		planned: Dictionary = {}) -> Vector3:
+	var released := Vector3.INF
+	# Önizlemede mevcut yük henüz tamdır. Uçuşta son iç yük atılsa bile plan korunur.
+	if not stations.is_empty() and stations[0].has_meta("only_munition"):
+		if planned.is_empty():
+			planned = {}
+			for id in rounds:
+				planned[id] = int(planned.get(id, 0)) + 1
+		if LoadoutRules.anka3_internal_som(planned):
+			rounds = []
+			planned = {}
+	for i in stations.size():
+		var station := stations[i] as Node3D
+		var store: Node3D = station.get_node("Store")
+		var loaded := i < rounds.size()
+		if station.has_meta("only_munition"):
+			# Tek tip dış yükte (ANKA-3) iç yükler istasyon sırasına girmez.
+			var id := str(station.get_meta("only_munition"))
+			loaded = i < rounds.count(id)
+			station.visible = loaded or i < int(planned.get(id, 0))
+		elif loaded:
+			dress_store(store, str(rounds[i]), scales, shapes)
+		if store.visible and not loaded and station.visible:
+			released = station.position
+		store.visible = loaded
+	return released
 
 
 ## İstasyondaki mühimmatı verilen kimliğe göre giydirir: boy (store_scale) ve biçim (store_shape).

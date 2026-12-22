@@ -5,6 +5,7 @@ extends PanelContainer
 const Texts := preload("res://scripts/core/texts.gd")
 const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const UiThemeV2 := preload("res://scripts/ui/kit/ui_theme_v2.gd")
+const UiFormat := preload("res://scripts/ui/kit/ui_format.gd")
 const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
 const StatBar := preload("res://scripts/ui/kit/components/stat_bar.gd")
 
@@ -237,6 +238,9 @@ func _loadout_column() -> VBoxContainer:
 	capacity_bar.set_values(LoadoutRules.total_cost(_loadout, _catalog), float(data["game_stats"]["equipment_slots"]))
 	_info_label = _label("", &"KitMuted")
 	_info_label.text = Texts.t("hangar.unarmed" if not armed else "hangar.no_munition") if empty else " "
+	var location := UiFormat.somj_location(data, _loadout)
+	if location != "":
+		_info_label.text = location
 	if empty and armed:
 		_info_label.add_theme_color_override("font_color", UiTokens.WARNING)
 	column.add_child(_info_label)

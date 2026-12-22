@@ -108,7 +108,8 @@
         "service_seconds": 10.0,
         "low_energy_threshold": 20,
         "equipment_slots": 20,
-        "radar_signature": 0.35
+        "radar_signature": 0.35,
+        "external_somj_signature": 0.10
       },
       "sensors": { "scan_radius": 260, "camera_range": 600, "camera_angle_deg": 55 },
       "flight": { "turn_rate_deg": 40.5, "loiter_speed": 34, "takeoff_distance": 160, "final_length": 400, "landing_speed": 25, "slowdown_distance": 450, "rollout_distance": 90, "return_reserve_energy": 8 },

@@ -2,12 +2,23 @@ extends RefCounted
 ## Arayüz sayı biçimleri. Ayırıcılar dil dosyasından gelir.
 
 const Texts := preload("res://scripts/core/texts.gd")
+const LoadoutRules := preload("res://scripts/systems/loadout_rules.gd")
 const RealRange := preload("res://scripts/systems/real_range.gd")
 const ViewSettings := preload("res://scripts/view3d/view_settings.gd")
 
 
 ## Görevdeki haritanın ölçeği (metre / birim, KURALLAR §117); 0: ölçeksiz eski harita. Görev sahnesi yazar.
 static var map_unit_m := 0.0
+
+
+## Aynı yerleşim bilgisi görev hazırlığında ve görev içi hangarda gösterilir.
+static func somj_location(aircraft: Dictionary, loadout: Dictionary) -> String:
+	var som := int(loadout.get("somj", 0))
+	if som <= 0 or aircraft.get("id") != "uav_anka3":
+		return ""
+	var signature := LoadoutRules.radar_signature(aircraft["game_stats"], loadout, som)
+	var key := "briefing.somj_internal" if LoadoutRules.anka3_internal_som(loadout) else "briefing.somj_external"
+	return Texts.t(key, [roundi(signature * 100.0)])
 
 
 ## Ekranda mesafe: gerçek ölçekli haritada "850 m" / "12,4 km", eski haritada "73 birim".

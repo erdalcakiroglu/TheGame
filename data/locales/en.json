@@ -385,6 +385,8 @@
   "briefing.min_range_tip": "Minimum launch distance: %s (cannot fire from closer).",
   "briefing.cost": "Loadout value",
   "briefing.cost_value": "%s credits",
+  "briefing.somj_internal": "SOM-J in bay · Radar signature %d%%",
+  "briefing.somj_external": "SOM-J underwing · Radar signature %d%%",
   "briefing.credits": "Credits on hand",
   "briefing.full": "Capacity full",
   "briefing.no_stock": "None left in the depot",

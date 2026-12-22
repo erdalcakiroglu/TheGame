@@ -31,6 +31,7 @@ func _init() -> void:
 	_test_propellers()
 	_test_wheel_finish()
 	_test_anka3_skin()
+	_test_anka3_stores(catalog)
 	_test_heat()
 
 	SceneFlow.start_mission(self, catalog, {"light": 3}, "clear", "sample_standard")
@@ -436,6 +437,96 @@ func _test_anka3_skin() -> void:
 			return pivot.has_node(piece + side))
 		_check("ANKA-3 makas, hortum ve amortisör ana bacakla toplanır " + side, linked, pivot.name)
 	body.free()
+
+
+func _test_anka3_stores(catalog: RefCounted) -> void:
+	var cfg := preload("res://scripts/view3d/view_settings.gd").read()
+	var stage := preload("res://scripts/view3d/aircraft_stage.gd").new()
+	root.add_child(stage)
+	stage.build(false, false)
+	stage.show_aircraft("uav_anka3", "ANKA-3", 1.0)
+	# Hangar örnek yükü katalog sırasındadır. SOM-J listenin sonunda da görünmeli.
+	stage.show_stores(["teber", "teber", "tolun", "tolun", "somj", "somj"], cfg.store_scale, cfg.store_shape)
+	_check("ANKA-3 hangar önizlemesinde iki SOM-J", stage.get_shown_shapes() == ["som", "som"], stage.get_shown_shapes())
+	stage.show_stores(["tolun", "somj"], cfg.store_scale, cfg.store_shape)
+	_check("ANKA-3 hazırlıkta tek SOM-J ve tek pilon", stage.get_shown_shapes() == ["som"]
+		and stage.model.get_node("StationL").visible and not stage.model.get_node("StationR").visible, stage.get_shown_shapes())
+	stage.show_stores(["somj", "somj"], cfg.store_scale, cfg.store_shape)
+	_check("ANKA-3 hazırlıkta yalnız SOM-J varsa iki kanat da temiz", stage.get_shown_shapes().is_empty()
+		and not stage.model.get_node("StationL").visible and not stage.model.get_node("StationR").visible, stage.get_shown_shapes())
+	stage.free()
+
+	var plane := preload("res://scripts/entities/aircraft.gd").new()
+	var view := preload("res://scripts/view3d/aircraft_view.gd").new()
+	var data: Dictionary = catalog.get_aircraft("uav_anka3")
+	var base := float(data.game_stats.radar_signature)
+	var extra := float(data.game_stats.external_somj_signature)
+	plane.setup(data, Vector2.ZERO, Vector2(500, 500))
+	plane.set_loadout({"somj": 2, "tolun": 1})
+	view.setup(plane, "uav_anka3", "ANKA-3", 2.0, cfg.store_scale, cfg.store_shape)
+	var body := view.get_node("Body") as Node3D
+	var left := body.get_node("StationL") as Node3D
+	var right := body.get_node("StationR") as Node3D
+	_check("ANKA-3 iki füze simetrik", view.get_shown_stores() == ["somj", "somj"]
+		and left.position.x < 0 and left.position.is_equal_approx(right.position.bounce(Vector3.RIGHT)), left.position)
+	for mount in [right, left]:
+		plane.consume_ammo("somj")
+		var from := view.get_release_point()
+		var expected: Vector3 = view.transform * (body.transform * mount.position)
+		_check("ANKA-3 füze doğru askıdan ayrılır ve pilon kalır " + str(mount.name), from.is_equal_approx(expected)
+			and mount.visible and not mount.get_node("Store").visible
+			and view.get_shown_stores().size() == plane.get_ammo("somj"), [from, expected, view.get_shown_stores()])
+	plane.consume_ammo("tolun")
+	_check("ANKA-3 TOLUN boş askıya taşınmaz", view.get_release_point().is_equal_approx(view.position + Vector3.DOWN * 3)
+		and view.get_shown_stores().is_empty(), view.get_shown_stores())
+	plane.set_loadout({"somj": 2, "tolun": 1})
+	_check("ANKA-3 ikmalde iki füze geri gelir", view.get_shown_shapes() == ["som", "som"], view.get_shown_shapes())
+	plane.consume_ammo("tolun")
+	var saved := plane.to_save()
+	plane.set_loadout({"somj": 1})
+	plane.from_save(saved)
+	_check("ANKA-3 TOLUN bitince ve kayıt yüklenince SOM-J dışarıda kalır",
+		view.get_shown_stores().size() == 2 and is_equal_approx(plane.radar_signature, base + 2 * extra), plane.radar_signature)
+	plane.consume_ammo("somj")
+	_check("ANKA-3 dış atışta kapak açılmaz, radar izi bir kademe düşer",
+		view.begin_bay_release("somj", 3.0).is_empty() and is_equal_approx(plane.radar_signature, base + extra), plane.radar_signature)
+	plane.consume_ammo("somj")
+	_check("ANKA-3 boş pilonlar temel radar izini korur", is_equal_approx(plane.radar_signature, base), plane.radar_signature)
+	plane.set_loadout({"somj": 2, "tolun": 0})
+	_check("ANKA-3 iki iç SOM-J temel radar izini korur", view.get_shown_stores().is_empty()
+		and is_equal_approx(plane.radar_signature, base), plane.radar_signature)
+	root.add_child(view)
+	for side in ["R", "L"]:
+		plane.consume_ammo("somj")
+		var door: Node3D = body.get_node("Model/BayHatch" + side + "Pivot")
+		var store: Node3D = body.get_node("Model/BayStore" + side)
+		var release := view.begin_bay_release("somj", 3.0)
+		var fx := preload("res://scripts/view3d/effects_3d.gd").new()
+		root.add_child(fx)
+		fx.launch(Vector3.ZERO, Vector3(0, 0, -20), 3.0, func(): pass, Callable(), true, 0.0, "som", release)
+		var flight: Dictionary = fx._munitions[0]
+		view.update(20, 0.4)
+		fx.advance_game(0.4)
+		var opened := door.basis
+		view.update(20, 0.0)
+		_check("ANKA-3 iç kapak açılır, duraklatmada donarken tek model görünür " + side,
+			not opened.is_equal_approx(Basis.IDENTITY) and door.basis == opened and store.visible and not flight.node.visible, opened)
+		plane.position += Vector2(10, 0)
+		view.update(20, 0.35)
+		fx.advance_game(0.35)
+		_check("ANKA-3 hareketli hazneden ayrılınca uçuş modeli devralır " + side,
+			not store.visible and flight.node.visible and flight.from.is_equal_approx(release.point.global_position)
+			and release.point.name == "BayExit" + side, flight.from)
+		view.update(20, 0.6)
+		fx.advance_game(2.25)
+		_check("ANKA-3 kapak kapanır ve atış süresi korunur " + side,
+			door.basis.is_equal_approx(Basis.IDENTITY) and fx._munitions.is_empty(), door.basis)
+		fx.free()
+	plane.set_loadout({"teber": 1})
+	_check("ANKA-3 dış yük yoksa pilonlar görünmez", not left.visible and not right.visible
+		and view.get_shown_stores().is_empty(), view.get_shown_stores())
+	view.free()
+	plane.free()
 
 
 func _test_wheel_finish() -> void:

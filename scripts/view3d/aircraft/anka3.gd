@@ -37,9 +37,135 @@ const PLAN := [
 
 
 static func build(title: String) -> Node3D:
-	if ResourceLoader.exists(MODEL_PATH):
-		return _build_model(title)
-	return _build_code(title)
+	var root := _build_model(title) if ResourceLoader.exists(MODEL_PATH) else _build_code(title)
+	_add_stations(root)
+	return root
+
+
+## ANKA-3'ün tek tip dış yükü. Sağ ve sol istasyon ağları ve malzemeleri paylaşır.
+## Merkezler oyun modeline göre seçildi. Boş uçakta pilonlar da gizlenir.
+static func _add_stations(root: Node3D) -> void:
+	var left := Node3D.new()
+	left.name = "StationL"
+	left.position = Vector3(-2.99, -0.64, 0.93)
+	left.visible = false
+	left.set_meta("only_munition", "somj")
+	var grey := Models.material(Color(0.245, 0.278, 0.345), 0.48, 0.14)
+	var rail := Models.material(Color(0.115, 0.14, 0.18), 0.39, 0.35)
+	_shell(left, grey, [[-0.52, 0.022, 0.06, 0.435], [-0.30, 0.074, 0.174, 0.349],
+		[0.27, 0.077, 0.174, 0.349], [0.58, 0.029, 0.112, 0.401]]).name = "Pylon"
+	Models.part(left, Models.box(Vector3(0.17, 0.056, 0.83)), Vector3(0, 0.162, 0.04), rail)
+	var store := Node3D.new()
+	store.name = "Store"
+	store.visible = false
+	store.set_meta("munition_id", "somj")
+	left.add_child(store)
+	var missile := Node3D.new()
+	missile.name = "som"
+	store.add_child(missile)
+	_folded_som(missile)
+	var right := left.duplicate(0) as Node3D
+	right.name = "StationR"
+	right.position.x = -left.position.x
+	root.add_child(left)
+	root.add_child(right)
+	# Aynı katlı model açılan iç istasyonda da kullanılır.
+	var model := root.get_node_or_null("Model")
+	if model != null and model.has_node("BayHatchL"):
+		root.set_meta("bays", [Bay.new(model, "L", -1.0, missile), Bay.new(model, "R", 1.0, missile)])
+
+
+## İki bağımsız kapak aynı anda da hareket edebilir. Süreleri oyun saati ilerletir.
+class Bay:
+	var hinge: Node3D
+	var axis: Vector3
+	var angle: float
+	var store: Node3D
+	var exit_point: Marker3D
+	var elapsed := -1.0
+	var delay := 0.0
+
+	func _init(model: Node3D, tag: String, side: float, folded: Node3D) -> void:
+		var hatch := "BayHatch" + tag
+		var a: Vector3 = model.get_node(hatch + "HingeA").position
+		var b: Vector3 = model.get_node(hatch + "HingeB").position
+		hinge = Kit.pivot(model, [model.get_node(hatch)], a, hatch + "Pivot")
+		axis = (b - a).normalized()
+		angle = side * deg_to_rad(101.0)
+		var x := side * 0.4825
+		var steel := Models.material(Color(0.28, 0.31, 0.36), 0.45, 0.32)
+		var well: Node3D = model.get_node("BayWell" + tag)
+		Models.part(well, Models.box(Vector3(0.13, 0.13, 2.85)), Vector3(x, 0.413, 0.06), steel)
+		for z in [-1.49, -0.64, 0.68, 1.48]:
+			Models.part(well, Models.box(Vector3(0.84, 0.05, 0.06)), Vector3(x, 0.46, z), steel)
+		store = folded.duplicate(0)
+		store.name = "BayStore" + tag
+		store.position = Vector3(x, 0.125, 0.06)
+		store.visible = false
+		model.add_child(store)
+		exit_point = Marker3D.new()
+		exit_point.name = "BayExit" + tag
+		exit_point.position = Vector3(x, -1.65, 0.06)
+		model.add_child(exit_point)
+
+	func release(seconds: float) -> Dictionary:
+		elapsed = 0.0
+		delay = minf(0.72, seconds * 0.35)
+		store.position.y = 0.125
+		store.visible = true
+		return {"delay": delay, "point": exit_point}
+
+	func advance(dt: float) -> void:
+		if elapsed < 0.0 or dt <= 0.0:
+			return
+		elapsed += dt
+		var open := smoothstep(0.0, delay * 0.55, elapsed)
+		var close := smoothstep(delay + 0.09, delay + 0.57, elapsed)
+		hinge.basis = Basis(axis, angle * (open - close))
+		var drop := clampf((elapsed / delay - 0.55) / 0.45, 0.0, 1.0)
+		store.position.y = lerpf(0.125, exit_point.position.y, drop * drop)
+		store.visible = elapsed < delay
+		if close >= 1.0:
+			elapsed = -1.0
+
+
+## Pahlı kesitler, sırasıyla z, yarı genişlik, yarı yükseklik ve merkez yüksekliği.
+static func _shell(parent: Node3D, mat: Material, cuts: Array) -> MeshInstance3D:
+	var rings: Array = []
+	for cut in cuts:
+		rings.append(Kit._box_ring(cut[0], cut[1], cut[2], cut[3]))
+	return Kit.add(parent, Kit.loft(rings, true), mat)
+
+
+## Taşıma görünümü. Uçuş efektinde Kit'in açık kanatlı ortak modeli kullanılır.
+static func _folded_som(missile: Node3D) -> void:
+	var coat := Models.material(Color(0.59, 0.63, 0.68), 0.48, 0.17)
+	var edge := Models.material(Color(0.42, 0.46, 0.52), 0.38, 0.32)
+	var blue := Models.material(Color(0.085, 0.20, 0.52), 0.52, 0.09)
+	var black := Kit.dark()
+	var glass := Models.material(Color(0.035, 0.061, 0.085), 0.14, 0.5)
+	_shell(missile, coat, [[-1.86, 0.07, 0.03, -0.056], [-1.69, 0.14, 0.083, -0.024],
+		[-1.29, 0.184, 0.131, 0.0], [-1.04, 0.19, 0.14, 0.0], [1.12, 0.19, 0.14, 0.0],
+		[1.57, 0.139, 0.119, 0.0], [1.82, 0.098, 0.095, 0.0]]).name = "Casing"
+	_shell(missile, glass, [[-1.896, 0.053, 0.018, -0.057], [-1.86, 0.07, 0.03, -0.056]])
+	for z in [-0.87, 0.97]:
+		_shell(missile, blue, [[z, 0.192, 0.142, 0], [z + 0.065, 0.192, 0.142, 0]])
+	_shell(missile, edge, [[0.15, 0.096, 0.05, -0.168], [0.29, 0.11, 0.053, -0.169],
+		[0.92, 0.097, 0.032, -0.145], [1.08, 0.055, 0.012, -0.137]])
+	Models.part(missile, Models.box(Vector3(0.15, 0.058, 0.012)), Vector3(0, -0.174, 0.147), black)
+	Models.part(missile, Models.cylinder(0.096, 0.09, 0.08), Vector3(0, 0, 1.85), edge, Vector3(PI/2, 0, 0))
+	Models.part(missile, Kit.disc(0.074), Vector3(0, 0, 1.89), black, Vector3(PI/2, 0, 0))
+	for side in [-1.0, 1.0]:
+		Kit.lettering(missile, "SOM-J", Vector3(side * 0.194, -0.019, -0.46),
+			Vector3.FORWARD * side, Vector3.UP, 0.068, Color(0.08, 0.12, 0.18))
+		var blade := _shell(missile, edge, [[-1.03, 0.012, 0.012, 0.059], [-0.75, 0.04, 0.019, 0.059],
+			[0.9, 0.04, 0.019, 0.059], [1.04, 0.02, 0.012, 0.059]])
+		blade.position.x = side * 0.194
+		Models.part(missile, Models.cylinder(0.039, 0.039, 0.023, 12), Vector3(side*0.196, 0.071, 0.75), coat)
+	var fin := Kit.loft([Kit.section(Vector3(0.11, 0, 1.22), Vector3(0, 0, 0.51), Vector3.UP, 0.06, 0),
+		Kit.section(Vector3(0.362, 0, 1.48), Vector3(0, 0, 0.33), Vector3.UP, 0.045, 0)], true)
+	for i in 4:
+		Kit.add(missile, fin, coat).rotation.z = PI/4 + i*PI/2
 
 
 static func _build_model(title: String) -> Node3D:

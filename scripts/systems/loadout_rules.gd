@@ -17,6 +17,21 @@ static func count(loadout: Dictionary) -> int:
 	return n
 
 
+## ANKA-3'te yalnız SOM-J iç hazneye gider. Yerleşimi atışlarda değişmeyen plan belirler.
+static func anka3_internal_som(loadout: Dictionary) -> bool:
+	var som := int(loadout.get("somj", 0))
+	return som > 0 and som == count(loadout)
+
+
+## Kapalı hazne uçağın temel izini korur. Dış yük farkı yalnız kalan füzelere bağlıdır.
+static func radar_signature(stats: Dictionary, planned: Dictionary, remaining_som: int) -> float:
+	var base := float(stats.get("radar_signature", 1.0))
+	var extra := float(stats.get("external_somj_signature", 0.0))
+	if remaining_som <= 0 or extra == 0.0 or anka3_internal_som(planned):
+		return base
+	return minf(1.0, base + extra * remaining_som)
+
+
 ## Mühimmat listesinin kredi bedeli (KURALLAR §29). Yalnızca kullanılan mühimmat ödenir.
 static func credit_cost(loadout: Dictionary, catalog: RefCounted) -> int:
 	var total := 0

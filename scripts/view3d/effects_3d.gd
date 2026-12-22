@@ -70,7 +70,7 @@ func setup(clock: RefCounted, visual_seed: int) -> void:
 ## game_timed: süre oyun zamanıdır ve `advance_game` ile ilerler. arc: yolun ortasındaki yükselme (birim).
 ## shape: uçağın attığı mühimmatın kanat altı biçimi (Kit.STORE_SHAPES); boşsa ortak füze (hava savunması füzesi).
 func launch(from: Vector3, to: Vector3, duration: float, on_arrive: Callable, follow := Callable(),
-		game_timed := false, arc := 0.0, shape := "") -> void:
+		game_timed := false, arc := 0.0, shape := "", bay: Dictionary = {}) -> void:
 	var missile := Node3D.new()
 	var body := Models.material(Color(0.82, 0.84, 0.86), 0.5, 0.3)
 	var powered := shape == "" or POWERED_SHAPES.has(shape)
@@ -99,7 +99,11 @@ func launch(from: Vector3, to: Vector3, duration: float, on_arrive: Callable, fo
 			(part as MeshInstance3D).material_overlay = heat_material
 	add_child(missile)
 	missile.position = from
-	_munitions.append({"node": missile, "from": from, "to": to, "age": 0.0, "duration": duration,
+	# Kapak açılırken katlı mühimmat uçakla taşınır. Ayrılma süresi toplam uçuşa dahildir.
+	var delay := float(bay.get("delay", 0.0))
+	missile.visible = delay <= 0.0
+	_munitions.append({"node": missile, "from": from, "to": to, "age": -delay, "duration": duration - delay,
+		"bay_exit": bay.get("point"),
 		"on_arrive": on_arrive, "trail": from, "follow": follow,
 		"game_timed": game_timed, "arc": arc, "powered": powered})
 
@@ -401,8 +405,17 @@ func _advance_munitions(delta: float, game_timed: bool) -> void:
 		if munition["game_timed"] != game_timed:
 			continue
 		munition["age"] += delta
+		if munition["age"] < 0.0:
+			continue
 		var t: float = clampf(munition["age"] / munition["duration"], 0.0, 1.0)
 		var node: Node3D = munition["node"]
+		if not node.visible:
+			var marker: Variant = munition["bay_exit"]
+			if is_instance_valid(marker) and marker.is_inside_tree():
+				munition["from"] = marker.global_position
+			node.position = munition["from"]
+			munition["trail"] = node.position
+			node.visible = true
 		var from: Vector3 = munition["from"]
 		if (munition["follow"] as Callable).is_valid():
 			munition["to"] = (munition["follow"] as Callable).call()
