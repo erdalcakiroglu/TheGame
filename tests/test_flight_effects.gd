@@ -15,7 +15,7 @@ func _init() -> void:
 	var wide := _loiter_width(catalog, catalog.settings["flight_feel"])
 	_check("tıklanan noktada bekleme dairesi 3 kat geniş", wide > narrow * 2.7 and wide < narrow * 3.3, [narrow, wide])
 	var settings: Dictionary = preload("res://scripts/view3d/view_settings.gd").read()
-	var jet := _view(catalog, settings, "uav_anka3")
+	var jet := _view(catalog, settings, "uav_honaz")
 	var prop := _view(catalog, settings, "uav_01")
 	for pair in [jet, prop]:
 		pair[1].game_speed = 5.0
@@ -29,9 +29,11 @@ func _init() -> void:
 	glider[1].game_speed = 5.0
 	_fly(glider[0], glider[1], 20)
 	_check("uzun ince kanatlı jette bulut yok", not glider[1].vapor.visible, glider[1].vapor.strength)
-	for id in ["uav_anka3", "uav_kizilelma", "uav_honaz"]:
-		var other := _view(catalog, settings, id)
-		_check("%s: bulut ayarı açık" % id, not other[1].vapor.settings.is_empty(), id)
+	for id in ["uav_anka3", "uav_kizilelma"]:   # kullanıcı kararı: ANKA-3 ve KIZILELMA'da bulut yok (§148)
+		var bare := _view(catalog, settings, id)
+		bare[1].game_speed = 5.0
+		_fly(bare[0], bare[1], 20)
+		_check("%s: 5x hızda da bulut yok" % id, bare[1].vapor.settings.is_empty() and not bare[1].vapor.visible, bare[1].vapor.strength)
 	jet[1].game_speed = 2.0
 	_fly(jet[0], jet[1], 40)
 	_check("5x altında bulut söner", not vapor.visible and vapor.strength == 0.0, vapor.strength)
