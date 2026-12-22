@@ -57,13 +57,22 @@ func _init() -> void:
 	var s300_view: Node3D = scene.target_views[s300.instance_id]
 	var caps: Array = s300_view._model.find_children("Cap*", "Node3D", true, false).filter(func(n): return not n is MeshInstance3D)
 	var mouth: Vector3 = s300_view.get_launch_point()
+	var flying: int = s300_view._lids.size()
+	var lid_rest: Vector3 = s300_view._lids[0]["node"].position if flying == 1 else Vector3.ZERO
+	s300_view._update_canisters(0.5)
+	var lid_moved: bool = flying == 1 and s300_view._lids[0]["node"].visible and s300_view._lids[0]["node"].position.y > lid_rest.y + 1.0
+	s300_view._update_canisters(1.5)
 	var open_caps: Array = caps.filter(func(n): return not n.visible)
+	_check("atılan kapak önce yukarı fırlar, sonra kaybolur", lid_moved and s300_view._lids.is_empty(), [flying, lid_moved])
 	_check("S-300'de 16 kapak; atışta biri açılır, füze ağzından çıkar", caps.size() == 16 and open_caps.size() == 1
 		and mouth.y > s300_view.global_position.y and Vector2(mouth.x - s300.position.x, mouth.z - s300.position.y).length() < 120.0,
 		[caps.size(), open_caps.size(), mouth])
 	for i in 16:
 		s300_view.get_launch_point()
+	s300_view._update_canisters(2.0)
 	_check("on altı atıştan sonra bütün kapaklar açık, atış sürer", caps.all(func(n): return not n.visible), caps.filter(func(n): return n.visible).size())
+	s300_view._update_canisters(60.0)
+	_check("yeniden dolumdan sonra kapaklar kapalı ve yerinde", caps.all(func(n): return n.visible) and s300_view._lids.is_empty() and s300_view._packs.values().all(func(state): return state["fired"] == 0), caps.filter(func(n): return n.visible).size())
 	patriot.apply_damage(patriot.max_hp)
 	_check("Patriot vurulabilir", patriot.is_disabled, patriot.hp)
 	# S-300'ü koruyan birlikler (KURALLAR §161): yalnız görüntü, karada, mevziyle ve birbirleriyle çakışmaz.
@@ -95,6 +104,20 @@ func _init() -> void:
 	tanks.apply_damage(tanks.max_hp)
 	tank_view.show_damage(tanks.get_state_index(), tanks.hp)
 	_check("imhada bütün araçlar yanmış", tanks.hp == 0 and tank_view._ruined == 5, [tanks.hp, tank_view._ruined])
+	# Piyade mevziinde omuzdan atılan füze (§163): FIM-92 Stinger, 4,8 km, kızılötesi; mevzi yarı hasarda susar.
+	var posts: Array = guards.filter(func(b): return b["kind"] == "infantry_position").map(func(b): return scene._find_ground_object(b["id"]))
+	var stingers: Array = posts.map(func(p): return p.onboard_defense)
+	_check("üç piyade mevziinde Stinger var, bataryalarda yok", stingers.all(func(d): return d != null and d.sensor == "infrared" and absf(d.weapon_range - 480.0) < 15.0 and d.ceiling_m == 3800 and scene._air_defenses.has(d)) and tanks.onboard_defense == null,
+		stingers.map(func(d): return [d.weapon_range, d.sensor] if d != null else null))
+	var west: Node2D = scene._find_ground_object("s300_infantry_w")
+	scene._aircraft.position = west.position + Vector2(-200, 150)
+	scene.altitude.altitude = scene.terrain.get_surface(scene._aircraft.position) + 50.0
+	_check("500 m'de 2,5 km uzaktaki uçağa ulaşır", scene.sight.engages(west.onboard_defense, west.onboard_defense.weapon_range), scene.altitude.get_meters())
+	scene.altitude.altitude = 450.0
+	_check("4.500 m'deki uçağa ulaşamaz (tavan 3.800 m)", not scene.sight.engages(west.onboard_defense, west.onboard_defense.weapon_range), scene.altitude.get_meters())
+	west.apply_damage(west.max_hp * 6 / 10)
+	west.onboard_defense.follow_host()
+	_check("mevzi yarıdan çok hasar alınca Stinger susar", west.hp > 0 and west.onboard_defense.is_disabled, [west.hp, west.onboard_defense.is_disabled])
 	var post: Node2D = scene._find_ground_object("s300_infantry_s")
 	post.apply_damage(post.max_hp)
 	scene.scenery.update(func(_at): return true, 0.1)

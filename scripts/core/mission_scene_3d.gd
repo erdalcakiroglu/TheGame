@@ -1092,6 +1092,7 @@ func _setup_targets() -> void:
 			pass
 		elif defense:
 			view.setup_defense(terrain, sight, aircraft_view)
+			view.canister = _view_settings.get("canister", {})
 		else:
 			view.face_sea(terrain, object.get_visual_size())
 			view.span_gap(terrain, object.get_visual_size())

@@ -531,6 +531,7 @@
   "data.ground_target.escort_corvette.name": "Corvette",
   "data.ground_target.supply_ship.name": "Logistics support ship",
   "data.air_defense.sea_sparrow.name": "Sea Sparrow",
+  "data.air_defense.stinger.name": "FIM-92 Stinger",
   "data.air_defense.ram.name": "RAM",
   "navy.carrier": "Aircraft carrier",
   "navy.frigate": "Frigate",

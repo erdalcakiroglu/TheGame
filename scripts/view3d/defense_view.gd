@@ -17,6 +17,9 @@ var _state_index_text := ""
 var _heading_known := false   # ilk karede araç doğrudan gidiş yönüne konur
 var _salvo := 0                # sıradaki fırlatıcıyı seçer (yalnız görüntü)
 var _deploy_known := false    # ilk karede açılan parçalar doğrudan yerine konur
+var canister: Dictionary = {}  # view3d.json › canister: kapak fırlaması ve yeniden dolum süreleri
+var _packs := {}               # kapaklı fırlatıcı → {fired: atılan kanister, reload: kalan süre ya da -1}
+var _lids: Array = []          # havadaki kapaklar: {node, rest, age, velocity}
 
 
 func setup_defense(terrain: RefCounted, sight: RefCounted, aircraft_view: Node3D) -> void:
@@ -44,6 +47,7 @@ func update(game_delta: float) -> void:
 	if shown_state >= 2:
 		_effects.set_smoke(target.instance_id, global_position + Vector3(0, 8, 0), shown_state - 1)
 	_update_sight()
+	_update_canisters(game_delta)
 	_aim(game_delta)
 	_deploy(game_delta)
 	_update_label()
@@ -63,14 +67,55 @@ func get_launch_point() -> Vector3:
 		return get_mast_point()
 	_salvo += 1
 	var pack: Node3D = mouths[_salvo % mouths.size()]
+	for step in mouths.size():   # dolu kanisteri kalan fırlatıcı öne geçer
+		var candidate: Node3D = mouths[(_salvo + step) % mouths.size()]
+		var loaded: Array = candidate.get_meta("caps", [])
+		if loaded.is_empty() or int(_packs.get(candidate, {}).get("fired", 0)) < loaded.size():
+			pack = candidate
+			break
 	var caps: Array = pack.get_meta("caps", [])
-	if not caps.is_empty():   # kapaklı kanister (S-300): sıradaki kanisterin kapağı fırlar, füze onun ağzından çıkar
-		var fired := int(pack.get_meta("fired", 0))
-		pack.set_meta("fired", fired + 1)
-		var cap: Array = caps[fired % caps.size()]
-		(cap[0] as Node3D).visible = false
-		return pack.to_global(cap[1])
-	return pack.to_global(pack.get_meta("muzzle"))
+	if caps.is_empty():
+		return pack.to_global(pack.get_meta("muzzle"))
+	# Kapaklı kanister (S-300, §158): sıradaki kanisterin kapağı fırlar, füze o kanisterin ağzından çıkar. Dört kanister
+	# boşalınca araç yeniden doldurulur (yalnız görüntü; atış kuralı bundan etkilenmez).
+	var state: Dictionary = _packs.get(pack, {"fired": 0, "reload": -1.0})
+	var cap: Array = caps[int(state["fired"]) % caps.size()]
+	if int(state["fired"]) < caps.size():
+		var lid: Node3D = cap[0]
+		_lids.append({"node": lid, "rest": lid.transform, "age": 0.0,
+			"velocity": Vector3(0.35 if cap[1].x > 0.0 else -0.35, 1.0, 0.25).normalized() * float(canister.get("lid_speed", 9.0))})
+	state["fired"] = int(state["fired"]) + 1
+	if int(state["fired"]) >= caps.size() and float(state["reload"]) < 0.0:
+		state["reload"] = float(canister.get("reload_seconds", 45.0))
+	_packs[pack] = state
+	return pack.to_global(cap[1])
+
+
+## Fırlayan kapaklar ve yeniden dolan kanisterler (yalnız görüntü). Oyun zamanıyla ilerler.
+func _update_canisters(game_delta: float) -> void:
+	var gravity := float(canister.get("lid_gravity", 9.8))
+	var life := float(canister.get("lid_seconds", 1.4))
+	for lid in _lids:
+		var node: Node3D = lid["node"]
+		lid["age"] += game_delta
+		lid["velocity"] += Vector3.DOWN * gravity * game_delta
+		node.position += lid["velocity"] * game_delta
+		node.rotate_object_local(Vector3.RIGHT, 6.0 * game_delta)
+		if lid["age"] >= life:   # yere düşen kapak kaybolur; düğüm yeniden dolum için yerine döner
+			node.visible = false
+			node.transform = lid["rest"]
+	_lids = _lids.filter(func(lid): return lid["age"] < life)
+	for pack in _packs:
+		var state: Dictionary = _packs[pack]
+		if float(state["reload"]) < 0.0:
+			continue
+		state["reload"] = float(state["reload"]) - game_delta
+		if float(state["reload"]) <= 0.0:
+			state["reload"] = -1.0
+			state["fired"] = 0
+			for cap in pack.get_meta("caps", []):
+				if not _lids.any(func(lid): return lid["node"] == cap[0]):
+					(cap[0] as Node3D).visible = true
 
 
 ## Füze dik mi çıkar (dik kanisterli fırlatıcı): yol yay çizer, çıkış dumanı yukarı gider.

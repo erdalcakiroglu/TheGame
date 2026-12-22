@@ -226,6 +226,20 @@
         { "id": "heavy_damage", "min_hp_percent": 1 },
         { "id": "disabled", "min_hp_percent": 0 }
       ]
+    },
+    {
+      "id": "stinger",
+      "sprite_id": "",
+      "max_hp": 30,
+      "game_stats": { "range": 283, "ceiling_m": 3800, "sensor": "infrared", "fire_interval": 10, "hit_chance": 45, "damage_to_aircraft": 25, "lock_seconds": 2.5 },
+      "visual": { "shape": "air_defense", "model": "manpads", "size": 26, "color": "a86a6a", "outline_color": "1b1b1b" },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
     }
   ]
 }

@@ -114,6 +114,7 @@
   "model_scale": 2.5,
   "aircraft_scale": 2.0,
   "base_part_effects_unit_m": 1.2,
+  "canister": { "lid_speed": 9.0, "lid_gravity": 9.8, "lid_seconds": 1.4, "reload_seconds": 45 },
   "target_visual_scale": { "factor": 1.0, "ships": 10.0, "tor_m1": 25.0, "s300": 25.0, "patriot": 25.0, "site_clear": 0.7, "runways": 10.0, "fit_min": 2.0, "fit_step": 0.25, "skip": ["piers"], "ship_lighten": 0.0, "wake_length": 1.6 },
   "cell_size": 4,
   "altitudes": [

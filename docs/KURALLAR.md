@@ -2014,7 +2014,7 @@ Kaynak: kullanıcının topladığı görüntüler ve notlar (`Desktop/SavunmaSi
 - Yalnız görüntüdür: menzil, can, isabet ve öbür oyun değerleri (§120) değişmedi.
 - **Bilinen eksik:** kanister kapakları açılmaz; araçlar tek zemin yüksekliğinde durur.
 - **Denetim:** `tests/test_ground_kit.gd`, `tests/test_mission3d.gd`.
-- **Kanister kapakları** (ek, kullanıcı: "1, 2, 3 sırası ile yapalım"): her kanisterin kapağı ayrı parçadır. Atışta sıradaki kanisterin kapağı fırlar ve füze o kanisterin ağzından çıkar; açık ağız karanlık görünür. Araçlar sırayla, her araçta kanisterler çapraz sırayla atar; 16 atıştan sonra bütün kapaklar açıktır, atış sürer (yeniden doldurma gösterilmez). Kayıtta tutulmaz: görev yeniden açılınca kapaklar kapalıdır.
+- **Kanister kapakları** (ek, kullanıcı: "1, 2, 3 sırası ile yapalım"): her kanisterin kapağı ayrı parçadır. Atışta sıradaki kanisterin kapağı fırlar ve füze o kanisterin ağzından çıkar; açık ağız karanlık görünür. Araçlar sırayla, her araçta kanisterler çapraz sırayla atar; Kapak yukarı ve yana fırlar, 1,4 sn sonra kaybolur. Bir araç dört kanisterini atınca 45 sn (oyun zamanı) sonra yeniden dolar, kapakları kapanır; dolu kanisteri kalan araç öne geçer. Bu yalnız görüntüdür: atış kuralını (aralık 16 sn) etkilemez, bütün kanisterler boşken de atış sürer. Süreler `view3d.json › canister`. Kayıtta tutulmaz: görev yeniden açılınca kapaklar kapalıdır.
 
 ## 159. Girit serbest uçuşunda bütün yer ve deniz unsurları etkin (kullanıcı kararı, 22 Aralık 2026: "tüm yapı aktif olsun, tüm yer ve deniz araçları")
 
@@ -2046,7 +2046,7 @@ Kaynak: kullanıcının topladığı görüntüler ve notlar (`Desktop/SavunmaSi
 | `s300_infantry_w` | Piyade mevzii | [10020, 5440] | 345° | Mevziin güneybatısı |
 | `s300_infantry_s` | Piyade mevzii | [10230, 5500] | 0° | Mevziin güneyi, topçu ile arası |
 
-- **Vurulabilir hedeftir (§162).** Ateş etmez: tank ve obüs havadaki uçağı vuramaz.
+- **Vurulabilir hedeftir (§162).** Tank ve topçu ateş etmez; piyade mevziinde Stinger vardır (§163).
 - **Piyade mevzii** yeni türdür (`infantry_position`): dört toprak siper, iki zırhlı araç, iki kamyon, mühimmat sandıkları, kamuflaj ağı ve çevrede dolaşan 16 asker (`view3d.json › scenery › infantry_position`; askerler `view3d.json › soldiers` ayarlarıyla, `soldier_group.gd`).
 - **Paket biçimi:** görev paketinde isteğe bağlı `scenery` listesi; her öğe `id`, `kind` (`tank_battery`, `artillery_battery`, `infantry_position`), `position`, `facing_deg`; isteğe bağlı `target_id` (§162); en çok 32 (`content_packages.gd › _scenery`). Harekât ve serbest uçuş paketlerinde aynı liste vardır.
 - Birliklerin oturduğu alan düzlenir ve paket haritasındaki ağaçlar oradan kaldırılır. Sisle kapalıyken görünmezler (§93).
@@ -2054,7 +2054,7 @@ Kaynak: kullanıcının topladığı görüntüler ve notlar (`Desktop/SavunmaSi
 
 ## 162. Koruma birlikleri gerçek hedef (kullanıcı kararı, 22 Aralık 2026: "koruma birliklerini gerçek hedef yapalım")
 - §161'deki yedi birlik artık görev hedefidir: kilitlenir, vurulur, puan verir (hedef başına §2 puanı), harekâtta hasarı kalıcıdır ve öteki sabit hedefler gibi günde %15 onarılır (§123). Girit Harekâtı **45 hedef** olur (38 + 7); serbest uçuşta da vurulabilirler (puansız, §159).
-- **Ateş etmezler** (gerçeklik: tank ve obüs uçağa ateş edemez). Omuzdan atılan füzeli piyade ayrı bir karardır.
+- Tank ve topçu bataryaları **ateş etmez** (gerçeklik: tank ve obüs uçağa ateş edemez). Piyade mevzilerinde omuzdan atılan füze vardır (§163).
 
 | Hedef (`ground_targets.json`) | Can | Boy | Tek tek vurulan araçlar |
 |---|---|---|---|
@@ -2066,3 +2066,14 @@ Kaynak: kullanıcının topladığı görüntüler ve notlar (`Desktop/SavunmaSi
 - **Paket:** birliğin `scenery` kaydına `target_id` yazılır; yükleyici hedef kaydını kendisi üretir (parça yolu `field/units/<kimlik>`). `target_id` yazılmamış birlik §93'teki gibi yalnız görüntüdür; çekirdek haritalardaki bataryalar değişmedi.
 - Haritadaki işaret: baklava (`target_marks › icons › units`).
 - Kabul: `tests/test_girit_defenses.gd`, `tests/test_girit_strike.gd` (45 hedef), `tests/test_mission_center.gd`.
+
+## 163. Piyade mevziinde omuzdan atılan füze: FIM-92 Stinger (kullanıcı kararı, 22 Aralık 2026: "push et, sonrasında 1, 2")
+- Üç piyade mevziinin her birinde bir Stinger timi vardır (Yunan kara kuvvetlerinin kullandığı sistem). Gemilerdeki savunmayla aynı kuraldır (§67): mevziin parçasıdır, ayrıca vurulamaz, hedef ya da ödül değildir; mevzi **%50 canın altına** düşünce susar ve geri açılmaz.
+
+| Savunma (`air_defense.json`) | Gerçek menzil / irtifa | Oyun menzili | Girit'te | Tavan | Algılayıcı | Atış aralığı | İsabet | Hasar | Kilit |
+|---|---|---|---|---|---|---|---|---|---|
+| `stinger` FIM-92 Stinger | 4,8 km / 3,8 km | 283 | 480 birim | 3.800 m | kızılötesi | 10 sn | %45 | 25 | 2,5 sn |
+
+- **Etkisi:** S-300'den kaçmak için alçalan uçak (§127 kapsama ölçümü) bataryanın çevresinde Stinger menziline girer; 3.800 m'nin üstünde Stinger ulaşamaz ama orada S-300 görür. Kızılötesi olduğu için düşük radar izi ve yavaş uçuş indirimi işlemez (§55, §131); yağmur isabeti düşürür.
+- Kilitlenen Stinger mevzii görünür yapar (§131). Füze mevziin ortasından çıkar; ayrı bir asker ve fırlatıcı modeli çizilmez.
+- Tanım `ground_targets.json › infantry_position › onboard_defense`. Kabul: `tests/test_girit_defenses.gd`.
