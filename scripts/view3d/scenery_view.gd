@@ -5,12 +5,15 @@ extends Node3D
 
 const UnitMeshes := preload("res://scripts/view3d/unit_meshes.gd")
 const SitePlan := preload("res://scripts/view3d/site_plan.gd")
+const SoldierGroup := preload("res://scripts/view3d/soldier_group.gd")
 
 var batteries: Array = []   # {id, kind, position: Vector2, node: Node3D, units: araç sayısı}
 
 
 ## unit: metre başına birim (model_scale).
-func build(items: Array, terrain: RefCounted, settings: Dictionary, unit: float, heat: Material = null) -> void:
+## soldier_settings: view3d.json › soldiers; piyade mevzisinde (`soldiers` sayısı verilmiş tür) devriye gezen askerler (§161).
+func build(items: Array, terrain: RefCounted, settings: Dictionary, unit: float, heat: Material = null,
+		soldier_settings: Dictionary = {}) -> void:
 	for item in items:
 		var layout: Dictionary = settings[str(item["kind"])]
 		var at := Vector2(item["position"][0], item["position"][1])
@@ -46,7 +49,12 @@ func build(items: Array, terrain: RefCounted, settings: Dictionary, unit: float,
 				instance.material_overlay = heat
 			instance.visibility_range_end = float(settings["draw_distance"])
 			holder.add_child(instance)
-		batteries.append({"id": str(item["id"]), "kind": str(item["kind"]), "position": at, "node": holder,
+		var soldiers: Node3D = null
+		if int(layout.get("soldiers", 0)) > 0 and not soldier_settings.is_empty():
+			soldiers = SoldierGroup.new()
+			holder.add_child(soldiers)
+			soldiers.setup(terrain, float(layout["soldier_ring"]), int(layout["soldiers"]), soldier_settings, unit)
+		batteries.append({"id": str(item["id"]), "kind": str(item["kind"]), "position": at, "node": holder, "soldiers": soldiers,
 			"units": layout["units"].filter(func(u): return ["tank", "howitzer"].has(u["mesh"])).size()})
 
 
@@ -62,6 +70,8 @@ static func _on_ground(terrain: RefCounted, at: Vector2, yaw: float, local: Vect
 	return Transform3D(Basis(right, up, right.cross(up)), Vector3(local.x, h, local.z))
 
 
-func update(is_revealed: Callable) -> void:
+func update(is_revealed: Callable, game_delta := 0.0) -> void:
 	for battery in batteries:
 		battery["node"].visible = is_revealed.call(battery["position"])
+		if battery["soldiers"] != null and battery["node"].visible:
+			battery["soldiers"].update(game_delta)

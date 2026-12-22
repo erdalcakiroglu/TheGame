@@ -554,12 +554,14 @@ func _mission(pack: Dictionary) -> Dictionary:
 		"free_flight":
 			m.free_flight = true
 			# İsteğe bağlı: haritanın yer ve deniz unsurları etkin gelir (KURALLAR §159); puansızdır, hasar kalıcı değildir.
-			if spec.has("targets") or spec.has("ships") or spec.has("defenses"):
+			if spec.has("targets") or spec.has("ships") or spec.has("defenses") or spec.has("scenery"):
 				var free_spawns := _targets(spec.get("targets"), map) if spec.has("targets") else []
 				var free_ships: Variant = _ships(spec.get("ships", []), map)
 				var free_defenses: Variant = _defenses(spec.get("defenses", []), map)
-				if (spec.has("targets") and free_spawns.is_empty()) or free_ships == null or free_defenses == null:
+				var free_units: Variant = _scenery(spec.get("scenery", []), map)
+				if (spec.has("targets") and free_spawns.is_empty()) or free_ships == null or free_defenses == null or free_units == null:
 					return {}
+				m.scenery = free_units
 				m.object_spawns = free_spawns + free_ships
 				m.air_defense_spawns = free_defenses
 		"route":
@@ -578,11 +580,13 @@ func _mission(pack: Dictionary) -> Dictionary:
 			var spawns := _targets(spec.get("targets"), map)
 			var ships: Variant = _ships(spec.get("ships", []), map)
 			var defenses: Variant = _defenses(spec.get("defenses", []), map)
-			if spawns.is_empty() or ships == null or defenses == null or not _number(spec.get("reward_multiplier", 1.0), 0.1, 10.0):
+			var units: Variant = _scenery(spec.get("scenery", []), map)
+			if spawns.is_empty() or ships == null or defenses == null or units == null or not _number(spec.get("reward_multiplier", 1.0), 0.1, 10.0):
 				return {}
 			m.objective = "strike"
 			m.object_spawns = spawns + ships
 			m.air_defense_spawns = defenses
+			m.scenery = units
 			m.world_id = pack.id
 			m.grade = "hard"
 			m.reward_multiplier = float(spec.get("reward_multiplier", 1.0))
@@ -593,6 +597,7 @@ func _mission(pack: Dictionary) -> Dictionary:
 
 
 
+const SCENERY_KINDS := ["tank_battery", "artillery_battery", "infantry_position"]   # yalnız görüntü olan birlikler (KURALLAR §93, §161)
 const PART_LISTS := {"naval_bases": ["piers", "ships", "buildings"], "air_bases": ["runways", "shelters", "buildings", "aircraft"]}
 
 
@@ -672,6 +677,24 @@ func _defenses(list: Variant, map: Dictionary) -> Variant:
 		seen[item.id] = true
 		spawns.append({"id": item.id, "defense_id": item.defense_id, "position": item.position.duplicate()})
 	return spawns
+
+
+## Yalnız görüntü olan kara birlikleri (KURALLAR §161): [{id, kind, position, facing_deg}]. Geçersizse null.
+func _scenery(list: Variant, map: Dictionary) -> Variant:
+	if not list is Array or list.size() > 32:
+		return null
+	var seen := {}
+	var units := []
+	for item: Variant in list:
+		if not item is Dictionary or not _id(item.get("id")) or item.get("kind") not in SCENERY_KINDS or seen.has(item.id) \
+				or not _point(item.get("position"), map.world_size) or not _number(item.get("facing_deg"), 0.0, 360.0):
+			return null
+		for key: String in item.keys():
+			if key not in ["id", "kind", "position", "facing_deg"]:
+				return null
+		seen[item.id] = true
+		units.append({"id": item.id, "kind": item.kind, "position": item.position.duplicate(), "facing_deg": float(item.facing_deg)})
+	return units
 
 
 ## Devriye gemisi hedefleri (KURALLAR §123): [{id, target_id, class, speed, route: [[x, y], ...]}]. Geçersizse null.

@@ -55,6 +55,23 @@ func _init() -> void:
 		and view.real_scale > 0.0 and is_equal_approx(view._model.scale.x, view.real_scale), [view.get_view_size(), view._model.scale])
 	patriot.apply_damage(patriot.max_hp)
 	_check("Patriot vurulabilir", patriot.is_disabled, patriot.hp)
+	# S-300'ü koruyan birlikler (KURALLAR §161): yalnız görüntü, karada, mevziyle ve birbirleriyle çakışmaz.
+	var guards: Array = scene.scenery.batteries
+	var guard_kinds: Array = guards.map(func(b): return b["kind"])
+	_check("S-300 çevresinde 2 tank, 2 topçu, 3 piyade mevzii", guard_kinds.count("tank_battery") == 2 and guard_kinds.count("artillery_battery") == 2
+		and guard_kinds.count("infantry_position") == 3, guard_kinds)
+	_check("birlikler karada ve S-300'e 8 km'den yakın", guards.all(func(b): return scene.terrain.get_surface(b["position"]) > 0.2 and b["position"].distance_to(s300.position) < 800.0), guards.map(func(b): return [b["id"], scene.terrain.get_surface(b["position"])]))
+	var clash: Array = []
+	for i in guards.size():
+		if guards[i]["position"].distance_to(s300.position) < 200.0:
+			clash.append(guards[i]["id"])
+		for j in range(i + 1, guards.size()):
+			if guards[i]["position"].distance_to(guards[j]["position"]) < 180.0:
+				clash.append([guards[i]["id"], guards[j]["id"]])
+	_check("birlikler mevziyle ve birbirleriyle çakışmıyor", clash.is_empty(), clash)
+	var infantry: Array = guards.filter(func(b): return b["kind"] == "infantry_position")
+	_check("piyade mevziinde askerler var, bataryada yok", infantry.all(func(b): return b["soldiers"] != null) and guards.filter(func(b): return b["kind"] != "infantry_position").all(func(b): return b["soldiers"] == null), infantry.map(func(b): return b["soldiers"]))
+	_check("birlikler hedef değil", guards.all(func(b): return scene._find_ground_object(b["id"]) == null), guard_kinds)
 	_finish()
 
 

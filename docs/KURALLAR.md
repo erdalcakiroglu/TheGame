@@ -508,7 +508,8 @@ Fark etme ve sensör çarpanları kademeye bağlıdır, uçağa göre değişmez
 | Sisli | −8 | 4, 90° |
 
 - Gökyüzü, güneş, pus, yağmur ve dumanın sürüklenmesi görünümdür (`data/view3d.json` › `weather`).
-- Kanat altında kalan mühimmat görünür: büyükler içte, istasyon sayısından fazlası çizilmez, atışta boşalır ve mühimmat o istasyondan çıkar. ANKA-3 iç yuvalıdır, dışarıda mühimmat görünmez. Boyutlar `store_scale` (yalnızca görünüm).
+- Kanat altında kalan mühimmat görünür. Büyükler içte yer alır, istasyon sayısını aşan yük çizilmez. Atışta mühimmat boşalan istasyondan çıkar. Ortak modellerin boyutlarını `store_scale` belirler.
+- ANKA-3'te iki dış askı yalnızca SOM-J gösterir. Hangarda örnek olarak bir çift, görev hazırlığında seçilen adet, uçuşta kalan adet görünür. Tek füze solda taşınır. Çift yükte önce sağ, sonra sol askı boşalır. Atıştan sonra pilon kalır. SOM-J yüklenmemişse pilonlar da gizlenir. TEBER ve TOLUN dış askılara taşınmaz. Taşıma modelinin kanatları katlıdır, ayrılan füze ortak uçuş modelini kullanır.
 - **Mühimmat biçimleri (2.0 MÜHİMMAT-2, kullanıcı onayı, 14 Aralık 2026):** kanat altındaki mühimmat türüne göre dokuz biçimden biriyle çizilir (`data/view3d.json` › `store_shape`), boyu `store_scale` ile ölçeklenir. **MAM-C** (ince gri gövde, yuvarlak arayıcı burun, sarı bant, ortada dört kanat, kuyrukta dört kanatçık), **MAM-L** (kısa kalın gövde, yarım küre burun ve arayıcı camı, sarı bant, geniş kanatlar), **MAM-T** (dar arayıcı burun, geniş ön gövde, incelen arka gövde, sırtta kanat çifti) ve **TEBER** (yeşil bomba gövdesi, beyaz burun ve kuyruk kiti, beyaz kuşaklar) kullanıcının verdiği üretici görsellerine göre çizildi ve kendi renklerini taşır (2.0 MÜHİMMAT-2d, 14 Aralık 2026; oyuna resim ya da firma logosu eklenmez). **Roket** (ince uzun gövde, sivri burun): Cirit. **Füze** (eski ortak biçim): L-UMTAS, Hellfire, Brimstone, BA-7. **Bomba** (kalın gövde, burunda kanard, büyük kuyruk kanatları): Paveway IV, FT-9. **Süzülme bombası** (sivri burun, sırtta kanat çifti): TOLUN, GBU-39, FT-7. **SOM-J** (2.0 MÜHİMMAT-3, üretici görsellerine göre: köşeli açık gri gövde, keski burun, karında hava alığı, iki mavi bant, açılır kanatlar, kuyruk kanatçıkları; motorludur, alev ve duman iziyle uçar). Biçimler gerçek mühimmatın genel görünüşünü andırır, ölçülü kopya değildir. Önizlemeler (2.0 MÜHİMMAT-2c): brifingde kanat altı seçilen yüklemeyi görevdeki dizilişle gösterir (büyükler içte, artı/eksi ile hemen değişir); hangarda uçağın taşıyabildiği mühimmatlar, her türden bir çift olarak istasyonlar dolana dek dizilir. Küçük resimlerde eski füze biçimi görünür. Uçan mühimmat da aynı biçimle çizilir (2.0 MÜHİMMAT-2b; uzaktan seçilsin diye kanat altındakinden büyük): füze, roket ve SOM-J motor alevi ve duman iziyle uçar; MAM, bomba ve süzülme bombası motorsuzdur, alev ve duman izi bırakmaz. Hava savunması füzeleri eski ortak füze biçimindedir. Yalnızca görünümdür.
 - **Alttan bakış (2.0 KAMERA-1, kullanıcı isteği, 14 Aralık 2026):** takip kamerası orta tuş ya da Shift + sol sürüklemeyle uçağın altına da iner; alt sınır yatayın 40° altıdır (`chase_camera.min_pitch_deg` = −40; önce yatayın 3° üstüydü). Kanat altındaki mühimmat böyle görülür. Kamera yatayın altına indikçe yüksekteki dikleşme ve ileriye bakış kapanır, bakış uçakta kalır. Kamera araziye girmez: yere yakınken (pistte) alttan bakış arazinin izin verdiği kadar iner. F kamerayı eski açısına döndürür. Yalnızca görünümdür.
 - Filo, tamir, kredi ve görev geçmişi 2D ile aynı kurallarla işler.
@@ -1087,7 +1088,7 @@ Değerler `data/munitions.json` (`somj`) içindedir. Sayıları kullanıcı onay
 - **Kaynak:** kullanıcının verdiği Roketsan föyü: menzil 200 km, uzunluk 3,9 m, ağırlık 540 kg, 140 kg yüksek patlayıcı parçacık etkili harp başlığı; güdüm INS, karıştırmaya dayanıklı GPS, arazi referanslı seyrüsefer ve kızılötesi görüntüleyici arayıcı; iç silah yuvasında ya da kanat altında taşınır.
 - **Menzil** §52 kuralıyla: 500 × √(200 / 15) ≈ 1830. Oyunun en uzun menzilli mühimmatıdır (TOLUN 1300).
 - **Hasar 200:** oyunun en yüksek hasarı (Teber-82 180); 140 kg harp başlığına ve seyir füzesinin isabet hassasiyetine göre seçildi. **Hız 140:** motorlu olduğu için süzülen mühimmatlardan (100–110) ve füzelerden (130) hızlıdır.
-- **Yuva 8:** 540 kg ağırlığa göre (Teber-82 5 yuva). ANKA-3 (10 yuva) ve Kızılelma (12) bir, Akıncı (18) iki adet taşır.
+- Her SOM-J oyunda 8 yuva kullanır. ANKA-3'ün 20 yuvasına iki SOM-J ile bir TOLUN sığar. Uçak başına kapasite `data/aircraft.json` dosyasından okunur.
 - **Fiyat ve stok:** oyunun en pahalı mühimmatı (150 kredi, tek tek alınır, 4 günde gelir); depoda en çok 16 adet durur (§125). Acil durum ücretsiz paketi (§72) en ucuz uyumlu mühimmatı verdiği için SOM-J'ye denk gelmez.
 - **Taşıyan uçaklar:** Bayraktar Akıncı, Bayraktar Kızılelma, TUSAŞ ANKA-3 (uçak kartlarındaki üretici mühimmat listelerinde SOM / SOM-J geçer; atış testi bu aramada doğrulanmadı).
 - **Güdüm sadeleştirmesi:** oyunda `gps` sayılır (görüş hattı istemez, arazinin üstünden aşar). Kızılötesi arayıcı `seeker: true` ile işaretlidir: hareketli hedefe kamera teması istemez (§76).
@@ -1768,7 +1769,7 @@ Süzülme oranları ve hızlar **oyun varsayımıdır**: üreticiler azami menzi
 | `tor_kastelli` | Tor-M1 | Kastelli Hava Üssü |
 | `tor_tympaki` | Tor-M1 | Tympaki Hava Üssü |
 | `tor_kyriamadi` | Tor-M1 | Kyriamadi Deniz Üssü (10 km batısında: ana üs ve kalkış hattı menzil dışında kalsın diye) |
-| `s300_south` | S-300 PMU1 (150 km) | Güney kıyı ovası [10140, 5260] (kullanıcı kararı, 22 Aralık 2026: "tüm yer istasyonları ile etkin"): batı ve orta Girit ile güney deniz yaklaşması; Suda, Tympaki ve Kastelli menzildedir, ana üs ve kalkış hattı değildir (en yakın nokta ~155 km) |
+| `s300_south` | S-300 PMU1 (150 km) | Kuzey kıyıda, Suda'nın güneydoğusundaki körfezin kıyı düzlüğü [10140, 5260] (kullanıcı kararı, 22 Aralık 2026: "tüm yer istasyonları ile etkin"; deniz mevziin kuzeyindedir, kimlikteki "south" eski bir adlandırmadır): batı ve orta Girit ile kuzey deniz yaklaşması; Suda, Tympaki ve Kastelli menzildedir, ana üs ve kalkış hattı değildir (en yakın nokta ~155 km) |
 
 - **Paket biçimi:** `mission.json › defenses: [{id, defense_id, position}]`. Savunmalar görev hedefi değildir (sayaç 38 kalır); vurulunca kalıcı olarak yok olur, hasarlı olan §83'e göre onarılır. Yıkılanın birkaç gün sonra başka yerde dönmesi §137'de tanımlıdır.
 - **Boy:** `air_defense.json › visual › size_m` (Tor 8 m, Patriot 30 m, S-300 bataryası 40 m) gerçek ölçekli haritada kullanılır ve §124'teki büyütme uygulanır (Patriot 4 kat, Tor-M1 10 kat). Sağlam savunmalar da hedef işareti alır.
@@ -2028,3 +2029,22 @@ Kaynak: kullanıcının topladığı görüntüler ve notlar (`Desktop/SavunmaSi
 - **Kapalı olduğu durumlar** (gerekçe düğmede yazar): sıfırlanacak kayıt yoksa (harekâtta hiç sorti yapılmamış ya da yeni sıfırlanmış); askıda bir görev varsa (önce göreve devam edilir ya da görev bırakılır).
 - Yalnız içerik paketinden gelen ve kalıcı dünyası olan görevlerde görünür; çekirdek bölgelerde (Sınır, Liman, Havza) ve serbest uçuşta yoktur.
 - Komut `scripts/ui/operation_reset.gd`; ekran durumu doğrudan değiştirmez. **Denetim:** `tests/test_mission_center.gd`.
+
+## 161. S-300 bataryasını koruyan birlikler (kullanıcı kararı, 22 Aralık 2026: "S-300 bataryasını koruyan tank, top ve piyade tümenleri coğrafi olarak uygun noktalara yerleştirelim")
+- S-300 mevziinin [10140, 5260] çevresinde yedi birlik vardır. Deniz mevziin kuzeyindedir; birlikler kıyı düzlüğüne ve güneydoğudaki yumuşak eğimli araziye konmuştur, sarp yamaçlar boş bırakılmıştır.
+
+| Kimlik | Tür | Konum | Yön | Görev |
+|---|---|---|---|---|
+| `s300_tanks_w` | Tank bataryası | [9800, 5330] | 350° | Batıdaki kumsal ve Suda yönü |
+| `s300_tanks_e` | Tank bataryası | [10620, 5500] | 10° | Doğu kıyı yaklaşması |
+| `s300_guns_1` | Topçu bataryası | [10440, 5680] | 0° | Geride, körfeze ateş desteği |
+| `s300_guns_2` | Topçu bataryası | [10590, 5860] | 5° | Geride, yüksekte ikinci batarya |
+| `s300_infantry_n` | Piyade mevzii | [10390, 5320] | 15° | Mevziin doğusunda kıyı sırtı |
+| `s300_infantry_w` | Piyade mevzii | [10020, 5440] | 345° | Mevziin güneybatısı |
+| `s300_infantry_s` | Piyade mevzii | [10230, 5500] | 0° | Mevziin güneyi, topçu ile arası |
+
+- **Yalnız görüntüdür (§93 ile aynı kural):** hedef listesinde yoktur, vurulamaz, ateş etmez, puan vermez. Savaşan birlik yapmak ayrı bir karardır.
+- **Piyade mevzii** yeni türdür (`infantry_position`): dört toprak siper, iki zırhlı araç, iki kamyon, mühimmat sandıkları, kamuflaj ağı ve çevrede dolaşan 16 asker (`view3d.json › scenery › infantry_position`; askerler `view3d.json › soldiers` ayarlarıyla, `soldier_group.gd`).
+- **Paket biçimi:** görev paketinde isteğe bağlı `scenery` listesi; her öğe `id`, `kind` (`tank_battery`, `artillery_battery`, `infantry_position`), `position`, `facing_deg`; en çok 32 (`content_packages.gd › _scenery`). Harekât ve serbest uçuş paketlerinde aynı liste vardır.
+- Birliklerin oturduğu alan düzlenir ve paket haritasındaki ağaçlar oradan kaldırılır. Sisle kapalıyken görünmezler (§93).
+- Kabul: `tests/test_girit_defenses.gd` (sayılar, karada, çakışma yok, askerler, hedef değil).

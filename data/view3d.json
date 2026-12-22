@@ -65,6 +65,18 @@
         { "mesh": "truck", "at": [-24, -10], "yaw_deg": 84 }, { "mesh": "truck", "at": [26, -10], "yaw_deg": 95 },
         { "mesh": "armored", "at": [2, -14], "yaw_deg": 40 }, { "mesh": "net", "at": [2, -20] }
       ]
+    },
+    "infantry_position": {
+      "half": [80, 50],
+      "soldiers": 16,
+      "soldier_ring": 34,
+      "units": [
+        { "mesh": "berm", "at": [-24, 10], "yaw_deg": 12 }, { "mesh": "berm", "at": [-8, 14], "yaw_deg": 4 },
+        { "mesh": "berm", "at": [8, 14], "yaw_deg": -4 }, { "mesh": "berm", "at": [24, 10], "yaw_deg": -12 },
+        { "mesh": "armored", "at": [-24, 9], "yaw_deg": 12 }, { "mesh": "armored", "at": [24, 9], "yaw_deg": -12 },
+        { "mesh": "crates", "at": [-8, 11] }, { "mesh": "crates", "at": [8, 11] },
+        { "mesh": "net", "at": [0, -6] }, { "mesh": "truck", "at": [-14, -12], "yaw_deg": 80 }, { "mesh": "truck", "at": [14, -12], "yaw_deg": 100 }
+      ]
     }
   },
   "attack": { "orbit_share": 0.7, "min_range_margin": 1.3, "turn_margin": 1.6, "fallback_radius": 300, "standoff_margin": 1.08, "standoff_reach_share": 0.97 },

@@ -33,7 +33,7 @@ const SOUND_WAVEFORMS := ["sine", "square", "triangle", "noise"]
 const SOUND_FADES := ["linear", "none"]
 const LOCALE_PATH_FORMAT := "res://data/locales/%s.json"
 const GROUND_TARGET_SHAPES := ["depot", "command", "radar", "naval", "air_defense", "bridge", "airfield", "ship", "convoy", "thaad", "tunnel", "base_part"]
-const SCENERY_KINDS := ["tank_battery", "artillery_battery"]   # yalnız görüntü olan birlikler (KURALLAR §93)
+const SCENERY_KINDS := Packages.SCENERY_KINDS   # yalnız görüntü olan birlikler (KURALLAR §93, §161)
 const CAMP_BUILDINGS := ["barracks", "dormitory"]
 const DEFENSE_MODELS := ["gun", "manpads", "tracked", "vls", "long_range", "samp_t", "tor_m1", "s300", "patriot"]
 const MUNITION_CLASSES := ["light", "standard", "heavy", "bomb", "standoff"]
@@ -421,6 +421,8 @@ func _validate_aircraft(a: Dictionary, ctx: String) -> void:
 		_check_number(stats, "move_speed", sctx, 0.0, INF, false, true)
 		_check_number(stats, "equipment_slots", sctx, 0.0, INF, true)
 		_check_number(stats, "radar_signature", sctx, 0.0, 1.0, false, true)
+		if stats.has("external_somj_signature"):
+			_check_number(stats, "external_somj_signature", sctx, 0.0, 1.0)
 		var energy_ok := _check_number(stats, "energy", sctx, 0.0, INF, false, true)
 		_check_number(stats, "energy_per_second", sctx, 0.0, INF, false, true)
 		_check_number(stats, "service_seconds", sctx, 0.0, INF)

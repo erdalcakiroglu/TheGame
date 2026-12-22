@@ -347,7 +347,7 @@ func _clear_discs(mission_data: Dictionary) -> Array:
 		var half: Array = _view_settings["scenery"][str(item["kind"])]["half"]
 		var side: Vector2 = SitePlan.facing(float(item["facing_deg"])).orthogonal()
 		for k in [-0.7, -0.35, 0.0, 0.35, 0.7]:
-			discs.append([Vector2(item["position"][0], item["position"][1]) + side * float(half[0]) * k, float(half[1])])
+			discs.append([Vector2(item["position"][0], item["position"][1]) + side * float(half[0]) * k, float(half[1]), "site"])
 	for object in _ground_objects:
 		if object.get_shape() == "tunnel":
 			for k in [-0.8, 0.0, 0.8]:
@@ -364,7 +364,8 @@ func _clear_discs(mission_data: Dictionary) -> Array:
 func _setup_scenery(mission_data: Dictionary, map_seed: int) -> void:
 	scenery = SceneryView.new()
 	world.add_child(scenery)
-	scenery.build(mission_data.get("scenery", []), terrain, _view_settings["scenery"], float(_view_settings["model_scale"]), effects_3d.heat_material)
+	scenery.build(mission_data.get("scenery", []), terrain, _view_settings["scenery"], float(_view_settings["model_scale"]), effects_3d.heat_material,
+		_view_settings["soldiers"])
 	if roads == null:
 		return
 	var surface := RoadView.new()
@@ -739,7 +740,7 @@ func refresh_view() -> void:
 		view.update(game_delta)
 	for view in onboard_views.values():
 		view.update(game_delta)
-	scenery.update(_fog.is_revealed)
+	scenery.update(_fog.is_revealed, game_delta)
 	if basin_view != null:
 		basin_view.update(_clock.elapsed)
 	if naval_traffic != null:
@@ -1338,7 +1339,8 @@ func _on_attack_launched(result: Dictionary) -> void:
 	if view.target.is_moving() and bool(result["hit"]):   # gemi ve konvoy: mühimmat hareketli hedefi izler
 		follow = func(): return _impact_point(view, true)
 	var shape := str((_view_settings.get("store_shape", {}) as Dictionary).get(str(result.get("munition_id", "")), Kit.DEFAULT_STORE_SHAPE))
-	effects_3d.launch(from, to, seconds, func(): pass, follow, true, arc, shape)
+	var bay: Dictionary = aircraft_view.begin_bay_release(str(result.get("munition_id", "")), seconds)
+	effects_3d.launch(from, to, seconds, func(): pass, follow, true, arc, shape, bay)
 
 
 ## Varış: hasar görüntüsü ve patlama (ıskada hedefin yanında toz).
