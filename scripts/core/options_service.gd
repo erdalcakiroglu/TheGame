@@ -101,6 +101,16 @@ static func save_hud_sensor(id: String) -> void:
 	_write("hud_sensor", id)
 
 
+## Otomatik mühimmat seçimi (KURALLAR §169): hedefe göre uygun mühimmat kendiliğinden seçilir. Varsayılan açık.
+static func load_auto_munition() -> bool:
+	var value: Variant = _read().get("auto_munition")
+	return value if typeof(value) == TYPE_BOOL else true
+
+
+static func save_auto_munition(on: bool) -> void:
+	_write("auto_munition", on)
+
+
 ## Hareketi azalt (UI-10, §25): arka plan hareketi, kendiliğinden dönen önizleme ve solma geçişleri kapanır.
 static func load_reduced_motion() -> bool:
 	var value: Variant = _read().get("reduced_motion")

@@ -15,6 +15,7 @@
   "release": { "time_compression": 8, "rocket_low_factor": 0.75, "full_height_m": 6000 },
   "target_marks": {
     "radar_factor": 1.0, "lift": 26, "spacing": 26, "row_max": 8, "size": 8, "pick_radius": 13, "hover_scale": 1.35,
+    "state_colors": { "ready": "5fe08a", "out_of_range": "ff5a47", "blocked": "ffc04d", "none": "d8dde2" },
     "icons": {
       "aircraft": "triangle", "runways": "bar", "airfield": "bar", "bridge": "bar",
       "buildings": "square", "shelters": "square", "depot": "square", "command": "square", "tunnel": "square", "base_part": "square",

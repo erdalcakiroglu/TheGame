@@ -141,8 +141,10 @@ func _hit_penalty(target: Node2D) -> float:
 ## Yalnız uzaklık, yön ve görüşle ilgili engel: "", "too_low", "out_of_range", "too_close", "wrong_side", "beyond_camera",
 ## "no_line_of_sight".
 ## Seçili mühimmat yoksa "". Hedef bilgisi paneli de bunu okur.
-func range_reason(aircraft: Node2D, target: Node2D) -> String:
-	var munition_id: String = aircraft.selected_munition_id
+## munition_id verilirse seçili mühimmat yerine o değerlendirilir (otomatik seçim ve hedef çerçevesi, §169).
+func range_reason(aircraft: Node2D, target: Node2D, munition_id := "") -> String:
+	if munition_id == "":
+		munition_id = aircraft.selected_munition_id
 	if munition_id == "":
 		return ""
 	var stats: Dictionary = _catalog.get_munition(munition_id)["game_stats"]

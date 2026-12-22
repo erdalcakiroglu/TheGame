@@ -24,7 +24,7 @@ const PAGE_HEIGHT := 540.0   # 1080p referans: sekme değişince panel boyu zıp
 
 var volume_control: HBoxContainer
 var quality_control: HBoxContainer
-var hud_buttons := {}     # "mode" | "color" | "scale" | "minimap" | "sensor" -> {değer: düğme}
+var hud_buttons := {}     # "mode" | "color" | "scale" | "minimap" | "sensor" | "auto_munition" -> {değer: düğme}
 var motion_buttons := {}  # "full" | "reduced" -> düğme
 var tab_buttons := {}     # sekme -> düğme
 var pages := {}           # sekme -> sayfa
@@ -135,6 +135,8 @@ func _build_hud(page: Control) -> void:
 			func(id): return Texts.t("hud2.minimap_" + id), func(id): OptionsService.save_hud_minimap(id)],
 		["sensor", HudStyle.SENSOR_IDS, OptionsService.load_hud_sensor(HudStyle.SENSOR_IDS, HudStyle.DEFAULT_SENSOR_ID),
 			func(id): return Texts.t("hud2.sensor_" + id), func(id): OptionsService.save_hud_sensor(id)],
+		["auto_munition", ["on", "off"], "on" if OptionsService.load_auto_munition() else "off",
+			func(id): return Texts.t("settings.auto_" + id), func(id): OptionsService.save_auto_munition(id == "on")],
 	]
 	for row in rows:
 		var choice := _choices(row[1], row[2], row[3], row[4])

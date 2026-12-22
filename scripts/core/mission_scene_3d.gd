@@ -39,6 +39,8 @@ const ShipTargetView := preload("res://scripts/view3d/ship_target_view.gd")
 const ShipModels := preload("res://scripts/view3d/ship_models.gd")
 const TargetReticle := preload("res://scripts/ui/target_reticle.gd")
 const TargetMarks := preload("res://scripts/ui/hud/target_marks.gd")
+const MunitionChoice := preload("res://scripts/systems/munition_choice.gd")
+const OptionsStore := preload("res://scripts/core/options_service.gd")
 const TacticalMap := preload("res://scripts/ui/tactical_map.gd")
 const UiFormat := preload("res://scripts/ui/kit/ui_format.gd")
 const RadarScope := preload("res://scripts/ui/radar_scope.gd")
@@ -94,6 +96,10 @@ var scan_ring: MeshInstance3D
 var min_range_ring: MeshInstance3D   # seçili mühimmatın asgari menzili
 var camera_cone: MeshInstance3D
 var sensor_overlay_enabled := true
+var auto_munition := true      # hedefe göre uygun mühimmat kendiliğinden seçilir (KURALLAR §169; ayarlardan kapatılır)
+var _manual_pick := false      # oyuncu mühimmatı elle seçti: o hedef için otomatik seçim susar
+var _manual_target: Node2D = null
+var _target_states := {}       # instance_id -> [durum, hesaplandığı kare]: hedef çerçevesinin rengi
 var sensor_rays: MeshInstance3D   # burundaki sensörden yerdeki koniye ışınlar
 var attack_target: Node2D = null   # atak dairesindeki hedef (KURALLAR §57)
 var attack_pending := false        # atış, menzil ve görüş uygun olunca kendiliğinden yapılacak
@@ -248,6 +254,8 @@ func _ready() -> void:
 	_hud.instrument_panel.sight = sight
 	_hud.target_info.combat = _combat
 	_hud.target_info.attack_pressed.connect(attack_inspected)
+	auto_munition = OptionsStore.load_auto_munition()
+	_hud.munition_picked.connect(_on_munition_picked)
 	target_window = TargetWindow.new()
 	target_window.setup(_view_settings["target_window"])
 	camera_rig.camera.set_cull_mask_value(TargetWindow.HEAT_LAYER, false)   # sıcak katman yalnız termal pencerede çizilir
@@ -833,7 +841,7 @@ func _update_reticle() -> void:
 		if not view.visible or object.is_disabled or (_air_defenses.has(object) and not attacked and not _is_real_defense(object)) \
 				or not (attacked or object == hover_target or within_radar(object)):
 			continue
-		var item := {"point": view.get_aim_point(), "attack": attacked, "size": view.get_view_size()}
+		var item := {"point": view.get_aim_point(), "attack": attacked, "size": view.get_view_size(), "state": target_state(object)}
 		if marks.has(object.instance_id):
 			item["at"] = marks[object.instance_id]
 			item["icon"] = TargetMarks.icon_for(object.part, object.get_shape(), _view_settings["target_marks"])
@@ -928,6 +936,7 @@ func command_at(screen: Vector2) -> void:
 func begin_attack(object: Node2D) -> void:
 	if _hold_extra_shot(object):
 		return
+	_auto_select(object)
 	var reason: String = _combat.block_reason(_aircraft, object)
 	if reason != "" and not ATTACK_WAIT_REASONS.has(reason):
 		_combat.request_attack(_aircraft, object)   # nedeni bildirir (mühimmat yok, duraklatıldı...)
@@ -1052,6 +1061,51 @@ func _place_name(id: String) -> String:
 	return id.capitalize() if text == "[%s]" % key else text
 
 
+## Oyuncu mühimmatı elle seçti: seçim, o sırada ilgilenilen hedef (yoksa bir sonraki emrin hedefi) için korunur.
+func _on_munition_picked(_munition_id: String) -> void:
+	_manual_pick = true
+	_manual_target = attack_target if attack_target != null else inspected_target
+	_target_states.clear()
+
+
+## Elle seçim bu hedef için geçerli mi (otomatik seçim susar, çerçeve yalnız seçili mühimmata bakar).
+func _keeps_manual(object: Node2D) -> bool:
+	return not auto_munition or (_manual_pick and (_manual_target == null or not is_instance_valid(_manual_target) or _manual_target == object))
+
+
+## Hedefe uygun mühimmatı seçer (KURALLAR §169). Elle seçim başka bir hedefe emir verilince düşer.
+func _auto_select(object: Node2D) -> void:
+	if not auto_munition or _aircraft.is_disabled:
+		return
+	if _manual_pick:
+		if _manual_target == null or not is_instance_valid(_manual_target):
+			_manual_target = object
+		if _manual_target == object:
+			return
+		_manual_pick = false
+		_manual_target = null
+	var munition_id := MunitionChoice.choose(_aircraft, object, _combat, catalog, catalog.settings.get("targeting", {}))
+	if munition_id != "" and munition_id != _aircraft.selected_munition_id:
+		_aircraft.select_munition(munition_id)
+		_target_states.clear()
+
+
+## Hedefin atış durumu (çerçeve rengi): "ready", "out_of_range", "blocked", "none". Otomatik seçim açıkken
+## bu hedef için seçilecek mühimmata, elle seçimde seçili mühimmata bakar. Birkaç karede bir yenilenir.
+func target_state(object: Node2D) -> String:
+	var frame := Engine.get_process_frames()
+	var cached: Array = _target_states.get(object.instance_id, [])
+	var every := int(catalog.settings.get("targeting", {}).get("state_refresh_frames", 12))
+	if not cached.is_empty() and frame - int(cached[1]) < every:
+		return str(cached[0])
+	var munition_id: String = _aircraft.selected_munition_id if _keeps_manual(object) \
+		else MunitionChoice.choose(_aircraft, object, _combat, catalog, catalog.settings.get("targeting", {}))
+	var state := MunitionChoice.state(_aircraft, object, _combat, [munition_id])
+	# Hedefler aynı karede yenilenmesin diye ilk hesap kareye yayılır.
+	_target_states[object.instance_id] = [state, frame if not cached.is_empty() else frame - (_target_states.size() % maxi(every, 1))]
+	return state
+
+
 ## Bilgi panelinde seçili hedefe atak (R tuşu ya da paneldeki düğme): sağ tıkla aynı kural.
 func attack_inspected() -> void:
 	if inspected_target != null and is_instance_valid(inspected_target) and not inspected_target.is_disabled:
@@ -1061,6 +1115,11 @@ func attack_inspected() -> void:
 ## Sol tık: hedefin bilgisini gösterir; boş yere tıklayınca panel kapanır.
 func inspect_at(screen: Vector2) -> void:
 	inspected_target = target_at(screen)
+	if inspected_target != null:
+		var before: String = _aircraft.selected_munition_id
+		_auto_select(inspected_target)
+		if _aircraft.selected_munition_id != before:
+			_hud.show_message(Texts.t("auto.selected", [catalog.get_munition(_aircraft.selected_munition_id)["display_name"]]))
 	_hud.target_info.show_target(inspected_target)
 
 

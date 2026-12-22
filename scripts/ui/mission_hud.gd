@@ -48,6 +48,7 @@ var hangar_panel: PanelContainer
 
 ## Oyuncu "Görevi Bırak"ı onayladı. Kararı görev sahnesi verir; HUD oyun durumunu değiştirmez.
 signal abandon_requested
+signal munition_picked(munition_id: String)   # oyuncu mühimmatı elle seçti (otomatik seçim o hedefte susar, §169)
 signal save_exit_requested   # Esc menüsü: görevi askıya al ve çık (SAVE-02)
 ## Hangar penceresinde seçilen uçak ve yükleme.
 signal hangar_requested(uid: String, loadout: Dictionary)
@@ -324,14 +325,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_button_pressed(munition_id: String) -> void:
 	_aircraft.select_munition(munition_id)
+	munition_picked.emit(munition_id)
 
 
 func _on_munition_selected(munition_id: String) -> void:
-	if munition_id == "":
-		for button in _buttons.values():
-			button.set_pressed_no_signal(false)
-	elif _buttons.has(munition_id):
-		_buttons[munition_id].set_pressed_no_signal(true)
+	# Sinyalsiz basış öteki düğmeleri kendiliğinden bırakmaz: seçim kodla değişince (otomatik seçim, §169)
+	# iki düğme birden seçili görünüyordu.
+	for id: String in _buttons:
+		_buttons[id].set_pressed_no_signal(id == munition_id)
 
 
 func _refresh_card() -> void:

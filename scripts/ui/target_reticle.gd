@@ -10,7 +10,7 @@ const SHADOW := Color(0.0, 0.0, 0.0, 0.6)
 const EDGE := 36.0   # ekran kenarındaki okun kenardan uzaklığı
 
 var _camera: Camera3D
-var _targets: Array = []   # her öğe: {point, attack, size} ve işaretliyse {at: Vector2, icon, hover, text}
+var _targets: Array = []   # her öğe: {point, attack, size, state} ve işaretliyse {at: Vector2, icon, hover, text}
 var _settings: Dictionary = {"size": 7.0, "hover_scale": 1.0, "lift": 26.0}
 
 
@@ -41,14 +41,23 @@ func _draw() -> void:
 		var behind := _camera.is_position_behind(point)
 		var at := _camera.unproject_position(point)
 		var inside := not behind and Rect2(Vector2.ZERO, screen).grow(-4.0).has_point(at)
+		var state := str(target.get("state", ""))
 		if target["attack"]:
+			var tint := state_color(state, ATTACK)
 			if inside:
-				_brackets(at, _screen_size(point, float(target["size"])))
+				_brackets(at, _screen_size(point, float(target["size"])), tint)
 			else:
-				_edge_arrow(at, behind, screen)
+				_edge_arrow(at, behind, screen, tint)
 		elif inside:
 			_mark(at, target.get("at", at + Vector2(0, -float(_settings["lift"]))), str(target.get("icon", "diamond")),
-				bool(target.get("hover", false)), str(target.get("text", "")))
+				bool(target.get("hover", false)), str(target.get("text", "")), state_color(state, MARK))
+
+
+## Atış durumunun rengi (KURALLAR §169; data/view3d.json › target_marks.state_colors): yeşil atılabilir,
+## kırmızı menzil dışı, sarı menzilde ama engelli. Durum bildirilmemişse `fallback`.
+func state_color(state: String, fallback: Color) -> Color:
+	var colors: Dictionary = _settings.get("state_colors", {})
+	return Color(str(colors[state])) if colors.has(state) else fallback
 
 
 ## Hedefin ekrandaki yarı boyu (uzaktayken de en az 16 piksel).
@@ -77,18 +86,18 @@ static func icon_points(icon: String) -> PackedVector2Array:
 
 
 ## at: hedefin ekrandaki yeri; place: işaretin yeri (kümede yana açılmış olabilir, ince çizgi hedefe bağlar).
-func _mark(at: Vector2, place: Vector2, icon: String, hover: bool, text: String) -> void:
+func _mark(at: Vector2, place: Vector2, icon: String, hover: bool, text: String, color := MARK) -> void:
 	var radius := float(_settings["size"]) * (float(_settings["hover_scale"]) if hover else 1.0)
 	var points := PackedVector2Array()
 	for corner in icon_points(icon):
 		points.append(place + corner * radius)
 	points.append(points[0])
-	draw_line(place + (at - place).normalized() * (radius + 1.0), at, Color(MARK, 0.9 if hover else 0.5), 1.5 if hover else 1.0, true)
+	draw_line(place + (at - place).normalized() * (radius + 1.0), at, Color(color, 0.9 if hover else 0.5), 1.5 if hover else 1.0, true)
 	if hover:
-		draw_colored_polygon(points.slice(0, points.size() - 1), Color(MARK, 0.35))
-		draw_circle(at, 3.0, MARK)
+		draw_colored_polygon(points.slice(0, points.size() - 1), Color(color, 0.35))
+		draw_circle(at, 3.0, color)
 	draw_polyline(points, SHADOW, 4.0, true)
-	draw_polyline(points, MARK, 2.0, true)
+	draw_polyline(points, color, 2.0, true)
 	if text != "":
 		var font := ThemeDB.fallback_font
 		var corner := place + Vector2(-font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x / 2.0, -radius - 8.0)
@@ -96,17 +105,17 @@ func _mark(at: Vector2, place: Vector2, icon: String, hover: bool, text: String)
 		draw_string(font, corner, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
 
 
-func _brackets(at: Vector2, half: float) -> void:
+func _brackets(at: Vector2, half: float, color := ATTACK) -> void:
 	var leg := maxf(7.0, half * 0.45)
 	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		var tip: Vector2 = at + corner * half
 		var lines := PackedVector2Array([tip - Vector2(corner.x * leg, 0), tip, tip - Vector2(0, corner.y * leg)])
 		draw_polyline(lines, SHADOW, 5.0, true)
-		draw_polyline(lines, ATTACK, 2.5, true)
-	draw_circle(at, 2.5, ATTACK)
+		draw_polyline(lines, color, 2.5, true)
+	draw_circle(at, 2.5, color)
 
 
-func _edge_arrow(at: Vector2, behind: bool, screen: Vector2) -> void:
+func _edge_arrow(at: Vector2, behind: bool, screen: Vector2, color := ATTACK) -> void:
 	var center := screen / 2.0
 	var direction := at - center
 	if behind:   # kameranın arkasındaki nokta ters izdüşer
@@ -121,5 +130,5 @@ func _edge_arrow(at: Vector2, behind: bool, screen: Vector2) -> void:
 	var tip := center + direction * minf(scale_x, scale_y)
 	var side := direction.orthogonal() * 10.0
 	var points := PackedVector2Array([tip + direction * 12.0, tip + side, tip - side, tip + direction * 12.0])
-	draw_colored_polygon(points, ATTACK)
+	draw_colored_polygon(points, color)
 	draw_polyline(points, SHADOW, 2.0, true)

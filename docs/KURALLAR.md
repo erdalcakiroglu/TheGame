@@ -2163,3 +2163,29 @@ Denge gözlemleri (sayı değiştirilmedi, karar kullanıcıda):
 - SOM-J erişimi (yaklaşık 151 km) S-300 menzilini (150 km) 1 km aşıyor; S-300 (can 130) ve Patriot (can 120) tek SOM-J (hasar 200) ile, menzil dışından, ilk dört dakikada imha edilebiliyor.
 - İkisi düştükten sonra Akıncı Yüksek kademede (12.200 m) Tor-M1 (tavan 6.000 m) ve Stinger'ın üstünde kalıyor: 150 oyun dakikasında 9 sorti, 46 imha, tek isabet, kayıp yok.
 - Ters oynanış: 1.000 m'de Kastelli üstünde Stinger Akıncı'yı beş isabetle düşürdü; S-300 sağken yüksekten kalkan üç yedek uçak ada ortasına varmadan vuruldu.
+
+## 169. Hedef çerçevesinin rengi ve otomatik mühimmat seçimi (kullanıcı kararı, 22 Aralık 2026: "hedef atış menzili dışında ise çerçeve kırmızı, değilse yeşil olsun; hedef menziline göre en uygun füze tipi otomatik seçilsin")
+
+**Çerçeve rengi** (yalnız görünüm; `data/view3d.json` › `target_marks.state_colors`). Hedef işareti, saldırılan hedefin köşeli nişangahı ve ekran kenarındaki yön oku atış durumunun rengini alır:
+
+| Durum | Renk | Anlamı |
+|---|---|---|
+| `ready` | yeşil (5fe08a) | şu an atılabilir |
+| `out_of_range` | kırmızı (ff5a47) | menzil dışı: yaklaşmak gerekir |
+| `blocked` | sarı (ffc04d) | menzilde, ama başka engel var: irtifa uygun değil, çok yakın, kamera menzili dışı, görüş hattı yok, yanlış taraf |
+| `none` | açık gri (d8dde2) | uçakta mühimmat yok |
+
+Durum, o hedef için seçilecek mühimmata göre hesaplanır (elle seçimde seçili mühimmata göre) ve `data/game_settings.json` › `targeting.state_refresh_frames` = **12** karede bir yenilenir.
+
+**Otomatik seçim** (`scripts/systems/munition_choice.gd`). Atış emrinde (sağ tık, R, "Ateş et") ve hedef bilgisi açılırken uçaktaki mühimmatlar arasından biri seçilir:
+
+1. Hasarı hedefin kalan canının `targeting.overkill_factor` = **4** katından büyük olan mühimmat israf sayılır ve ayrılır (30 canlı tanka 200 hasarlı SOM-J harcanmaz). Uçakta başka mühimmat yoksa o da kullanılır.
+2. Şu an atılabilenler içinde hedefi tek atışta imha etmeye yeten **en ucuzu** seçilir (eşitlikte az yuva tutan, sonra az hasarlı).
+3. Atılabilenlerin hiçbiri yetmiyorsa **en hasarlısı** seçilir (eşitlikte ucuz olan).
+4. Hiçbiri şu an atılamıyorsa **en uzun erişimlisi** seçilir; uçak ona göre yaklaşır.
+
+- **Elle seçim önceliklidir:** oyuncu mühimmat düğmesine basarsa seçimi, o sırada saldırdığı ya da bilgisini açtığı hedef için (yoksa vereceği ilk emrin hedefi için) korunur. Başka bir hedefe emir verince otomatik seçim döner.
+- **Kapatılabilir:** Ayarlar › HUD › "Otomatik mühimmat seçimi" (varsayılan açık; `options.json` › `auto_munition`). Kapalıyken çerçeve yalnız seçili mühimmata bakar.
+- İsabet, hasar, menzil ve zar kuralları değişmedi; seçim yalnız oyuncunun yapacağı tıklamayı yapar. Bilgi açılırken seçim değişirse "Otomatik seçim: …" yazılır.
+- Mühimmat düğmeleri: seçim kodla değişince yalnız seçili düğme basılı görünür (önce iki düğme birden basılı kalabiliyordu).
+- Kabul: `tests/test_munition_choice.gd` (17 kontrol).
