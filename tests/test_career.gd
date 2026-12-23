@@ -144,15 +144,15 @@ func _bonus_goals() -> void:
 func _levels() -> void:
 	var state: RefCounted = FleetState.new_game(_catalog)
 	_check("yeni oyun Seviye 1'dir", CareerRules.level(state, _catalog) == 1, null)
-	_check("başlangıç uçakları açık, diğer altısı kilitli", ["uav_01", "uav_scout", "uav_aksungur", "uav_heavy"].all(func(id):
-		return CareerRules.is_unlocked(state, _catalog, id)) and ["uav_anka3", "uav_agri", "uav_aladag", "uav_kizilelma", "uav_hasandag",
-		"uav_honaz"].all(func(id): return not CareerRules.is_unlocked(state, _catalog, id)), null)
+	_check("başlangıç uçakları açık, diğer altısı kilitli", ["uav_tb2", "uav_anka", "uav_aksungur", "uav_akinci"].all(func(id):
+		return CareerRules.is_unlocked(state, _catalog, id)) and ["uav_anka3", "uav_mq9b", "uav_wing_loong2", "uav_kizilelma", "uav_global_hawk",
+		"uav_valkyrie"].all(func(id): return not CareerRules.is_unlocked(state, _catalog, id)), null)
 	_check("açılma seviyeleri: ANKA-3 2, Kızılelma 3", CareerRules.aircraft_level(_catalog, "uav_anka3") == 2
 		and CareerRules.aircraft_level(_catalog, "uav_kizilelma") == 3, null)
 	_check("kilitli uçak sipariş edilemez (kredi yetse de)", FleetRules.order_block_reason(state, _catalog, "uav_anka3") == "locked"
 		and not FleetRules.order_aircraft(state, _catalog, "uav_anka3") and state.credits == 10000, state.credits)
-	_check("açık uçak sipariş edilir", FleetRules.order_block_reason(state, _catalog, "uav_01") == ""
-		and FleetRules.order_aircraft(state, _catalog, "uav_01"), null)
+	_check("açık uçak sipariş edilir", FleetRules.order_block_reason(state, _catalog, "uav_tb2") == ""
+		and FleetRules.order_aircraft(state, _catalog, "uav_tb2"), null)
 	state.best_scores[FINAL] = 500
 	_check("Seviye 1'in son harekâtı tamamlanınca Seviye 2", CareerRules.level(state, _catalog) == 2
 		and FleetRules.order_block_reason(state, _catalog, "uav_anka3") == ""
@@ -190,11 +190,11 @@ func _emergency() -> void:
 	FleetRules.advance_day(state, _catalog)
 	var types: Array = state.aircraft.map(func(a): return str(a["type_id"]))
 	var munition_id := str(state.last_emergency.get("munition_id", ""))
-	_check("filo ve kredi tükenince TB2 ve ANKA hemen, ücretsiz verilir", types == ["uav_01", "uav_scout"] and state.credits == 599
+	_check("filo ve kredi tükenince TB2 ve ANKA hemen, ücretsiz verilir", types == ["uav_tb2", "uav_anka"] and state.credits == 599
 		and state.deliveries.is_empty(), [types, state.deliveries])
 	var cheapest_unit := INF
 	var cheapest := ""
-	for type_id in ["uav_01", "uav_scout"]:
+	for type_id in ["uav_tb2", "uav_anka"]:
 		for id in _catalog.get_aircraft(type_id)["equipment_ids"]:
 			var supply: Dictionary = _catalog.get_munition(str(id))["supply"]
 			if float(supply["pack_price"]) / float(supply["pack_size"]) < cheapest_unit:
@@ -213,7 +213,7 @@ func _emergency() -> void:
 	var waiting: RefCounted = FleetState.new_game(_catalog)
 	waiting.aircraft.clear()
 	waiting.credits = 0
-	waiting.deliveries.append({"days_left": 3, "type_id": "uav_01"})
+	waiting.deliveries.append({"days_left": 3, "type_id": "uav_tb2"})
 	FleetRules.advance_day(waiting, _catalog)
 	_check("yolda uçak varken acil durum işlemez", waiting.aircraft.is_empty(), waiting.aircraft)
 	var lost: RefCounted = FleetState.new_game(_catalog)
@@ -229,8 +229,8 @@ func _emergency() -> void:
 	report.credits = 0
 	report.aircraft.clear()
 	var text: String = DayReport.advance(report, _catalog)
-	_check("gün raporu acil durumu adlarıyla yazar", text.contains(str(_catalog.get_aircraft("uav_01")["display_name"]))
-		and text.contains(str(_catalog.get_aircraft("uav_scout")["display_name"])), text)
+	_check("gün raporu acil durumu adlarıyla yazar", text.contains(str(_catalog.get_aircraft("uav_tb2")["display_name"]))
+		and text.contains(str(_catalog.get_aircraft("uav_anka")["display_name"])), text)
 
 
 func _check(test_name: String, condition: bool, details: Variant) -> void:

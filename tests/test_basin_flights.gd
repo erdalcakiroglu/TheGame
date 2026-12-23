@@ -15,7 +15,7 @@ func _init() -> void:
 	for mission in catalog.get_available_missions():
 		if mission.get("world_id") != "basin_level_3":
 			continue
-		for type_id in ["uav_01", "uav_kizilelma"]:
+		for type_id in ["uav_tb2", "uav_kizilelma"]:
 			count += 1
 			if not _flight(mission, type_id):
 				failed += 1

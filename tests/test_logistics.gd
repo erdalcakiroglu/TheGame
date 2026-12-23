@@ -222,7 +222,7 @@ func _munitions() -> void:
 		and screen._grid_value(screen.munition_stats_grid, Texts.t("logistics.m_slots")) == Texts.t("hangar_v2.slots_value", [4]),
 		screen._grid_value(screen.munition_stats_grid, Texts.t("logistics.m_range")))
 	_check("mühimmatı taşıyan uçaklar listelenir", screen.carriers_label.text.contains(str(_catalog.get_aircraft("uav_anka3")["display_name"]))
-		and not screen.carriers_label.text.contains(str(_catalog.get_aircraft("uav_01")["display_name"])), screen.carriers_label.text)
+		and not screen.carriers_label.text.contains(str(_catalog.get_aircraft("uav_tb2")["display_name"])), screen.carriers_label.text)
 	_check("Tolun 11 + 1 paket sığar: sipariş açık", not screen.munition_order_button.disabled, screen.munition_order_button.get_block_reason())
 	screen._on_order_munitions()
 	_check("üst sınırda sipariş kapalı, neden yazılı", screen.munition_order_button.disabled
@@ -248,7 +248,7 @@ func _maintenance() -> void:
 	_check("iki bakım kaydı, en yakın önce", rows.size() == 2 and rows[0].get_meta("uid") == "ac_2" and rows[1].get_meta("uid") == "ac_1",
 		rows.map(func(r): return r.get_meta("uid", "")))
 	_check("kalan gün etiketi", _has_text(rows[0], Texts.t("logistics.repair_days", [1])) and _has_text(rows[1], Texts.t("logistics.repair_days", [3])), null)
-	var max_hp := int(_catalog.get_aircraft("uav_01")["game_stats"]["hp"])
+	var max_hp := int(_catalog.get_aircraft("uav_tb2")["game_stats"]["hp"])
 	var hull: Node = rows[0].get_child(2)
 	_check("gövde kayıttan", hull.current == 50.0 and hull.maximum == float(max_hp), [hull.current, hull.maximum])
 	_check("göstergeler: 2 bakımda, ilk hazır 1 gün, günlük onarım", screen.maintenance_kpis["count"].get_value() == "2"

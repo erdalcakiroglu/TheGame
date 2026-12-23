@@ -106,8 +106,8 @@ func _parity() -> void:
 	_check("boş metin yok", empty.is_empty(), empty)
 	_check("bilgi kartı satırları iki dilde aynı yapıda", bad_rows.is_empty(), bad_rows)
 	# Özel adlar çevrilmez; diğer metinler gerçekten çevrilmiştir.
-	_check("özel adlar korunur", en["data.aircraft.uav_01.name"] == tr["data.aircraft.uav_01.name"]
-		and en["data.munition.light.name"] == tr["data.munition.light.name"], en["data.aircraft.uav_01.name"])
+	_check("özel adlar korunur", en["data.aircraft.uav_tb2.name"] == tr["data.aircraft.uav_tb2.name"]
+		and en["data.munition.light.name"] == tr["data.munition.light.name"], en["data.aircraft.uav_tb2.name"])
 	_check("metinler çevrilmiş", en["menu2.settings"] == "Settings" and tr["menu2.settings"] == "Ayarlar"
 		and en["data.weather.clear.name"] == "Clear" and tr["data.weather.clear.name"] == "Açık", en["menu2.settings"])
 	_check("pusula: iki dilde sekiz yön", str(en["compass.points"]).split(" ").size() == 8 and str(tr["compass.points"]).split(" ").size() == 8, en["compass.points"])

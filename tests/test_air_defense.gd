@@ -49,7 +49,7 @@ func _init() -> void:
 
 func _make_aircraft(at: Vector2) -> Node2D:
 	var a: Node2D = AircraftScene.instantiate()
-	a.setup(_catalog.get_aircraft("uav_01"), at, Vector2(2048, 2048))
+	a.setup(_catalog.get_aircraft("uav_tb2"), at, Vector2(2048, 2048))
 	return a
 
 

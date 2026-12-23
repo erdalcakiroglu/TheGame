@@ -25,7 +25,7 @@ func _init() -> void:
 	catalog.settings["briefing_weather_id"] = "clear"
 	var state: RefCounted = FleetState.new()
 	state.credits = 100000
-	state.add_aircraft(catalog, "uav_01")
+	state.add_aircraft(catalog, "uav_tb2")
 	SaveService.save(state)
 	var first := true
 	for mission in catalog.get_all_missions():

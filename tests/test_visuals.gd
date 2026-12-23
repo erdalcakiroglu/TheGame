@@ -532,7 +532,7 @@ func _test_anka3_stores(catalog: RefCounted) -> void:
 func _test_wheel_finish() -> void:
 	const Aircraft := preload("res://scripts/view3d/aircraft/catalog.gd")
 	const Finish := preload("res://scripts/view3d/aircraft/wheel.gdshader")
-	var counts := {"uav_anka3": 4, "uav_hasandag": 5, "uav_honaz": 0}
+	var counts := {"uav_anka3": 4, "uav_global_hawk": 5, "uav_valkyrie": 0}
 	for id in Aircraft.BUILDERS:
 		var body := Aircraft.build(id, "")
 		var wheels: Array = body.get_meta("wheels", [])
@@ -559,7 +559,7 @@ func _test_heat() -> void:
 	const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 	const BASIC := preload("res://scripts/view3d/aircraft/heat.gdshader")
 	const HIGH := preload("res://scripts/view3d/aircraft/heat_refraction.gdshader")
-	for id in ["uav_anka3", "uav_kizilelma", "uav_hasandag", "uav_honaz"]:
+	for id in ["uav_anka3", "uav_kizilelma", "uav_global_hawk", "uav_valkyrie"]:
 		var body := Aircraft.build(id, "")
 		var exhaust := body.get_node("Exhaust") as Node3D
 		var gas := exhaust.get_node("Heat") as MeshInstance3D
@@ -575,10 +575,10 @@ func _test_heat() -> void:
 func _test_propellers() -> void:
 	const Aircraft := preload("res://scripts/view3d/aircraft/catalog.gd")
 	const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
-	for id in ["uav_01", "uav_scout", "uav_heavy", "uav_aksungur", "uav_agri", "uav_aladag"]:
+	for id in ["uav_tb2", "uav_anka", "uav_akinci", "uav_aksungur", "uav_mq9b", "uav_wing_loong2"]:
 		var body := Aircraft.build(id, "")
 		var props := body.find_children("Propeller*", "Node3D", false, false)
-		var expected := 2 if id in ["uav_heavy", "uav_aksungur"] else 1
+		var expected := 2 if id in ["uav_akinci", "uav_aksungur"] else 1
 		_check(id + " pervane sayısı", props.size() == expected, props.size())
 		for prop in props:
 			var arms := prop.get_node("Blades")

@@ -49,12 +49,12 @@ func _sample_state() -> RefCounted:
 	var state: RefCounted = FleetState.new_game(_catalog)
 	state.day = 12
 	state.credits = 4321
-	state.add_aircraft(_catalog, "uav_scout")
+	state.add_aircraft(_catalog, "uav_anka")
 	var repairing: Dictionary = state.get_aircraft("ac_2")
 	repairing["hp"] = 50
 	repairing["repair_days"] = 2
-	state.deliveries.append({"days_left": 3, "type_id": "uav_heavy"})
-	state.deliveries.append({"days_left": 1, "type_id": "uav_heavy"})
+	state.deliveries.append({"days_left": 3, "type_id": "uav_akinci"})
+	state.deliveries.append({"days_left": 1, "type_id": "uav_akinci"})
 	state.munitions["standard"] = 3
 	state.munitions["tolun"] = 0
 	state.munition_deliveries.append({"days_left": 1, "munition_id": "standard", "count": 2})
@@ -99,7 +99,7 @@ func _numbers() -> void:
 		and cc.kpis["supply"].get_sub() == Texts.t("cc.kpi_supply_sub", [1]), [cc.kpis["maintenance"].get_sub(), cc.kpis["supply"].get_sub()])
 	_check("hangar çubuğu yarı dolu", is_equal_approx(cc.kpis["hangar"].get_bar().get_ratio(), 0.5), cc.kpis["hangar"].get_bar().get_ratio())
 	var types: Array = cc.fleet_list.get_children().map(func(r): return r.get_meta("type_id", ""))
-	_check("filo özeti katalog sırasıyla tip başına", types == ["uav_01", "uav_scout", "uav_heavy"], types)
+	_check("filo özeti katalog sırasıyla tip başına", types == ["uav_tb2", "uav_anka", "uav_akinci"], types)
 	var first: HBoxContainer = cc.fleet_list.get_child(0)
 	var chips: Array = first.get_children().filter(func(c): return c.has_method("get_text")).map(func(c): return c.get_text())
 	_check("TB2 satırı: 2 hazır, 1 bakımda", chips == [Texts.t("cc.fleet_ready", [2]), Texts.t("cc.fleet_repair", [1])], chips)

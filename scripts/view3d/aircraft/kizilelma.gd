@@ -19,10 +19,10 @@ const FIN_CANT := 30.0
 const FIN_TEXT := Vector3(0.80, 6.05, 0.035)   # kökten uzaklık, z, yüzeyden çıkış
 # Hareket (KIZILELMA-3): kumanda yüzeyleri menteşe ekseninde, tekerler dingilde döner; takım kalkıştan sonra katlanır.
 # Sahne (aircraft_view.gd) bunları gövdenin "controls", "wheels", "lights", "retract" bilgilerinden okur.
-# İç flaperon ve dış kanatçık yatışta birlikte çalışır; ön kanatçıklar tümüyle döner (yunuslama), iki dümen dönüş
+# İç flaperon ve dış kanatçık yatışta birlikte çalışır; flaperon kalkış ve inişte flap olarak aşağı iner (§175); ön kanatçıklar tümüyle döner (yunuslama), iki dümen dönüş
 # yönüne birlikte açılır.
-const CONTROLS := {"AileronL": ["aileron", -1.0], "AileronR": ["aileron", 1.0], "FlapL": ["aileron", -1.0],
-	"FlapR": ["aileron", 1.0], "CanardL": ["canard", -1.0], "CanardR": ["canard", 1.0], "RudderL": ["rudder", -1.0],
+const CONTROLS := {"AileronL": ["aileron", -1.0], "AileronR": ["aileron", 1.0], "FlapL": ["flaperon", -1.0],
+	"FlapR": ["flaperon", 1.0], "CanardL": ["canard", -1.0], "CanardR": ["canard", 1.0], "RudderL": ["rudder", -1.0],
 	"RudderR": ["rudder", 1.0]}   # ad → tür, taraf
 const WHEELS := ["Nose", "MainL", "MainR"]
 const STROBES := ["StrobeL", "StrobeR"]        # kanat ucunda beyaz çakar (modeldeki nokta)

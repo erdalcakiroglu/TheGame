@@ -21,6 +21,7 @@ static func apply_mission_result(state: RefCounted, result: Dictionary, catalog:
 	var entry: Dictionary = state.get_aircraft(uid)
 	if entry.is_empty():
 		return {}
+	clear_mission_supply(state)   # görev bitti: askıdaki göreve teslim listesi kapanır (KURALLAR §176)
 	var rules: Dictionary = catalog.settings["fleet_settings"]
 	var outcome := {"name": str(entry["name"]), "type_id": str(entry["type_id"]), "status": "ok", "repair_days": 0, "delivery_days": 0,
 		"reward": 0, "ammo_cost": 0, "repair_cost": 0, "credits": 0, "munition_delivery": {}}
@@ -197,13 +198,23 @@ static func munition_block_reason(state: RefCounted, catalog: RefCounted, muniti
 
 
 ## Krediyle bir paket sipariş eder: `pack_price` hemen ödenir, `pack_size` adet `delivery_days` üs günü sonra gelir.
-static func order_munitions(state: RefCounted, catalog: RefCounted, munition_id: String) -> bool:
+## `immediate` (askıda görev varken, KURALLAR §176): paket beklemeden depoya girer ve askıdaki görevin hangarına yazılır.
+static func order_munitions(state: RefCounted, catalog: RefCounted, munition_id: String, immediate := false) -> bool:
 	if catalog.get_munition(munition_id).is_empty() or munition_block_reason(state, catalog, munition_id) != "":
 		return false
 	var supply: Dictionary = catalog.get_munition(munition_id)["supply"]
 	_pay(state, int(supply["pack_price"]))
+	if immediate:
+		var added := add_stock(state, catalog, munition_id, int(supply["pack_size"]))
+		state.mission_supply["munitions"][munition_id] = int(state.mission_supply["munitions"].get(munition_id, 0)) + added
+		return true
 	state.munition_deliveries.append({"days_left": int(supply["delivery_days"]), "munition_id": munition_id, "count": int(supply["pack_size"])})
 	return true
+
+
+## Askıdaki göreve teslim listesi boşalır (görev bitti, bırakıldı ya da askıda görev yok).
+static func clear_mission_supply(state: RefCounted) -> void:
+	state.mission_supply = {"munitions": {}, "aircraft": []}
 
 
 ## Günlük kredi (KURALLAR §72): oyun `today` (YYYY-AA-GG) gününde ilk kez açılıyorsa `daily_credits` eklenir.
@@ -231,10 +242,13 @@ static func order_block_reason(state: RefCounted, catalog: RefCounted, type_id: 
 
 
 ## Krediyle seçilen tipi sipariş eder; `replacement_days` üs günü sonra gelir. Engel varsa false.
-static func order_aircraft(state: RefCounted, catalog: RefCounted, type_id: String) -> bool:
+static func order_aircraft(state: RefCounted, catalog: RefCounted, type_id: String, immediate := false) -> bool:
 	if catalog.get_aircraft(type_id).is_empty() or order_block_reason(state, catalog, type_id) != "":
 		return false
 	_pay(state, int(catalog.get_aircraft(type_id)["price"]))
+	if immediate:   # askıda görev varken uçak beklemeden filoya girer (KURALLAR §176)
+		state.mission_supply["aircraft"].append(str(state.add_aircraft(catalog, type_id)["uid"]))
+		return true
 	state.deliveries.append({"days_left": int(catalog.settings["fleet_settings"]["replacement_days"]), "type_id": type_id})
 	return true
 

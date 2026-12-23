@@ -44,7 +44,7 @@ func _init() -> void:
 
 func _honaz(heading := 0.0) -> Node2D:
 	var a: Node2D = AircraftScene.instantiate()
-	a.setup(_catalog.get_aircraft("uav_honaz"), BASE, Vector2(2048, 2048), 60.0)
+	a.setup(_catalog.get_aircraft("uav_valkyrie"), BASE, Vector2(2048, 2048), 60.0)
 	a.set_runway(heading, 360.0, 126.0)
 	var zone: Dictionary = _catalog.get_map("island_01")["recovery_zone"]
 	a.set_recovery_zone(float(zone["side"]), float(zone["radius"]))
@@ -61,7 +61,7 @@ func _run(a: Node2D, until: Callable, seconds: float) -> float:
 
 
 func _test_values() -> void:
-	var data: Dictionary = _catalog.get_aircraft("uav_honaz")
+	var data: Dictionary = _catalog.get_aircraft("uav_valkyrie")
 	var stats: Dictionary = data["game_stats"]
 	_check("HONAZ: hız 87, 715 sn uçuş, can 70, 6 yuva, radar izi 0,4, fiyat 1000",
 		float(stats["move_speed"]) == 87.0 and absf(100.0 / float(stats["energy_per_second"]) - 715.0) < 1.0
@@ -77,7 +77,7 @@ func _test_values() -> void:
 		var map: Dictionary = _catalog.get_map(map_id)
 		zones_ok = zones_ok and float(map["recovery_zone"]["side"]) == 150.0 and float(map["recovery_zone"]["radius"]) == 35.0
 	_check("her haritada toplama alanı: pistin 150 birim solunda, 35 birim yarıçap", zones_ok, [])
-	var others: Array = _catalog.get_all_aircraft().filter(func(a): return a["id"] != "uav_honaz" and (a.has("launch") or a.has("recovery")))
+	var others: Array = _catalog.get_all_aircraft().filter(func(a): return a["id"] != "uav_valkyrie" and (a.has("launch") or a.has("recovery")))
 	_check("rampa ve paraşüt yalnız HONAZ'da", others.is_empty(), others.map(func(a): return a["id"]))
 
 
@@ -225,7 +225,7 @@ func _test_save() -> void:
 
 func _test_altitude() -> void:
 	var a := _honaz()
-	var limits: Dictionary = _catalog.get_aircraft("uav_honaz")["altitude"]
+	var limits: Dictionary = _catalog.get_aircraft("uav_valkyrie")["altitude"]
 	var altitude := AltitudeSystem.new(a, FlatTerrain.new(), AltitudeSystem.for_aircraft(ViewSettings.read(), limits), 0.5)
 	var ground: float = altitude.altitude
 	a.command_move(BASE + Vector2(0, -900))
@@ -267,7 +267,7 @@ func _test_altitude() -> void:
 
 func _test_other_aircraft() -> void:
 	var a: Node2D = AircraftScene.instantiate()
-	a.setup(_catalog.get_aircraft("uav_01"), BASE, Vector2(2048, 2048), 60.0)
+	a.setup(_catalog.get_aircraft("uav_tb2"), BASE, Vector2(2048, 2048), 60.0)
 	a.set_runway(0.0, 360.0, 126.0)
 	a.set_recovery_zone(150.0, 35.0)
 	_check("diğer uçaklar pistten kalkar ve piste iner", not a.uses_recovery() and not a.uses_launcher()
@@ -277,7 +277,7 @@ func _test_other_aircraft() -> void:
 
 
 func _test_model() -> void:
-	var model: Node3D = AircraftCatalog.build("uav_honaz", "HONAZ")
+	var model: Node3D = AircraftCatalog.build("uav_valkyrie", "HONAZ")
 	var meshes := model.find_children("*", "MeshInstance3D", true, false)
 	_check("HONAZ modeli kurulur: düz karın, takım yok (boş Gear düğümü), dört kumanda yüzeyi, dört ışık", meshes.size() > 40
 		and is_equal_approx(float(model.get_meta("ground_height")), 0.44) and model.get_node("Gear").get_child_count() == 0
@@ -294,7 +294,7 @@ func _test_view() -> void:
 	view.motion = ViewSettings.read()["aircraft_motion"]
 	view.ground_height = func(_point: Vector2) -> float: return 9.0
 	view.wind_to = Vector2(1, 0)
-	view.setup(a, "uav_honaz", "HONAZ", 2.5)
+	view.setup(a, "uav_valkyrie", "HONAZ", 2.5)
 	var parked: float = 9.0 + view.rest   # yerdeki duruşun yüksekliği
 	var seat := 9.0 + 2.05 * 2.5          # rampada gövde merkezi
 	view.update(parked, 0.0)
@@ -348,7 +348,7 @@ func _test_view() -> void:
 	_check("toplama bitince uçak yeni güçlendiriciyle rampada, serili paraşüt ve yastıklar kalkar", not a.is_collecting()
 		and absf(view.position.y - seat) < 0.01 and view._booster.visible and not laid.visible and not view._airbags.visible
 		and Vector2(view.position.x, view.position.z) == BASE, view.position)
-	view.rebuild("uav_01", "X", 2.5)
+	view.rebuild("uav_tb2", "X", 2.5)
 	_check("pistten kalkan uçağa geçince rampa ve paraşüt donanımı kalkar", view._launcher == null and view._parachute == null
 		and launcher.is_queued_for_deletion(), [])
 	view.free()
@@ -357,13 +357,13 @@ func _test_view() -> void:
 
 ## Hangar ve önizleme: HONAZ römorkun üstünde burnu kalkık; diğer uçaklar değişmez.
 func _test_display() -> void:
-	var display: Node3D = AircraftCatalog.build_display("uav_honaz", "HONAZ")
+	var display: Node3D = AircraftCatalog.build_display("uav_valkyrie", "HONAZ")
 	var body: Node3D = display.get_child(1)
 	_check("HONAZ hangarda rampa römorkunun üstünde, burnu kalkık, güçlendirici takılı", display.get_node_or_null("Launcher") != null
 		and float(display.get_meta("ground_height")) == 0.0 and is_equal_approx(body.position.y, 2.05)
 		and is_equal_approx(body.rotation.x, deg_to_rad(12.0)) and body.get_node("Booster").visible, body.position)
 	display.free()
-	var other: Node3D = AircraftCatalog.build_display("uav_01", "TB2")
+	var other: Node3D = AircraftCatalog.build_display("uav_tb2", "TB2")
 	_check("diğer uçaklar hangarda kendi takımı üstünde", other.get_node_or_null("Gear") != null
 		and other.get_node_or_null("Launcher") == null, [])
 	other.free()

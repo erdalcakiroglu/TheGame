@@ -432,6 +432,12 @@ func set_ammo_depot(depot: Dictionary, limited: bool) -> void:
 	_depot_limited = limited
 
 
+## Görev askıdayken satın alınan mühimmat depoya eklenir (KURALLAR §176).
+func add_to_depot(counts: Dictionary) -> void:
+	for munition_id in counts:
+		_depot[str(munition_id)] = int(_depot.get(str(munition_id), 0)) + int(counts[munition_id])
+
+
 func get_depot() -> Dictionary:
 	return _depot.duplicate()
 

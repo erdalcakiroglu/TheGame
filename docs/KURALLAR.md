@@ -325,16 +325,16 @@ Değerler `data/aircraft.json` ve `data/munitions.json` içindedir. Can, hasar, 
 
 | Tip (kimlik) | Can | Hız | Enerji | Yuva | Tarama / kamera (açı) | Fiyat | Mühimmat |
 |---|---|---|---|---|---|---|---|
-| Bayraktar TB2 (`uav_01`) | 100 | 40 | 100 | 12 | 300 / 700 (60°) | 600 | MAM-C, MAM-L, Cirit |
-| TUSAŞ ANKA (`uav_scout`) | 80 | 42 | 100 | 8 | 440 / 900 (70°) | 700 | MAM-C, MAM-L, Cirit |
-| Bayraktar Akıncı (`uav_heavy`) | 160 | 53 | 100 | 18 | 240 / 640 (50°) | 1100 | MAM-C, MAM-L, MAM-T, Cirit, L-UMTAS, Teber-82, TOLUN |
+| Bayraktar TB2 (`uav_tb2`) | 100 | 40 | 100 | 12 | 300 / 700 (60°) | 600 | MAM-C, MAM-L, Cirit |
+| TUSAŞ ANKA (`uav_anka`) | 80 | 42 | 100 | 8 | 440 / 900 (70°) | 700 | MAM-C, MAM-L, Cirit |
+| Bayraktar Akıncı (`uav_akinci`) | 160 | 53 | 100 | 18 | 240 / 640 (50°) | 1100 | MAM-C, MAM-L, MAM-T, Cirit, L-UMTAS, Teber-82, TOLUN |
 | TUSAŞ ANKA-3 (`uav_anka3`) | 90 | 63 | 100 | 10 | 260 / 600 (55°) | 1500 | Teber-82, TOLUN |
 | Bayraktar Kızılelma (`uav_kizilelma`) | 110 | 79 | 100 | 12 | 260 / 600 (55°) | 1800 | MAM-C, MAM-L, MAM-T, Teber-82, TOLUN |
 | TUSAŞ AKSUNGUR (`uav_aksungur`) | 130 | 46 | 100 | 14 | 600 / 800 (65°) | 900 | MAM-C, MAM-L, Cirit, L-UMTAS, Teber-82 |
-| AĞRI (`uav_agri`) | 150 | 58 | 100 | 18 | 450 / 800 (65°) | 1300 | Hellfire, Brimstone 3, GBU-39, Paveway IV |
-| ALADAĞ (`uav_aladag`) | 110 | 49 | 100 | 12 | 300 / 750 (60°) | 800 | Blue Arrow 7, FT-9, FT-7 |
-| HASANDAĞ (`uav_hasandag`) | 120 | 70 | 100 | 0 (silahsız) | 1200 / 1000 (65°) | 1600 | — |
-| HONAZ (`uav_honaz`) | 70 | 87 | 100 | 6 | 260 / 600 (55°) | 1000 | GBU-39 |
+| AĞRI (`uav_mq9b`) | 150 | 58 | 100 | 18 | 450 / 800 (65°) | 1300 | Hellfire, Brimstone 3, GBU-39, Paveway IV |
+| ALADAĞ (`uav_wing_loong2`) | 110 | 49 | 100 | 12 | 300 / 750 (60°) | 800 | Blue Arrow 7, FT-9, FT-7 |
+| HASANDAĞ (`uav_global_hawk`) | 120 | 70 | 100 | 0 (silahsız) | 1200 / 1000 (65°) | 1600 | — |
+| HONAZ (`uav_valkyrie`) | 70 | 87 | 100 | 6 | 260 / 600 (55°) | 1000 | GBU-39 |
 
 ### Uçuş değerleri (kullanıcı kararı, 4 Aralık 2026)
 Gerçek değerler **karekökle sıkıştırılır**: oyun hızı = 40 × √(seyir hızı / 100 knot), uçuş süresi = 1200 sn × √(havada kalış / 18 saat) (1.9, kullanıcı kararı, 6 Aralık 2026: önce 400 sn idi; TB2 artık 20 dakikalık görevi tek depoyla uçar). Panel hızı gerçek km/sa yazar (`speed_scale`), "uçuş süresi" ise kalan gerçek saniyedir. Enerji her uçakta 100'dür (dolu depo); süre `energy_per_second` = 100 / uçuş süresi ile ayarlanır. Üs ekranı ve bilgi kartı enerji yerine uçuş süresini dakika olarak yazar. Bekleme, iniş ve dönüş hızları seyir hızıyla orantılandı; dönüş yarıçapları değişmedi.
@@ -813,7 +813,7 @@ Oyun kuralları ve ekonomi değişmez; yalnız süren görev askıya alınıp s�
 - **Tek yuva:** süren görev `user://mission_save.json` dosyasına yazılır (kariyer kaydından ayrı). Esc menüsünde "Kaydet ve Çık"; ana menüde ve Komuta Merkezi'nde "Göreve Devam Et". Görev duraklatılmış açılır.
 - **Otomatik kayıt:** her **120 oyun saniyesinde** bir aynı yuvaya (`game_settings.json` › `save_settings.autosave_seconds`; 10–3600). Oyun zorla kapanırsa görev son otomatik kayıttan sürer.
 - **Kayıt alınmayan anlar:** uçak düşmüşken ve görev bittikten sonra. Görev bitince (başarı, başarısızlık, bırakma) kayıt silinir.
-- **Askıdayken kapalı işlemler:** yeni görev, Sonraki Gün, uçak siparişi (ekranda nedeni yazar).
+- **Askıdayken kapalı işlemler:** yeni görev ve Sonraki Gün (ekranda nedeni yazar). Sipariş açıktır ve anında teslim edilir (§176).
 - **Askıdaki görevi bırakma** (Komuta Merkezi): görev içindeki bırakmayla aynı kural (§27, §51): görev başarısız, uçak aldığı hasarla döner, harcanan mühimmat ödenir.
 - **Yeni Kariyer** askıdaki görevi de siler.
 - **Yüklenemeyen kayıt** (bozuk dosya, başka kayıt sürümü, değişmiş oyun verisi) yedeklenip kaldırılır; kredi ve filo etkilenmez.
@@ -944,16 +944,16 @@ Aynı gün yapılan maskeleme (2.0 AD-MASKE: gerçek ürün adları yerine kurgu
 
 | Kimlik | Oyundaki ad | Geliştirme adı (kod ve belgeler) | Kaldırılan kurgusal ad |
 |---|---|---|---|
-| `uav_01` | Bayraktar TB2 | TB2 | KAÇKAR |
-| `uav_scout` | TUSAŞ ANKA | ANKA | MUNZUR |
+| `uav_tb2` | Bayraktar TB2 | TB2 | KAÇKAR |
+| `uav_anka` | TUSAŞ ANKA | ANKA | MUNZUR |
 | `uav_anka3` | TUSAŞ ANKA-3 | ANKA-3 | MUNZUR-3 |
-| `uav_heavy` | Bayraktar Akıncı | Akıncı | ERCİYES |
+| `uav_akinci` | Bayraktar Akıncı | Akıncı | ERCİYES |
 | `uav_kizilelma` | Bayraktar Kızılelma | Kızılelma | SÜPHAN |
 | `uav_aksungur` | TUSAŞ AKSUNGUR | AKSUNGUR | BOLKAR |
-| `uav_agri` | MQ-9B SkyGuardian (General Atomics Aeronautical Systems) | AĞRI | — |
-| `uav_aladag` | Wing Loong II (Chengdu Aircraft Industry Group) | ALADAĞ | — |
-| `uav_hasandag` | RQ-4B Global Hawk (Northrop Grumman) | HASANDAĞ | — |
-| `uav_honaz` | XQ-58A Valkyrie (Kratos Defense & Security Solutions) | HONAZ | — |
+| `uav_mq9b` | MQ-9B SkyGuardian (General Atomics Aeronautical Systems) | AĞRI | — |
+| `uav_wing_loong2` | Wing Loong II (Chengdu Aircraft Industry Group) | ALADAĞ | — |
+| `uav_global_hawk` | RQ-4B Global Hawk (Northrop Grumman) | HASANDAĞ | — |
+| `uav_valkyrie` | XQ-58A Valkyrie (Kratos Defense & Security Solutions) | HONAZ | — |
 | `korkut` | KORKUT | KORKUT | YEDİGEN |
 | `sungur` | SUNGUR | SUNGUR | ÇOLPAN |
 | `hisar_a` | HİSAR A+ | HİSAR A+ | SÜHEYL-A |
@@ -973,7 +973,7 @@ Aynı gün yapılan maskeleme (2.0 AD-MASKE: gerçek ürün adları yerine kurgu
 - **Risk:** gerçek ürün ve üretici adları marka hakkına konu olabilir. Ticari yayından önce ad ve görünüm kullanımı için izin ya da hukuki görüş alınmalıdır (GDD §1). Maskelemeye dönmek gerekirse kurgusal adlar tablodadır.
 
 ## 70. HONAZ: rampadan kalkış ve paraşütle iniş (2.0 HONAZ-0, kullanıcı kararı, 11 Aralık 2026: "devam et")
-Yalnız HONAZ için geçerlidir; diğer uçakların kalkış ve inişi (§25) değişmez. Değerler `data/aircraft.json` (`uav_honaz` › `launch`, `recovery`, `flight.landing_speed`) ve `data/maps.json` (`recovery_zone`) içindedir. Basitleştirilmiş oyun hareketidir.
+Yalnız HONAZ için geçerlidir; diğer uçakların kalkış ve inişi (§25) değişmez. Değerler `data/aircraft.json` (`uav_valkyrie` › `launch`, `recovery`, `flight.landing_speed`) ve `data/maps.json` (`recovery_zone`) içindedir. Basitleştirilmiş oyun hareketidir.
 - **Bekleme:** HONAZ'ın iniş takımı yoktur. Pistte, üs noktasında duran tekerlekli bir fırlatma rampasının üstünde bekler. Üste uçak değişiminde (§51) hangardan bu rampayla çıkar; süre ve yol aynıdır.
 - **Kalkış:** ilk hareket komutunda roket ateşlenir (ses: atış sesi). Uçak pist yönünde fırlar, `boost_seconds` (2,5 sn) içinde durgun hâlden seyir hızına (87) eşit ivmeyle çıkar (bu sürede ~109 birim yol) ve kalkış payı boyunca en alçak kademeye tırmanır. Pist başından `takeoff_distance` (160) birim sonra hedefe döner. Roket ücretsizdir.
 - **Toplama alanı:** pistin solunda (kalkış yönüne göre), üs noktasına `side` (150) birim uzakta, batı çitinin dışında, `radius` (35) birim yarıçaplı düz alan (üs düzlüğünün içi). Üsse ve piste verilen komut gibi, bu alana verilen komut da üsse dönüştür.
@@ -1251,7 +1251,7 @@ Sis: §89 (önce tek alan: merkez (3650, 8500), yarıçap 1200). Savunmaların m
 - Kullanım sınırı yoktur: koşul her oluştuğunda işler. Gün raporu ve sonuç ekranı verilenleri yazar.
 - §28'deki "ücretsiz yedek uçak 5 gün sonra gelir" kuralının yerine geçer. §72'deki ücretsiz mühimmat paketi kuralı korunur: uçağı olup hiç silahlanamayan ve krediye sahip olmayan oyuncu için tek çıkış odur.
 - Bölge harekâtını bırakınca sonuç ekranı "GÖREV BAŞARISIZ" yerine "HAREKÂTA ARA VERİLDİ" yazar (§82).
-- **Askıdaki görev ve gün geçişi:** uçuşun ortasında "Kaydet ve Çık" ile askıya alınan görev varken "Sonraki Gün" ve sipariş kapalı kalır (§61); çünkü o kayıt uçağı havada tutar. Harekât sırasında gün geçirmenin yolu harekâta ara vermektir (görevi bırakmak): bölge durumu korunur, gün ilerler, onarım ve teslimat işler.
+- **Askıdaki görev ve gün geçişi:** uçuşun ortasında "Kaydet ve Çık" ile askıya alınan görev varken "Sonraki Gün" kapalı kalır (§61; sipariş açıktır, §176); çünkü o kayıt uçağı havada tutar. Harekât sırasında gün geçirmenin yolu harekâta ara vermektir (görevi bırakmak): bölge durumu korunur, gün ilerler, onarım ve teslimat işler.
 
 ## 88. Sınır Bölgesi B ve C kesimleri (2.0 KARİYER-3, `docs/KARIYER_TASARIMI.md` 4. bölümdeki onaylı düzen; kullanıcı: "devam et", 15 Aralık 2026)
 Bölge `border_level_1`'e (§82) iki kesim eklendi. Bütün kesimler aynı bölgededir: A kesiminde vurulanlar B ve C harekâtlarında da vurulmuş görünür.
@@ -2282,3 +2282,53 @@ Yollar arazinin kıvrımını izlemez; uzun düz hatlardan ve geniş kurplardan 
 - Araç her zaman tesviye edilmemiş araziyle çalıştırılır: `python tools/map/roads.py tools/maps/girit.json <tesviyesiz terrain.bin>` (Girit için `git show d952100:content/girit_v2/terrain.bin`).
 
 **Kabul testi:** `tests/test_girit_bridges.gd` (7 köprü, 41 yol parçası, 14 tünel ve 28 portal, tesviye ölçümü).
+
+## 174. Uçak kimlikleri gerçek ürün adlarına göre (kullanıcı kararı, 23 Aralık 2026: "eski isimde kalmış UAV'ler olabilir; kimlikleri yeniden adlandır ve çeviri kimliklerini ekle")
+
+Oyunda görünen adlar zaten gerçek ürün adlarıdır; bu karar yalnızca verideki iç kimlikleri (`data/aircraft.json › id`) değiştirir. Uçakların değerleri ve kuralları değişmez.
+
+| Eski kimlik | Yeni kimlik | Uçak |
+|---|---|---|
+| `uav_01` | `uav_tb2` | Bayraktar TB2 |
+| `uav_scout` | `uav_anka` | TUSAŞ ANKA |
+| `uav_heavy` | `uav_akinci` | Bayraktar Akıncı |
+| `uav_agri` | `uav_mq9b` | MQ-9B SkyGuardian |
+| `uav_aladag` | `uav_wing_loong2` | Wing Loong II |
+| `uav_hasandag` | `uav_global_hawk` | RQ-4B Global Hawk |
+| `uav_honaz` | `uav_valkyrie` | XQ-58A Valkyrie |
+
+- `uav_anka3`, `uav_kizilelma`, `uav_aksungur` değişmedi.
+- **Eski kayıtlar:** `data/game_settings.json › fleet_settings.legacy_aircraft_ids` eski kimliği güncel kimliğe eşler. Kariyer kaydı yüklenirken filodaki uçakların ve bekleyen teslimatların `type_id` değeri bu tabloyla çevrilir (`fleet_state.gd › from_dict`); sonraki kayıtta dosyaya yeni kimlik yazılır. Veri yüklenirken tablo doğrulanır: eski kimlik kullanımda olmamalı, hedefi var olan bir uçak olmalıdır.
+- Görev içi kayıt (askıdaki görev) oyun verisi değiştiği için zaten geçersiz sayılır (katalog özeti); ayrıca çevrilmez.
+- Görünüm kodunun `shape` adları ve model dosyaları (`agri`, `aladag`, `hasandag`, `honaz`) iç dosya adlarıdır, değişmedi.
+
+**Kabul testi:** `tests/test_save.gd` (eski kimlikli kayıt yüklenir; yedi eşlemenin hepsi geçerli).
+
+## 175. Kızılelma: flaplar (kullanıcı kararı, 23 Aralık 2026: "Kızılelma flaplarını hareket ettirelim")
+
+Yalnız görünümdür; uçuş değerleri değişmez.
+
+- Kızılelma'nın iç kanat yüzeyleri (`FlapL`, `FlapR`) yeni `flaperon` türündedir (önce `aileron` idi, yalnız yatışta oynuyordu).
+- **Flap:** kalkış koşusunda, tırmanışın başında ve inişte takım açıkken iki flaperon birlikte **20°** aşağı iner (`view3d.json › aircraft_motion.flap_down_deg`); takım toplanırken onunla birlikte toplanır, inişte takım açılırken yeniden iner. Parkta topludur.
+- **Yatış:** flaperon dış kanatçıkla birlikte çalışmaya devam eder (sınır `flaperon_deg` 25°); flap açıkken yatış payı yarıya iner (`flap_roll_share` 0,5).
+- Öbür uçakların yüzeyleri değişmedi.
+
+**Kabul testi:** `tests/test_mission3d.gd` (parkta toplu, kalkışta 20° aşağı, takım toplanınca toplu, dönüşte kanatçıkla aynı yön).
+
+## 176. Görev askıdayken satın alma (kullanıcı kararı, 23 Aralık 2026: "Mission Suspended olduğunda ya da kaydedip çıktığımda mühimmat veya uçak satın alabilmeliyim"; teslimat: "Anında teslim"; "Sonraki Gün düğmesi test amaçlıdır, son kullanıcıda olmayacak")
+
+- Hangardan uçulan bir görev askıdayken ("Kaydet ve Çık") Lojistik'te **uçak ve mühimmat siparişi açıktır**. Engel kuralları değişmez: seviye kilidi, filo sınırı, depo üst sınırı, kredi.
+- **Teslimat anındadır:** kredi hemen ödenir, uçak beklemeden filoya, paket beklemeden depoya girer (`FleetRules.order_aircraft` / `order_munitions`, `immediate`). Gerekçe: oyunda gün yalnız görev bitince ilerler; tek uzun harekâtta gün sayan teslimat hiç gelmezdi. Görev askıda **değilken** teslimat süreleri eskisi gibidir (§72).
+- **Göreve dönünce:** satın alınan mühimmat görev içi hangarın deposunda, satın alınan uçak yedek uçak listesinde hazırdır. Kariyer kaydı teslim edilenleri `mission_supply` ({munitions, aircraft}) içinde tutar; görev kaydı işlediklerini `state.supply_applied` içinde saklar, böylece aynı teslim iki kez eklenmez. Görev bitince ya da bırakılınca liste boşalır.
+- Askıdaki kayıt serbest uçuşsa (hangarsız) anında teslim yoktur; sipariş normal süresiyle verilir.
+- **Sonraki Gün** askıdayken kapalı kalır. Bu düğme test aracıdır; son kullanıcı sürümünde bulunmayacaktır.
+- Bilinen sınır: Lojistik ekranındaki sipariş özeti askıdayken de normal teslim süresini gösterir; anında teslim bildirimle söylenir.
+
+**Kabul testi:** `tests/test_mission_save.gd` (askıdayken sipariş anında teslim, göreve dönünce depoda ve yedek listede, teslim bir kez işlenir, Sonraki Gün kapalı).
+
+## 177. Duraklatılmış oyunda hangar seçimi (kullanıcı bildirimi, 23 Aralık 2026: askıdan dönülen görevde uçak "hangarda" kalıyor, hareket edilemiyor)
+
+- Hangar işlemi (yükleme değişimi, uçak değişimi) oyun zamanıyla ilerler. Askıdan dönülen görev duraklatılmış açıldığı için hangarda seçim yapılınca uçak ikmalde bekliyor ve komut almıyordu.
+- Kural: oyun duraklatılmışken hangarda bir seçim kabul edilirse oyun son çalışan hızında kendiliğinden sürer (`mission_scene.gd › _run_for_hangar`). Düşen uçağın yerine yedek seçme zaten böyleydi (§51).
+
+**Kabul testi:** `tests/test_mission_save.gd`.

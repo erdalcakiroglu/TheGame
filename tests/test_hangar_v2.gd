@@ -51,7 +51,7 @@ func _clean() -> void:
 ## 12 uçak (filo sınırı): ac_2 bakımda; beş tipin hepsi var.
 func _full_state() -> RefCounted:
 	var state: RefCounted = FleetState.new_game(_catalog)
-	var types := ["uav_scout", "uav_heavy", "uav_anka3", "uav_kizilelma"]
+	var types := ["uav_anka", "uav_akinci", "uav_anka3", "uav_kizilelma"]
 	while state.aircraft.size() < int(_catalog.settings["fleet_settings"]["max_aircraft"]):
 		state.add_aircraft(_catalog, types[state.aircraft.size() % types.size()])
 	var repairing: Dictionary = state.get_aircraft("ac_2")
@@ -82,9 +82,9 @@ func _stage() -> void:
 			wrong.append([type_id, bottom])
 	_check("her tip önizlemede kurulur ve zemine oturur", wrong.is_empty(), wrong)
 	_check("bilinmeyen tipte önizleme boş kalır", not stage.show_aircraft("yok", "", scale) and stage.model == null, null)
-	stage.show_aircraft("uav_honaz", "TEST", scale)
+	stage.show_aircraft("uav_valkyrie", "TEST", scale)
 	var on_ramp: bool = stage.model.get_node_or_null("Launcher") != null
-	stage.show_aircraft("uav_honaz", "TEST", scale, false)
+	stage.show_aircraft("uav_valkyrie", "TEST", scale, false)
 	_check("HONAZ önizlemede römorkun üstünde, kart görselinde tek başına", on_ramp
 		and stage.model.get_node_or_null("Launcher") == null and stage.model.get_node_or_null("Booster") != null, on_ramp)
 	stage.queue_free()
@@ -218,7 +218,7 @@ func _fits_all(stage: Node3D) -> Array:
 	var outside := []
 	stage.zoom = AircraftStage.DEFAULT_ZOOM
 	var rect: Rect2 = stage.get_viewport().get_visible_rect()
-	for type_id in ["uav_01", "uav_scout", "uav_heavy", "uav_anka3", "uav_kizilelma", "uav_aksungur", "uav_agri", "uav_aladag", "uav_hasandag", "uav_honaz"]:
+	for type_id in ["uav_tb2", "uav_anka", "uav_akinci", "uav_anka3", "uav_kizilelma", "uav_aksungur", "uav_mq9b", "uav_wing_loong2", "uav_global_hawk", "uav_valkyrie"]:
 		stage.show_aircraft(type_id, "TEST", 2.5)
 		for step in 24:
 			stage.yaw = step * 15.0

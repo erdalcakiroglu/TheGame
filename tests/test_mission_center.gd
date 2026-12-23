@@ -59,7 +59,7 @@ func _graduation_trip() -> void:
 			state.best_scores[mission.id] = 0
 	SaveService.save(state)
 	var result := {"mission_id":"training_graduation", "success":true, "score":0, "elapsed":120,
-		"aircraft_id":"uav_01", "difficulty_id":"normal", "aircraft_uid":"ac_1"}
+		"aircraft_id":"uav_tb2", "difficulty_id":"normal", "aircraft_uid":"ac_1"}
 	SceneFlow.go_to_results(self,result,_catalog,{},"clear")
 	for i in 3:
 		await process_frame

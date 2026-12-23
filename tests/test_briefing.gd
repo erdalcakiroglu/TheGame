@@ -55,7 +55,7 @@ func _clean() -> void:
 ## Filo: ac_1..3 TB2 (ac_2 bakımda), ac_4 Akıncı, ac_5 ANKA-3; kredi 1000.
 func _state() -> RefCounted:
 	var state: RefCounted = FleetState.new_game(_catalog)
-	state.add_aircraft(_catalog, "uav_heavy")
+	state.add_aircraft(_catalog, "uav_akinci")
 	state.add_aircraft(_catalog, "uav_anka3")
 	state.get_aircraft("ac_2")["repair_days"] = 2
 	state.get_aircraft("ac_2")["hp"] = 40
@@ -87,7 +87,7 @@ func _initial() -> void:
 	_check("gelen görev, uçak ve zorluk seçili", screen.mission_id == "sample_complex" and screen.aircraft_uid == "ac_4"
 		and screen.difficulty_id == "hard" and screen.difficulty_buttons["hard"].button_pressed
 		and screen.mission_picker.get_item_metadata(screen.mission_picker.selected) == "sample_complex", null)
-	var heavy: Dictionary = _catalog.get_aircraft("uav_heavy")
+	var heavy: Dictionary = _catalog.get_aircraft("uav_akinci")
 	_check("ekipman kartları uçağın ekipmanıyla aynı", screen.munition_rows.keys() == heavy["equipment_ids"], screen.munition_rows.keys())
 	_check("kapasite yuva sayısını gösterir", screen.capacity_bar.get_value_text() == "0/%d" % int(heavy["game_stats"]["equipment_slots"]),
 		screen.capacity_bar.get_value_text())
@@ -109,7 +109,7 @@ func _initial() -> void:
 func _equipment() -> void:
 	SaveService.save(_state())
 	var screen: Node = await _open("sample_standard", "ac_1")
-	var slots := int(_catalog.get_aircraft("uav_01")["game_stats"]["equipment_slots"])
+	var slots := int(_catalog.get_aircraft("uav_tb2")["game_stats"]["equipment_slots"])
 	_check("sıfır ekipman: başlatma gerekçeyle kapalı", screen.start_button.disabled
 		and screen.start_button.get_block_reason() == Texts.t("prep.need_one")
 		and screen.validation_label.text == Texts.t("prep.need_one") and screen.start_reason_label.visible, null)
@@ -136,7 +136,7 @@ func _equipment() -> void:
 	recon.set_mission("sample_standard")
 	_check("görev saldırıya değişince sıfır ekipman yine engeller", recon.start_button.disabled, null)
 	var state := _state()
-	var unarmed: String = state.add_aircraft(_catalog, "uav_hasandag")["uid"]
+	var unarmed: String = state.add_aircraft(_catalog, "uav_global_hawk")["uid"]
 	SaveService.save(state)
 	var strike: Node = await _open("sample_standard", unarmed)
 	_check("silahsız uçak saldırı görevine çıkamaz, nedeni yazılır", strike.aircraft_uid == unarmed and strike.munition_rows.is_empty()
@@ -179,12 +179,12 @@ func _aircraft_change() -> void:
 			screen.aircraft_picker.item_selected.emit(i)
 	_check("TB2'ye geçince uyumsuz ağır mühimmat çıkar ve bildirilir", screen.aircraft_uid == "ac_1" and screen.loadout.is_empty()
 		and screen.toast.get_message() == Texts.t("briefing.loadout_adjusted")
-		and screen.munition_rows.keys() == _catalog.get_aircraft("uav_01")["equipment_ids"], screen.loadout)
+		and screen.munition_rows.keys() == _catalog.get_aircraft("uav_tb2")["equipment_ids"], screen.loadout)
 	screen.fill_with("light")
 	screen.set_aircraft("ac_3")
 	_check("aynı tipte yükleme korunur", int(screen.loadout.get("light", 0)) == 24 and screen.aircraft_uid == "ac_3", screen.loadout)
 	_check("önizleme ve gövde seçili uçağı gösterir", screen.hull_bar.get_value_text() == "100/100"
-		and screen.preview.title_label.text.begins_with(_catalog.get_aircraft("uav_01")["display_name"]), null)
+		and screen.preview.title_label.text.begins_with(_catalog.get_aircraft("uav_tb2")["display_name"]), null)
 	# Önizlemede kanat altı seçilen yüklemeyi gösterir (KURALLAR §42): büyükler içte, biçim mühimmata göre.
 	screen.change_count("light", -2)
 	screen.change_count("standard", 1)

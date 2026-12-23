@@ -36,7 +36,7 @@ func _init() -> void:
 func _test_valid_data() -> void:
 	var loader := CatalogLoader.new()
 	_check("gerçek veri geçerli", loader.load_all(), loader.errors)
-	_check("araç kimlikle çözülür", not loader.get_aircraft("uav_01").is_empty(), [])
+	_check("araç kimlikle çözülür", not loader.get_aircraft("uav_tb2").is_empty(), [])
 	_check("harita kimlikle çözülür", not loader.get_map("island_01").is_empty(), [])
 	_check("bilinmeyen kimlik boş döner", loader.get_map("yok").is_empty(), [])
 

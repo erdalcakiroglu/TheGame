@@ -392,18 +392,46 @@ func _interface() -> void:
 	prep._refresh()
 	_check("askıdayken yeni görev başlatılamaz, neden yazılır", prep.start_block_reason() == Texts.t("save.blocked")
 		and prep.start_button.disabled and prep.start_reason_label.text == Texts.t("save.blocked"), prep.start_block_reason())
+	# Askıdayken satın alma açıktır ve anında teslim edilir (KURALLAR §176); Sonraki Gün kapalı kalır.
+	var mission_save := FileAccess.get_file_as_string(MISSION_SAVE)
+	var rich: RefCounted = SaveService.load_or_create(_catalog)["state"]
+	rich.credits = 50000
+	rich.munitions["standard"] = 0
+	SaveService.save(rich)
 	SceneFlow.go_to_logistics(self, _catalog, "market")
 	var logistics: Node = await _wait_scene(SceneFlow.LOGISTICS_PATH, prep)
-	var owned: int = logistics.state.deliveries.size()
+	var owned: int = logistics.state.aircraft.size()
+	var waiting: int = logistics.state.deliveries.size() + logistics.state.munition_deliveries.size()
+	var pack := int(_catalog.get_munition("standard")["supply"]["pack_size"])
+	logistics.munition_id = "standard"
 	logistics._on_order()
+	logistics._on_order_munitions()
 	logistics._on_next_day()
-	_check("askıdayken sipariş ve Sonraki Gün kapalı", logistics.order_button.disabled and logistics.next_day_button.disabled
-		and logistics.state.deliveries.size() == owned and logistics.state.day == day
-		and logistics.reason_label.text == Texts.t("save.blocked"), logistics.reason_label.text)
+	var bought: RefCounted = SaveService.load_or_create(_catalog)["state"]
+	var new_uid := str(bought.aircraft[-1]["uid"])
+	_check("askıdayken sipariş anında teslim edilir: uçak filoda, paket depoda, yolda bir şey yok", bought.aircraft.size() == owned + 1
+		and bought.get_stock("standard") == pack and bought.deliveries.size() + bought.munition_deliveries.size() == waiting
+		and bought.credits < 50000 and bought.mission_supply == {"munitions": {"standard": pack}, "aircraft": [new_uid]},
+		[bought.aircraft.size(), bought.get_stock("standard"), bought.mission_supply])
+	_check("askıdayken Sonraki Gün kapalı kalır", logistics.next_day_button.disabled and bought.day == day, bought.day)
+	SceneFlow.go_to_menu(self)
+	var supply_menu: Node = await _wait_scene(SceneFlow.MENU_PATH, logistics)
+	supply_menu._on_item("resume_mission")
+	var supplied: Node = await _wait_mission(null)
+	supplied.set_process(false)
+	var depot_before := int(JSON.parse_string(mission_save)["state"]["aircraft"]["depot"].get("standard", 0))
+	_check("göreve dönünce yeni mühimmat hangar deposunda, yeni uçak yedek listesinde", supplied._aircraft.get_depot().get("standard", 0) == depot_before + pack
+		and not supplied._roster.get_entry(new_uid).is_empty() and supplied._roster.block_reason(new_uid) == "",
+		[supplied._aircraft.get_depot(), supplied._roster.entries.map(func(e): return e["uid"])])
+	var again: Dictionary = supplied.capture()["state"]
+	supplied._apply_fleet_supply(again["supply_applied"])
+	_check("teslim bir kez işlenir: yeni kayıt aynı teslimi yeniden eklemez", supplied._aircraft.get_depot().get("standard", 0) == depot_before + pack
+		and supplied._roster.entries.filter(func(e): return e["uid"] == new_uid).size() == 1, supplied._aircraft.get_depot())
+	_write_file(SAVE, career)
+	_write_file(MISSION_SAVE, mission_save)
 	# Üsten bırakma = görev içinde bırakma
-	var mission_save := FileAccess.get_file_as_string(MISSION_SAVE)
 	SceneFlow.go_to_base(self, _catalog)
-	base = await _wait_scene(SceneFlow.COMMAND_CENTER_PATH, logistics)
+	base = await _wait_scene(SceneFlow.COMMAND_CENTER_PATH, supplied)
 	base._on_abandon_confirmed()
 	var results: Node = await _wait_scene(SceneFlow.DEBRIEFING_PATH, base)
 	var after_base := FileAccess.get_file_as_string(SAVE)

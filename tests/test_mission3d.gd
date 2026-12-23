@@ -274,8 +274,8 @@ func _init() -> void:
 	rig.set_process(true)
 
 	# Uçağın tavanı: Yüksek kademe her uçakta kendi servis tavanıdır
-	var ceilings := {"uav_01": 6100, "uav_scout": 9100, "uav_aladag": 9900, "uav_heavy": 12200, "uav_aksungur": 12200, "uav_agri": 12200, "uav_anka3": 12200,
-		"uav_kizilelma": 13700, "uav_honaz": 13700, "uav_hasandag": 18300}   # tavana göre sıralı
+	var ceilings := {"uav_tb2": 6100, "uav_anka": 9100, "uav_wing_loong2": 9900, "uav_akinci": 12200, "uav_aksungur": 12200, "uav_mq9b": 12200, "uav_anka3": 12200,
+		"uav_kizilelma": 13700, "uav_valkyrie": 13700, "uav_global_hawk": 18300}   # tavana göre sıralı
 	var wrong: Array = []
 	var top := 0.0
 	for type in ceilings:
@@ -1296,7 +1296,7 @@ func _content(catalog: RefCounted) -> void:
 			var legs_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
 			_check("ANKA-3 yerde takım tam açılır", view.get_gear_state() == 0.0 and legs_down, view.get_gear_state())
 			# Akıncı (AKINCI-3): iki kanatçık, iki irtifa dümeni, istikamet dümeni; üç teker, dört ışık, yedi katlanır parça
-			view.rebuild("uav_heavy", "X", view._scale_factor)
+			view.rebuild("uav_akinci", "X", view._scale_factor)
 			var kinds: Array = view._controls.map(func(c: Dictionary) -> String: return str(c["kind"]))
 			kinds.sort()
 			_check("Akıncı modelinde kanatçık, irtifa ve istikamet dümeni, üç teker, dört ışık, katlanır takım",
@@ -1331,7 +1331,7 @@ func _content(catalog: RefCounted) -> void:
 			var kz_kinds: Array = view._controls.map(func(c: Dictionary) -> String: return str(c["kind"]))
 			kz_kinds.sort()
 			_check("Kızılelma modelinde kanatçık, flaperon, ön kanatçık ve dümenler, üç teker, dört ışık, katlanır takım",
-				view._smooth and kz_kinds == ["aileron", "aileron", "aileron", "aileron", "canard", "canard", "rudder", "rudder"]
+				view._smooth and kz_kinds == ["aileron", "aileron", "canard", "canard", "flaperon", "flaperon", "rudder", "rudder"]
 				and view._wheels.size() == 3 and view._lights.size() == 4 and view._retract.size() == 7,
 				[kz_kinds, view._wheels.size(), view._lights.size(), view._retract.size()])
 			var kz_right := true
@@ -1339,12 +1339,26 @@ func _content(catalog: RefCounted) -> void:
 				var moved: Vector3 = Basis(control["axis"], 0.3 * float(control["sign"])) * Vector3(0, 0, 0.5)
 				kz_right = kz_right and (moved.x > 0.0 if control["kind"] == "rudder" else moved.y > 0.0)
 			_check("Kızılelma kumanda yüzeylerinde artı sapma firar kenarını yukarı / sağa götürür", kz_right, view._controls.size())
+			# Flap (KURALLAR §175): parkta toplu, kalkış koşusunda takım açıkken iki flaperon birlikte aşağıda.
+			var kz_flaps: Array = range(view._controls.size()).filter(func(i: int) -> bool: return view._controls[i]["kind"] == "flaperon")
+			aircraft.phase = aircraft.Phase.PARKED
+			view._gear_state = 0.0
+			view._steer_surfaces(0.0, 0.0, false, 5.0)
+			var kz_parked: bool = view.get_flap_setting() == 0.0 and kz_flaps.all(func(i: int) -> bool: return is_zero_approx(view._deflections[i]))
+			aircraft.phase = aircraft.Phase.TAKEOFF
+			view._steer_surfaces(0.0, 0.0, false, 5.0)
+			var kz_low: bool = view.get_flap_setting() == 1.0 and kz_flaps.all(func(i: int) -> bool: return is_equal_approx(view._deflections[i], -deg_to_rad(20.0)))
+			_check("Kızılelma flapları parkta toplu, kalkışta takım açıkken ikisi birden 20° aşağıda", kz_flaps.size() == 2 and kz_parked and kz_low, view._deflections)
+			aircraft.phase = aircraft.Phase.ENROUTE
+			view._gear_state = 1.0
+			view._steer_surfaces(0.0, 0.0, true, 5.0)
+			_check("Kızılelma flapları takım toplanınca toplanır", view.get_flap_setting() == 0.0 and kz_flaps.all(func(i: int) -> bool: return is_zero_approx(view._deflections[i])), view._deflections)
 			view._steer_surfaces(deg_to_rad(30.0), 0.0, true, 1.0)   # sola yatış ve dönüş
 			var kz_turn := true
 			for i in view._controls.size():
 				var c: Dictionary = view._controls[i]
 				var d: float = view._deflections[i]
-				if c["kind"] == "aileron":
+				if c["kind"] == "aileron" or c["kind"] == "flaperon":
 					kz_turn = kz_turn and (d > 0.0 if float(c["side"]) < 0.0 else d < 0.0)
 				elif c["kind"] == "rudder":
 					kz_turn = kz_turn and d < 0.0
@@ -1362,7 +1376,7 @@ func _content(catalog: RefCounted) -> void:
 			var kz_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
 			_check("Kızılelma yerde takım tam açılır", view.get_gear_state() == 0.0 and kz_down and view._gear.visible, view.get_gear_state())
 			# ANKA (ANKA-3): iki kanatçık, iki yukarı V dümeni; üç teker, dört ışık, beş katlanır parça (üç bacak, iki kapak)
-			view.rebuild("uav_scout", "X", view._scale_factor)
+			view.rebuild("uav_anka", "X", view._scale_factor)
 			var an_kinds: Array = view._controls.map(func(c: Dictionary) -> String: return str(c["kind"]))
 			an_kinds.sort()
 			_check("ANKA modelinde kanatçıklar ve V kuyruk dümenleri, üç teker, dört ışık, katlanır takım",
@@ -1429,7 +1443,7 @@ func _content(catalog: RefCounted) -> void:
 			var ak_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
 			_check("AKSUNGUR yerde takım tam açılır", view.get_gear_state() == 0.0 and ak_down and view._gear.visible, view.get_gear_state())
 			# AĞRI (AĞRI-3): iki kanatçık, iki yukarı V dümeni, karın yüzgecinde istikamet dümeni; üç teker, dört ışık, beş katlanır parça
-			view.rebuild("uav_agri", "X", view._scale_factor)
+			view.rebuild("uav_mq9b", "X", view._scale_factor)
 			var ag_kinds: Array = view._controls.map(func(c: Dictionary) -> String: return str(c["kind"]))
 			ag_kinds.sort()
 			_check("AĞRI modelinde kanatçıklar, V kuyruk dümenleri ve karın dümeni, üç teker, dört ışık, katlanır takım",
@@ -1463,7 +1477,7 @@ func _content(catalog: RefCounted) -> void:
 			var ag_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
 			_check("AĞRI yerde takım tam açılır", view.get_gear_state() == 0.0 and ag_down and view._gear.visible, view.get_gear_state())
 			# ALADAĞ (ALADAĞ-3): iki kanatçık, iki yukarı V dümeni, karın yüzgecinde istikamet dümeni; üç teker, dört ışık, beş katlanır parça
-			view.rebuild("uav_aladag", "X", view._scale_factor)
+			view.rebuild("uav_wing_loong2", "X", view._scale_factor)
 			var al_kinds: Array = view._controls.map(func(c: Dictionary) -> String: return str(c["kind"]))
 			al_kinds.sort()
 			_check("ALADAĞ modelinde kanatçıklar, V kuyruk dümenleri ve karın dümeni, üç teker, dört ışık, katlanır takım",
@@ -1497,7 +1511,7 @@ func _content(catalog: RefCounted) -> void:
 			var al_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
 			_check("ALADAĞ yerde takım tam açılır", view.get_gear_state() == 0.0 and al_down and view._gear.visible, view.get_gear_state())
 			# HASANDAĞ (HASANDAĞ-3): iki kanatçık, iki yukarı V dümeni; beş teker (ana bacaklarda çift), dört ışık, beş katlanır parça
-			view.rebuild("uav_hasandag", "X", view._scale_factor)
+			view.rebuild("uav_global_hawk", "X", view._scale_factor)
 			var ha_kinds: Array = view._controls.map(func(c: Dictionary) -> String: return str(c["kind"]))
 			ha_kinds.sort()
 			_check("HASANDAĞ modelinde kanatçıklar, V kuyruk dümenleri, beş teker, dört ışık, katlanır takım; silah istasyonu yok",
@@ -1531,7 +1545,7 @@ func _content(catalog: RefCounted) -> void:
 			var ha_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
 			_check("HASANDAĞ yerde takım tam açılır", view.get_gear_state() == 0.0 and ha_down and view._gear.visible, view.get_gear_state())
 			# HONAZ (HONAZ-1): iki kanatçık, iki V kuyruk dümeni, dört ışık; takım ve kanat altı istasyonu yok
-			view.rebuild("uav_honaz", "X", view._scale_factor)
+			view.rebuild("uav_valkyrie", "X", view._scale_factor)
 			var ho_kinds: Array = view._controls.map(func(c: Dictionary) -> String: return str(c["kind"]))
 			ho_kinds.sort()
 			_check("HONAZ modelinde kanatçıklar, V kuyruk dümenleri, dört ışık; teker, katlanır takım ve istasyon yok",

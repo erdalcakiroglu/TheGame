@@ -47,7 +47,7 @@ func _init() -> void:
 	state.get_aircraft("ac_2")["hp"] = 40
 	state.get_aircraft("ac_2")["repair_days"] = 3
 	state.aircraft.erase(state.get_aircraft("ac_3"))
-	state.deliveries.append({"days_left": 5, "type_id": "uav_heavy"})
+	state.deliveries.append({"days_left": 5, "type_id": "uav_akinci"})
 	state.history.append({"day": 6, "mission_id": "sample_standard", "success": true, "score": 400, "aircraft_uid": "ac_1"})
 	state.best_scores["sample_standard"] = 400
 	_check("kaydedilir", SaveService.save(state), [])
@@ -55,14 +55,14 @@ func _init() -> void:
 	var loaded: RefCounted = second["state"]
 	_check("yüklenir", second["status"] == "loaded", second)
 	_check("gün, uçaklar, hasar ve tamir korunur", loaded.day == 7 and loaded.aircraft.size() == 2 and loaded.get_aircraft("ac_2")["hp"] == 40 and loaded.get_aircraft("ac_2")["repair_days"] == 3, loaded.to_dict())
-	_check("teslimat, geçmiş ve en iyi puan korunur", loaded.deliveries == [{"days_left": 5, "type_id": "uav_heavy"}] and loaded.history.size() == 1 and loaded.best_scores == {"sample_standard": 400}, loaded.to_dict())
+	_check("teslimat, geçmiş ve en iyi puan korunur", loaded.deliveries == [{"days_left": 5, "type_id": "uav_akinci"}] and loaded.history.size() == 1 and loaded.best_scores == {"sample_standard": 400}, loaded.to_dict())
 	_check("kredi korunur", loaded.credits == 1234, loaded.credits)
-	_check("silinen uçağın kimliği yeniden kullanılmaz", loaded.add_aircraft(catalog, "uav_01")["uid"] == "ac_4", [])
+	_check("silinen uçağın kimliği yeniden kullanılmaz", loaded.add_aircraft(catalog, "uav_tb2")["uid"] == "ac_4", [])
 	_check("geçici dosya kalmaz", not FileAccess.file_exists(PATH + ".tmp"), [])
 
 	for bad in [["bozuk JSON", "{ day: "], ["eski/yeni sürüm", '{"save_version": 99}'],
 			["bilinmeyen uçak tipi", '{"save_version":1,"day":1,"next_number":2,"deliveries":[],"history":[],"best_scores":{},"aircraft":[{"uid":"ac_1","type_id":"yok","name":"x","hp":10,"repair_days":0}]}'],
-			["can sınır dışı", '{"save_version":1,"day":1,"next_number":2,"deliveries":[],"history":[],"best_scores":{},"aircraft":[{"uid":"ac_1","type_id":"uav_01","name":"x","hp":500,"repair_days":0}]}']]:
+			["can sınır dışı", '{"save_version":1,"day":1,"next_number":2,"deliveries":[],"history":[],"best_scores":{},"aircraft":[{"uid":"ac_1","type_id":"uav_tb2","name":"x","hp":500,"repair_days":0}]}']]:
 		_write(bad[1])
 		var result := SaveService.load_or_create(catalog)
 		_check("%s: bozuk sayılır, yeni oyun" % bad[0], result["status"] == "corrupt" and result["errors"].size() > 0 and result["state"].aircraft.size() == 3, result)
@@ -164,18 +164,18 @@ func _test_fleet_rules(catalog: RefCounted) -> void:
 	s.credits = 1000
 	o = FleetRules.apply_mission_result(s, _result("ac_1", false, "aircraft_lost", 0), catalog)
 	_check("düşen uçak silinir, otomatik sipariş yok", o["status"] == "lost" and o["delivery_days"] == 0 and s.get_aircraft("ac_1").is_empty() and s.deliveries.is_empty(), [o, s.deliveries])
-	_check("600 krediyle sipariş: 5 gün", FleetRules.order_aircraft(s, catalog, "uav_01") and s.credits == 400 and s.deliveries == [{"days_left": 5, "type_id": "uav_01"}], [s.credits, s.deliveries])
-	_check("kredi yetmezse sipariş yok", FleetRules.order_block_reason(s, catalog, "uav_01") == "credits" and not FleetRules.order_aircraft(s, catalog, "uav_01") and s.credits == 400, s.credits)
+	_check("600 krediyle sipariş: 5 gün", FleetRules.order_aircraft(s, catalog, "uav_tb2") and s.credits == 400 and s.deliveries == [{"days_left": 5, "type_id": "uav_tb2"}], [s.credits, s.deliveries])
+	_check("kredi yetmezse sipariş yok", FleetRules.order_block_reason(s, catalog, "uav_tb2") == "credits" and not FleetRules.order_aircraft(s, catalog, "uav_tb2") and s.credits == 400, s.credits)
 	for n in 4:
 		FleetRules.advance_day(s, catalog)
-	_check("süre dolmadan uçak gelmez", s.aircraft.size() == 2 and s.deliveries == [{"days_left": 1, "type_id": "uav_01"}], s.deliveries)
+	_check("süre dolmadan uçak gelmez", s.aircraft.size() == 2 and s.deliveries == [{"days_left": 1, "type_id": "uav_tb2"}], s.deliveries)
 	FleetRules.advance_day(s, catalog)
 	_check("5. gün sipariş gelir (yeni kimlik)", s.aircraft.size() == 3 and s.aircraft[2]["uid"] == "ac_4" and s.deliveries.is_empty(), s.aircraft)
 	s.credits = 10000
 	var ordered := 0
-	while FleetRules.order_aircraft(s, catalog, "uav_01"):
+	while FleetRules.order_aircraft(s, catalog, "uav_tb2"):
 		ordered += 1
-	_check("yoldakilerle en fazla 12 uçak", ordered == 9 and FleetRules.order_block_reason(s, catalog, "uav_01") == "full" and s.credits == 4600, [ordered, s.credits])
+	_check("yoldakilerle en fazla 12 uçak", ordered == 9 and FleetRules.order_block_reason(s, catalog, "uav_tb2") == "full" and s.credits == 4600, [ordered, s.credits])
 	var rich: RefCounted = FleetState.new_game(catalog)
 	rich.aircraft.resize(1)
 	rich.credits = 600
@@ -185,7 +185,7 @@ func _test_fleet_rules(catalog: RefCounted) -> void:
 	broke.aircraft.resize(1)
 	broke.credits = 399
 	o = FleetRules.apply_mission_result(broke, _result("ac_1", false, "aircraft_lost", 0), catalog)
-	_check("filo boş ve kredi yetmiyor: 1 ücretsiz uçak", o["delivery_days"] == 5 and broke.deliveries == [{"days_left": 5, "type_id": "uav_01"}] and broke.credits == 399, [o, broke.deliveries])
+	_check("filo boş ve kredi yetmiyor: 1 ücretsiz uçak", o["delivery_days"] == 5 and broke.deliveries == [{"days_left": 5, "type_id": "uav_tb2"}] and broke.credits == 399, [o, broke.deliveries])
 	for n in 5:
 		FleetRules.advance_day(broke, catalog)
 	_check("ücretsiz uçak gelir, yenisi sipariş edilmez", broke.aircraft.size() == 1 and broke.deliveries.is_empty(), broke.aircraft)
@@ -193,7 +193,7 @@ func _test_fleet_rules(catalog: RefCounted) -> void:
 
 
 func _test_credits(catalog: RefCounted) -> void:
-	_write('{"save_version":1,"day":9,"next_number":2,"deliveries":[],"history":[],"best_scores":{},"aircraft":[{"uid":"ac_1","type_id":"uav_01","name":"x","hp":60,"repair_days":2}]}')
+	_write('{"save_version":1,"day":9,"next_number":2,"deliveries":[],"history":[],"best_scores":{},"aircraft":[{"uid":"ac_1","type_id":"uav_tb2","name":"x","hp":60,"repair_days":2}]}')
 	var old := SaveService.load_or_create(catalog)
 	_check("eski (v1) kayıt silinmeden yüklenir, 1500 kredi ve başlangıç stoğu alır", old["status"] == "loaded" and old["state"].day == 9
 		and old["state"].credits == 1500 and old["state"].aircraft.size() == 1 and old["state"].munitions == FleetState.starting_stock(catalog), old)
@@ -237,7 +237,7 @@ func _test_stock_limits(catalog: RefCounted) -> void:
 	poor.credits = 50
 	poor.munitions["heavy"] = 1
 	poor.munitions["standard"] = 0
-	poor.aircraft[0]["type_id"] = "uav_heavy"
+	poor.aircraft[0]["type_id"] = "uav_akinci"
 	poor.aircraft[0]["hp"] = 160
 	SaveService.save(poor)
 	SceneFlow.go_to_preparation(self, catalog, "sample_basic", "ac_1")
@@ -339,7 +339,7 @@ func _test_order_button(catalog: RefCounted) -> void:
 	for i in 2:
 		await process_frame
 	var saved: RefCounted = SaveService.load_or_create(catalog)["state"]
-	_check("sipariş kaydedilir", saved.credits == 100 and saved.deliveries == [{"days_left": 5, "type_id": "uav_01"}], saved.to_dict())
+	_check("sipariş kaydedilir", saved.credits == 100 and saved.deliveries == [{"days_left": 5, "type_id": "uav_tb2"}], saved.to_dict())
 	_check("kredi bitince düğme kapanır ve nedeni yazılır", base.order_button.disabled and base.reason_label.visible
 		and base.reason_label.text == base.order_button.get_block_reason() and base.reason_label.text != "", base.reason_label.text)
 
@@ -401,7 +401,7 @@ func _test_new_game(catalog: RefCounted) -> void:
 	real.load_all()
 	var types: Array = real.get_all_aircraft().map(func(a): return str(a["id"]))
 	_check("onayla sıfırlanır: 10.000 kredi, dört başlangıç uçağı (KURALLAR §85)", fresh.day == 1 and fresh.credits == 10000
-		and fresh.aircraft.map(func(a): return str(a["type_id"])) == ["uav_01", "uav_scout", "uav_aksungur", "uav_heavy"]
+		and fresh.aircraft.map(func(a): return str(a["type_id"])) == ["uav_tb2", "uav_anka", "uav_aksungur", "uav_akinci"]
 		and types.size() == 10, fresh.to_dict())
 	_check("yeni oyunda depo dolu (her mühimmat üst sınırında)", real.get_all_munitions().all(func(m):
 		return fresh.get_stock(str(m["id"])) == int(m["supply"]["max_stock"]) and int(m["supply"]["max_stock"]) > 0), fresh.munitions)
@@ -412,21 +412,21 @@ func _test_new_game(catalog: RefCounted) -> void:
 ## Uçak tipleri: fiyat, teslimat, eski kayıt, üs seçimi ve görevde tipin değerleri.
 func _test_types(catalog: RefCounted) -> void:
 	var types: Array = catalog.get_all_aircraft().map(func(a): return [a["id"], int(a["price"]), int(a["game_stats"]["hp"]), int(a["game_stats"]["equipment_slots"])])
-	_check("on tip: fiyat, can, yuva", types == [["uav_01", 600, 100, 24], ["uav_scout", 700, 80, 16], ["uav_heavy", 1100, 160, 36], ["uav_anka3", 1500, 90, 20], ["uav_kizilelma", 1800, 110, 24],
-		["uav_aksungur", 900, 130, 14], ["uav_agri", 1300, 150, 18],
-		["uav_aladag", 800, 110, 12], ["uav_hasandag", 1600, 120, 0], ["uav_honaz", 1000, 70, 6]], types)
+	_check("on tip: fiyat, can, yuva", types == [["uav_tb2", 600, 100, 24], ["uav_anka", 700, 80, 16], ["uav_akinci", 1100, 160, 36], ["uav_anka3", 1500, 90, 20], ["uav_kizilelma", 1800, 110, 24],
+		["uav_aksungur", 900, 130, 14], ["uav_mq9b", 1300, 150, 18],
+		["uav_wing_loong2", 800, 110, 12], ["uav_global_hawk", 1600, 120, 0], ["uav_valkyrie", 1000, 70, 6]], types)
 	var s: RefCounted = FleetState.new_game(catalog)
 	s.credits = 1000
-	_check("Akıncı için kredi yetmez, ANKA için yeter", FleetRules.order_block_reason(s, catalog, "uav_heavy") == "credits" and FleetRules.order_aircraft(s, catalog, "uav_scout") and s.credits == 300, s.credits)
+	_check("Akıncı için kredi yetmez, ANKA için yeter", FleetRules.order_block_reason(s, catalog, "uav_akinci") == "credits" and FleetRules.order_aircraft(s, catalog, "uav_anka") and s.credits == 300, s.credits)
 	for n in 5:
 		FleetRules.advance_day(s, catalog)
-	_check("sipariş edilen tip kendi canıyla gelir", s.aircraft[3]["type_id"] == "uav_scout" and s.aircraft[3]["hp"] == 80, s.aircraft[3])
+	_check("sipariş edilen tip kendi canıyla gelir", s.aircraft[3]["type_id"] == "uav_anka" and s.aircraft[3]["hp"] == 80, s.aircraft[3])
 	_check("bilinmeyen tip sipariş edilemez", not FleetRules.order_aircraft(s, catalog, "yok"), [])
 	var errors := PackedStringArray()
 	var data: Dictionary = s.to_dict()
 	data["deliveries"] = [{"days_left": 2}]
 	var old: RefCounted = FleetState.from_dict(data, catalog, errors)
-	_check("tipsiz eski teslimat başlangıç tipi olur", old != null and old.deliveries == [{"days_left": 2, "type_id": "uav_01"}], errors)
+	_check("tipsiz eski teslimat başlangıç tipi olur", old != null and old.deliveries == [{"days_left": 2, "type_id": "uav_tb2"}], errors)
 	data["deliveries"] = [{"days_left": 2, "type_id": "yok"}]
 	_check("bilinmeyen teslimat tipi reddedilir", FleetState.from_dict(data, catalog, errors) == null, errors)
 	s.credits = 2000
@@ -435,9 +435,9 @@ func _test_types(catalog: RefCounted) -> void:
 	for i in 3:
 		await process_frame
 	var base := current_scene
-	base.select("uav_heavy")
+	base.select("uav_akinci")
 	var stats := _all_text(base.stats_grid).split("\n")
-	var heavy: Dictionary = catalog.get_aircraft("uav_heavy")
+	var heavy: Dictionary = catalog.get_aircraft("uav_akinci")
 	_check("tedarik: seçilen tipin değerleri ve fiyatı", stats.has("160")
 		and stats.has(Texts.t("hangar_v2.speed_value", [UiFormat.group_digits(roundi(float(heavy["game_stats"]["move_speed"]) * float(heavy["instrument_display"]["speed_scale"])))]))
 		and stats.has(Texts.t("hangar_v2.slots_value", [heavy["game_stats"]["equipment_slots"]])) and stats.has(Texts.t("distance.km", ["24,6"]))
@@ -445,7 +445,7 @@ func _test_types(catalog: RefCounted) -> void:
 	base._on_order()
 	await process_frame
 	var saved: RefCounted = SaveService.load_or_create(catalog)["state"]
-	_check("tedarik: ağır İHA siparişi kaydedilir", saved.credits == 900 and saved.deliveries[-1]["type_id"] == "uav_heavy", saved.to_dict())
+	_check("tedarik: ağır İHA siparişi kaydedilir", saved.credits == 900 and saved.deliveries[-1]["type_id"] == "uav_akinci", saved.to_dict())
 	SceneFlow.start_mission(self, catalog, {"light": 4}, "clear", "sample_basic", "ac_4")
 	for i in 3:
 		await process_frame
@@ -468,9 +468,9 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	var fresh: RefCounted = FleetState.new_game(catalog)
 	var start_type := str(catalog.settings["fleet_settings"]["aircraft_id"])
 	_check("ilgili mühimmat: yalnız filonun taşıdıkları, katalog sırasıyla",
-		FleetRules.relevant_munition_ids(fresh, catalog) == ["light", "standard", "cirit"] or start_type != "uav_01",
+		FleetRules.relevant_munition_ids(fresh, catalog) == ["light", "standard", "cirit"] or start_type != "uav_tb2",
 		FleetRules.relevant_munition_ids(fresh, catalog))
-	fresh.deliveries.append({"days_left": 2, "type_id": "uav_honaz"})
+	fresh.deliveries.append({"days_left": 2, "type_id": "uav_valkyrie"})
 	fresh.munition_deliveries.append({"days_left": 1, "munition_id": "ft7", "count": 1})
 	_check("ilgili mühimmat: siparişteki uçak ve yoldaki paket de sayılır",
 		FleetRules.relevant_munition_ids(fresh, catalog).has("gbu39") and FleetRules.relevant_munition_ids(fresh, catalog).has("ft7")
@@ -499,9 +499,21 @@ func _test_equipment_and_cards(catalog: RefCounted) -> void:
 	# Tamirde olmayan uçak, tipin canı değişse de tam canlı yüklenir
 	var errors := PackedStringArray()
 	var data: Dictionary = FleetState.new_game(catalog).to_dict()
-	data["aircraft"][0]["type_id"] = "uav_scout"
+	data["aircraft"][0]["type_id"] = "uav_anka"
 	data["aircraft"][0]["hp"] = 60
 	_check("eski kayıttaki sağlam uçak yeni tam cana çekilir", FleetState.from_dict(data, catalog, errors).get_aircraft("ac_1")["hp"] == 80, errors)
+	# Eski uçak kimlikleri güncel kimliğe çevrilir (KURALLAR §174).
+	var legacy: Dictionary = FleetState.new_game(catalog).to_dict()
+	legacy["aircraft"][0]["type_id"] = "uav_01"
+	legacy["aircraft"][1]["type_id"] = "uav_scout"
+	legacy["aircraft"][1]["hp"] = 60
+	legacy["deliveries"] = [{"days_left": 2, "type_id": "uav_honaz"}, {"days_left": 3, "type_id": "uav_agri"}]
+	errors.clear()
+	var migrated: RefCounted = FleetState.from_dict(legacy, catalog, errors)
+	_check("eski uçak kimlikleri yüklenirken güncel kimliğe çevrilir", migrated != null and migrated.aircraft[0]["type_id"] == "uav_tb2"
+		and migrated.aircraft[1]["type_id"] == "uav_anka" and migrated.deliveries.map(func(d): return d["type_id"]) == ["uav_valkyrie", "uav_mq9b"], errors)
+	var renames: Dictionary = catalog.settings["fleet_settings"]["legacy_aircraft_ids"]
+	_check("yedi eski kimliğin hepsi var olan bir uçağa gider", renames.size() == 7 and renames.keys().all(func(id): return catalog.get_aircraft(id).is_empty() and not catalog.get_aircraft(renames[id]).is_empty()), renames)
 
 	var fleet: RefCounted = FleetState.new_game(catalog)
 	fleet.aircraft = []

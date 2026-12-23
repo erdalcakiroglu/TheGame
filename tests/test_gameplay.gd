@@ -61,7 +61,7 @@ func _test_munition_catalog_values() -> void:
 
 func _make_aircraft(loadout: Dictionary, at: Vector2) -> Node2D:
 	var a: Node2D = AircraftScene.instantiate()
-	a.setup(_catalog.get_aircraft("uav_01"), at, Vector2(2048, 2048))
+	a.setup(_catalog.get_aircraft("uav_tb2"), at, Vector2(2048, 2048))
 	a.set_loadout(loadout)
 	return a
 
@@ -243,7 +243,7 @@ func _test_seeded_randomness() -> void:
 func _log_for(outcomes: Array) -> RefCounted:
 	var log := EventLog.new()
 	for i in outcomes.size():
-		log.record(float(i), "uav_01", "attack", {"hit": outcomes[i][0], "roll": outcomes[i][1]})
+		log.record(float(i), "uav_tb2", "attack", {"hit": outcomes[i][0], "roll": outcomes[i][1]})
 	return log
 
 
@@ -277,8 +277,8 @@ func _test_hit_boundaries() -> void:
 
 func _test_event_log() -> void:
 	var log := EventLog.new()
-	log.record(1.234, "uav_01", "move_command", {"x": 10.0, "y": 20.0})
-	log.record(2.0, "uav_01", "attack", {"hit": true})
+	log.record(1.234, "uav_tb2", "move_command", {"x": 10.0, "y": 20.0})
+	log.record(2.0, "uav_tb2", "attack", {"hit": true})
 	log.record(3.0, "depot_01", "target_disabled", {})
 	_check("olay sayısı", log.entries.size() == 3, [])
 	_check("olay türüne göre sayım", log.count_of("attack") == 1 and log.count_of("yok") == 0, [])

@@ -458,6 +458,7 @@ func _steer_surfaces(bank_target: float, pitch_target: float, airborne: bool, dt
 		pitch = clampf(((pitch_target - _pitch) * float(motion["pitch_gain"]) + pitch_target * float(motion["steady_pitch"])) / max_pitch, -1.0, 1.0)
 		yaw = clampf(-bank_target / max_bank * float(motion["yaw_share"]), -1.0, 1.0)   # + sağa dönüş
 	var rate := deg_to_rad(float(motion["surface_rate_deg"])) * dt
+	var flap := get_flap_setting()
 	for i in _controls.size():
 		var control: Dictionary = _controls[i]
 		var side: float = control["side"]
@@ -465,6 +466,9 @@ func _steer_surfaces(bank_target: float, pitch_target: float, airborne: bool, dt
 		match control["kind"]:
 			"aileron":
 				amount = -side * roll
+			"flaperon":   # iç flap: takım açıkken aşağı iner (KURALLAR §175), yatışta kanatçıkla birlikte çalışır
+				var down := float(motion["flap_down_deg"]) / float(motion["flaperon_deg"])
+				amount = clampf(-side * roll * lerpf(1.0, float(motion["flap_roll_share"]), flap) - flap * down, -1.0, 1.0)
 			"elevon":   # kuyruksuz kanat: yatış ve yunuslama aynı yüzeyde
 				amount = clampf(pitch - side * roll, -1.0, 1.0)
 			"elevator":   # klasik kuyruk: irtifa dümeni yalnız yunuslar
@@ -505,6 +509,14 @@ func _apply_gear() -> void:
 		var amount := legs if part["kind"] == "leg" else doors
 		(part["pivot"] as Node3D).basis = Basis(part["axis"], float(part["angle"]) * amount)
 	_gear.visible = _gear_state < 1.0 or _stowed_visible
+
+
+## Flap ne kadar açık: 0 toplu, 1 tam aşağıda. Kalkış koşusunda ve inişte takımla birlikte açılır, takım
+## toplanırken toplanır; parkta topludur (KURALLAR §175).
+func get_flap_setting() -> float:
+	if _retract.is_empty() or _aircraft == null or _aircraft.phase == _aircraft.Phase.PARKED:
+		return 0.0
+	return 1.0 - _gear_state
 
 
 ## Takım ne kadar toplandı: 0 açık, 1 tam katlı (test ve hata ayıklama için).

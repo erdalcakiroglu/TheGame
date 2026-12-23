@@ -232,7 +232,7 @@ func _init() -> void:
 	for i in 3:
 		await process_frame
 	var prep := current_scene
-	var slots := int(catalog.get_aircraft("uav_01")["game_stats"]["equipment_slots"])
+	var slots := int(catalog.get_aircraft("uav_tb2")["game_stats"]["equipment_slots"])
 	prep.change_count("standard", 1)
 	prep.fill_with("light")
 	_check("doldur: kalan kapasite hafifle dolar", int(prep.loadout["light"]) == slots - 2, prep.loadout)

@@ -33,7 +33,7 @@ func setup(catalog: RefCounted, bounds: Rect2, ground: Callable, camera: Camera3
 	_camera = camera
 	_status = status
 	_bounds = bounds.grow(-150.0)
-	var data: Dictionary = catalog.get_aircraft("uav_01")
+	var data: Dictionary = catalog.get_aircraft("uav_tb2")
 	var settings := ViewSettings.read()
 	_ceiling = float(data.altitude.ceiling_m)/unit_m
 	_takeoff_distance = float(data.flight.takeoff_distance)

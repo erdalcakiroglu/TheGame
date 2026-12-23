@@ -1145,6 +1145,14 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 		if typeof(emergency_ids) != TYPE_ARRAY or (emergency_ids as Array).is_empty() \
 				or (emergency_ids as Array).any(func(id): return not _aircraft.has(id)):
 			_err(ctx + " › fleet_settings", "emergency_aircraft_ids must be a non-empty list of aircraft ids")
+	var legacy_ids: Variant = s.get("fleet_settings", {}).get("legacy_aircraft_ids") if typeof(s.get("fleet_settings")) == TYPE_DICTIONARY else null
+	if legacy_ids != null:   # eski kayıtlardaki uçak kimlikleri (KURALLAR §174)
+		if typeof(legacy_ids) != TYPE_DICTIONARY:
+			_err(ctx + " › fleet_settings", "legacy_aircraft_ids must be an object of old id to current id")
+		else:
+			for old_id in legacy_ids:
+				if _aircraft.has(old_id) or not _aircraft.has(legacy_ids[old_id]):
+					_err(ctx + " › fleet_settings", "legacy_aircraft_ids '%s' must be an unused id that points to an aircraft id" % str(old_id))
 	if s.has("enemy_repair"):   # düşman onarımı (KURALLAR §83)
 		var repair := _get_dict(s, "enemy_repair", ctx)
 		_check_number(repair, "percent_per_day", ctx + " › enemy_repair", 0.0, 100.0, false, true)

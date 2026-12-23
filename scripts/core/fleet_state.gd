@@ -20,6 +20,9 @@ var munitions: Dictionary = {}       # depodaki mühimmat: mühimmat_id -> adet 
 var munition_deliveries: Array = []  # yoldaki mühimmat paketleri: {days_left, munition_id, count}
 ## Son gün geçişinde işleyen acil durum (KURALLAR §87): {aircraft: [ad], munition_id}; kaydedilmez, yalnız rapor içindir.
 var last_emergency: Dictionary = {}
+## Askıdaki göreve anında teslim edilenler (KURALLAR §176): {munitions: {mühimmat_id: adet}, aircraft: [uid]}.
+## Görev sürdürülünce hangarına eklenir; görev bitince ya da bırakılınca boşalır.
+var mission_supply := {"munitions": {}, "aircraft": []}
 var last_daily_credit := ""          # günlük kredinin son verildiği takvim günü (YYYY-AA-GG); "" hiç verilmedi
 
 
@@ -82,7 +85,7 @@ func to_dict() -> Dictionary:
 		"aircraft": aircraft.duplicate(true), "deliveries": deliveries.duplicate(true),
 		"history": history.duplicate(true), "best_scores": best_scores.duplicate(), "worlds": worlds.duplicate(true),
 		"munitions": munitions.duplicate(), "munition_deliveries": munition_deliveries.duplicate(true),
-		"last_daily_credit": last_daily_credit,
+		"last_daily_credit": last_daily_credit, "mission_supply": mission_supply.duplicate(true),
 	}
 
 
@@ -124,6 +127,11 @@ static func from_dict(data: Variant, catalog: RefCounted, errors: PackedStringAr
 	state.next_number = int(data["next_number"])
 	var languages: Array = catalog.settings.get("languages", [])
 	var seen := {}
+	# Uçak kimliği sonradan değişmişse eski kayıttaki kimlik güncel olana çevrilir (KURALLAR §174).
+	var renamed: Dictionary = catalog.settings["fleet_settings"].get("legacy_aircraft_ids", {})
+	for item in data["aircraft"] + data["deliveries"]:
+		if typeof(item) == TYPE_DICTIONARY and typeof(item.get("type_id")) == TYPE_STRING and renamed.has(item["type_id"]):
+			item["type_id"] = renamed[item["type_id"]]
 	for item in data["aircraft"]:
 		if typeof(item) != TYPE_DICTIONARY or typeof(item.get("uid")) != TYPE_STRING or typeof(item.get("name")) != TYPE_STRING \
 				or not _is_count(item.get("hp")) or not _is_count(item.get("repair_days")):
@@ -185,6 +193,18 @@ static func from_dict(data: Variant, catalog: RefCounted, errors: PackedStringAr
 				state.munition_deliveries.append({"days_left": int(item["days_left"]), "munition_id": str(item["munition_id"]),
 					"count": int(item["count"])})
 		state.last_daily_credit = str(data["last_daily_credit"])
+	# Askıdaki göreve teslim edilenler (KURALLAR §176); eski kayıtta yoktur.
+	var supply: Variant = data.get("mission_supply", {})
+	if typeof(supply) != TYPE_DICTIONARY or typeof(supply.get("munitions", {})) != TYPE_DICTIONARY or typeof(supply.get("aircraft", [])) != TYPE_ARRAY:
+		errors.append("'mission_supply' must be an object with 'munitions' and 'aircraft'")
+	else:
+		for munition_id in supply.get("munitions", {}):
+			if catalog.get_munition(str(munition_id)).is_empty() or not _is_count(supply["munitions"][munition_id]):
+				errors.append("corrupt mission supply: %s" % munition_id)
+			else:
+				state.mission_supply["munitions"][str(munition_id)] = int(supply["munitions"][munition_id])
+		for uid in supply.get("aircraft", []):
+			state.mission_supply["aircraft"].append(str(uid))
 	# Kalıcı bölgeler (KURALLAR §82); sürüm 4 öncesi kayıtta yoktur: bölgeler baştan başlar.
 	var saved_worlds: Variant = data.get("worlds", {})
 	if typeof(saved_worlds) != TYPE_DICTIONARY:

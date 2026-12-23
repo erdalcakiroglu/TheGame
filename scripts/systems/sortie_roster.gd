@@ -16,6 +16,15 @@ func _init(source: Array, uid: String) -> void:
 	current_uid = uid
 
 
+## Görev askıdayken filoya giren uçak hangara eklenir (KURALLAR §176); zaten varsa değişmez.
+func add_entry(source: Dictionary) -> void:
+	if source.is_empty() or not get_entry(str(source["uid"])).is_empty():
+		return
+	var entry: Dictionary = source.duplicate()
+	entry["status"] = ""
+	entries.append(entry)
+
+
 func get_entry(uid: String) -> Dictionary:
 	for entry in entries:
 		if entry["uid"] == uid:

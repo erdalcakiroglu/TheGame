@@ -76,7 +76,7 @@ func _catalog_rules() -> void:
 		and not _catalog.is_mission_open("border_raid", {"training_graduation": 100})
 		and _catalog.is_mission_open("border_raid", {"border_watch": 100}), null)
 	var types: Array = FleetState.new_game(_catalog).aircraft.map(func(a): return str(a["type_id"]))
-	_check("yeni oyun dört uçakla başlar: TB2, ANKA, AKSUNGUR, Akıncı", types == ["uav_01", "uav_scout", "uav_aksungur", "uav_heavy"], types)
+	_check("yeni oyun dört uçakla başlar: TB2, ANKA, AKSUNGUR, Akıncı", types == ["uav_tb2", "uav_anka", "uav_aksungur", "uav_akinci"], types)
 	var bad := CatalogLoader.new()
 	var path := "user://test_world_bad_missions.json"
 	var text := FileAccess.get_file_as_string("res://data/missions.json").replace("\"a_depot_03\"],\n      \"objective\": \"strike\"",
@@ -123,7 +123,7 @@ func _defense_return() -> void:
 	_check("yeni batarya yakında, tam canlı ve etkin", distance >= 119 and distance <= 241
 		and not unit.is_disabled and not unit.is_dormant and unit.hp == unit.max_hp and unit.cooldown == 0, distance)
 	var aircraft := preload("res://scenes/entities/aircraft.tscn").instantiate()
-	aircraft.setup(_catalog.get_aircraft("uav_01"), unit.position + Vector2.RIGHT * 100, Vector2(12000, 12000))
+	aircraft.setup(_catalog.get_aircraft("uav_tb2"), unit.position + Vector2.RIGHT * 100, Vector2(12000, 12000))
 	var random := preload("res://scripts/systems/random_service.gd").new(42)
 	var system := preload("res://scripts/systems/air_defense_system.gd").new([unit], aircraft, random)
 	var shots := []

@@ -30,7 +30,7 @@ func _init() -> void:
 func _orbit(catalog: RefCounted, feel: Dictionary) -> Dictionary:
 	var plane := Aircraft.new()
 	plane.set_flight_feel(feel)
-	plane.setup(catalog.get_aircraft("uav_01"), Vector2(5000, 5000), Vector2(20000, 20000), 50.0)
+	plane.setup(catalog.get_aircraft("uav_tb2"), Vector2(5000, 5000), Vector2(20000, 20000), 50.0)
 	plane.start_free_flight(Rect2(0, 0, 20000, 20000), Vector2(8000, 8000), 0.0)
 	plane.command_move(Vector2(8000, 2000))
 	for i in 40:

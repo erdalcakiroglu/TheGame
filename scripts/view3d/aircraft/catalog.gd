@@ -3,19 +3,19 @@ extends RefCounted
 
 ## Editör kataloğu ayrıştırırken model betiklerini de çözmek zorunda kalmasın.
 const BUILDERS := {
-	"uav_01": "res://scripts/view3d/aircraft/tb2.gd",
-	"uav_scout": "res://scripts/view3d/aircraft/anka.gd",
-	"uav_heavy": "res://scripts/view3d/aircraft/akinci.gd",
+	"uav_tb2": "res://scripts/view3d/aircraft/tb2.gd",
+	"uav_anka": "res://scripts/view3d/aircraft/anka.gd",
+	"uav_akinci": "res://scripts/view3d/aircraft/akinci.gd",
 	"uav_anka3": "res://scripts/view3d/aircraft/anka3.gd",
 	"uav_kizilelma": "res://scripts/view3d/aircraft/kizilelma.gd",
 	"uav_aksungur": "res://scripts/view3d/aircraft/aksungur.gd",
-	"uav_agri": "res://scripts/view3d/aircraft/agri.gd",
-	"uav_aladag": "res://scripts/view3d/aircraft/aladag.gd",
-	"uav_hasandag": "res://scripts/view3d/aircraft/hasandag.gd",
-	"uav_honaz": "res://scripts/view3d/aircraft/honaz.gd",
+	"uav_mq9b": "res://scripts/view3d/aircraft/agri.gd",
+	"uav_wing_loong2": "res://scripts/view3d/aircraft/aladag.gd",
+	"uav_global_hawk": "res://scripts/view3d/aircraft/hasandag.gd",
+	"uav_valkyrie": "res://scripts/view3d/aircraft/honaz.gd",
 }
 ## Rampadan kalkıp paraşütle inen uçaklar (KURALLAR §70): görünümü `recovery_parts()` donanımını da kurar.
-const RECOVERY := ["uav_honaz"]
+const RECOVERY := ["uav_valkyrie"]
 
 static var _loaded: Dictionary[String, Script] = {}
 

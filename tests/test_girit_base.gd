@@ -66,7 +66,7 @@ func _init() -> void:
 		_check(absf(world.model.get_surface(base + heading * along) - ground) < 0.05, "pist düz (%d)" % along)
 	_check(world.model.get_surface(base + Vector2(-560, 0)) == 0.0, "üs ile Girit arasında deniz")
 	_check(scene._clock.multiplier == 2.0, "başlangıç hızı 2x")
-	var stats: Dictionary = catalog.get_aircraft("uav_01").game_stats
+	var stats: Dictionary = catalog.get_aircraft("uav_tb2").game_stats
 	_check(is_equal_approx(aircraft.get_endurance_seconds(), float(stats.energy) / float(stats.energy_per_second) * 2.0),
 		"Girit'te dayanım iki kat (KURALLAR §111): %.0f s" % aircraft.get_endurance_seconds())
 	# Kıyıya doğru batıya uçuş: gerçek süre = oyun süresi / hız çarpanı.

@@ -84,6 +84,8 @@ var _slow_again_at := 0.0          # ateş altında yavaşlatma bu oyun saatinde
 var _event_log := EventLog.new()
 ## Askıya alınmış görev (MissionSaveService kaydı): doluysa sahne `setup` ile kurulur ve `state` üstüne yazılır.
 var resume_data: Dictionary = {}
+## Askıdayken satın alınıp bu görevin hangarına işlenmiş olanlar (KURALLAR §176): {munitions: {id: adet}, aircraft: [uid]}.
+var _supply_applied := {"munitions": {}, "aircraft": []}
 var _restoring := false
 var _next_autosave := INF   # otomatik kaydın alınacağı oyun zamanı (SAVE-03)
 var _mission_seed := 0
@@ -230,6 +232,8 @@ func _ready() -> void:
 	if hangar.is_empty():
 		hangar = [{"uid": "", "type_id": type_id, "name": _aircraft.display_name, "hp": _aircraft.hp, "repair_days": 0}]
 	_roster = SortieRoster.new(hangar, aircraft_uid)
+	if aircraft_uid != "" and resume_data.is_empty():   # yeni görev: eski teslim listesi bu göreve işlenmez
+		_supply_applied = (SaveService.load_or_create(catalog)["state"].mission_supply as Dictionary).duplicate(true)
 	if mission_data.get("air_start", false):
 		_aircraft.free_flight = true
 		_aircraft.start_free_flight(Rect2(Vector2.ZERO, world_size), _aircraft.position, 0.0)
@@ -322,10 +326,19 @@ func request_hangar(uid: String, new_loadout: Dictionary) -> bool:
 		loadout = new_loadout.duplicate()
 		_aircraft.apply_loadout(new_loadout)
 		_aircraft.restart_service()
+		_run_for_hangar()
 		return true
 	_pending_swap = {"uid": uid, "loadout": new_loadout.duplicate()}
 	_aircraft.begin_hangar_visit(_aircraft.get_service_seconds())
+	_run_for_hangar()
 	return true
+
+
+## Hangar işlemi oyun zamanıyla ilerler: oyun duraklatılmışken (ör. askıdan dönülen görev duraklatılmış açılır)
+## seçim yapılırsa oyun son hızında sürer; yoksa uçak "hangarda" bekler ve komut almaz (KURALLAR §177).
+func _run_for_hangar() -> void:
+	if _clock.is_paused():
+		_clock.toggle_pause()
 
 
 func _on_hangar_change() -> void:
@@ -874,6 +887,26 @@ func save_and_exit() -> void:
 		_hud.show_message(Texts.t("save.failed"))
 
 
+## Görev askıdayken satın alınanlar hangara eklenir (KURALLAR §176): kariyer kaydındaki teslim listesiyle bu görev
+## kaydına işlenmiş olanın farkı kadar mühimmat depoya, yeni uçaklar yedek listesine girer. Aynı kayıt yeniden
+## açılırsa fark yine aynıdır; işlendikten sonra alınan kayıt farkı sıfırlar.
+func _apply_fleet_supply(applied: Dictionary) -> void:
+	if aircraft_uid == "":
+		return
+	var fleet: RefCounted = SaveService.load_or_create(catalog)["state"]
+	var supply: Dictionary = fleet.mission_supply
+	var done: Dictionary = MissionSaveService.int_map(applied.get("munitions", {}))
+	var extra := {}
+	for munition_id in supply["munitions"]:
+		var count: int = int(supply["munitions"][munition_id]) - int(done.get(munition_id, 0))
+		if count > 0:
+			extra[munition_id] = count
+	_aircraft.add_to_depot(extra)
+	for uid in supply["aircraft"]:
+		_roster.add_entry(fleet.get_aircraft(str(uid)))
+	_supply_applied = supply.duplicate(true)
+
+
 ## Kayıt içeriği: {summary, setup, state}. setup ile sahne baştan kurulur, state üstüne yazılır.
 func capture() -> Dictionary:
 	var progress: Vector2i = _controller.get_objective_progress()
@@ -900,6 +933,7 @@ func capture() -> Dictionary:
 			"aircraft": _aircraft.to_save(), "targets": targets, "fog": _fog.to_save(), "combat": _combat.to_save(),
 			"roster": _roster.to_save(), "pending_swap": _pending_swap.duplicate(true), "shot_count": _shot_count, "log": _event_log.entries.duplicate(true),
 			"speed_before_replacement": _speed_before_replacement, "munitions_lost": _munitions_lost.duplicate(),
+			"supply_applied": _supply_applied.duplicate(true),
 		},
 	}
 
@@ -914,6 +948,7 @@ func restore_state(state: Dictionary) -> void:
 	_defense_random.from_save(state["random"]["defense"])
 	_roster.from_save(state["roster"])
 	_aircraft.from_save(state["aircraft"])
+	_apply_fleet_supply(state.get("supply_applied", {}))
 	for obj in _ground_objects + _onboard_defenses():
 		if (state["targets"] as Dictionary).has(obj.instance_id):
 			obj.from_save(state["targets"][obj.instance_id])

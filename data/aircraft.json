@@ -2,7 +2,7 @@
   "schema_version": 1,
   "aircraft": [
     {
-      "id": "uav_01",
+      "id": "uav_tb2",
       "engine_sound": "engine_prop",
       "altitude": { "ceiling_m": 6100, "mid_height": 140, "high_height": 360 },
       "price": 600,
@@ -33,7 +33,7 @@
       }
     },
     {
-      "id": "uav_scout",
+      "id": "uav_anka",
       "engine_sound": "engine_prop",
       "altitude": { "ceiling_m": 9100, "mid_height": 160, "high_height": 420 },
       "price": 700,
@@ -64,7 +64,7 @@
       }
     },
     {
-      "id": "uav_heavy",
+      "id": "uav_akinci",
       "engine_sound": "engine_prop",
       "altitude": { "ceiling_m": 12200, "mid_height": 180, "high_height": 480 },
       "price": 1100,
@@ -189,7 +189,7 @@
       }
     },
     {
-      "id": "uav_agri",
+      "id": "uav_mq9b",
       "engine_sound": "engine_prop",
       "altitude": { "ceiling_m": 12200, "mid_height": 180, "high_height": 480 },
       "price": 1300,
@@ -220,7 +220,7 @@
       }
     },
     {
-      "id": "uav_aladag",
+      "id": "uav_wing_loong2",
       "engine_sound": "engine_prop",
       "altitude": { "ceiling_m": 9900, "mid_height": 165, "high_height": 435 },
       "price": 800,
@@ -251,7 +251,7 @@
       }
     },
     {
-      "id": "uav_hasandag",
+      "id": "uav_global_hawk",
       "engine_sound": "engine_jet",
       "altitude": { "ceiling_m": 18300, "mid_height": 220, "high_height": 560 },
       "price": 1600,
@@ -282,7 +282,7 @@
       }
     },
     {
-      "id": "uav_honaz",
+      "id": "uav_valkyrie",
       "engine_sound": "engine_jet",
       "altitude": { "ceiling_m": 13700, "mid_height": 190, "high_height": 500 },
       "price": 1000,

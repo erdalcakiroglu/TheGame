@@ -50,7 +50,7 @@ func _new_clock(start := 1.0) -> RefCounted:
 
 func _make_aircraft(at: Vector2) -> Node2D:
 	var a: Node2D = AircraftScene.instantiate()
-	a.setup(_catalog.get_aircraft("uav_01"), at, Vector2(2048, 2048))
+	a.setup(_catalog.get_aircraft("uav_tb2"), at, Vector2(2048, 2048))
 	a.set_runway(90.0)   # testlerdeki hareketler doğuya: kalkış düz gider
 	return a
 
@@ -219,7 +219,7 @@ func _test_return_speed() -> void:
 	rs = ReturnSpeed.new(clock, speed)
 	var base := Vector2(1000, 1000)
 	var plane: Node2D = AircraftScene.instantiate()
-	plane.setup(_catalog.get_aircraft("uav_01"), base, Vector2(4096, 4096), 60.0)
+	plane.setup(_catalog.get_aircraft("uav_tb2"), base, Vector2(4096, 4096), 60.0)
 	plane.set_runway(90.0)
 	plane.command_move(Vector2(1800, 1000))
 	var seen_fast_outbound := false

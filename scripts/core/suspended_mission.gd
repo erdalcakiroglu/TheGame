@@ -40,6 +40,14 @@ static func block_reason() -> String:
 	return Texts.t("save.blocked") if MissionSaveService.exists() else ""
 
 
+## Askıdaki görev hangardan uçulan bir görev mi (serbest uçuş değil): öyleyse sipariş anında teslim edilir (KURALLAR §176).
+static func supplies_now(catalog: RefCounted = null) -> bool:
+	if not MissionSaveService.exists():
+		return false
+	var loaded: Dictionary = MissionSaveService.read(catalog)
+	return loaded["status"] == "ok" and str(loaded["data"]["setup"].get("aircraft_uid", "")) != ""
+
+
 ## Kart metni: {title, detail}. Adlar seçili dilde katalogdan gelir.
 static func describe(save: Dictionary, catalog: RefCounted) -> Dictionary:
 	var summary: Dictionary = save["summary"]

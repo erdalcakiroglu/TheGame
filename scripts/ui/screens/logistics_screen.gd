@@ -530,8 +530,6 @@ func select(id: String) -> void:
 		reason = Texts.t("base.order_full", [limit()])
 	elif reason_id == "credits":
 		reason = Texts.t("logistics.blocked_credits", [UiFormat.group_digits(price - state.credits)])
-	if SuspendedMission.block_reason() != "":   # askıda görev varken sipariş verilmez (SAVE-02)
-		reason = SuspendedMission.block_reason()
 	order_button.set_blocked(reason)
 	reason_label.text = reason
 	reason_label.visible = reason != ""
@@ -583,8 +581,6 @@ func select_munition(id: String) -> void:
 		reason = Texts.t("logistics.blocked_depot", [int(supply["max_stock"])])
 	elif reason_id == "credits":
 		reason = Texts.t("logistics.blocked_credits", [UiFormat.group_digits(price - state.credits)])
-	if SuspendedMission.block_reason() != "":
-		reason = SuspendedMission.block_reason()
 	munition_order_button.set_blocked(reason)
 	munition_reason_label.text = reason
 	munition_reason_label.visible = reason != ""
@@ -776,31 +772,39 @@ func set_tab(id: String) -> void:
 
 ## Sipariş: kural komutu güncel kayıtla yeniden doğrular (filo sınırı, kredi); düğme kilidi çift tıklamayı tek eyleme indirir.
 func _on_order() -> void:
-	if SuspendedMission.block_reason() != "":
-		return
 	var model_name := str(catalog.get_aircraft(type_id)["display_name"])
-	if not FleetRules.order_aircraft(state, catalog, type_id):
+	var now := _supplies_now()   # askıda görev varken sipariş anında teslim edilir (KURALLAR §176)
+	if not FleetRules.order_aircraft(state, catalog, type_id, now):
 		refresh()
 		toast.show_message(order_button.get_block_reason(), Toast.Kind.WARNING, 3.0)
 		return
 	SaveService.save(state)
 	refresh()
-	toast.show_message(Texts.t("base.order_done", [model_name, int(catalog.settings["fleet_settings"]["replacement_days"])]), Toast.Kind.SUCCESS, 4.0)
+	toast.show_message(Texts.t("logistics.aircraft_delivered", [model_name]) if now
+		else Texts.t("base.order_done", [model_name, int(catalog.settings["fleet_settings"]["replacement_days"])]), Toast.Kind.SUCCESS, 4.0)
 
 
 ## Mühimmat paketi siparişi: kural komutu güncel kayıtla doğrular (üst sınır, kredi).
 func _on_order_munitions() -> void:
-	if SuspendedMission.block_reason() != "":
-		return
 	var munition: Dictionary = catalog.get_munition(munition_id)
-	if not FleetRules.order_munitions(state, catalog, munition_id):
+	var now := _supplies_now()
+	if not FleetRules.order_munitions(state, catalog, munition_id, now):
 		refresh()
 		toast.show_message(munition_order_button.get_block_reason(), Toast.Kind.WARNING, 3.0)
 		return
 	SaveService.save(state)
 	refresh()
-	toast.show_message(Texts.t("logistics.pack_ordered", [str(munition["display_name"]), int(munition["supply"]["pack_size"]),
+	toast.show_message(Texts.t("logistics.pack_delivered", [str(munition["display_name"]), int(munition["supply"]["pack_size"])]) if now
+		else Texts.t("logistics.pack_ordered", [str(munition["display_name"]), int(munition["supply"]["pack_size"]),
 		int(munition["supply"]["delivery_days"])]), Toast.Kind.SUCCESS, 4.0)
+
+
+## Askıda hangardan uçulan bir görev varsa sipariş anında teslim edilir; yoksa eski teslim listesi kapanır.
+func _supplies_now() -> bool:
+	var now: bool = SuspendedMission.supplies_now(catalog)
+	if not now:
+		FleetRules.clear_mission_supply(state)
+	return now
 
 
 ## Gün bir kez ilerler (düğme kilidi + kural komutu); bakım ve tedarik aynı kayıttan yenilenir.

@@ -51,7 +51,7 @@ func _init() -> void:
 
 func _make_aircraft(at := Vector2(1000, 1450)) -> Node2D:
 	var a: Node2D = AircraftScene.instantiate()
-	a.setup(_catalog.get_aircraft("uav_01"), at, Vector2(2048, 2048), 60.0)
+	a.setup(_catalog.get_aircraft("uav_tb2"), at, Vector2(2048, 2048), 60.0)
 	return a
 
 
@@ -80,7 +80,7 @@ func _test_rules_values() -> void:
 	var s: Dictionary = _catalog.settings
 	_check("eğitim süresi 15 dk", _catalog.get_all_missions().filter(func(m): return m.get("category", "career") != "operation").all(func(m): return float(m["time_limit_seconds"]) == 900.0), [])
 	_check("puan: hedef 100, hayatta kalma 50, enerji 1", int(s["scoring"]["points_per_target"]) == 100 and int(s["scoring"]["survival_bonus"]) == 50 and int(s["scoring"]["points_per_energy"]) == 1, s["scoring"])
-	var stats: Dictionary = _catalog.get_aircraft("uav_01")["game_stats"]
+	var stats: Dictionary = _catalog.get_aircraft("uav_tb2")["game_stats"]
 	_check("enerji 100, TB2 1200 sn uçar, eşik 20, ikmal 10 sn", float(stats["energy"]) == 100.0 and absf(100.0 / float(stats["energy_per_second"]) - 1200.0) < 1.0 and float(stats["service_seconds"]) == 10.0 and float(stats["low_energy_threshold"]) == 20.0, stats)
 
 

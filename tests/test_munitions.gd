@@ -49,7 +49,7 @@ func _init() -> void:
 	var target: Node2D = GroundObjectScene.instantiate()
 	target.setup("t_1", _catalog.get_ground_target("command_center"), Vector2(1000, 1000))
 	var aircraft: Node2D = AircraftScene.instantiate()
-	aircraft.setup(_catalog.get_aircraft("uav_heavy"), Vector2(1000, 1030), Vector2(4000, 4000))
+	aircraft.setup(_catalog.get_aircraft("uav_akinci"), Vector2(1000, 1030), Vector2(4000, 4000))
 	aircraft.set_loadout({"light": 3, "tolun": 2})
 	aircraft.select_munition("light")
 
@@ -118,7 +118,7 @@ func _init() -> void:
 	sight.clear = false
 	r = combat.request_attack(aircraft, ship)
 	_check("SOM-J (arayıcılı) hareketli hedefe kamera teması olmadan atılır", r["ok"] and not combat.needs_contact("somj", ship), r["reason"])
-	var radar: Dictionary = _catalog.get_aircraft("uav_scout")["sensors"]
+	var radar: Dictionary = _catalog.get_aircraft("uav_anka")["sensors"]
 	_check("ANKA radar haritalama alanı", float(radar["scan_radius"]) == 900.0, radar)
 
 	print("\n%d test, %d başarısız" % [_total, _failed])

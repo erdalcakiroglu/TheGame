@@ -166,7 +166,7 @@ func _loaded_save() -> void:
 	var state: RefCounted = FleetState.new_game(_catalog)
 	state.day = 229
 	state.credits = 49226
-	state.add_aircraft(_catalog, "uav_scout")
+	state.add_aircraft(_catalog, "uav_anka")
 	SaveService.save(state)
 	var before := FileAccess.get_file_as_string(SAVE)
 	var menu := await _open_menu()

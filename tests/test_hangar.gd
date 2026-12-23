@@ -262,7 +262,7 @@ func _blocked(base: Node3D, path: Array[Vector3], half_span: float, half_length:
 func _start() -> Node:
 	DirAccess.remove_absolute(SaveService.path)
 	var state: RefCounted = SaveService.load_or_create(_catalog)["state"]
-	state.add_aircraft(_catalog, "uav_scout")
+	state.add_aircraft(_catalog, "uav_anka")
 	state.credits = 1000
 	SaveService.save(state)
 	SceneFlow.start_mission(self, _catalog, {"light": 4}, "clear", "sample_standard", "ac_1")
@@ -312,7 +312,7 @@ func _swap() -> void:
 	_check("hangara girişte işaret çubukları aşağıda", arms[1].rotation.z < 0.2, arms[1].rotation.z)
 	_check("çekici çıkış hangarına gider", scene.world.base._exit_tug.position.x > BaseModel.TUG_BAY.x
 		and scene.world.base._exit_tug.position.x < BaseModel.EXIT_START.x, scene.world.base._exit_tug.position)
-	_check("eski uçak hangara doğru gider", aircraft.aircraft_id == "uav_01" and scene.aircraft_view.position.distance_to(base) > 40.0,
+	_check("eski uçak hangara doğru gider", aircraft.aircraft_id == "uav_tb2" and scene.aircraft_view.position.distance_to(base) > 40.0,
 		[aircraft.aircraft_id, scene.aircraft_view.position.distance_to(base)])
 	_run(scene, 3.0)
 	_check("çıkışta görevli iki kolunu simetrik kaldırır", arms[1].rotation.z > 1.0
@@ -322,11 +322,11 @@ func _swap() -> void:
 	var axle: Vector3 = scene.aircraft_view.to_global(scene.aircraft_view.tow_axle)
 	_check("çekme çubuğu ANKA ön aksına bağlı", tug.visible and bar.visible
 		and bar.to_global(Vector3.RIGHT).distance_to(axle) < 0.05, [bar.to_global(Vector3.RIGHT), axle])
-	_check("ortada uçak değişir: ANKA", aircraft.aircraft_id == "uav_scout" and scene.aircraft_uid == other
+	_check("ortada uçak değişir: ANKA", aircraft.aircraft_id == "uav_anka" and scene.aircraft_uid == other
 		and scene._controller._context["aircraft_uid"] == other, [aircraft.aircraft_id, scene.aircraft_uid])
 	_check("yeni uçağın sensörü, hızı ve yüklemesi", float(aircraft.sensors["scan_radius"]) == 900.0
 		and aircraft.get_ammo("light") == 3, [aircraft.sensors, aircraft.get_ammo("light")])
-	var anka: Dictionary = _catalog.get_aircraft("uav_scout")
+	var anka: Dictionary = _catalog.get_aircraft("uav_anka")
 	_check("tavan yeni uçağın", scene.altitude._settings["altitudes"][3]["meters"] == float(anka["altitude"]["ceiling_m"]), [])
 	_run(scene, 1.0)
 	_check("pist dönüşünden önce çekici ayrılır", not bar.visible and tug.position.x < 45, tug.position)
@@ -354,7 +354,9 @@ func _swap() -> void:
 	# Hasarlı bırakılan uçak tamire girer
 	aircraft.apply_damage(40)
 	var hp: int = aircraft.hp
-	_check("hasarlıyken değişim", scene.request_hangar("ac_2", {"light": 1}), [])
+	scene._clock.set_speed(0.0)   # duraklatılmışken seçim oyunu sürdürür (KURALLAR §177)
+	_check("hasarlıyken değişim; duraklatılmış oyun seçimle sürer", scene._clock.is_paused() and scene.request_hangar("ac_2", {"light": 1})
+		and not scene._clock.is_paused(), scene._clock.multiplier)
 	_run(scene, 11.0)
 	_check("hasarlı bırakılan seçilemez", scene._roster.block_reason(other) == "repair"
 		and not scene.request_hangar(other, {}), scene._roster.block_reason(other))
