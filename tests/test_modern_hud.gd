@@ -68,8 +68,9 @@ func _init() -> void:
 	_check("yeni arayüzde ModernHud kurulur", hud.get_script() == ModernHud, hud.get_script())
 	_check("eski gösterge paneli gizli veri kaynağıdır", hud.instrument_panel != null and not hud.instrument_panel.visible, [])
 	_check("içeriden görünümün eski uçuş göstergesi açılmaz", not hud.shows_flight_hud(), [])
-	_check("ayar yokken Standart mod, yeşil, %100", hud.mode == "standard" and hud.color_id == "green" and hud.hud_scale == 100
-		and HudStyle.primary == HudStyle.COLORS["green"] and hud.heading_tape.visible and not hud.details_box.visible, [hud.mode, hud.color_id])
+	_check("ayar yokken Standart mod, beyaz, %100", hud.mode == "standard" and hud.color_id == "white" and hud.hud_scale == 100
+		and HudStyle.primary == HudStyle.COLORS["white"] and HudStyle.PRIMARY == HudStyle.COLORS[HudStyle.DEFAULT_COLOR_ID]
+		and hud.heading_tape.visible and not hud.details_box.visible, [hud.mode, hud.color_id])
 	scene.set_process(false)
 	var aircraft: Node2D = scene._aircraft
 	var panel: PanelContainer = hud.instrument_panel
@@ -92,7 +93,7 @@ func _init() -> void:
 	tall.value_text = shown_before
 	_check("yön şeridi panel yönünü gösterir", hud.heading_tape.get_text() == "%03d°" % panel.heading_deg,
 		[hud.heading_tape.get_text(), panel.heading_deg])
-	_check("uçuş durumu paneldeki durumla aynı", hud.flight_state_label.text == panel.get_value_text("state"),
+	_check("uçuş durumu paneldeki durumla aynı", hud.flight_state_label.text == HudStyle.upper(panel.get_value_text("state")),
 		[hud.flight_state_label.text, panel.get_value_text("state")])
 	_check("gövde ve enerji çubukları uçaktan", hud.hull_bar.current == aircraft.hp and is_equal_approx(hud.energy_bar.current, aircraft.energy),
 		[hud.hull_bar.current, hud.energy_bar.current])
@@ -396,7 +397,7 @@ func _layout_problem(hud: CanvasLayer) -> String:
 	var boxes := {
 		"görev": hud.mission_box, "süre": hud.timer_box, "yön": hud.heading_tape, "uyarı": hud.warnings_row,
 		"hız": hud.speed_tape, "irtifa": hud._right_column, "durum": hud.status_box, "uçuş": hud.flight_state_label,
-		"ekipman": hud.equipment_box, "mesaj": hud._message_panel, "harita": hud._radar,
+		"ekipman": hud.equipment_box, "mesaj": hud._message_panel, "harita": hud._radar, "kısayol": hud.shortcut_row,
 	}
 	var screen := hud.get_viewport().get_visible_rect().grow(0.5)   # tuval (1280×720 tabanlı, genişlikte uzar)
 	var names := boxes.keys().filter(func(key): return boxes[key].is_visible_in_tree())
@@ -414,7 +415,7 @@ func _layout_problem(hud: CanvasLayer) -> String:
 ## Kalıcı göstergelerin (uyarı ve mesaj hariç) kutu birleşiminin ekrana oranı; 4 piksellik ızgarada sayılır.
 func _hud_area(hud: CanvasLayer, with_map: bool) -> float:
 	var controls: Array = [hud.mission_box, hud.timer_box, hud.heading_tape, hud.speed_tape, hud.altitude_tape,
-		hud._right_column.get_child(1), hud.status_box, hud.flight_state_label, hud.equipment_box]
+		hud._right_column.get_child(1), hud.status_box, hud.flight_state_label, hud.equipment_box, hud.shortcut_row]
 	if with_map:
 		controls.append(hud._radar)
 	var screen := hud.get_viewport().get_visible_rect()

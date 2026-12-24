@@ -2431,3 +2431,30 @@ Yalnız görünümdür; uçuş değerleri değişmez.
 - **Sayılar oyun değeridir:** günde %1 onarımla %20'deki bir gemi dönüş eşiğine 40 günde çıkar; oynanarak dengelenmedi.
 
 **Kabul testi:** `tests/test_naval_damage.gd`.
+
+## 184. HUD 2.0: altyapı ve normal uçuş ekranı (kullanıcı kararı, 24 Aralık 2026: "dört renk teması korunacak, beyaz tema varsayılan; ilk uygulama Inter ile; font ve renk yönetimi merkezi; mevcut fonksiyonların hiçbiri kaldırılmayacak; önce temel HUD altyapısı ve normal uçuş ekranı")
+
+Kaynak: `UAV_STRIKE_HUD_2.0/UAV_STRIKE_HUD_2.0.md` ve `UAV-01-Cruise.png` (görsel referans). Bu bölüm ilk adımdır: seçim paneli (Contact), kritik enerji bandı (Low Energy), açılır denetimler ve maketlerde eksik olan bileşenlerin (mühimmat, kilit, tehdit, hedef penceresi) nihai yerleşimi güncel maketler gelince yapılır.
+
+- **Hiçbir işlev kalkmadı:** mühimmat düğmeleri, Hangar, dört irtifa kademesi, zaman hızı düğmeleri, uyarılar, mesaj bandı, hedef penceresi, mini harita, HUD modları (Minimal / Standart / Detaylı / sinematik), ölçek ve Esc menüsü aynen çalışır; yalnız görünüm ve yerleşim değişti.
+- **Renk rolleri tek yerde** (`data/ui_theme.json › hud`, okuyan `scripts/ui/hud/hud_style.gd`): ana veri seçili temanın rengidir (hız, irtifa, görev adı, süre); ikincil bilgi (birim, alan adı) `secondary`; olağan durum (gövde, enerji, uçuş modu) `normal`; sabit işaretçiler (yön ve ölçek okları, sayısal yön, görev vurgusu, ana yön harfleri) `reference`; kritik durum `critical`; boş çubuk `track`. Düşük enerji uyarısında enerji çubuğu ve yüzdesi kritik renge döner (eşik §145'teki mevcut uyarıdır, HUD kendi eşiğini üretmez).
+- **Tema:** dört tema durur (yeşil, buz, kehribar, beyaz); ayar yokken beyaz (`default_theme`). Daha önce tema seçmiş oyuncunun seçimi değişmez.
+- **Yazı tipi:** Inter (yeni dosya eklenmedi). Başlıklar (görev adı, uçuş modu, alan adları, kısayol açıklamaları) aynı yazı tipinin harf aralığı açılmış hâlidir (`title_spacing`); büyük harfe çevirme Türkçe i/ı kuralını uygular.
+- **Zeminsiz göstergeler:** görev, süre, şeritler ve uçak durumu kutusuzdur; okunurluğu üst ve alt kenarda ortaya doğru kaybolan koyu geçiş (`shade`) ve ince yazı konturu sağlar. Ekipman kutusu koyu panel olarak kalır.
+- **Hız ve irtifa şeridi:** işaretçi sabit, ölçek kayar; ölçek ekranın iç tarafına bakar. Hızda küçük aralık 5 km/h, yazılı aralık 20 km/h; irtifada 10 m ve 40 m. Büyük sayının çevresine ölçek yazısı gelmez; sıfırın altı yazılmaz.
+- **Yön şeridi:** 3°'de bir çentik, 15°'de bir yazı, 45°'de bir yön harfi; işaretçi ve üç haneli yön işaretçi rengindedir.
+- **Üst satırlar:** görev adı ile hedef sayacı, süre ile zaman hızı ve hava yan yana durur; yön şeridine (Minimal modda mesaj bandına) değecekse alt alta geçer.
+- **Kısayol satırı (sağ alt):** Harita, Üsse Dön ve Menü; tuş adı gerçek atamadan okunur, öğeler tıklanabilir. Büyük haritanın eski "Harita" ve "Üsse dön" düğmeleri bu satıra taşındı. Yer daralınca açıklamalar gizlenir, tuş kutuları kalır. Minimal modda satır gizlidir.
+
+| Değer | Dosya | Başlangıç |
+|---|---|---|
+| `themes.white`, `default_theme` | `data/ui_theme.json › hud` | FFFFFF, white |
+| `colors.secondary / critical / surface` | aynı | BDD2E0 / FF9384 / 051728 |
+| `colors.normal / reference / track` | aynı | 88E3DA / FFC477 / 456175 |
+| `value_size`, `panel_alpha` | aynı | 40, 0,84 |
+| `title_spacing` | aynı | 2 |
+| `shade.alpha / top / bottom` | aynı | 0,72 / 150 / 220 |
+
+- **Bilinçli farklar (maketten):** şeritler 108 × 240 (makette 112 × 310) ve yön şeridi 500 × 72 (makette 600 × 84): Standart HUD alanı %10 sınırında ve büyük mini harita %150 ölçekte de sığsın diye. Zaman hızı düğmelerinin dördü de görünür (makette yalnız etkin çarpan). Kamera kadrajı ve menzil yayları değişmedi.
+
+**Kabul testi:** `tests/test_modern_hud.gd` (varsayılan beyaz tema, şerit ve durum değerleri, 5 çözünürlük × 4 ölçek × 3 modda çakışma yok, Standart alan ≤ %10).

@@ -2,24 +2,33 @@ extends RefCounted
 ## Yeni HUD görsel değerleri (UI/UX v2.0 §4). Göstergeler dünyanın üzerinde durur: arka plan çok saydam,
 ## yazılar ince koyu kontur ile parlak gökyüzünde de okunur. Ölçüler 1080p referanstır (UiTokens.px).
 ## Ana HUD rengi oyuncu ayarıdır (dört tema); `primary` seçili temanın rengidir. Uyarı renkleri sabittir.
+##
+## HUD 2.0 renk rolleri (KURALLAR §184): `primary` ana veri (hız, irtifa, görev, süre); SECONDARY birim ve alan
+## adları; NORMAL olağan durum (gövde, enerji, uçuş modu); REFERENCE sabit işaretçiler (yön ve ölçek okları, görev
+## vurgusu); CRITICAL kritik durum; TRACK boş çubuk. Yazı tipi tek yerden gelir (`UiFonts`, `title_font`).
 
 const UiTokens := preload("res://scripts/ui/kit/ui_tokens.gd")
+const UiFonts := preload("res://scripts/ui/kit/ui_fonts.gd")
+const Texts := preload("res://scripts/core/texts.gd")
 
 ## Renk ve ölçüler `data/ui_theme.json` › `hud` bölümünden okunur (KURALLAR §145); buradakiler yedektir.
-static var PRIMARY := Color("9DECC8")      # varsayılan HUD rengi (askerî yeşil)
-static var SECONDARY := Color("D3E3E5")    # ikincil bilgi
+static var PRIMARY := Color("FFFFFF")      # varsayılan HUD rengi (beyaz tema)
+static var SECONDARY := Color("BDD2E0")    # ikincil bilgi
 static var CAUTION := Color("E4B76F")
-static var CRITICAL := Color("E16B6B")
-static var SURFACE := Color("101B24")
+static var CRITICAL := Color("FF9384")
+static var SURFACE := Color("051728")
+static var NORMAL := Color("88E3DA")       # olağan durum: gövde, enerji, uçuş modu
+static var REFERENCE := Color("FFC477")    # sabit işaretçiler ve görev vurgusu
+static var TRACK := Color("456175")        # boş gösterge çubuğu
 static var OUTLINE := Color(0.0, 0.03, 0.05, 0.85)
 
 ## Renk temaları (§4): askerî yeşil, buz mavisi, kehribar, beyaz.
-static var COLORS := {"green": Color("9DECC8"), "ice": Color("7EDCF9"), "amber": Color("F3C477"), "white": Color("F3F5F6")}
+static var COLORS := {"green": Color("9DECC8"), "ice": Color("7EDCF9"), "amber": Color("F3C477"), "white": Color("FFFFFF")}
 const COLOR_IDS := ["green", "ice", "amber", "white"]
 ## Tab ile dönen modlar; "cinematic" (B) bunların dışında geçici bir durumdur, kaydedilmez (§6).
 ## Ayar yoksa kullanılan değerler (görev HUD'u ve Ayarlar ekranı aynı değerleri okur).
 const DEFAULT_MODE_ID := "standard"
-const DEFAULT_COLOR_ID := "green"
+const DEFAULT_COLOR_ID := "white"   # `ui_theme.json › hud.default_theme` ile aynı olmalı (test_modern_hud denetler)
 const DEFAULT_SCALE := 100
 const DEFAULT_MINIMAP_ID := "normal"
 const DEFAULT_SENSOR_ID := "auto"
@@ -31,10 +40,15 @@ const SENSOR_IDS := ["off", "auto", "camera", "thermal"]   # hedef görüntüsü
 const MINIMAP_RADIUS := {"normal": 92.0, "large": 124.0}
 
 static var EDGE := 28                     # ekran kenar boşluğu
-static var VALUE_SIZE := 34               # ana sayılar
+static var VALUE_SIZE := 40               # ana sayılar
 static var TEXT_SIZE := 19                # normal HUD metni
 static var SMALL_SIZE := 16               # ikincil metin
-static var PANEL_ALPHA := 0.56
+static var PANEL_ALPHA := 0.84
+static var TITLE_SPACING := 2             # başlık yazılarında harf aralığı (1080p referans piksel)
+static var SHADE_ALPHA := 0.72            # üst ve alt kenar karartması (parlak gökyüzünde okunurluk)
+static var SHADE_TOP := 150
+static var SHADE_BOTTOM := 220
+static var _title_font: Font
 static var TAPE_ALPHA := 0.36             # hız, irtifa ve yön şeridinin zemini
 static var MIN_TEXT_PIXELS := 11.0        # küçük yazının ekrandaki en küçük boyu (gerçek piksel); ölçek bunun altına indirmez
 const DEFAULT := Color(0, 0, 0, 0)   # renk parametresi verilmezse seçili ana renk
@@ -45,7 +59,15 @@ static var primary := PRIMARY
 static func _static_init() -> void:
 	var data: Dictionary = UiTokens.read_theme().get("hud", {})
 	var colors: Dictionary = data.get("colors", {})
-	PRIMARY = _color(data.get("themes", {}).get("green"), PRIMARY)
+	PRIMARY = _color(data.get("themes", {}).get(str(data.get("default_theme", DEFAULT_COLOR_ID))), PRIMARY)
+	NORMAL = _color(colors.get("normal"), NORMAL)
+	REFERENCE = _color(colors.get("reference"), REFERENCE)
+	TRACK = _color(colors.get("track"), TRACK)
+	TITLE_SPACING = int(data.get("title_spacing", TITLE_SPACING))
+	var shade: Dictionary = data.get("shade", {})
+	SHADE_ALPHA = float(shade.get("alpha", SHADE_ALPHA))
+	SHADE_TOP = int(shade.get("top", SHADE_TOP))
+	SHADE_BOTTOM = int(shade.get("bottom", SHADE_BOTTOM))
 	SECONDARY = _color(colors.get("secondary"), SECONDARY)
 	CAUTION = _color(colors.get("caution"), CAUTION)
 	CRITICAL = _color(colors.get("critical"), CRITICAL)
@@ -74,6 +96,30 @@ static func color_of(id: String) -> Color:
 	return COLORS.get(id, PRIMARY)
 
 
+## Başlık yazı tipi: arayüzün yazı tipi, harf aralığı açılmış (görev adı, uçuş modu, alan adları).
+static func title_font() -> Font:
+	if _title_font == null:
+		var font := FontVariation.new()
+		font.base_font = UiFonts.regular()
+		font.spacing_glyph = px(TITLE_SPACING)
+		_title_font = font
+	return _title_font
+
+
+## Büyük harfli başlık metni; Türkçede i → İ, ı → I.
+static func upper(text: String) -> String:
+	if Texts.current() == "tr":
+		text = text.replace("i", "İ").replace("ı", "I")
+	return text.to_upper()
+
+
+## Harf aralığı açık başlık yazısı.
+static func title(text := "", size := TEXT_SIZE, color := DEFAULT) -> Label:
+	var item := label(text, size, color)
+	item.add_theme_font_override("font", title_font())
+	return item
+
+
 ## Konturlu HUD yazısı. size: 1080p referans punto. Renk verilmezse ana renk (tema değişince yenilenir).
 static func label(text := "", size := TEXT_SIZE, color := DEFAULT) -> Label:
 	var item := Label.new()
@@ -82,7 +128,7 @@ static func label(text := "", size := TEXT_SIZE, color := DEFAULT) -> Label:
 	item.add_theme_font_size_override("font_size", px(size))
 	item.add_theme_color_override("font_color", primary if color == DEFAULT else color)
 	item.add_theme_color_override("font_outline_color", OUTLINE)
-	item.add_theme_constant_override("outline_size", maxi(2, px(5)))
+	item.add_theme_constant_override("outline_size", maxi(2, px(3)))
 	return item
 
 
