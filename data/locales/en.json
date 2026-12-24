@@ -237,6 +237,7 @@
   "logistics.credits_after": "Credits after order",
   "logistics.hangar_after": "Hangar after order",
   "logistics.credits_value": "%s credits",
+  "logistics.delivery_now": "At once (suspended mission)",
   "logistics.days_value": "%d days",
   "logistics.blocked_credits": "Not enough credits: %s credits short.",
   "logistics.deliveries": "Aircraft on the way",

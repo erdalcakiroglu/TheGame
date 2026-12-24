@@ -72,6 +72,7 @@ var reason_label: Label
 var info_button: Button
 var order_button: Button
 var delivery_list: VBoxContainer
+var instant_delivery := false   # askıda hangardan uçulan görev var: sipariş anında teslim edilir (KURALLAR §176)
 var maintenance_list: VBoxContainer
 var maintenance_kpis := {}      # count / soonest / rate -> KpiCard
 var toast: PanelContainer
@@ -96,6 +97,7 @@ func _ready() -> void:
 	if locale_error != "":
 		_show_errors(PackedStringArray([locale_error]))
 		return
+	instant_delivery = SuspendedMission.supplies_now(catalog)
 	state = SaveService.load_or_create(catalog)["state"]
 	if not TABS.has(tab_id):
 		tab_id = "market"
@@ -519,7 +521,8 @@ func select(id: String) -> void:
 	var after: int = state.credits - price
 	_fill_grid(order_grid, [
 		[Texts.t("logistics.price"), Texts.t("logistics.credits_value", [UiFormat.group_digits(price)])],
-		[Texts.t("logistics.delivery"), Texts.t("logistics.days_value", [int(catalog.settings["fleet_settings"]["replacement_days"])])],
+		[Texts.t("logistics.delivery"), Texts.t("logistics.delivery_now") if instant_delivery
+			else Texts.t("logistics.days_value", [int(catalog.settings["fleet_settings"]["replacement_days"])])],
 		[Texts.t("logistics.credits_after"), Texts.t("logistics.credits_value", [UiFormat.group_digits(after)]) if after >= 0 else "—"],
 		[Texts.t("logistics.hangar_after"), "%d/%d" % [mini(used_slots() + 1, limit()) if reason_id != "full" else used_slots(), limit()]],
 	])
@@ -572,7 +575,8 @@ func select_munition(id: String) -> void:
 	_fill_grid(munition_order_grid, [
 		[Texts.t("logistics.price"), Texts.t("logistics.credits_value", [UiFormat.group_digits(price)])],
 		[Texts.t("logistics.pack_size"), Texts.t("logistics.pack_size_value", [int(supply["pack_size"])])],
-		[Texts.t("logistics.delivery"), Texts.t("logistics.days_value", [int(supply["delivery_days"])])],
+		[Texts.t("logistics.delivery"), Texts.t("logistics.delivery_now") if instant_delivery
+			else Texts.t("logistics.days_value", [int(supply["delivery_days"])])],
 		[Texts.t("logistics.credits_after"), Texts.t("logistics.credits_value", [UiFormat.group_digits(after)]) if after >= 0 else "—"],
 		[Texts.t("logistics.depot_after"), Texts.t("logistics.depot_value", [depot_after, int(supply["max_stock"])])],
 	])
@@ -802,6 +806,7 @@ func _on_order_munitions() -> void:
 ## Askıda hangardan uçulan bir görev varsa sipariş anında teslim edilir; yoksa eski teslim listesi kapanır.
 func _supplies_now() -> bool:
 	var now: bool = SuspendedMission.supplies_now(catalog)
+	instant_delivery = now
 	if not now:
 		FleetRules.clear_mission_supply(state)
 	return now

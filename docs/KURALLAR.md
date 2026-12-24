@@ -2322,7 +2322,7 @@ Yalnız görünümdür; uçuş değerleri değişmez.
 - **Göreve dönünce:** satın alınan mühimmat görev içi hangarın deposunda, satın alınan uçak yedek uçak listesinde hazırdır. Kariyer kaydı teslim edilenleri `mission_supply` ({munitions, aircraft}) içinde tutar; görev kaydı işlediklerini `state.supply_applied` içinde saklar, böylece aynı teslim iki kez eklenmez. Görev bitince ya da bırakılınca liste boşalır.
 - Askıdaki kayıt serbest uçuşsa (hangarsız) anında teslim yoktur; sipariş normal süresiyle verilir.
 - **Sonraki Gün** askıdayken kapalı kalır. Bu düğme test aracıdır; son kullanıcı sürümünde bulunmayacaktır.
-- Bilinen sınır: Lojistik ekranındaki sipariş özeti askıdayken de normal teslim süresini gösterir; anında teslim bildirimle söylenir.
+- Lojistik ekranındaki sipariş özeti askıdayken teslim süresi yerine "Hemen (askıdaki görev)" yazar; sipariş sonrası bildirim de anında teslimi söyler.
 
 **Kabul testi:** `tests/test_mission_save.gd` (askıdayken sipariş anında teslim, göreve dönünce depoda ve yedek listede, teslim bir kez işlenir, Sonraki Gün kapalı).
 

@@ -234,6 +234,7 @@
   "logistics.credits_after": "Sipariş sonrası kredi",
   "logistics.hangar_after": "Sipariş sonrası hangar",
   "logistics.credits_value": "%s kredi",
+  "logistics.delivery_now": "Hemen (askıdaki görev)",
   "logistics.days_value": "%d gün",
   "logistics.blocked_credits": "Kredi yetmiyor: %s kredi eksik.",
   "logistics.deliveries": "Yoldaki uçaklar",

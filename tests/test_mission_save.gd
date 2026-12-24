@@ -404,6 +404,9 @@ func _interface() -> void:
 	var waiting: int = logistics.state.deliveries.size() + logistics.state.munition_deliveries.size()
 	var pack := int(_catalog.get_munition("standard")["supply"]["pack_size"])
 	logistics.munition_id = "standard"
+	logistics.refresh()
+	_check("askıdayken sipariş özeti teslimi 'Hemen' gösterir", logistics.instant_delivery
+		and logistics.get_order_value(Texts.t("logistics.delivery")) == Texts.t("logistics.delivery_now"), logistics.get_order_value(Texts.t("logistics.delivery")))
 	logistics._on_order()
 	logistics._on_order_munitions()
 	logistics._on_next_day()
