@@ -190,11 +190,12 @@ func _apply(delta := -1.0) -> void:
 	if chase:
 		var forward := Vector3(_aircraft.get_forward().x, 0, _aircraft.get_forward().y)
 		# Alttan bakışta ileriye bakış payı kalkar: uçak ekranın ortasında durur.
-		focus = _view.position + forward * float(_settings["look_ahead"]) * smoothstep(-0.15, 0.05, _chase_pitch)
+		var frame := _frame_scale()
+		focus = _view.position + forward * float(_settings["look_ahead"]) * frame * smoothstep(-0.15, 0.05, _chase_pitch)
 		yaw = _chase_yaw + _chase_offset
 		pitch = _chase_pitch
 		var glide := smoothstep(0.0, 1.0, _cinematic_weight) * (1.0 - target_blend)
-		distance = _chase_distance * (1.0 + 0.22 * glide)
+		distance = _chase_distance * frame * (1.0 + 0.22 * glide)
 		pitch -= 0.06 * glide
 		_wreck_weight = (1.0 if wreck else 0.0) if delta < 0.0 else move_toward(_wreck_weight, 1.0 if wreck else 0.0, delta * 0.8)
 		if _wreck_weight > 0.0:   # yerde kalan kamera boş toprağa bakmasın: enkaz ve çevresi kadrajda
@@ -211,7 +212,11 @@ func _apply(delta := -1.0) -> void:
 		pitch = minf(pitch + (deg_to_rad(float(view["pitch_deg"])) - deg_to_rad(float(_settings["pitch_deg"]))) * height_share, 1.3)
 	camera.fov = float(_settings["fov"]) if chase else OVERHEAD_FOV
 	if height_share > 0.0:   # yüksekte görüş açısı biraz daralır: yerdeki birimler büyür
+		var wide := float(_settings["fov"])
 		camera.fov = lerpf(camera.fov, float(_settings["height_view"]["fov"]), height_share)
+		# Açı daralınca uçak ekranda büyümesin: kamera aynı oranda geri çekilir (chase_camera.frame.hold_size).
+		var grown := tan(deg_to_rad(wide) * 0.5) / tan(deg_to_rad(camera.fov) * 0.5)
+		distance *= lerpf(1.0, grown, float(_settings.get("frame", {}).get("hold_size", 0.0)))
 	var at := focus + Vector3(0, sin(pitch), cos(pitch)).rotated(Vector3.UP, yaw) * distance
 	if height_share > 0.0:   # bakış uçaktan önündeki yere iner; uçak ekranın altında kalır, ilerisini örtmez
 		var view: Dictionary = _settings["height_view"]
@@ -255,6 +260,18 @@ func _apply(delta := -1.0) -> void:
 	if chase and target_blend > 0.0:
 		var smooth := target_blend * target_blend * (3.0 - 2.0 * target_blend)
 		camera.fov = lerpf(camera.fov, _attack_fov(at, focus), smooth)
+
+
+## Kadraj ölçeği: kamera uzaklığı kanat açıklığıyla orantılıdır, böylece küçük ve büyük uçak ekranda aynı
+## genişliği kaplar (chase_camera.frame). Ayar yoksa ya da görünüm açıklık bildirmiyorsa 1.
+func _frame_scale() -> float:
+	var frame: Dictionary = _settings.get("frame", {})
+	if frame.is_empty() or _view == null or not _view.has_method("get_span"):
+		return 1.0
+	var span: float = _view.get_span()
+	if span <= 0.0:
+		return 1.0
+	return clampf(span / float(frame["span"]), float(frame["min_scale"]), float(frame["max_scale"]))
 
 
 ## Takip kamerasının yüksekliğe uyumu (0 alçak … 1 yüksek). Yükseklik yerden ölçülür ve yavaş değişir: dağ

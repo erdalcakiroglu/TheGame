@@ -616,6 +616,11 @@ func set_body_visible(on: bool) -> void:
 	get_node("Body").visible = on
 
 
+## Kanat açıklığı (dünya birimi); takip kamerası kadrajı buna göre ayarlar.
+func get_span() -> float:
+	return _span * _scale_factor
+
+
 func is_jet() -> bool:
 	return _exhaust != null
 

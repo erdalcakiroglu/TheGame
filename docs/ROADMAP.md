@@ -267,11 +267,11 @@ Bağımsız geliştirme başlığı (kullanıcı kararı, 24 Aralık 2026). Kayn
 - [ ] Dinamik bilgi panelleri — seçim paneli (Contact) yapıldı; açılır denetimler (irtifa, zaman hızı, ekipman) ve mühimmat, kilit, tehdit, hedef penceresi yerleşimi güncel maketleri bekliyor
 - [x] Menzil yayları görünürlük ayarı (varsayılan kapalı, G tuşu, opaklık)
 - [ ] Kritik durum bildirimleri — düşük enerji bandı yapıldı; kilitlenme, arazi ve tehdit uyarıları eski etiketleriyle duruyor
-- [ ] Kamera kadrajının iyileştirilmesi
+- [x] Kamera kadrajının iyileştirilmesi (uçak ekran genişliğinin %35–40'ı; KURALLAR §190)
 - [x] HUD ölçeklendirme (%75–150, dar alanda satırlar alt alta, açıklamalar gizlenir)
 - [ ] Casual / Standard / Immersive profilleri (bugün: Minimal / Standart / Detaylı / sinematik)
 - [x] Farklı çözünürlük testleri (otomatik: 5 çözünürlük × 4 ölçek × 3 mod; oyuncu testi yapılmadı)
-- [ ] Performans ve regresyon testleri (regresyon paketi koşuyor; performans ölçülmedi)
+- [ ] Performans ve regresyon testleri (regresyon paketi koşuyor; HUD kare maliyeti ölçüldü: ≈2–3 ms, yeni göstergeler < 1 ms; kalan maliyetin kaynağı ayrıştırılmadı)
 
 ## 5. Riskler
 | Risk | Önlem |

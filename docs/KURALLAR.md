@@ -2520,3 +2520,22 @@ Neden: yangın efekti birkaç saniye alev ve yarım dakika kadar duman çıkarı
 | `ship_burn_factor` | `data/view3d.json › effects` | 4 (ağır hasarda alev ~72 sn, ardından duman ~96 sn; oyun saniyesi) |
 
 **Kabul testi:** `tests/test_naval_damage.gd`.
+
+
+## 190. Takip kamerası kadrajı kanat açıklığına göre (HUD 2.0 — kamera kadrajı, 24 Aralık 2026)
+
+Ölçüm (1080p, düz uçuş, Alçak kademe): kamera uzaklığı sabit olduğu için uçak büyüdükçe ekranı dolduruyordu — TB2 ekran genişliğinin %26'sı, ANKA %37, AKINCI %46, AKSUNGUR %55; yüksek kademede görüş açısı daraldığı için AKINCI %51, AKSUNGUR %62. Tasarım hedefi %35–40.
+
+- **Uzaklık kanat açıklığıyla orantılıdır:** kamera uzaklığı ve ileri bakış payı `kanat açıklığı / frame.span` ile çarpılır (`min_scale` … `max_scale` arasında). Küçük uçakta kamera yaklaşır, büyük uçakta uzaklaşır; hepsi ekranda aynı genişliği kaplar.
+- **Yüksekte boyut korunur:** yükseklik uyumunda (§ takip kamerası yüksekliğe uyar) görüş açısı 62° → 52° daralırken kamera `hold_size` payı kadar geri çekilir; uçak büyümez.
+- Ölçülen sonuç: TB2 %37,5 · AKSUNGUR %39 · AKINCI %40 (Alçak); yüksek kademelerde %34–37.
+- Oyuncunun tekerlekle yaptığı yakınlaştırma bu ölçeğin üstüne uygulanır. Burun kamerası, üstten bakış, atak ve enkaz kadrajı aynı kurallarla çalışır (atak ve enkaz uzaklığı ölçekli uzaklıktan türetilir).
+- Yalnız görünümdür; keşif, görüş ve vuruş kuralları değişmez.
+
+| Değer | Dosya | Başlangıç |
+|---|---|---|
+| `frame.span` | `data/view3d.json › chase_camera` | 39 birim (bu açıklıktaki uçak temel uzaklıkta, 72 birim) |
+| `frame.min_scale` / `max_scale` | aynı | 0,7 / 2,5 |
+| `frame.hold_size` | aynı | 0,6 (0: yüksekte uçak büyür … 1: tam telafi) |
+
+**Kabul testi:** `tests/test_camera_rig.gd`.
