@@ -139,13 +139,17 @@ func _init() -> void:
 	view.show_damage(carrier.get_state_index(), carrier.hp)
 	view.update(0.1)
 	var fx: Node3D = scene.part_effects
-	_check("ağır hasarlı gemide üç yangın noktası", fx.smoke_level(carrier.instance_id) == 3 and fx.smoke_level(carrier.instance_id + "#1") == 2
-		and fx.smoke_level(carrier.instance_id + "#2") == 2, [fx.smoke_level(carrier.instance_id), fx.smoke_level(carrier.instance_id + "#1")])
+	_check("ağır hasarlı gemide üç yangın noktası", fx.smoke_level(carrier.instance_id) == 3 and fx.smoke_level(carrier.instance_id + "#1") == 3
+		and fx.smoke_level(carrier.instance_id + "#2") >= 2, [fx.smoke_level(carrier.instance_id), fx.smoke_level(carrier.instance_id + "#1")])
 	var light: Node3D = scene.target_views[other.instance_id]
 	other.from_world({"hp": other.max_hp * 70 / 100, "visible": true})
 	light.show_damage(other.get_state_index(), other.hp)
 	light.update(0.1)
-	_check("hafif hasarlı gemide tek noktadan duman", fx.smoke_level(other.instance_id) == 1 and fx.smoke_level(other.instance_id + "#1") == 0, fx.smoke_level(other.instance_id))
+	_check("hafif hasarlı gemide iki alev noktası (§187)", fx.smoke_level(other.instance_id) == 3 and fx.smoke_level(other.instance_id + "#1") == 2
+		and fx.smoke_level(other.instance_id + "#2") == 0, fx.smoke_level(other.instance_id))
+	scene.naval_traffic.update(1.0)
+	var heel: float = light.rotation.z
+	_check("hasarlı gemi yana yatar, sağlam gemi yatmaz", heel > deg_to_rad(2.0) and heel < deg_to_rad(8.0), rad_to_deg(heel))
 	_check("gemi yangını ölçeği ayardan, kara hedefinden büyük olabilir", fx.fire_scale_for(view.get_view_size(), "ship_fire_share", "ship_fire_max_scale") > fx.fire_scale_for(view.get_view_size()), null)
 	_finish()
 

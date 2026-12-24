@@ -101,6 +101,29 @@ static func save_hud_sensor(id: String) -> void:
 	_write("hud_sensor", id)
 
 
+## Yardımcı çizgiler (KURALLAR §186): menzil yayları ile sensör ve kamera alanı. Varsayılan kapalı.
+static func load_hud_guides(default_on: bool) -> bool:
+	var value: Variant = _read().get("hud_guides")
+	return value if typeof(value) == TYPE_BOOL else default_on
+
+
+static func save_hud_guides(on: bool) -> void:
+	_write("hud_guides", on)
+
+
+## Yardımcı çizgilerin opaklığı (yüzde).
+static func load_hud_guides_alpha(choices: Array, default_percent: int) -> int:
+	var value: Variant = _read().get("hud_guides_alpha")
+	if typeof(value) == TYPE_FLOAT or typeof(value) == TYPE_INT:
+		if choices.has(int(value)):
+			return int(value)
+	return default_percent
+
+
+static func save_hud_guides_alpha(percent: int) -> void:
+	_write("hud_guides_alpha", percent)
+
+
 ## Otomatik mühimmat seçimi (KURALLAR §169): hedefe göre uygun mühimmat kendiliğinden seçilir. Varsayılan açık.
 static func load_auto_munition() -> bool:
 	var value: Variant = _read().get("auto_munition")

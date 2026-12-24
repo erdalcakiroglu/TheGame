@@ -253,6 +253,26 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
+## HUD 2.0 – Flight Interface Redesign
+
+Bağımsız geliştirme başlığı (kullanıcı kararı, 24 Aralık 2026). Kaynak: `UAV_STRIKE_HUD_2.0/` (tasarım belgesi ve üç maket); kurallar KURALLAR §184–§186. İlke: mevcut oyun işlevleri ve kayıt uyumluluğu korunur; maketlerde olmayan bileşenlerin nihai yerleşimi güncel maketler gelince yapılır.
+
+- [x] Modern minimalist HUD (zeminsiz göstergeler, kenar karartması, kısayol satırı)
+- [x] Inter font entegrasyonu (başlıklar aynı yazı tipinin harf aralığı açık hâli)
+- [x] Dört renk temasının korunması
+- [x] Varsayılan beyaz tema (kayıtlı tercih korunur; "Varsayılana dön" düğmesi)
+- [x] Yeni hız ve irtifa göstergeleri
+- [x] Pusula tasarımı
+- [x] Radar tasarımı (görünüm; içerik aynı)
+- [ ] Dinamik bilgi panelleri — seçim paneli (Contact) yapıldı; açılır denetimler (irtifa, zaman hızı, ekipman) ve mühimmat, kilit, tehdit, hedef penceresi yerleşimi güncel maketleri bekliyor
+- [x] Menzil yayları görünürlük ayarı (varsayılan kapalı, G tuşu, opaklık)
+- [ ] Kritik durum bildirimleri — düşük enerji bandı yapıldı; kilitlenme, arazi ve tehdit uyarıları eski etiketleriyle duruyor
+- [ ] Kamera kadrajının iyileştirilmesi
+- [x] HUD ölçeklendirme (%75–150, dar alanda satırlar alt alta, açıklamalar gizlenir)
+- [ ] Casual / Standard / Immersive profilleri (bugün: Minimal / Standart / Detaylı / sinematik)
+- [x] Farklı çözünürlük testleri (otomatik: 5 çözünürlük × 4 ölçek × 3 mod; oyuncu testi yapılmadı)
+- [ ] Performans ve regresyon testleri (regresyon paketi koşuyor; performans ölçülmedi)
+
 ## 5. Riskler
 | Risk | Önlem |
 |---|---|

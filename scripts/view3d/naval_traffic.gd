@@ -5,6 +5,8 @@ const Models := preload("res://scripts/view3d/models.gd")
 const ShipModels := preload("res://scripts/view3d/ship_models.gd")
 
 var patrol: RefCounted   # NavalPatrol
+## Hasarlı gemi yana yatar (derece; sağlam, hafif, orta, ağır hasar). `data/view3d.json › effects.ship_list_deg` (§187).
+var list_deg: Array = []
 var _radars: Array[Node3D] = []
 var _wakes: Array[MeshInstance3D] = []
 
@@ -57,7 +59,9 @@ func update(elapsed: float) -> void:
 		var sunk: bool = host.is_disabled
 		var s: float = _wakes[i].scale.x
 		ship.position = Vector3(at.x, -7.0 * s if sunk else 0.13 * s * sin(phase), at.y)
-		ship.rotation = Vector3(0.004 * sin(phase * 0.8), -PI / 2 - host.facing.angle(), 0.48 if sunk else 0.015 * cos(phase))
+		var state: int = host.get_state_index()
+		var heel := deg_to_rad(float(list_deg[mini(state, list_deg.size() - 1)])) if not list_deg.is_empty() else 0.0
+		ship.rotation = Vector3(0.004 * sin(phase * 0.8), -PI / 2 - host.facing.angle(), 0.48 if sunk else heel + 0.015 * cos(phase))
 		var wake := _wakes[i]
 		wake.visible = host.sailing
 		if wake.visible:

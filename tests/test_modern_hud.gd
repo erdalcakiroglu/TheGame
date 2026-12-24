@@ -233,6 +233,34 @@ func _init() -> void:
 	hud._unhandled_input(_action(&"hud_toggle_minimap"))
 	hud._process(0.0)
 	_check("N: son boyuyla geri açılır", radar.visible and hud.minimap == "normal", hud.minimap)
+	# Yardımcı çizgiler (KURALLAR §186): varsayılan kapalı; G açar ve saklar; opaklık; varsayılana dön.
+	scene.set_process(true)
+	for i in 3:
+		await process_frame
+	_check("yardımcı çizgiler varsayılan kapalı: menzil yayı ve sensör alanı çizilmez", not hud.guides and hud.guides_buttons["off"].button_pressed
+		and not scene.scan_ring.visible and not scene.camera_cone.visible
+		and scene.range_rings.values().all(func(ring): return not ring.visible), hud.guides)
+	var guide_key := InputEventKey.new()
+	guide_key.physical_keycode = KEY_G
+	guide_key.pressed = true
+	scene._unhandled_input(guide_key)
+	for i in 3:
+		await process_frame
+	_check("G: çizgiler açılır, kaydedilir", hud.guides and OptionsService.load_hud_guides(false) and hud.guides_buttons["on"].button_pressed
+		and scene.scan_ring.visible and hud.get_message() == Texts.t("hud2.guides_changed", [Texts.t("hud2.guides_on")]), hud.guides)
+	hud.guides_alpha_buttons[40].pressed.emit()
+	for i in 3:
+		await process_frame
+	_check("opaklık %40: çizgiler solar, kaydedilir", is_equal_approx(scene.scan_ring.transparency, 0.6)
+		and OptionsService.load_hud_guides_alpha(HudStyle.GUIDE_ALPHAS, 0) == 40, scene.scan_ring.transparency)
+	hud.color_buttons["ice"].pressed.emit()
+	hud.reset_button.pressed.emit()
+	for i in 3:
+		await process_frame
+	_check("varsayılana dön: beyaz, Standart, çizgiler kapalı, opaklık %100", hud.color_id == HudStyle.DEFAULT_COLOR_ID and hud.mode == "standard"
+		and not hud.guides and hud.guides_alpha == 100 and not scene.scan_ring.visible
+		and OptionsService.load_hud_color(HudStyle.COLOR_IDS, "") == "white" and not OptionsService.load_hud_guides(true), [hud.color_id, hud.guides])
+	scene.set_process(false)
 	# Sensör ekranı (KURALLAR §66): T sıradaki seçeneğe geçer, seçim saklanır; Esc menüsünde de seçilir.
 	_check("sensör ekranı varsayılanı otomatik", hud.sensor_view == "auto" and hud.sensor_buttons["auto"].button_pressed, hud.sensor_view)
 	hud._unhandled_input(_action(&"hud_cycle_sensor"))
@@ -416,7 +444,7 @@ func _layout_problem(hud: CanvasLayer) -> String:
 ## Kalıcı göstergelerin (uyarı ve mesaj hariç) kutu birleşiminin ekrana oranı; 4 piksellik ızgarada sayılır.
 func _hud_area(hud: CanvasLayer, with_map: bool) -> float:
 	var controls: Array = [hud.mission_box, hud.timer_box, hud.heading_tape, hud.speed_tape, hud.altitude_tape,
-		hud._right_column.get_child(1), hud.status_box, hud.flight_state_label, hud.equipment_box, hud.shortcut_row]
+		hud.altitude_levels, hud.status_box, hud.flight_state_label, hud.equipment_box, hud.shortcut_row]
 	if with_map:
 		controls.append(hud._radar)
 	var screen := hud.get_viewport().get_visible_rect()

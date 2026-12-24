@@ -5,7 +5,7 @@ extends "res://scripts/view3d/base_part_view.gd"
 
 const DECK_SHARE := 0.05   # güverte yüksekliği / gemi boyu (çizim ölçeğinde)
 ## Hasar durumuna göre yangın noktalarının şiddeti (1 duman, 2 alev, 3 büyük alev): sağlam, hafif, orta, ağır, batık.
-const FIRE_LEVELS := [[], [1], [2, 1], [3, 2, 2], [3, 2, 2]]
+const FIRE_LEVELS := [[], [3, 2], [3, 3, 2], [3, 3, 3], [3, 2, 2]]
 
 var _shown_nav := ""
 
@@ -27,8 +27,9 @@ func setup_ship(ground_object: Node2D, hull: Node3D, size: float, effects: Node3
 	show_damage(target.get_state_index(), target.hp)
 
 
-## Gemide yangın (KURALLAR §183): hasar arttıkça güvertede daha çok noktada yanar. Hafif hasarda tek noktadan duman,
-## orta hasarda iki nokta (biri alevli), ağır hasarda ve batarken üç nokta. Noktalar gemiyle birlikte gider.
+## Gemide yangın (KURALLAR §183, §187): hasar arttıkça güvertede daha çok noktada yanar. Hafif hasarda iki alev
+## (biri büyük), orta hasarda üç nokta (ikisi büyük alev), ağır hasarda üç büyük alev; batarken üç nokta. Noktalar
+## gemiyle birlikte gider; limana dönen gemi de yanarak döner.
 func update(_game_delta: float) -> void:
 	visible = target.visible
 	if str(target.nav_mode) != _shown_nav:

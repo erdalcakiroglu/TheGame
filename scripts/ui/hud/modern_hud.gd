@@ -84,10 +84,17 @@ var color_buttons := {}
 var scale_buttons := {}
 var minimap_buttons := {}
 var sensor_buttons := {}
+var guides := false              # yardımcı çizgiler (menzil yayları, sensör ve kamera alanı); sahne her karede okur
+var guides_alpha := HudStyle.DEFAULT_GUIDE_ALPHA   # yüzde
+var guides_buttons := {}
+var guides_alpha_buttons := {}
+var reset_button: Button
 
 var _right_column: VBoxContainer
 var _bottom_right_column: VBoxContainer
 var _title_separator: Control
+var _altitude_row: HBoxContainer
+var altitude_levels: VBoxContainer   # yükseklik kademeleri: baş harfli dikey düğmeler, en yüksek üstte
 var _time_row: BoxContainer
 var _top_left_column: VBoxContainer    # görev kutusu ve altında harita düğmeleri
 var _top_right_column: VBoxContainer   # süre kutusu ve altında hedef görüntüsü penceresi
@@ -112,6 +119,8 @@ func setup(aircraft: Node2D, combat: RefCounted, catalog: RefCounted, ui_setting
 	minimap = OptionsService.load_hud_minimap(HudStyle.MINIMAP_IDS, DEFAULT_MINIMAP)
 	_minimap_last = minimap if minimap != "off" else DEFAULT_MINIMAP
 	sensor_view = OptionsService.load_hud_sensor(HudStyle.SENSOR_IDS, HudStyle.DEFAULT_SENSOR_ID)
+	guides = OptionsService.load_hud_guides(HudStyle.DEFAULT_GUIDES_ID == "on")
+	guides_alpha = OptionsService.load_hud_guides_alpha(HudStyle.GUIDE_ALPHAS, HudStyle.DEFAULT_GUIDE_ALPHA)
 	HudStyle.primary = HudStyle.color_of(color_id)
 	root = Control.new()
 	root.name = "ModernHudRoot"
@@ -229,22 +238,20 @@ func _build_frame() -> void:
 	right.add_child(_right_column)
 	altitude_tape = ValueTape.new()
 	altitude_tape.mirrored = true
-	altitude_tape.size_flags_horizontal = Control.SIZE_SHRINK_END
 	altitude_tape.setup(Texts.t("hud2.altitude"), Texts.t("hud2.altitude_unit"), 10.0, 4)
-	_right_column.add_child(altitude_tape)
+	_altitude_row = HBoxContainer.new()   # irtifa şeridi ve yanında dikey kademe sütunu
+	_altitude_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_altitude_row.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_altitude_row.add_theme_constant_override("separation", HudStyle.px(10))
+	_right_column.add_child(_altitude_row)
+	_altitude_row.add_child(altitude_tape)
 	# Sol alt: uçak durumu (radar açıkken onun sağına kayar)
 	_status_margin = HudStyle.anchored(Control.PRESET_BOTTOM_LEFT)
 	_status_margin.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	root.add_child(_status_margin)
 	status_box = _panel(_status_margin, true)
 	status_box.custom_minimum_size.x = HudStyle.px(STATUS_WIDTH)
-	var divided := StyleBoxFlat.new()   # mini haritayla arasında ince dikey çizgi
-	divided.bg_color = Color(0, 0, 0, 0)
-	divided.border_color = Color(HudStyle.SECONDARY, 0.35)
-	divided.border_width_left = 1
-	divided.content_margin_left = HudStyle.px(20)
-	status_box.add_theme_stylebox_override("panel", divided)
-	_column(status_box).add_theme_constant_override("separation", HudStyle.px(10))
+	_column(status_box).add_theme_constant_override("separation", HudStyle.px(3))
 	# Alt orta: uçuş durumu
 	var bottom := HudStyle.anchored(Control.PRESET_CENTER_BOTTOM)
 	bottom.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -381,13 +388,13 @@ func _build_bottom_panel() -> void:
 	_card_label.visible = false
 	root.add_child(_card_label)
 	var status := _column(status_box)
-	aircraft_name_label = HudStyle.title("", HudStyle.SMALL_SIZE, HudStyle.SECONDARY)
+	aircraft_name_label = HudStyle.title("", HudStyle.SMALL_SIZE - 1, HudStyle.SECONDARY)
 	status.add_child(aircraft_name_label)
 	hull_bar = HudBar.new()
-	hull_bar.setup(Texts.t("hud2.hull"))
+	hull_bar.setup(Texts.t("hud2.hull"), true)
 	status.add_child(hull_bar)
 	energy_bar = HudBar.new()
-	energy_bar.setup(Texts.t("hud2.energy"))
+	energy_bar.setup(Texts.t("hud2.energy"), true)
 	status.add_child(energy_bar)
 	details_box = VBoxContainer.new()
 	details_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -653,15 +660,29 @@ func show_mission_name(mission_name: String) -> void:
 	_mission_label.text = HudStyle.upper(mission_name)
 
 
-## Yükseklik kademesi irtifa şeridinin altında (Q / E ile aynı komut).
+## Yükseklik kademeleri irtifa şeridinin yanında dikey sütundur: baş harfli düğmeler, en yüksek kademe üstte,
+## tam ad ipucunda (Q / E ile aynı komut). Denetimin kendisi gizli kapta durur; düğmeleri sütuna taşınır.
 func add_altitude_control(control: Control) -> void:
-	if control.get_child_count() > 0 and control.get_child(0) is Label:
-		(control.get_child(0) as Label).visible = false
-	for child in control.get_children():
-		if child is Button:
-			HudStyle.style_button(child as Button)
-	control.size_flags_horizontal = Control.SIZE_SHRINK_END
-	_right_column.add_child(control)
+	var holder := Control.new()
+	holder.visible = false
+	root.add_child(holder)
+	if control.get_parent() != null:
+		control.get_parent().remove_child(control)
+	holder.add_child(control)
+	altitude_levels = VBoxContainer.new()
+	altitude_levels.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	altitude_levels.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	altitude_levels.add_theme_constant_override("separation", HudStyle.px(5))
+	_altitude_row.add_child(altitude_levels)
+	var buttons: Array = control.buttons
+	for i in range(buttons.size() - 1, -1, -1):
+		var button: Button = buttons[i]
+		button.get_parent().remove_child(button)
+		button.tooltip_text = button.text
+		button.text = HudStyle.initials(button.text)
+		HudStyle.style_button(button)
+		button.custom_minimum_size = Vector2(HudStyle.px(42), HudStyle.px(30))
+		altitude_levels.add_child(button)
 
 
 # --- Modlar, renk ve ölçek (HUD-05) ------------------------------------------------------------------------------
@@ -680,7 +701,6 @@ func set_mode(new_mode: String) -> void:
 	speed_tape.set_compact(minimal)
 	altitude_tape.set_compact(minimal)
 	aircraft_name_label.visible = not minimal
-	status_box.custom_minimum_size.x = HudStyle.px(STATUS_WIDTH_COMPACT if minimal else STATUS_WIDTH)
 	weather_label.visible = not minimal
 	shortcut_row.visible = not minimal
 	details_box.visible = mode == "detailed"
@@ -755,6 +775,38 @@ func cycle_sensor() -> void:
 	var ids: Array = HudStyle.SENSOR_IDS
 	choose_sensor(ids[(ids.find(sensor_view) + 1) % ids.size()])
 	show_message(Texts.t("hud2.sensor_changed", [Texts.t("hud2.sensor_" + sensor_view)]))
+
+
+## Yardımcı çizgiler (KURALLAR §186): "off" | "on". Seçim saklanır; sahne `guides` değerini her karede okur.
+func choose_guides(id: String) -> void:
+	guides = id == "on"
+	OptionsService.save_hud_guides(guides)
+	for key in guides_buttons:
+		guides_buttons[key].set_pressed_no_signal(key == id)
+
+
+## G: yardımcı çizgileri açar / kapatır.
+func toggle_guides() -> void:
+	choose_guides("off" if guides else "on")
+	show_message(Texts.t("hud2.guides_changed", [Texts.t("hud2.guides_on" if guides else "hud2.guides_off")]))
+
+
+func choose_guides_alpha(percent: int) -> void:
+	guides_alpha = percent
+	OptionsService.save_hud_guides_alpha(percent)
+	for key in guides_alpha_buttons:
+		guides_alpha_buttons[key].set_pressed_no_signal(key == percent)
+
+
+## Varsayılana dön: mod, renk, ölçek, mini harita, sensör ekranı ve yardımcı çizgiler ilk değerlerine döner.
+func reset_defaults() -> void:
+	choose_mode(DEFAULT_MODE)
+	choose_color(DEFAULT_COLOR)
+	choose_scale(DEFAULT_SCALE)
+	choose_minimap(DEFAULT_MINIMAP)
+	choose_sensor(HudStyle.DEFAULT_SENSOR_ID)
+	choose_guides(HudStyle.DEFAULT_GUIDES_ID)
+	choose_guides_alpha(HudStyle.DEFAULT_GUIDE_ALPHA)
 
 
 ## Üst üste binen hedef yazılarından önemli olan kalır; sinematik modda hepsi gizlenir.
@@ -861,6 +913,8 @@ func _build_hud_settings() -> void:
 		["hud2.setting_scale", HudStyle.SCALES, scale_buttons, func(id): return Texts.t("hud2.scale", [id]), choose_scale],
 		["hud2.setting_minimap", HudStyle.MINIMAP_IDS, minimap_buttons, func(id): return Texts.t("hud2.minimap_" + id), choose_minimap],
 		["hud2.setting_sensor", HudStyle.SENSOR_IDS, sensor_buttons, func(id): return Texts.t("hud2.sensor_" + id), choose_sensor],
+		["hud2.setting_guides", HudStyle.GUIDE_IDS, guides_buttons, func(id): return Texts.t("hud2.guides_" + id), choose_guides],
+		["hud2.setting_guides_alpha", HudStyle.GUIDE_ALPHAS, guides_alpha_buttons, func(id): return Texts.t("hud2.scale", [id]), choose_guides_alpha],
 	]
 	for row_data in rows:
 		var row := HBoxContainer.new()
@@ -891,6 +945,15 @@ func _build_hud_settings() -> void:
 	scale_buttons[hud_scale].set_pressed_no_signal(true)
 	minimap_buttons[minimap].set_pressed_no_signal(true)
 	sensor_buttons[sensor_view].set_pressed_no_signal(true)
+	guides_buttons["on" if guides else "off"].set_pressed_no_signal(true)
+	guides_alpha_buttons[guides_alpha].set_pressed_no_signal(true)
+	reset_button = Button.new()
+	reset_button.text = Texts.t("hud2.reset")
+	reset_button.theme_type_variation = "KitSecondary"
+	reset_button.custom_minimum_size.y = UiTokens.px(UiTokens.BUTTON_HEIGHT)
+	reset_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	reset_button.pressed.connect(reset_defaults)
+	box.add_child(reset_button)
 	pause_menu.add_setting(Texts.t("hud2.settings"), box)
 	_hud_settings_box = box.get_parent()
 
@@ -967,7 +1030,9 @@ func _show_chip(key: String, on: bool, text: String) -> void:
 
 
 ## Mini harita: sahnenin radar ekranı her kamera görünümünde sol altta durur (Standart ve Detaylı modda, açıksa).
-## Hız şeridinin altına sığmazsa küçülür; açıkken uçak durumu onun sağına kayar.
+## Uçak durumu (ad, gövde, enerji) mini haritanın altında, onunla aynı genişliktedir; mini harita hız şeridi ile
+## durum kutusu arasına sığmazsa küçülür. En küçük boyda bile sığmıyorsa (büyük ölçek, Detaylı mod) durum kutusu
+## mini haritanın sağına geçer.
 func _place_radar() -> void:
 	if _radar == null:
 		for child in get_children():
@@ -978,20 +1043,31 @@ func _place_radar() -> void:
 	_radar.visible = minimap != "off" and (mode == "standard" or mode == "detailed")
 	var s := effective_scale()
 	var edge := HudStyle.px(HudStyle.EDGE) * s
+	var width := float(HudStyle.px(STATUS_WIDTH_COMPACT))
 	var margin := float(HudStyle.px(HudStyle.EDGE))
 	if _radar.visible:
 		var screen := get_viewport().get_visible_rect().size
 		var tape_bottom := (speed_tape.get_global_transform() * Vector2(0.0, speed_tape.size.y)).y
-		var room := screen.y - edge - tape_bottom - HudStyle.px(12) * s
+		var below := status_box.size.y * s + HudStyle.px(8) * s   # durum kutusu ve arasındaki boşluk
+		var room := screen.y - edge - tape_bottom - HudStyle.px(12) * s - below
+		if (room - 8.0) / 2.0 < MINIMAP_MIN_RADIUS:
+			room += below
+			below = 0.0
 		var radius := minf(float(HudStyle.MINIMAP_RADIUS[minimap]), (room - 8.0) / 2.0)
 		_radar.radius = maxf(radius, MINIMAP_MIN_RADIUS)
 		var side: float = _radar.radius * 2.0 + 8.0
 		_radar.offset_left = edge
 		_radar.offset_right = edge + side
-		_radar.offset_bottom = -edge
-		_radar.offset_top = -edge - side
-		margin = maxf(margin, (_radar.offset_right + HudStyle.px(12) * s) / s)
+		_radar.offset_bottom = -edge - below
+		_radar.offset_top = -edge - below - side
+		if below > 0.0:
+			width = maxf(width, side / s)
+		else:
+			margin = (_radar.offset_right + HudStyle.px(12) * s) / s
 	_status_margin.add_theme_constant_override("margin_left", int(margin))
+	if not is_equal_approx(status_box.custom_minimum_size.x, width):
+		status_box.custom_minimum_size.x = width
+		status_box.size.x = width   # mini harita küçülünce kutu da daralır
 
 
 # --- Klavye ve Esc menüsü ----------------------------------------------------------------------------------------

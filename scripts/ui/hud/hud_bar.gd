@@ -7,6 +7,8 @@ const HudStyle := preload("res://scripts/ui/hud/hud_style.gd")
 
 const MISSING := "—"
 const BAR_HEIGHT := 5.0   # 1080p referans
+const INLINE_CAPTION := 70.0
+const INLINE_VALUE := 46.0
 
 var fill_color := HudStyle.NORMAL:
 	set(new_color):
@@ -39,8 +41,25 @@ func _init() -> void:
 	_refresh_colors()
 
 
-func setup(caption: String) -> void:
+## inline: tek satır (alan adı, çubuk, değer) ve küçük yazı; mini haritanın altındaki dar durum kutusu için.
+func setup(caption: String, inline := false) -> void:
 	_caption.text = caption
+	if not inline:
+		return
+	var head: HBoxContainer = _caption.get_parent()
+	head.add_theme_constant_override("separation", HudStyle.px(8))
+	remove_child(_bar)
+	head.add_child(_bar)
+	head.move_child(_bar, 1)
+	_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_bar.custom_minimum_size.y = HudStyle.px(4)
+	_caption.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_caption.custom_minimum_size.x = HudStyle.px(INLINE_CAPTION)
+	_value.custom_minimum_size.x = HudStyle.px(INLINE_VALUE)
+	_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	for item: Label in [_caption, _value]:
+		item.add_theme_font_size_override("font_size", HudStyle.px(HudStyle.SMALL_SIZE - 1))
 
 
 func set_values(new_current: float, new_maximum: float, value_text := "") -> void:

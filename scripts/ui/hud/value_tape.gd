@@ -6,7 +6,7 @@ extends Control
 
 const HudStyle := preload("res://scripts/ui/hud/hud_style.gd")
 
-const HEIGHT := 240.0          # 1080p referans
+const HEIGHT := 220.0          # 1080p referans
 const COMPACT_HEIGHT := 96.0
 const WIDTH := 108.0
 const SCALE_WIDTH := 24.0      # çentik sütunu
@@ -16,7 +16,7 @@ var caption := ""              # ekranda yazılmaz (birim yeter); erişilebilirl
 var unit := ""
 var step := 10.0               # küçük çentik aralığı (değer birimi)
 var major_every := 4           # her kaçıncı çentik uzun ve yazılı
-var span_steps := 20           # ölçekte görünen çentik sayısı
+var span_steps := 18           # ölçekte görünen çentik sayısı
 var mirrored := false
 var value: float = NAN
 var value_text := MISSING

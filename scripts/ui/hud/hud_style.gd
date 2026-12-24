@@ -38,6 +38,11 @@ const SCALES := [75, 100, 125, 150]   # yüzde (§4: %75–150)
 ## Mini harita (§5.6): kapalı, normal, büyük; değer radarın yarıçapı (tuval birimi). N kapat/aç.
 const MINIMAP_IDS := ["off", "normal", "large"]
 const SENSOR_IDS := ["off", "auto", "camera", "thermal"]   # hedef görüntüsü penceresi
+## Yardımcı çizgiler (menzil yayları, sensör ve kamera alanı): kapalı / açık ve opaklık yüzdesi (KURALLAR §186).
+const GUIDE_IDS := ["off", "on"]
+const DEFAULT_GUIDES_ID := "off"
+const GUIDE_ALPHAS := [40, 70, 100]
+const DEFAULT_GUIDE_ALPHA := 100
 const MINIMAP_RADIUS := {"normal": 92.0, "large": 124.0}
 
 static var EDGE := 28                     # ekran kenar boşluğu
@@ -113,6 +118,14 @@ static func upper(text: String) -> String:
 	if Texts.current() == "tr":
 		text = text.replace("i", "İ").replace("ı", "I")
 	return text.to_upper()
+
+
+## Baş harfler ("Çok alçak" → "ÇA"); dar düğmelerde tam ad yerine yazılır, tam ad ipucunda kalır.
+static func initials(text: String) -> String:
+	var result := ""
+	for word in text.split(" ", false):
+		result += upper(word.substr(0, 1))
+	return result
 
 
 ## Harf aralığı açık başlık yazısı.

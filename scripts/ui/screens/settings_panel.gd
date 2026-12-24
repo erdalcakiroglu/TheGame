@@ -24,6 +24,8 @@ const PAGE_HEIGHT := 540.0   # 1080p referans: sekme değişince panel boyu zıp
 
 var volume_control: HBoxContainer
 var quality_control: HBoxContainer
+var hud_reset_button: Button
+const HUD_PAIRS := ["scale", "minimap", "guides", "guides_alpha"]
 var hud_buttons := {}     # "mode" | "color" | "scale" | "minimap" | "sensor" | "auto_munition" -> {değer: düğme}
 var motion_buttons := {}  # "full" | "reduced" -> düğme
 var tab_buttons := {}     # sekme -> düğme
@@ -135,16 +137,47 @@ func _build_hud(page: Control) -> void:
 			func(id): return Texts.t("hud2.minimap_" + id), func(id): OptionsService.save_hud_minimap(id)],
 		["sensor", HudStyle.SENSOR_IDS, OptionsService.load_hud_sensor(HudStyle.SENSOR_IDS, HudStyle.DEFAULT_SENSOR_ID),
 			func(id): return Texts.t("hud2.sensor_" + id), func(id): OptionsService.save_hud_sensor(id)],
+		["guides", HudStyle.GUIDE_IDS, "on" if OptionsService.load_hud_guides(HudStyle.DEFAULT_GUIDES_ID == "on") else "off",
+			func(id): return Texts.t("hud2.guides_" + id), func(id): OptionsService.save_hud_guides(id == "on")],
+		["guides_alpha", HudStyle.GUIDE_ALPHAS, OptionsService.load_hud_guides_alpha(HudStyle.GUIDE_ALPHAS, HudStyle.DEFAULT_GUIDE_ALPHA),
+			func(value): return Texts.t("hud2.scale", [value]), func(value): OptionsService.save_hud_guides_alpha(value)],
 		["auto_munition", ["on", "off"], "on" if OptionsService.load_auto_munition() else "off",
 			func(id): return Texts.t("settings.auto_" + id), func(id): OptionsService.save_auto_munition(id == "on")],
 	]
+	var pair: HBoxContainer = null   # kısa bölümler yan yana: sayfa 720p'ye sığar
 	for row in rows:
 		var choice := _choices(row[1], row[2], row[3], row[4])
 		hud_buttons[row[0]] = choice["buttons"]
-		_section(page, Texts.t("settings.hud_" + row[0]), choice["row"])
+		if not HUD_PAIRS.has(row[0]):
+			_section(page, Texts.t("settings.hud_" + row[0]), choice["row"])
+			continue
+		if pair == null:
+			pair = HBoxContainer.new()
+			pair.add_theme_constant_override("separation", UiTokens.px(UiTokens.SPACE_L))
+			page.add_child(pair)
+		_section(pair, Texts.t("settings.hud_" + row[0]), choice["row"])
+		(pair.get_child(-1) as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if pair.get_child_count() == 2:
+			pair = null
 	for id in HudStyle.COLOR_IDS:   # renk düğmesi kendi renginde yazılır (renk adı da yazılıdır)
 		hud_buttons["color"][id].add_theme_color_override("font_color", HudStyle.COLORS[id])
+	hud_reset_button = Button.new()
+	hud_reset_button.text = Texts.t("hud2.reset")
+	hud_reset_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_style_toggle(hud_reset_button)
+	hud_reset_button.pressed.connect(reset_hud)
+	page.add_child(hud_reset_button)
 	_hint(page, Texts.t("settings.hud_hint"))
+
+
+## Varsayılana dön: HUD modu, rengi, ölçeği, mini harita, sensör ekranı ve yardımcı çizgiler (KURALLAR §186).
+func reset_hud() -> void:
+	var defaults := {"mode": HudStyle.DEFAULT_MODE_ID, "color": HudStyle.DEFAULT_COLOR_ID, "scale": HudStyle.DEFAULT_SCALE,
+		"minimap": HudStyle.DEFAULT_MINIMAP_ID, "sensor": HudStyle.DEFAULT_SENSOR_ID, "guides": HudStyle.DEFAULT_GUIDES_ID,
+		"guides_alpha": HudStyle.DEFAULT_GUIDE_ALPHA}
+	for key in defaults:
+		hud_buttons[key][defaults[key]].button_pressed = true
+		hud_buttons[key][defaults[key]].pressed.emit()
 
 
 func _build_controls(page: Control) -> void:

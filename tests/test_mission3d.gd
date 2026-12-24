@@ -24,6 +24,7 @@ func _init() -> void:
 	OptionsService.forced_language = "tr"   # beklenen metinler Türkçe (varsayılan dil İngilizce)
 	DirAccess.remove_absolute("user://test_options.json")
 	DirAccess.remove_absolute(SaveService.path)
+	OptionsService.save_hud_guides(true)   # menzil ve sensör çizimleri bu testte açık (varsayılan kapalı, KURALLAR §186)
 	await process_frame
 	var catalog: RefCounted = CatalogLoader.new()
 	_check("katalog yüklenir", catalog.load_all(), catalog.errors)

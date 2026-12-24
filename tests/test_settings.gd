@@ -106,6 +106,22 @@ func _hud_settings() -> void:
 		and OptionsService.load_hud_minimap(HudStyle.MINIMAP_IDS, "") == "off"
 		and OptionsService.load_hud_sensor(HudStyle.SENSOR_IDS, "") == "thermal", null)
 	_check("diğer ayarlar korunur", not OptionsService.load_reduced_motion(), null)
+	_check("yardımcı çizgiler varsayılan kapalı, opaklık %100", panel.hud_buttons["guides"]["off"].button_pressed
+		and panel.hud_buttons["guides_alpha"][100].button_pressed, null)
+	panel.hud_buttons["guides"]["on"].pressed.emit()
+	panel.hud_buttons["guides_alpha"][70].pressed.emit()
+	_check("yardımcı çizgi seçimi saklanır", OptionsService.load_hud_guides(false)
+		and OptionsService.load_hud_guides_alpha(HudStyle.GUIDE_ALPHAS, 0) == 70, null)
+	panel.hud_reset_button.pressed.emit()
+	_check("varsayılana dön: HUD ayarları ilk değerlerinde", OptionsService.load_hud_color(HudStyle.COLOR_IDS, "") == HudStyle.DEFAULT_COLOR_ID
+		and OptionsService.load_hud_mode(HudStyle.MODES, "") == HudStyle.DEFAULT_MODE_ID and not OptionsService.load_hud_guides(true)
+		and OptionsService.load_hud_guides_alpha(HudStyle.GUIDE_ALPHAS, 0) == 100
+		and panel.hud_buttons["color"][HudStyle.DEFAULT_COLOR_ID].button_pressed, null)
+	panel.hud_buttons["sensor"]["thermal"].pressed.emit()
+	panel.hud_buttons["mode"]["minimal"].pressed.emit()
+	panel.hud_buttons["color"]["amber"].pressed.emit()
+	panel.hud_buttons["scale"][125].pressed.emit()
+	panel.hud_buttons["minimap"]["off"].pressed.emit()
 	await _free(panel)
 	panel = _panel()
 	_check("yeniden açılışta seçimler korunur", panel.hud_buttons["mode"]["minimal"].button_pressed

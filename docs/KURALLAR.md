@@ -2471,3 +2471,37 @@ Kaynak: `UAV_STRIKE_HUD_2.0/UAV_STRIKE_HUD_2.0.md` ve `UAV-01-Cruise.png` (görs
 | `colors.alert` | `data/ui_theme.json › hud` | 201E29 |
 
 **Kabul testi:** `tests/test_modern_hud.gd` (enerji uyarısı bandı, bant dahil çakışma denetimi).
+
+## 186. HUD 2.0: yardımcı çizgiler ayarı ve varsayılana dön (kullanıcı kararı, 24 Aralık 2026: "menzil yayları varsayılan kapalı; Esc → HUD ayarı; tuşla açılıp kapansın; tercih kaydedilsin; açıldığında şeffaflık ayarlanabilsin; Ayarlar'a Varsayılana Dön eklensin")
+
+- **Yardımcı çizgiler** tek ayardır: mühimmat menzil yayları, asgari menzil halkası ve mavi sensör / kamera alanı (halka, koni, ışınlar). **Varsayılan kapalı.** Yalnız çizimdir: menzil, tespit ve atış kuralları, mini haritadaki halkalar ve hedef çerçevesinin yeşil/kırmızı rengi (§169) değişmez.
+- **Tuş G** (eskiden yalnız mavi çizgileri o oturum için kapatırdı). İstenen **R tuşu kullanılmadı: R "seçili hedefe ateş" komutudur.** Seçim `options.json` içinde saklanır (`hud_guides`), ekrana kısa mesaj düşer.
+- **Opaklık** %40 / %70 / %100 (`hud_guides_alpha`, varsayılan %100 = eski görünüm).
+- **Ayar yeri:** görevde Esc → HUD ("Yardımcı çizgiler", "Çizgi opaklığı") ve ana menü Ayarlar → HUD.
+- **Varsayılana dön** (Esc → HUD ve Ayarlar → HUD): mod Standart, renk beyaz, ölçek %100, mini harita normal, sensör ekranı otomatik, yardımcı çizgiler kapalı, opaklık %100. Otomatik mühimmat seçimine dokunmaz.
+- Sinematik modda çizgiler eskisi gibi gizlidir.
+
+**Kabul testi:** `tests/test_modern_hud.gd` (varsayılan kapalı, G ile açılır ve saklanır, opaklık, varsayılana dön), `tests/test_settings.gd`, `tests/test_mission3d.gd` (çizgiler açıkken halkalar).
+
+## 187. Hasarlı gemide yangın ve yatma belirgin (kullanıcı bildirimi, 24 Aralık 2026: "hasar alıp limana dönen fırkateynlerde yangın ve hasar net görülmüyor")
+
+Neden: gemi canı %60'ın altında limana döner (§183), ama %50–60 arası "hafif hasar"dır ve §183'te bu durumda tek noktadan ince duman çıkıyordu; gövdede de hasar izi yoktu.
+
+- **Yangın noktaları (§183'teki tablo yerine):** hafif hasarda iki alev (biri büyük), orta hasarda üç nokta (ikisi büyük alev), ağır hasarda üç büyük alev, batarken üç nokta. Limana dönen ve limanda onarılan gemi de canı %75'in üstüne çıkana kadar yanar.
+- **Yana yatma:** hasarlı gemi hasar durumuna göre yatar (batan gemi eskisi gibi devrilir). Yalnız görünümdür; hız, rota ve nişan noktası değişmez.
+
+| Değer | Dosya | Başlangıç |
+|---|---|---|
+| `ship_fire_share` | `data/view3d.json › effects` | 0,22 (önce 0,14) |
+| `ship_list_deg` | aynı | 0 / 4 / 8 / 13 (sağlam / hafif / orta / ağır) |
+
+**Kabul testi:** `tests/test_naval_damage.gd`.
+
+## 188. HUD 2.0: uçak durumu mini haritanın altında, kademeler dikey (kullanıcı kararı, 24 Aralık 2026: "bilgileri sol alt köşedeki mini haritanın altına alalım, daha küçük olsun"; "seçenekleri sadece baş harfleri ile dikine yerleştirebiliriz")
+
+- **Uçak durumu** (ad, gövde, enerji) mini haritanın altında, onunla aynı genişlikte ve küçük yazıyla durur; her çubuk tek satırdır (alan adı, çubuk, yüzde). Mini harita hız şeridi ile durum kutusu arasına sığacak kadar küçülür; en küçük boyda bile sığmıyorsa (büyük ölçek, Detaylı mod) durum kutusu eskisi gibi mini haritanın sağına geçer. Mini harita kapalıyken kutu sol alt köşededir.
+- **Yükseklik kademeleri** irtifa şeridinin yanında dikey sütundur: baş harfli düğmeler (ÇA / A / O / Y; İngilizcede VL / L / M / H), en yüksek kademe üstte, tam ad ipucunda. Q / E ve düğmelerin işlevi aynıdır.
+- Hız ve irtifa şeritleri 108 × 220'dir (§184'te 240): mini haritaya yer açmak için.
+- Bilinçli sonuç: "Büyük" mini harita %100 ölçekte artık tam boyuna ulaşamaz (altındaki kutu yer alır); "Normal" boy etkilenmez.
+
+**Kabul testi:** `tests/test_modern_hud.gd`.

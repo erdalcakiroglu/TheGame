@@ -96,7 +96,10 @@ var fog_3d: MeshInstance3D    # keşfedilmemiş alanın örtüsü
 var scan_ring: MeshInstance3D
 var min_range_ring: MeshInstance3D   # seçili mühimmatın asgari menzili
 var camera_cone: MeshInstance3D
-var sensor_overlay_enabled := true
+## Yardımcı çizgiler (menzil yayları, sensör ve kamera alanı) oyuncu ayarıdır; HUD tutar ve saklar (KURALLAR §186).
+var sensor_overlay_enabled: bool:
+	get:
+		return _hud != null and _hud.guides
 var auto_munition := true      # hedefe göre uygun mühimmat kendiliğinden seçilir (KURALLAR §169; ayarlardan kapatılır)
 var _manual_pick := false      # oyuncu mühimmatı elle seçti: o hedef için otomatik seçim susar
 var _manual_target: Node2D = null
@@ -187,6 +190,7 @@ func _ready() -> void:
 		naval_traffic = NavalTraffic.new()
 		world.add_child(naval_traffic)
 		naval_traffic.build(naval_patrol)
+		naval_traffic.list_deg = _view_settings.get("effects", {}).get("ship_list_deg", [])
 	effects_3d = Effects3D.new()
 	add_child(effects_3d)
 	effects_3d.setup(_clock, int(map_data["seed"]) + 7)
@@ -917,8 +921,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"altitude_down"):
 		altitude.set_level(altitude.level - 1)
 	elif event.is_action_pressed(&"sensor_overlay_toggle"):
-		sensor_overlay_enabled = not sensor_overlay_enabled
+		_hud.toggle_guides()
 		_update_sensor_rings()
+		_update_range_rings()
 	elif event.is_action_pressed(&"coverage_toggle"):
 		coverage.enabled = not coverage.enabled
 	elif event.is_action_pressed(&"attack_selected"):
@@ -1458,6 +1463,9 @@ func _update_sensor_rings() -> void:
 		camera_cone.visible = false
 		sensor_rays.visible = false
 		return
+	var fade: float = 1.0 - float(_hud.guides_alpha) / 100.0
+	for overlay: GeometryInstance3D in [scan_ring, camera_cone, sensor_rays]:
+		overlay.transparency = fade
 	var sensors: Dictionary = _aircraft.sensors
 	var factor: float = sight.sensor_factor()
 	# Halka ve koni burun altındaki sensörün yere izdüşümünden çizilir; ışınlar sensörden iner.
@@ -1477,6 +1485,13 @@ func _update_range_rings() -> void:
 	var shown := {}
 	var minimum := 0.0
 	_aircraft.range_factor = sight.weapon_factor()
+	if not sensor_overlay_enabled or _hud.is_cinematic():   # menzil kuralı aynı; yalnız çizim kapalı
+		min_range_ring.visible = false
+		for munition_id in range_rings:
+			range_rings[munition_id].visible = false
+		return
+	var fade: float = 1.0 - float(_hud.guides_alpha) / 100.0
+	min_range_ring.transparency = fade
 	for ring_data in _aircraft.get_range_rings():
 		if ring_data["active"]:
 			minimum = ring_data["min"]
@@ -1485,6 +1500,7 @@ func _update_range_rings() -> void:
 			continue
 		# Lazer güdümlü mühimmatın halkası kamera menzilini aşmaz (KURALLAR §76).
 		ring.show_ring(_aircraft.position, minf(float(ring_data["radius"]), _combat.get_reach(str(ring_data["id"]))))
+		ring.transparency = fade
 		(ring.mesh as ImmediateMesh).surface_get_material(0).albedo_color = \
 			Color(0.4, 1.0, 0.55, 0.85) if ring_data["active"] else Color(1, 1, 1, 0.16)
 		shown[ring_data["id"]] = true
