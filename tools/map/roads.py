@@ -122,7 +122,7 @@ def straighten(terrain, rule, unit_m, points, areas, relief):
 
     margin = float(rule["straight"]["curve"]) * 0.4
 
-    def clear(a, b):
+    def clear(a, b, relief=relief, margin=margin):
         ha, hb = sample(terrain, *a), sample(terrain, *b)
         length = max(math.dist(a, b), 1e-6)
         nx, ny = (b[1] - a[1]) / length, (a[0] - b[0]) / length
@@ -146,6 +146,18 @@ def straighten(terrain, rule, unit_m, points, areas, relief):
             j -= 1
         result.append(points[j])
         i = j
+    # Ters kurplar (§193): kıyıda düz hat kurulamayınca güzergâh ızgara zikzağına düşer. Bir köşe, komşularını
+    # birleştiren doğru `merge.shore` birimlik kıyı payıyla ve `merge.relief` katı sapmayla geçerliyse atılır.
+    merge = rule["straight"].get("merge")
+    changed = merge is not None
+    while changed:
+        changed = False
+        for k in range(1, len(result) - 1):
+            if math.dist(result[k - 1], result[k + 1]) <= reach \
+                    and clear(result[k - 1], result[k + 1], relief * float(merge["relief"]), float(merge["shore"])):
+                del result[k]
+                changed = True
+                break
     return result
 
 
@@ -374,7 +386,7 @@ def main():
         for relief in rule.get("straight", {}).get("relief", []) + [None]:   # düzleştirilemezse arazi güzergâhı kalır
             line = fillet(straighten(terrain, rule, float(config["unit_m"]), path, areas, relief), rule["straight"]["curve"]) \
                 if relief is not None else smooth(path)
-            points = [(float(round(x)), float(round(y))) for x, y in resample(line, rule["step"])]
+            points = [(round(x, 1), round(y, 1)) for x, y in resample(line, rule["step"])]   # tam sayıya yuvarlama çizgiyi dalgalandırır (§192)
             crossing = sum(inside(p, areas, 0.0) for p in points)
             wet = sum(sample(terrain, *p) < min(lowest, 0.1) for p in points[1:-1])   # kıyıda alçak düzlük olur, deniz olmaz
             if not crossing and not wet:
@@ -420,7 +432,7 @@ def main():
         Path(sys.argv[1]).with_name(config["id"] + "_bridges.json").write_text(json.dumps(crossings, indent=1) + "\n", encoding="utf-8", newline="\n")
     path = package / "vegetation.json"
     plants = json.loads(path.read_text(encoding="utf-8"))
-    plants["service_roads"] = [[[round(x - half[0]), round(y - half[1])] for x, y in road] for road in roads]
+    plants["service_roads"] = [[[round(x - half[0], 1), round(y - half[1], 1)] for x, y in road] for road in roads]
     plants["service_road_classes"] = classes
     plants["road_tunnels"] = tunnels
     lines = ["  %s: %s" % (json.dumps(k), json.dumps(v, separators=(",", ":") if k in ("forests", "service_roads", "road_tunnels") else (", ", ": ")))

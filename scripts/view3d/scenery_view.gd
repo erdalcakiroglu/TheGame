@@ -115,6 +115,7 @@ func _bridge(item: Dictionary, holder: Node3D, terrain: RefCounted, look: Dictio
 	var steel := ShipModels._shared(Color("5d6a70"), 0.55, 0.5)
 	var piece := (b - a).length() / 3.0
 	var tilt := deg_to_rad(float(look["collapse_deg"]))
+	var wide := width / 6.4   # boya ve bariyer tabliyeyle orantılı: geniş köprüde çizgiler incelmez (§192)
 	var spans: Array = []
 	for k in [1, 0, 2]:   # vurulma sırası: orta, başlangıç yakası, öbür yaka
 		var node := Node3D.new()
@@ -124,15 +125,15 @@ func _bridge(item: Dictionary, holder: Node3D, terrain: RefCounted, look: Dictio
 		for side in [-1.0, 1.0]:
 			Models.part(node, Models.box(Vector3(0.5, 0.7, piece)), Vector3(side * width * 0.28, -0.65, 0), concrete)
 			Models.part(node, Models.box(Vector3(0.2, 0.5, piece)), Vector3(side * (width * 0.5 - 0.1), 0.25, 0), concrete)
-			Models.part(node, Models.box(Vector3(0.12, 0.02, piece)), Vector3(side * (width * 0.5 - 0.75), 0.06, 0), paint)
+			Models.part(node, Models.box(Vector3(0.12 * wide, 0.02, piece)), Vector3(side * (width * 0.5 - 0.75 * wide), 0.06, 0), paint)
 		Models.part(node, Models.box(Vector3(width, 0.3, piece)), Vector3(0, -0.15, 0), concrete)
 		Models.part(node, Models.box(Vector3(width - 0.9, 0.05, piece)), Vector3(0, 0.02, 0), asphalt)
 		# Otoban düzeni (§172): ortada beton bariyer, iki yanında sürekli çizgi, her yönde kesikli şerit çizgisi.
-		Models.part(node, Models.box(Vector3(0.3, 0.32, piece)), Vector3(0, 0.2, 0), concrete)
+		Models.part(node, Models.box(Vector3(0.3 * wide, 0.32, piece)), Vector3(0, 0.2, 0), concrete)
 		for side in [-1.0, 1.0]:
-			Models.part(node, Models.box(Vector3(0.1, 0.02, piece)), Vector3(side * 0.4, 0.06, 0), paint)
-			for n in int(piece / 6.0):
-				Models.part(node, Models.box(Vector3(0.1, 0.02, 2.4)), Vector3(side * width * 0.22, 0.06, -piece * 0.5 + 1.2 + n * 6.0), paint)
+			Models.part(node, Models.box(Vector3(0.1 * wide, 0.02, piece)), Vector3(side * 0.4 * wide, 0.06, 0), paint)
+			for n in int(piece / (6.0 * wide)):
+				Models.part(node, Models.box(Vector3(0.1 * wide, 0.02, 2.4 * wide)), Vector3(side * width * 0.22, 0.06, -piece * 0.5 + (1.2 + n * 6.0) * wide), paint)
 		if k == 1:
 			_truss(node, width, piece, float(look["truss_height"]), steel)
 		ShipModels._merge(node)

@@ -60,8 +60,8 @@
     {"id": "depot_kouloukonas", "target_id": "mountain_depot", "position": [14710, 4910], "facing_deg": 120},
     {"id": "depot_dikti", "target_id": "mountain_depot", "position": [20020, 7160], "facing_deg": 120},
     {"id": "depot_psiloritis", "target_id": "mountain_depot", "position": [15430, 7400], "facing_deg": 240},
-    {"id": "convoy_west", "target_id": "convoy", "position": [9960, 5136], "patrol": {"to": [10540, 5136], "speed": 2.2}},
-    {"id": "convoy_east", "target_id": "convoy", "position": [18367, 6640], "patrol": {"to": [18604, 6749], "speed": 2.2}}
+    {"id": "convoy_west", "target_id": "convoy", "position": [9930, 5157], "patrol": {"to": [10481, 5145], "speed": 2.2}},
+    {"id": "convoy_east", "target_id": "convoy", "position": [18380, 6574], "patrol": {"to": [18620, 6676], "speed": 2.2}}
   ],
   "scenery": [
     {"id": "s300_tanks_w", "kind": "tank_battery", "position": [9800, 5330], "facing_deg": 350, "target_id": "tank", "tank": "leopard"},
@@ -79,12 +79,12 @@
     {"id": "tympaki_guns_e", "kind": "artillery_battery", "position": [14980, 8620], "facing_deg": 270, "target_id": "howitzer"},
     {"id": "tympaki_infantry_n", "kind": "infantry_position", "position": [14450, 8130], "facing_deg": 0, "target_id": "infantry_position"},
     {"id": "tympaki_infantry_s", "kind": "infantry_position", "position": [14680, 8590], "facing_deg": 200, "target_id": "infantry_position"},
-    {"id": "bridge_1", "kind": "bridge", "position": [8442, 4016], "facing_deg": 133.3, "span": 48.1, "target_id": "road_bridge"},
-    {"id": "bridge_2", "kind": "bridge", "position": [10861, 5136], "facing_deg": 88.8, "span": 48.0, "target_id": "road_bridge"},
-    {"id": "bridge_3", "kind": "bridge", "position": [14607, 5278], "facing_deg": 95.9, "span": 48.3, "target_id": "road_bridge"},
-    {"id": "bridge_4", "kind": "bridge", "position": [16706, 5858], "facing_deg": 105.8, "span": 47.8, "target_id": "road_bridge"},
-    {"id": "bridge_5", "kind": "bridge", "position": [18327, 6622], "facing_deg": 114.4, "span": 48.3, "target_id": "road_bridge"},
-    {"id": "bridge_6", "kind": "bridge", "position": [16815, 7334], "facing_deg": 240.3, "span": 48.4, "target_id": "road_bridge"},
-    {"id": "bridge_7", "kind": "bridge", "position": [14914, 7923], "facing_deg": 245.1, "span": 47.4, "target_id": "road_bridge"}
+    {"id": "bridge_1", "kind": "bridge", "position": [8023, 3104], "facing_deg": 220.0, "span": 48.1, "target_id": "road_bridge"},
+    {"id": "bridge_2", "kind": "bridge", "position": [9117, 4655], "facing_deg": 129.0, "span": 48.0, "target_id": "road_bridge"},
+    {"id": "bridge_3", "kind": "bridge", "position": [12023, 5158], "facing_deg": 91.2, "span": 47.9, "target_id": "road_bridge"},
+    {"id": "bridge_4", "kind": "bridge", "position": [14611, 5278], "facing_deg": 96.7, "span": 47.9, "target_id": "road_bridge"},
+    {"id": "bridge_5", "kind": "bridge", "position": [16706, 5871], "facing_deg": 110.4, "span": 48.0, "target_id": "road_bridge"},
+    {"id": "bridge_6", "kind": "bridge", "position": [18443, 6926], "facing_deg": 261.4, "span": 47.9, "target_id": "road_bridge"},
+    {"id": "bridge_7", "kind": "bridge", "position": [16669, 7362], "facing_deg": 246.2, "span": 48.0, "target_id": "road_bridge"}
   ]
 }

@@ -112,8 +112,8 @@ func _init() -> void:
 	var rules: Dictionary = scene._view_settings["package_traffic"]
 	var tunnels: Array = network.edges.filter(func(e): return e["tunnel"])
 	var crossings: Array = network.edges.filter(func(e): return e["bridge"] != null)
-	_check("yol ağı: 14 tünel, 7 köprü (hedefine bağlı), kollar yol ağzında bağlanır", tunnels.size() == 14 and crossings.size() == 7
-		and crossings.all(func(e): return e["bridge"].target_id == "road_bridge") and network.edges.size() > 45 + 21, network.edges.size())
+	_check("yol ağı: 16 tünel, 7 köprü (hedefine bağlı), kollar yol ağzında bağlanır", tunnels.size() == 16 and crossings.size() == 7
+		and crossings.all(func(e): return e["bridge"].target_id == "road_bridge") and network.edges.size() > 47 + 21, network.edges.size())
 	var hidden: Array = traffic.vehicles.filter(func(v): return network.edges[v["edge"]]["tunnel"] or network.edges[v["edge"]]["bridge"] != null)
 	_check("araçlar açık yolda başlar, sayısı ayardaki sınırda, askersiz", traffic.vehicles.size() == int(rules["max_vehicles"]) and hidden.is_empty()
 		and traffic.walkers.is_empty(), [traffic.vehicles.size(), hidden.size()])

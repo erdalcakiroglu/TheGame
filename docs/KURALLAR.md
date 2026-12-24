@@ -2539,3 +2539,50 @@ Neden: yangın efekti birkaç saniye alev ve yarım dakika kadar duman çıkarı
 | `frame.hold_size` | aynı | 0,6 (0: yüksekte uçak büyür … 1: tam telafi) |
 
 **Kabul testi:** `tests/test_camera_rig.gd`.
+
+
+## 191. Girit: yollar üç kat geniş (kullanıcı isteği, 24 Aralık 2026: "kamyonlar yolda çok büyük görünüyor, yol genişliklerini 3 katına çıkart")
+
+Araçlar büyütülmüş çizildiği için 5 birimlik otobanda bir kamyon yolun yarısını kaplıyordu. Yollar üç kat genişletildi; bir kamyon artık yaklaşık tek şeride sığar. §147 ve §172'deki genişlik değerleri geçersizdir.
+
+- **Otoban ve birlik yolu** 5 → **15 birim**; **kol yolları** (depo, mevzi) 3 → **9 birim**. Şerit düzeni aynıdır (refüj, her yönde iki şerit); kesikli çizginin tekrar boyu 6 → 18 birim.
+- **Arazi tesviyesi** yolun yeni genişliğine göre yeniden üretildi (`tools/maps/girit.json › roads.grade`: `core` 4 → 9, `blend` 12 → 14 birim). Güzergâh, köprü ve tünel yerleri değişmedi; yalnız `terrain.bin` yenilendi.
+- **Köprü tabliyesi** 6,4 → 17 birim, kafes yüksekliği 2,4 → 4 birim. Köprünün canı, yeri ve yıkılışı §171'deki gibidir.
+- **Tünel ağzı** yolla birlikte genişler; açıklık 3 → 5, portal 4,2 → 7, kanat duvarı 5 → 8 birim.
+- Araçların şeridi, ağaç temizliği ve konvoyun kenara çekilmesi yol genişliğinden hesaplandığı için kendiliğinden uyar.
+- Yalnız görünümdür; araçların, konvoyların ve köprülerin kuralları aynıdır.
+
+| Değer | Dosya | Başlangıç |
+|---|---|---|
+| `service_road.width` / `road_width` / `dash` | `data/terrain_defaults.json › vegetation` | 15 / 9 / 18 birim |
+| `service_road.portal` | aynı | yükseklik 7, açıklık 5, kanat 8 |
+| `scenery.bridge.width` / `truss_height` / `half` | `data/view3d.json` | 17 / 4 / [10, 6] |
+| `roads.grade.core` / `blend` | `tools/maps/girit.json` | 9 / 14 birim |
+
+
+## 192. Girit: yol çizgisi dalgalanmaz, köprü boyası tabliyeyle orantılı (kullanıcı isteği, 24 Aralık 2026: "eksiklikleri gider")
+
+Yollar genişleyince (§191) iki kusur göze battı.
+
+- **Yol noktaları ondalıklı saklanır.** `tools/map/roads.py` noktaları tam sayıya yuvarlıyordu; 12 birimlik adımda yarım birimlik kayma her noktada ±3–7° sağa sola dönüş demekti, çizgiler dalgalı görünüyordu. Noktalar artık 0,1 birim duyarlıkla yazılır (`vegetation.json › service_roads`). Ölçüm: ardışık ters dönüş 721 → 10.
+- **Köprü boyası ve bariyeri** tabliye genişliğiyle orantılıdır (kenar çizgisi, refüj bariyeri, şerit çizgileri); geniş köprüde yolun çizgilerinden ince kalmaz.
+- Bu adımda güzergâh, tünel sayısı (14) ve yedi köprü aynı kaldı; ters kurplar §193'te giderildi.
+- Yalnız görünümdür.
+
+
+## 193. Girit: ters kurplar düzleştirildi, köprüler ve konvoylar yeni güzergâhta (kullanıcı onayı, 24 Aralık 2026: köprü sayısının değişmesi "kabul ediyorum")
+
+Kalan kıvrımların nedeni arazi değil kıyı payıydı: düz hat kurarken yolun iki yanında 48 birim deniz olmaması aranıyordu; kıyıya yakın kesimlerde (otobanın Souda çıkışı, S-300 mevziinin batısı) hat kurulamıyor, güzergâh ızgara zikzağına düşüyordu (art arda ±40°, bir yerde 129° dönüş).
+
+- **Birleştirme geçişi** (`tools/maps/girit.json › roads.straight.merge`): düz hatlar kurulduktan sonra bir köşe, komşularını birleştiren doğru `shore` birimlik kıyı payıyla ve `relief` katı arazi sapmasıyla geçerliyse atılır. Deniz ve üs alanı yasağı aynen sürer.
+- Ölçüm: 250 birim içinde art arda gelen ters kurp 14 → 3 (kalanlar kol yollarındaki geniş dönüşler). Yol parçası 45 → 47, tünel 14 → 16.
+- **Köprüler:** sayı yine 7 (toplam hedef 90, değişmedi), yerleri yeni güzergâha göre değişti: (8023, 3104), (9117, 4655), (12023, 5158), (14611, 5278), (16706, 5871), (18443, 6926), (16669, 7362). Can ve yıkılış §171'deki gibidir.
+- **Konvoylar** yeni otobanın düz kesimlerine taşındı: batı (9930, 5157) ↔ (10481, 5145); doğu (18380, 6574) ↔ (18620, 6676). Hız ve can aynıdır (§ konvoy).
+- **Köprü boyunca ağaç dikilmez:** tabliyenin tamamı (genişliğin yarısı + `roads.tree_clearance`) temizlenir; vadideki ağaç köprünün içinden çıkmaz.
+
+| Değer | Dosya | Başlangıç |
+|---|---|---|
+| `roads.straight.merge.relief` | `tools/maps/girit.json` | 2,0 (düz hat sapma sınırının katı) |
+| `roads.straight.merge.shore` | aynı | 12 birim |
+
+**Kabul testi:** `tests/test_girit_field.gd`, `tests/test_content_packages.gd`.

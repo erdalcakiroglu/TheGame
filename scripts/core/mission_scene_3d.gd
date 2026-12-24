@@ -366,6 +366,14 @@ func _clear_discs(mission_data: Dictionary) -> Array:
 		var side: Vector2 = SitePlan.facing(float(item["facing_deg"])).orthogonal()
 		for k in [-0.7, -0.35, 0.0, 0.35, 0.7]:
 			discs.append([Vector2(item["position"][0], item["position"][1]) + side * float(half[0]) * k, float(half[1]), "site"])
+		if str(item["kind"]) == "bridge":   # tabliye boyunca: vadideki ağaç köprünün içinden çıkmaz (§193)
+			var look: Dictionary = _view_settings["scenery"]["bridge"]
+			var along: Vector2 = SitePlan.facing(float(item["facing_deg"]))
+			var span := float(item.get("span", look["span"]))
+			var reach := float(look["width"]) * 0.5 + float(_view_settings["roads"]["tree_clearance"])
+			for step in int(span / reach) + 2:
+				var share := float(step) / float(int(span / reach) + 1) - 0.5
+				discs.append([Vector2(item["position"][0], item["position"][1]) + along * span * share, reach, "site"])
 	for object in _ground_objects:
 		if object.get_shape() == "tunnel":
 			for k in [-0.8, 0.0, 0.8]:

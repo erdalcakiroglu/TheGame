@@ -1,65 +1,65 @@
 [
  {
   "position": [
-   8442,
-   4016
+   8023,
+   3104
   ],
-  "facing_deg": 133.3,
+  "facing_deg": 220.0,
   "span": 48.1,
   "id": "bridge_1"
  },
  {
   "position": [
-   10861,
-   5136
+   9117,
+   4655
   ],
-  "facing_deg": 88.8,
+  "facing_deg": 129.0,
   "span": 48.0,
   "id": "bridge_2"
  },
  {
   "position": [
-   14607,
-   5278
+   12023,
+   5158
   ],
-  "facing_deg": 95.9,
-  "span": 48.3,
+  "facing_deg": 91.2,
+  "span": 47.9,
   "id": "bridge_3"
  },
  {
   "position": [
-   16706,
-   5858
+   14611,
+   5278
   ],
-  "facing_deg": 105.8,
-  "span": 47.8,
+  "facing_deg": 96.7,
+  "span": 47.9,
   "id": "bridge_4"
  },
  {
   "position": [
-   18327,
-   6622
+   16706,
+   5871
   ],
-  "facing_deg": 114.4,
-  "span": 48.3,
+  "facing_deg": 110.4,
+  "span": 48.0,
   "id": "bridge_5"
  },
  {
   "position": [
-   16815,
-   7334
+   18443,
+   6926
   ],
-  "facing_deg": 240.3,
-  "span": 48.4,
+  "facing_deg": 261.4,
+  "span": 47.9,
   "id": "bridge_6"
  },
  {
   "position": [
-   14914,
-   7923
+   16669,
+   7362
   ],
-  "facing_deg": 245.1,
-  "span": 47.4,
+  "facing_deg": 246.2,
+  "span": 48.0,
   "id": "bridge_7"
  }
 ]
