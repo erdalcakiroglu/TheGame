@@ -28,7 +28,7 @@
     "themes": { "green": "9DECC8", "ice": "7EDCF9", "amber": "F3C477", "white": "FFFFFF" },
     "default_theme": "white",
     "colors": { "secondary": "BDD2E0", "caution": "E4B76F", "critical": "FF9384", "surface": "051728",
-      "normal": "88E3DA", "reference": "FFC477", "track": "456175" },
+      "normal": "88E3DA", "reference": "FFC477", "track": "456175", "alert": "201E29" },
     "edge": 28, "value_size": 40, "text_size": 19, "small_size": 16,
     "panel_alpha": 0.84, "tape_alpha": 0.36, "min_text_pixels": 11,
     "title_spacing": 2, "shade": { "alpha": 0.72, "top": 150, "bottom": 220 }

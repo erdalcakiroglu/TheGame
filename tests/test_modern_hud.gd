@@ -339,6 +339,7 @@ func _init() -> void:
 					await process_frame
 				hud._refresh_warnings()
 				hud._apply_scale()
+				hud._set_message(hud.get_message())   # mesaj bandı yeni ölçekte yeniden sığdırılır (oyunda her yeni mesajda)
 				for i in 2:
 					await process_frame
 				var problem := _layout_problem(hud)
@@ -397,7 +398,7 @@ func _layout_problem(hud: CanvasLayer) -> String:
 	var boxes := {
 		"görev": hud.mission_box, "süre": hud.timer_box, "yön": hud.heading_tape, "uyarı": hud.warnings_row,
 		"hız": hud.speed_tape, "irtifa": hud._right_column, "durum": hud.status_box, "uçuş": hud.flight_state_label,
-		"ekipman": hud.equipment_box, "mesaj": hud._message_panel, "harita": hud._radar, "kısayol": hud.shortcut_row,
+		"ekipman": hud.equipment_box, "mesaj": hud._message_panel, "harita": hud._radar, "kısayol": hud.shortcut_row, "enerji bandı": hud.alert_band,
 	}
 	var screen := hud.get_viewport().get_visible_rect().grow(0.5)   # tuval (1280×720 tabanlı, genişlikte uzar)
 	var names := boxes.keys().filter(func(key): return boxes[key].is_visible_in_tree())

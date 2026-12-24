@@ -2458,3 +2458,16 @@ Kaynak: `UAV_STRIKE_HUD_2.0/UAV_STRIKE_HUD_2.0.md` ve `UAV-01-Cruise.png` (görs
 - **Bilinçli farklar (maketten):** şeritler 108 × 240 (makette 112 × 310) ve yön şeridi 500 × 72 (makette 600 × 84): Standart HUD alanı %10 sınırında ve büyük mini harita %150 ölçekte de sığsın diye. Zaman hızı düğmelerinin dördü de görünür (makette yalnız etkin çarpan). Kamera kadrajı ve menzil yayları değişmedi.
 
 **Kabul testi:** `tests/test_modern_hud.gd` (varsayılan beyaz tema, şerit ve durum değerleri, 5 çözünürlük × 4 ölçek × 3 modda çakışma yok, Standart alan ≤ %10).
+
+## 185. HUD 2.0: seçim paneli, kritik enerji bandı ve mini harita görünümü (kullanıcı kararı, 24 Aralık 2026: "devam et"; kaynak `UAV-02-Contact.png`, `UAV-03-Low-Energy.png`)
+
+- **Seçim paneli (Contact):** hedef bilgisi penceresi sağ altta, ekipman kutusunun üstünde açılır. Başlıkta solda "TEMAS", sağda hedefin durumu (olağan renkte; devre dışıysa kritik renkte), altında ince ayraç ve hedef adı. Eski pencerenin bütün satırları durur (can, mesafe, menzil durumu, koruma, savunma değerleri, gemideki savunmalar) ve "Ateş" düğmesi yerindedir; yalnız ad ve durum başlığa taşındı. Panel açılınca hız, irtifa, mini harita ve kısayollar yerinden oynamaz.
+- **Kritik enerji bandı (Low Energy):** mevcut enerji uyarısı (§145; eşik `instrument_display.energy_warning`, HUD kendi eşiğini üretmez) sürdükçe yön şeridinin altında koyu zeminli, solunda kritik renkli şerit olan bant görünür: "DÜŞÜK ENERJİ %N" ve yanında "U — ÜSSE DÖN". Yüzde, sol alttaki enerji çubuğuyla aynı veriden gelir. Eylem önerisi yalnız üsse dönüş komutu varsa (büyük harita) ve uçak zaten dönmüyorsa yazılır; uçak dönüşe geçince öneri kalkar, uyarı sürer. Eski "DÜŞÜK ENERJİ" etiketi bu banda dönüştü; kilitlenme, arazi ve tehdit etiketleri aynıdır.
+- **Mesaj bandı** yan sütunların (hız şeridi; irtifa şeridi ve kademe düğmeleri) arasındaki koridordan taşmaz; yer daralınca daha erken alt satıra geçer.
+- **Mini harita:** zemin panel rengi, ince açık çerçeve ve kuzeyle dönen çevre çentikleri (10°'de bir, ana yönlerde uzun). İçeriği (sensör, menzil halkaları, üs, hedefler) aynıdır.
+
+| Değer | Dosya | Başlangıç |
+|---|---|---|
+| `colors.alert` | `data/ui_theme.json › hud` | 201E29 |
+
+**Kabul testi:** `tests/test_modern_hud.gd` (enerji uyarısı bandı, bant dahil çakışma denetimi).

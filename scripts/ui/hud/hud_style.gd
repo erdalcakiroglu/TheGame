@@ -20,6 +20,7 @@ static var SURFACE := Color("051728")
 static var NORMAL := Color("88E3DA")       # olağan durum: gövde, enerji, uçuş modu
 static var REFERENCE := Color("FFC477")    # sabit işaretçiler ve görev vurgusu
 static var TRACK := Color("456175")        # boş gösterge çubuğu
+static var ALERT := Color("201E29")        # kritik uyarı bandının zemini
 static var OUTLINE := Color(0.0, 0.03, 0.05, 0.85)
 
 ## Renk temaları (§4): askerî yeşil, buz mavisi, kehribar, beyaz.
@@ -63,6 +64,7 @@ static func _static_init() -> void:
 	NORMAL = _color(colors.get("normal"), NORMAL)
 	REFERENCE = _color(colors.get("reference"), REFERENCE)
 	TRACK = _color(colors.get("track"), TRACK)
+	ALERT = _color(colors.get("alert"), ALERT)
 	TITLE_SPACING = int(data.get("title_spacing", TITLE_SPACING))
 	var shade: Dictionary = data.get("shade", {})
 	SHADE_ALPHA = float(shade.get("alpha", SHADE_ALPHA))

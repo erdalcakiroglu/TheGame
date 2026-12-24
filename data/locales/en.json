@@ -424,6 +424,7 @@
   "hud2.warn_threat": "THREAT",
   "hud2.warn_lock": "LOCKING %d s",
   "hud2.esc_hint": "Esc: menu",
+  "hud2.contact": "Contact",
   "hud2.key_map": "Map",
   "hud2.key_return": "Return to base",
   "hud2.key_menu": "Menu",

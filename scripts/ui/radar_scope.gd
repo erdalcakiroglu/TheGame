@@ -14,6 +14,8 @@ const IDLE_COLOR := Color(1.0, 1.0, 1.0, 0.25)
 const TARGET_COLOR := Color(1.0, 0.82, 0.2)
 const DEFENSE_COLOR := Color(1.0, 0.32, 0.25)
 const WRECK_COLOR := Color(0.55, 0.55, 0.55)
+const SCOPE_COLOR := Color(0.02, 0.09, 0.157, 0.8)     # HUD 2.0 panel zemini (KURALLAR §185)
+const RIM_COLOR := Color(0.74, 0.82, 0.88, 0.8)
 
 var radius := RADIUS   # yeni HUD mini haritası boyunu değiştirir
 var scale_range := 1.0   # ekranın kenarına denk gelen mesafe (birim)
@@ -67,8 +69,12 @@ func _draw() -> void:
 		return
 	refresh_range()
 	var center := size / 2.0
-	draw_circle(center, radius, Color(0.02, 0.08, 0.09, 0.72))
-	draw_arc(center, radius, 0.0, TAU, 64, ACTIVE_COLOR, 1.5, true)
+	draw_circle(center, radius, SCOPE_COLOR)
+	draw_arc(center, radius, 0.0, TAU, 96, RIM_COLOR, 1.0, true)
+	# Çevre çentikleri kuzeyle birlikte döner (10°'de bir, ana yönlerde uzun).
+	for i in 36:
+		var direction := Vector2.UP.rotated(deg_to_rad(i * 10.0) - _aircraft.rotation)
+		draw_line(center + direction * radius, center + direction * (radius - (7.0 if i % 9 == 0 else 3.5)), RIM_COLOR, 1.0, true)
 	if _aircraft.is_airborne() and not _aircraft.is_disabled:
 		_draw_sensors(center)
 		for ring in _aircraft.get_range_rings():

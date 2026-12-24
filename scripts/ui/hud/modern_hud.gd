@@ -65,6 +65,9 @@ var weather_label: Label
 var empty_munitions_label: Label
 var details_box: VBoxContainer   # Detaylı mod: üs mesafesi ve uçuş süresi
 var cinematic_hint: Label
+var alert_band: PanelContainer   # pusulanın altında kritik enerji bandı: uyarı ve önerilen eylem
+var _alert_label: Label
+var _alert_action: HBoxContainer
 var shortcut_row: HBoxContainer  # sağ alt: Harita, Üsse Dön, Menü
 var state_row: HBoxContainer     # alt orta: çizgi, uçuş durumu, çizgi
 var title_row: BoxContainer      # görev adı ve hedef sayacı (yer darsa alt alta)
@@ -187,8 +190,12 @@ func _build_frame() -> void:
 	warnings_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	warnings_row.add_theme_constant_override("separation", HudStyle.px(8))
 	center_column.add_child(warnings_row)
+	alert_band = _build_alert()
+	center_column.add_child(alert_band)
+	center_column.move_child(alert_band, warnings_row.get_index())
+	_warning_chips["energy"] = alert_band
 	for item in [["lock", StatusChip.Kind.FAILED, "danger"], ["terrain", StatusChip.Kind.WARNING, "warning"],
-			["threat", StatusChip.Kind.WARNING, "warning"], ["energy", StatusChip.Kind.WARNING, "warning"]]:
+			["threat", StatusChip.Kind.WARNING, "warning"]]:
 		var chip: PanelContainer = StatusChip.make(item[1], "", item[2])
 		chip.visible = false
 		warnings_row.add_child(chip)
@@ -272,6 +279,46 @@ func _build_frame() -> void:
 	_bottom_right_column.resized.connect(_place_target_info)
 
 
+## Kritik enerji bandı (KURALLAR §185): koyu zemin, solda kritik renkli şerit; uyarı metni ve "U — Üsse dön".
+func _build_alert() -> PanelContainer:
+	var band := PanelContainer.new()
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	band.visible = false
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(HudStyle.ALERT, 0.94)
+	box.border_color = HudStyle.CRITICAL
+	box.border_width_left = HudStyle.px(4)
+	box.set_corner_radius_all(HudStyle.px(3))
+	box.content_margin_left = HudStyle.px(22)
+	box.content_margin_right = HudStyle.px(26)
+	box.content_margin_top = HudStyle.px(6)
+	box.content_margin_bottom = HudStyle.px(6)
+	band.add_theme_stylebox_override("panel", box)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", HudStyle.px(36))
+	band.add_child(row)
+	_alert_label = HudStyle.title("", HudStyle.TEXT_SIZE + 1, HudStyle.CRITICAL)
+	row.add_child(_alert_label)
+	_alert_action = HBoxContainer.new()
+	_alert_action.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_alert_action.add_theme_constant_override("separation", HudStyle.px(12))
+	row.add_child(_alert_action)
+	_alert_action.add_child(ShortcutRow.key_cap(&"return_home"))
+	_alert_action.add_child(HudStyle.title(HudStyle.upper(Texts.t("hud2.key_return")), HudStyle.SMALL_SIZE + 1))
+	return band
+
+
+## Enerji uyarısı sürdükçe bant kalır. Eylem önerisi yalnız üsse dönüş komutu varsa ve uçak zaten dönmüyorsa görünür.
+func _show_alert(on: bool) -> void:
+	alert_band.visible = on
+	if not on:
+		return
+	_alert_label.text = "%s %d%%" % [Texts.t("hud2.warn_energy"), _percent(_aircraft.energy, _aircraft.max_energy)]
+	_alert_action.visible = shortcut_row.items.has("return") and not _aircraft.is_returning_to_base()
+
+
 func _state_line() -> ColorRect:
 	var line := ColorRect.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -316,7 +363,9 @@ func _set_message(text: String) -> void:
 	_message_panel.visible = text != ""
 	var font: Font = _message_label.get_theme_font("font")
 	var font_size := _message_label.get_theme_font_size("font_size")
-	var limit := float(HudStyle.px(MODERN_MESSAGE_WIDTH))
+	# Bant, yan sütunların (hız şeridi; irtifa şeridi ve kademe düğmeleri) arasındaki koridordan taşmaz.
+	var side := maxf(_right_column.size.x, speed_tape.size.x) + HudStyle.px(HudStyle.EDGE) + HudStyle.px(ROW_GAP)
+	var limit := minf(float(HudStyle.px(MODERN_MESSAGE_WIDTH)), maxf(root.size.x - side * 2.0, float(HudStyle.px(240))))
 	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > limit
 	_message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide else TextServer.AUTOWRAP_OFF
 	_message_label.custom_minimum_size.x = limit if wide else 0.0
@@ -557,7 +606,7 @@ func _place_target_info() -> void:
 	if target_info == null or equipment_box == null:
 		return
 	var s := effective_scale()
-	var box := HudStyle.panel_box(0.72, false)
+	var box := HudStyle.panel_box()
 	box.set_content_margin_all(HudStyle.px(10) * s)
 	target_info.apply_hud_style(UiThemeV2.get_theme(), box, int(round(HudStyle.px(HudStyle.SMALL_SIZE + 1) * s)), HudStyle.SECONDARY)
 	target_info.offset_right = -HudStyle.px(HudStyle.EDGE) * s
@@ -729,6 +778,8 @@ func _apply_scale() -> void:
 		root.position = Vector2.ZERO
 		root.size = target
 		_place_target_info()
+		if _message_panel != null and _message_panel.visible:
+			_set_message(_message_label.text)   # bant yeni ölçekte yeniden sığdırılır
 	_fit_rows()
 
 
@@ -897,7 +948,7 @@ func _refresh_warnings() -> void:
 	var altitude_system: RefCounted = instrument_panel.altitude_system
 	_show_chip("terrain", altitude_system != null and altitude_system.terrain_warning, Texts.t("hud2.warn_terrain"))
 	_show_chip("threat", instrument_panel.threat_warning and not instrument_panel.lock_warning, Texts.t("hud2.warn_threat"))
-	_show_chip("energy", instrument_panel.energy_warning, Texts.t("hud2.warn_energy"))
+	_show_alert(instrument_panel.energy_warning)
 
 
 ## Uyarı etiketi yalnız metni değişince yeniden kurulur; dünyanın üzerinde okunması için koyu zemin ve kontur alır.

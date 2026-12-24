@@ -29,14 +29,7 @@ func add_item(id: String, action: StringName, caption: String, run: Callable) ->
 	row.add_theme_constant_override("separation", HudStyle.px(8))
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	button.add_child(row)
-	var cap := PanelContainer.new()
-	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := HudStyle.panel_box(0.45)
-	box.border_color = Color(HudStyle.SECONDARY, 0.7)
-	box.set_corner_radius_all(HudStyle.px(4))
-	cap.add_theme_stylebox_override("panel", box)
-	cap.add_child(HudStyle.label(key_name(action), HudStyle.SMALL_SIZE, HudStyle.SECONDARY))
-	row.add_child(cap)
+	row.add_child(key_cap(action))
 	var text := HudStyle.title(caption, HudStyle.SMALL_SIZE, HudStyle.SECONDARY)
 	row.add_child(text)
 	_captions.append(text)
@@ -47,6 +40,18 @@ func add_item(id: String, action: StringName, caption: String, run: Callable) ->
 	button.custom_minimum_size = row.get_combined_minimum_size()
 	add_child(button)
 	items[id] = button
+
+
+## Tuş kutusu: ince çerçeve içinde eyleme atanmış tuşun adı.
+static func key_cap(action: StringName) -> PanelContainer:
+	var cap := PanelContainer.new()
+	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := HudStyle.panel_box(0.45)
+	box.border_color = Color(HudStyle.SECONDARY, 0.7)
+	box.set_corner_radius_all(HudStyle.px(4))
+	cap.add_theme_stylebox_override("panel", box)
+	cap.add_child(HudStyle.label(key_name(action), HudStyle.SMALL_SIZE, HudStyle.SECONDARY))
+	return cap
 
 
 ## Açıklamalar açık/kapalı (yer daralınca kapanır; tuş kutuları kalır).
