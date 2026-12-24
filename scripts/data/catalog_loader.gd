@@ -1159,6 +1159,12 @@ func _validate_settings(s: Dictionary, ctx: String) -> void:
 		_check_number(repair, "damage_slowdown", ctx + " › enemy_repair", 0.0, 1.0)
 		if repair.has("defense_return_days"):
 			_check_number(repair, "defense_return_days", ctx + " › enemy_repair", 1, INF, true)
+	if s.has("naval_damage"):   # hasarlı gemi kuralı (KURALLAR §183)
+		var naval := _get_dict(s, "naval_damage", ctx)
+		_check_number(naval, "return_below_percent", ctx + " › naval_damage", 0.0, 100.0)
+		_check_number(naval, "immobile_below_percent", ctx + " › naval_damage", 0.0, 100.0)
+		_check_number(naval, "return_speed_factor", ctx + " › naval_damage", 0.0, 1.0, false, true)
+		_check_number(naval, "repair_percent_per_day", ctx + " › naval_damage", 0.0, 100.0, false, true)
 	var degrade := _get_dict(s, "defense_degrade", ctx)
 	if not degrade.is_empty():
 		var gctx := ctx + " › defense_degrade"

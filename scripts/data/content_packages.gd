@@ -800,7 +800,11 @@ func _ships(list: Variant, map: Dictionary) -> Variant:
 				return null
 		if not _number(item.get("dock_seconds", 0), 0, 1800):
 			return null
+		var port: Variant = item.get("port", [])   # rotanın başından limandaki yere (§183)
+		if not port is Array or port.size() > 6 or not port.all(func(p): return _point(p, map.world_size)):
+			return null
 		seen[item.id] = true
 		spawns.append({"id": item.id, "target_id": item.target_id, "ship_class": item["class"], "position": item.route[0],
-			"route": item.route.duplicate(true), "speed": float(item.speed), "dock_seconds": float(item.get("dock_seconds", 0))})
+			"route": item.route.duplicate(true), "speed": float(item.speed), "dock_seconds": float(item.get("dock_seconds", 0)),
+			"port": port.duplicate(true)})
 	return spawns

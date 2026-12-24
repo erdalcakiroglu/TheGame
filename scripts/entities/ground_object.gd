@@ -33,6 +33,12 @@ var route_speed := 0.0     # birim/sn
 var route_dock := 0.0          # rotanın ilk noktasında bekleme (sn); 0: rıhtıma uğramaz (§137)
 var part := ""   # bağlı üs parçası ("<üs>/<liste>/<sıra>", KURALLAR §115); yoksa boş
 var sailing := false
+var route_port: Array = []    # rotanın başından limandaki yere giden noktalar (§183); boşsa liman rotanın başıdır
+## Hasarlı geminin durumu (KURALLAR §183): "" devriyede, "return" limana dönüyor, "docked" limanda onarımda,
+## "adrift" olduğu yerde hareketsiz. `nav_at`: dönüşte rota üstündeki yer (−1: rota bitti), `nav_port`: liman yolundaki yer.
+var nav_mode := ""
+var nav_at := 0.0
+var nav_port := 0.0
 ## Korunaklı hedef (dağ deposu, KURALLAR §92): {front_arc_deg, armor, hit_penalty}; korumasızsa boş.
 var protection: Dictionary = {}
 var onboard_defense: Node2D = null   # gemideki hava savunması (KURALLAR §67); yoksa null
@@ -195,6 +201,8 @@ func _compute_state_index() -> int:
 ## Görev kaydı (SAVE-01): can, görünürlük ve (hareketli nesnede) konum; görünüm durumu candan türer.
 func to_save() -> Dictionary:
 	var data := {"hp": hp, "visible": visible, "position": [position.x, position.y], "patrol_travelled": _patrol_travelled}
+	if nav_mode != "":
+		data["nav"] = [nav_mode, nav_at, nav_port, facing.angle()]
 	_save_wreck(data)
 	return data
 
@@ -207,7 +215,7 @@ func to_world() -> Dictionary:
 
 
 func _save_wreck(data: Dictionary) -> void:
-	if ship_class != "" and is_disabled:
+	if ship_class != "" and (is_disabled or nav_mode == "adrift"):   # batık ve hareketsiz gemi yerinde kalır (§183)
 		data["wreck_pose"] = [position.x, position.y, facing.angle()]
 
 
@@ -228,6 +236,13 @@ func from_save(data: Dictionary) -> void:
 	if data.has("position"):
 		position = Vector2(float(data["position"][0]), float(data["position"][1]))
 	_patrol_travelled = float(data.get("patrol_travelled", 0.0))
+	nav_mode = ""
+	var nav: Variant = data.get("nav")
+	if nav is Array and nav.size() == 4 and str(nav[0]) in ["return", "docked", "adrift"]:
+		nav_mode = str(nav[0])
+		nav_at = float(nav[1])
+		nav_port = float(nav[2])
+		facing = Vector2.from_angle(float(nav[3]))
 	_restore_wreck(data)
 	_restore_health(int(data["hp"]), bool(data["visible"]))
 

@@ -81,7 +81,7 @@ func _fleet(scene: Node) -> void:
 		and Vector2(view.position.x, view.position.z).distance_to(frigate.position) < 0.1
 		and absf(view._model.get_child(0).scale.x * 116.0 - 135.0 * scene._target_enlarge("ships") / scene._unit_m) < 0.1, [view.position, view._model.get_child(0).scale])
 	var carrier: Node3D = scene.target_views["carrier_1"]
-	_check("uçak gemisi büyük ve tek hedef", scene._find_ground_object("carrier_1").max_hp == 600
+	_check("uçak gemisi büyük ve tek hedef", scene._find_ground_object("carrier_1").max_hp == 1800
 		and carrier._model.get_child(0).scale.x > view._model.get_child(0).scale.x * 2.0, carrier._model.get_child(0).scale)
 	# Savunma: uçak fırkateynin 8 km yakınında yüksekte → kilitlenir ve ateş eder.
 	var aircraft: Node2D = scene._aircraft
@@ -127,7 +127,7 @@ func _carrier_defenses(scene: Node) -> void:
 
 func _blasts(scene: Node) -> void:
 	var supply: Node2D = scene._find_ground_object("souda_nb_supply")
-	_check("lojistik gemisi zayıf: tek MAM-L yeter", supply.max_hp <= 60, supply.max_hp)
+	_check("lojistik gemisi filonun en zayıfı (§183: üç kat)", supply.max_hp == 180, supply.max_hp)
 	var blasts := []
 	scene.part_effects.blasted.connect(func(_at, _power): blasts.append(1))
 	supply.apply_damage(supply.max_hp)

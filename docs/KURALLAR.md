@@ -1728,10 +1728,10 @@ Süzülme oranları ve hızlar **oyun varsayımıdır**: üreticiler azami menzi
 |---|---|---|---|
 | `base_aircraft_park` F-16 parkı | 180 | 110 m | 4 uçak |
 | `base_fuel_farm` yakıt deposu | 160 | 90 m | art arda patlama |
-| `carrier` uçak gemisi | 600 | 330 m | ESSM + RAM (§170) |
-| `escort_frigate` fırkateyn | 160 | 135 m | ESSM |
-| `escort_corvette` korvet | 100 | 90 m | RAM |
-| `supply_ship` lojistik destek gemisi | 60 | 150 m | savunmasız, büyük patlama |
+| `carrier` uçak gemisi | 1800 (§183; önce 600) | 330 m | ESSM + RAM (§170) |
+| `escort_frigate` fırkateyn | 480 (önce 160) | 135 m | ESSM |
+| `escort_corvette` korvet | 300 (önce 100) | 90 m | RAM |
+| `supply_ship` lojistik destek gemisi | 180 (önce 60) | 150 m | savunmasız, büyük patlama |
 
 - **Lojistik gemileri:** Suda ve Marathi rıhtımlarında birer tane, demirlidir. İçindeki mühimmat ve yakıt art arda patlar (`blast`: patlama sayısı, süre, yarıçap; lojistik gemisi 12 / 5 s / 60 m, yakıt deposu 5 / 2,5 s / 60 m). Patlamalar görüntüdür, komşu hedefe hasar vermez (§4).
 - **Onarım:** Girit Harekâtı'nda hasarlı (yıkılmamış) sabit hedefler artık §83'e göre görevler arasında onarılır (günde en çok canın %15'i; ağır hasarda yavaş). Yıkılan hedef yıkık kalır. §115'teki "düşman onarmaz" bu kuralla kalkmıştır.
@@ -2406,3 +2406,28 @@ Yalnız görünümdür; uçuş değerleri değişmez.
 - Hasar sırası aynıdır (§123): hedefin canı düştükçe uçaklar tek tek parçalanır. Yalnız görüntüdür.
 
 **Kabul testi:** `tests/test_girit_field.gd`.
+
+## 183. Deniz araçları: üç kat dayanıklılık, limana dönüş ve onarım (kullanıcı kararı, 24 Aralık 2026: "deniz araçları dayanıklılığını 3 katına çıkartalım; canı %60 altına inerse limana gitsin ve tamir olmaya başlasın; günlük %1 artsın; hasar alan gemi limana giderken daha yavaş ilerlesin; canı %20 altına inerse hayatta kalsın ve hangi konumda ise hareketsiz kalsın; yanma ve duman efektlerini gözden geçirelim")
+
+- **Can:** Girit'in gemi hedefleri üç kat dayanıklıdır (§123 tablosu): uçak gemisi 1800, fırkateyn 480, korvet 300, lojistik gemisi 180. Eski haritaların `patrol_ship` ve `base_ship` hedefleri değişmedi. Gemi yalnız canı sıfıra inince batar; aradaki eşikler gemiyi durdurur ama batırmaz.
+- **Limana dönüş:** devriyedeki geminin canı `return_below_percent` altına inince gemi devriyeyi bırakır: rota boyunca kısa yoldan rotanın başına, oradan liman yoluyla (`mission.json › ships › port`, en çok 6 nokta) limandaki yerine gider ve durur. Dönüş hızı seyir hızının `return_speed_factor` katıdır. Fırkateynlerin limanı kendi rıhtımıdır (rotanın başı, §137); uçak gemisi Marathi açığında demirler (9400, 3300), `corvette_1` Suda Deniz Üssü'ne (8700, 3640), `corvette_2` Kyriamadi'ye (27800, 5650) gider.
+- **Hareketsiz gemi:** canı `immobile_below_percent` altına inen gemi nerede olursa olsun (denizde, dönüş yolunda, limanda) olduğu yerde kalır; batmaz, hedef olmayı sürdürür. Yeri bölge kaydına yazılır, sonraki görevde de oradadır.
+- **Onarım:** gemiler §83 yerine kendi kuralıyla onarılır: her üs gününde tam canın `repair_percent_per_day` yüzdesi (en az 1 can). Batık onarılmaz. Görev sırasında onarım yoktur (gün yalnız görev bitince geçer, §137).
+- **Görev başı:** canı dönüş eşiğinin altındaki gemi göreve limandaki yerinde, onarımda başlar; eşiğin üstüne çıkınca devriyeye döner. Hareketsizlik eşiğinin altındaki gemi kaldığı yerde başlar; onarımla eşiği aşınca (denizde kaldıysa) sonraki görevde limanda görünür.
+- **Gemi savunması** değişmedi: canı %50 altına inen geminin füzeleri susar (§123).
+- **Hedef yazısı** durumu söyler: "limana dönüyor", "limanda onarımda", "hareketsiz". Dönüş durumu görev kaydına yazılır (askıdan dönülen görevde gemi yolunun kaldığı yerinden sürer).
+- **Yangın ve duman (gözden geçirme):** gemide yangın tek noktada ve gemiye göre çok küçüktü (uçak gemisinde zor seçiliyordu), hafif hasarda hiç duman yoktu. Artık hasar arttıkça güvertede daha çok noktada yanar: hafif hasarda (%75 altı) tek noktadan duman; orta hasarda (%50 altı) iki nokta, biri alevli; ağır hasarda (%25 altı) ve batarken üç nokta. Noktalar gemi boyunca `ship_fire_points` paylarındadır ve gemiyle birlikte gider. Alev boyu gemi boyunun `ship_fire_share` katıdır (en çok `ship_fire_max_scale` kat).
+
+| Değer | Dosya | Başlangıç |
+|---|---|---|
+| `return_below_percent` | `data/game_settings.json › naval_damage` | 60 |
+| `immobile_below_percent` | aynı | 20 |
+| `return_speed_factor` | aynı | 0,5 |
+| `repair_percent_per_day` | aynı | 1 |
+| `ship_fire_share` | `data/view3d.json › effects` | 0,14 |
+| `ship_fire_max_scale` | aynı | 16 |
+| `ship_fire_points` | aynı | 0; −0,28; 0,24 |
+
+- **Sayılar oyun değeridir:** günde %1 onarımla %20'deki bir gemi dönüş eşiğine 40 günde çıkar; oynanarak dengelenmedi.
+
+**Kabul testi:** `tests/test_naval_damage.gd`.

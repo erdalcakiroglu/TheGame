@@ -230,12 +230,36 @@ static func daily_repair(hp: int, max_hp: int, rules: Dictionary) -> int:
 	return mini(max_hp - hp, maxi(1, roundi(gain)))
 
 
+## Bölgedeki deniz araçları (KURALLAR §183): devriye gemileri ve rıhtımdaki gemi hedefleri.
+static func ship_ids(catalog: RefCounted, world_id: String) -> Array:
+	var world: Dictionary = catalog.get_world(world_id)
+	if world.is_empty():
+		for mission in catalog.get_all_missions():
+			if str(mission.get("world_id", "")) == world_id:
+				world = mission
+				break
+	var ids := []
+	for spawn in world.get("object_spawns", []):
+		if str(spawn.get("ship_class", "")) != "" or str(spawn.get("part", "")).get_slice("/", 1) == "ships":
+			ids.append(str(spawn["id"]))
+	return ids
+
+
+## Geminin bir günde onarılan canı (§183): tam canın `repair_percent_per_day` yüzdesi, en az 1. Batık onarılmaz.
+static func daily_ship_repair(hp: int, max_hp: int, naval: Dictionary) -> int:
+	if hp <= 0 or hp >= max_hp or max_hp <= 0:
+		return 0
+	return mini(max_hp - hp, maxi(1, roundi(float(max_hp) * float(naval["repair_percent_per_day"]) / 100.0)))
+
+
 ## Bölge durumunu bir gün onarır (yerinde değiştirir). Parça hasarı (sensör, rampa) aynı miktarda azalır.
-static func repair_day(snapshot: Dictionary, hp_limits: Dictionary, rules: Dictionary) -> void:
+## `ships` ve `naval` verilmişse gemiler kendi kuralıyla (§183) onarılır.
+static func repair_day(snapshot: Dictionary, hp_limits: Dictionary, rules: Dictionary, ships: Array = [], naval: Dictionary = {}) -> void:
 	var targets: Dictionary = snapshot.get("targets", {})
 	for id in targets:
 		var item: Dictionary = targets[id]
-		var gain := daily_repair(int(item.get("hp", 0)), int(hp_limits.get(id, 0)), rules)
+		var gain := daily_ship_repair(int(item.get("hp", 0)), int(hp_limits.get(id, 0)), naval) if not naval.is_empty() and ships.has(str(id)) \
+			else daily_repair(int(item.get("hp", 0)), int(hp_limits.get(id, 0)), rules)
 		if gain <= 0:
 			continue
 		item["hp"] = int(item["hp"]) + gain

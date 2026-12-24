@@ -157,10 +157,11 @@ func launch_blast(at: Vector3, toward: Vector3) -> void:
 
 ## Büyütülmüş hedef için efekt çarpanı: alev boyu hedefin görünen boyunun `fire_size_share` kadarı olur, en çok
 ## `fire_max_scale` kat. `world_size` sahne birimidir; katmanın kendi ölçeği hesaba katılır. Ayar yoksa 1.
-func fire_scale_for(world_size: float) -> float:
+## `share_key`, `limit_key`: başka bir ölçü çifti (gemide `ship_fire_share`, `ship_fire_max_scale`).
+func fire_scale_for(world_size: float, share_key := "fire_size_share", limit_key := "fire_max_scale") -> float:
 	if fire.is_empty():
 		return 1.0
-	return clampf(world_size * float(fire["fire_size_share"]) / (FLAME_HEIGHT * scale.x), 1.0, float(fire["fire_max_scale"]))
+	return clampf(world_size * float(fire[share_key]) / (FLAME_HEIGHT * scale.x), 1.0, float(fire[limit_key]))
 
 
 ## Hedef yıkılırken büyük patlama. `size`: büyütülmüş hedefte efekt çarpanı (`fire_scale_for`).

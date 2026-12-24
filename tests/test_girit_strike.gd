@@ -123,7 +123,7 @@ func _init() -> void:
 	# Sabit hedefler onarılır, imha edilen geri gelmez (KURALLAR §83, §123).
 	var World := preload("res://scripts/systems/world_state.gd")
 	var limits: Dictionary = World.max_hps(catalog, "girit_strike")
-	_check(limits.size() == 97 and int(limits["patriot_souda"]) == 120 and int(limits["carrier_1"]) == 600, "onarım sınırları görevden okunur")
+	_check(limits.size() == 97 and int(limits["patriot_souda"]) == 120 and int(limits["carrier_1"]) == 1800, "onarım sınırları görevden okunur")
 	snapshot.targets["kastelli_tower_1"].hp = 40
 	World.repair_day(snapshot, limits, catalog.settings["enemy_repair"])
 	_check(int(snapshot.targets["kastelli_tower_1"].hp) > 40 and int(snapshot.targets["souda_nb_supply"].hp) == 0, "hasarlı onarılır, imha edilen kalır")

@@ -13,6 +13,11 @@ var _routes: Array[Curve2D] = []
 var _periods: Array[float] = []
 var _docks: Array[float] = []
 var _own: Array[bool] = []   # kendi rotasındaki gemi yarım tur kaydırılmaz
+## Hasarlı gemi kuralı (KURALLAR §183, `game_settings.json › naval_damage`); boşsa uygulanmaz.
+var rules := {}
+var _speeds: Array[float] = []   # seyir hızı (birim/sn)
+var _ports: Array = []           # rotanın başından limana giden yol (Curve2D); rotanın başı limansa null
+var _last := -1.0                # son `update` saati: limana dönen gemi geçen süre kadar ilerler
 
 
 ## route: harita verisindeki ortak rota; kendi rotasıyla dolaşan gemiler için boş olabilir.
@@ -39,11 +44,14 @@ func add_ship(ship: Node2D) -> void:
 	_periods.append(period)
 	_docks.append(dock_seconds)
 	_own.append(false)
+	_speeds.append(path.get_baked_length() / maxf(period - dock_seconds, 1.0))
+	_ports.append(null)
 
 
 ## Kendi kapalı rotasında rıhtıma uğramadan sabit hızla dolaşan gemi (§123).
 ## `dock` > 0 ise ilk nokta rıhtımdır (§137): gemi her turda oraya yanaşıp `dock` saniye bekler.
-func add_looping_ship(ship: Node2D, points: Array, speed: float, dock := 0.0) -> void:
+## `port`: rotanın ilk noktasından limandaki yerine giden noktalar (§183); boşsa liman rotanın ilk noktasıdır.
+func add_looping_ship(ship: Node2D, points: Array, speed: float, dock := 0.0, port: Array = []) -> void:
 	var path := Curve2D.new()
 	var count := points.size()
 	for i in count + 1:
@@ -57,6 +65,14 @@ func add_looping_ship(ship: Node2D, points: Array, speed: float, dock := 0.0) ->
 	_periods.append(path.get_baked_length() / speed + dock)
 	_docks.append(dock if dock > 0.0 else -1.0)   # -1: rıhtım yok
 	_own.append(true)
+	_speeds.append(speed)
+	var lane: Curve2D = null
+	if not port.is_empty():
+		lane = Curve2D.new()
+		lane.add_point(Vector2(points[0][0], points[0][1]))
+		for point: Array in port:
+			lane.add_point(Vector2(point[0], point[1]))
+	_ports.append(lane)
 
 
 ## Geminin kapalı rotası (denetim için).
@@ -74,24 +90,112 @@ func _ramp(index: int) -> float:
 	return 0.0 if _docks[index] < 0.0 else minf(RAMP_SECONDS, (_periods[index] - _docks[index]) * 0.25)
 
 
-## Bütün gemileri görev saatine göre yerleştirir. Batan gemi olduğu yerde kalır.
+## Geminin devriyedeki yeri: rota boyunca uzaklık (birim), görev saatinden.
+func _patrol_at(index: int, elapsed: float) -> float:
+	var travel := _periods[index] - maxf(_docks[index], 0.0)
+	var ramp := _ramp(index)
+	var t := minf(_time(index, elapsed), travel)
+	var distance := t - ramp * 0.5
+	if ramp > 0.0 and t < ramp:
+		distance = t * t / (2.0 * ramp)
+	elif ramp > 0.0 and t > travel - ramp:
+		distance = travel - ramp - (travel - t) ** 2 / (2.0 * ramp)
+	return _routes[index].get_baked_length() * distance / (travel - ramp)
+
+
+## Geminin limandaki yeri ve baş yönü.
+func berth(index: int) -> Array:
+	var lane: Curve2D = _ports[index]
+	if lane != null:
+		var length := lane.get_baked_length()
+		return [lane.sample_baked(length), lane.sample_baked(maxf(0.0, length - 3.0)).direction_to(lane.sample_baked(length))]
+	var path := _routes[index]
+	return [path.sample_baked(0), path.sample_baked(0).direction_to(path.sample_baked(3))]
+
+
+## Görev başında (bölge durumu yazıldıktan sonra) çağrılır: canı `return_below_percent` altındaki gemi limanda
+## onarımdadır; `immobile_below_percent` altındaki, kaldığı yerde hareketsizdir (§183).
+func settle() -> void:
+	if rules.is_empty():
+		return
+	for i in ships.size():
+		var ship: Node2D = ships[i]
+		if ship.is_disabled:
+			continue
+		var share := 100.0 * float(ship.hp) / float(ship.max_hp)
+		if share < float(rules["immobile_below_percent"]):
+			ship.nav_mode = "adrift"
+		elif share < float(rules["return_below_percent"]):
+			ship.nav_mode = "docked"
+			var place := berth(i)
+			ship.position = place[0]
+			ship.facing = place[1]
+		else:
+			ship.nav_mode = ""
+		ship.sailing = false
+		for defense in ship.onboard_defenses:
+			defense.follow_host()
+
+
+## Hasarlı gemi rota boyunca kısa yoldan rotanın başına, oradan limana gider; hızı düşüktür.
+func _sail_home(index: int, delta: float) -> void:
+	var ship: Node2D = ships[index]
+	var path := _routes[index]
+	var length := path.get_baked_length()
+	var step := _speeds[index] * float(rules["return_speed_factor"]) * delta
+	ship.sailing = true
+	if ship.nav_at >= 0.0:   # rota üstünde
+		var way := -1.0 if ship.nav_at <= length * 0.5 else 1.0
+		ship.nav_at += way * step
+		if ship.nav_at > 0.0 and ship.nav_at < length:
+			ship.position = path.sample_baked(ship.nav_at)
+			ship.facing = path.sample_baked(clampf(ship.nav_at - 3.0 * way, 0.0, length)).direction_to(path.sample_baked(clampf(ship.nav_at + 3.0 * way, 0.0, length)))
+			return
+		ship.nav_at = -1.0
+		ship.nav_port = 0.0
+		step = 0.0
+	var lane: Curve2D = _ports[index]
+	ship.nav_port += step
+	if lane == null or ship.nav_port >= lane.get_baked_length():
+		var place := berth(index)
+		ship.position = place[0]
+		ship.facing = place[1]
+		ship.nav_mode = "docked"
+		ship.sailing = false
+		return
+	ship.position = lane.sample_baked(ship.nav_port)
+	ship.facing = lane.sample_baked(maxf(0.0, ship.nav_port - 3.0)).direction_to(lane.sample_baked(ship.nav_port + 3.0))
+
+
+## Bütün gemileri görev saatine göre yerleştirir. Batan gemi olduğu yerde kalır. Hasarlı gemi (§183) devriyeyi
+## bırakır: limana döner, limanda ya da hareketsiz kaldığı yerde bekler.
 func update(elapsed: float) -> void:
+	var delta := maxf(0.0, elapsed - _last) if _last >= 0.0 else 0.0
+	_last = elapsed
 	for i in ships.size():
 		var ship: Node2D = ships[i]
 		var travel := _periods[i] - maxf(_docks[i], 0.0)
-		var ramp := _ramp(i)
 		var time := _time(i, elapsed)
+		if not rules.is_empty() and not ship.is_disabled:
+			var share := 100.0 * float(ship.hp) / float(ship.max_hp)
+			if ship.nav_mode != "adrift" and share < float(rules["immobile_below_percent"]):
+				ship.nav_mode = "adrift"
+			elif ship.nav_mode == "" and share < float(rules["return_below_percent"]):
+				ship.nav_mode = "return"
+				ship.nav_at = clampf(_patrol_at(i, elapsed), 0.001, _routes[i].get_baked_length() - 0.001)
+		if ship.nav_mode != "" and not ship.is_disabled:
+			if ship.nav_mode == "return":
+				_sail_home(i, delta)
+			else:
+				ship.sailing = false
+			for defense in ship.onboard_defenses:
+				defense.follow_host()
+			continue
 		ship.sailing = time < travel and not ship.is_disabled
 		if not ship.is_disabled:
 			var path := _routes[i]
 			var length := path.get_baked_length()
-			var t := minf(time, travel)
-			var distance := t - ramp * 0.5
-			if ramp > 0.0 and t < ramp:
-				distance = t * t / (2.0 * ramp)
-			elif ramp > 0.0 and t > travel - ramp:
-				distance = travel - ramp - (travel - t) ** 2 / (2.0 * ramp)
-			var at := length * distance / (travel - ramp)
+			var at := _patrol_at(i, elapsed)
 			ship.position = path.sample_baked(at)
 			ship.facing = path.sample_baked(maxf(0, at - 3)).direction_to(path.sample_baked(minf(length, at + 3)))
 			if not ship.sailing:
@@ -103,6 +207,8 @@ func update(elapsed: float) -> void:
 
 ## Seyir hızının en yüksek hıza oranı (0–1); kalkış ve yanaşmada düşer. Dümen suyu görünümü kullanır.
 func throttle(index: int, elapsed: float) -> float:
+	if ships[index].nav_mode != "":
+		return float(rules.get("return_speed_factor", 0.5)) if ships[index].nav_mode == "return" else 0.0
 	var ramp := _ramp(index)
 	if ramp <= 0.0:
 		return 1.0

@@ -551,11 +551,12 @@ func _setup_naval_patrol(map_data: Dictionary) -> void:
 	if ships.is_empty():
 		return
 	naval_patrol = NavalPatrol.new(route)
+	naval_patrol.rules = catalog.settings.get("naval_damage", {})
 	for ship in ships:
 		if ship.route.is_empty():
 			naval_patrol.add_ship(ship)
 		else:
-			naval_patrol.add_looping_ship(ship, ship.route, ship.route_speed, ship.route_dock)
+			naval_patrol.add_looping_ship(ship, ship.route, ship.route_speed, ship.route_dock, ship.route_port)
 	naval_patrol.update(0.0)
 
 
@@ -584,6 +585,7 @@ func _spawn_ground_objects(mission_data: Dictionary) -> void:
 		obj.route = spawn.get("route", [])
 		obj.route_speed = float(spawn.get("speed", 0.0))
 		obj.route_dock = float(spawn.get("dock_seconds", 0.0))
+		obj.route_port = spawn.get("port", [])
 		var visual: Dictionary = catalog.get_ground_target(str(spawn["target_id"]))["visual"]
 		if visual.has("size_m") and _unit_m > 0.0:   # gerçek ölçekli parça: boy metreden türer (KURALLAR §117)
 			obj.set_visual_size(float(visual["size_m"]) / _unit_m)
@@ -840,6 +842,8 @@ func apply_world() -> void:
 	if _controller.route != null:
 		_controller.route.restore(snapshot.get("routes", {}).get(mission_id, {}), false)
 	WorldState.apply(snapshot, _ground_objects, _fog, WorldState.confirmed_ids(catalog, career.best_scores, world_id))
+	if naval_patrol != null:   # hasarlı gemi görev başında limanda ya da kaldığı yerdedir (§183)
+		naval_patrol.settle()
 	for defense in _onboard_defenses():
 		defense.follow_host()
 	_restoring = false

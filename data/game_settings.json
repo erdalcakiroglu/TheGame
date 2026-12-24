@@ -28,6 +28,7 @@
   ],
   "flight_feel": { "speed_change": 6.0, "orbit_entry_turn_share": 0.5, "loiter_radius_factor": 3 },
   "enemy_repair": { "percent_per_day": 15, "damage_slowdown": 0.6 },
+  "naval_damage": { "return_below_percent": 60, "immobile_below_percent": 20, "return_speed_factor": 0.5, "repair_percent_per_day": 1 },
   "economy_settings": { "starting_credits": 10000, "daily_credits": 100, "credits_per_score_point": 1, "repair_cost_per_hp": 2 },
   "wind_settings": { "speed_effect_per_unit": 0.005, "min_speed_factor": 0.5 },
   "defense_degrade": { "sensor_share": 0.5, "part_hp_share": 0.5, "range_loss": 0.5, "interval_gain": 1.0, "lock_gain": 1.0 },

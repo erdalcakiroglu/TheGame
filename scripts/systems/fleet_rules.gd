@@ -166,7 +166,8 @@ static func advance_day(state: RefCounted, catalog: RefCounted) -> void:
 	var repair: Dictionary = catalog.settings.get("enemy_repair", {})
 	if not repair.is_empty():
 		for world_id in state.worlds:
-			WorldState.repair_day(state.worlds[world_id], WorldState.max_hps(catalog, str(world_id)), repair)
+			WorldState.repair_day(state.worlds[world_id], WorldState.max_hps(catalog, str(world_id)), repair,
+				WorldState.ship_ids(catalog, str(world_id)), catalog.settings.get("naval_damage", {}))
 			WorldState.redeploy_day(state.worlds[world_id], catalog, str(world_id), repair)
 
 
