@@ -232,6 +232,8 @@ func _turn_into(vehicle: Dictionary, node: int, lanes: Dictionary) -> void:
 	var next: Array = options[_rng.randi_range(0, options.size() - 1)]
 	vehicle["edge"] = next[0]
 	vehicle["dir"] = next[1]
+	if _planner.edges[next[0]].get("tunnel", false):   # tünele giren araç aynı karede gizlenir (bir kare görünmez)
+		vehicle["node"].visible = false
 	vehicle["at"] = 0.0 if next[1] > 0 else _length(next[0])
 
 

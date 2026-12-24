@@ -233,9 +233,14 @@ func _restore_wreck(data: Dictionary) -> void:
 
 ## Kayıttaki canı yazar. `disabled` sinyali yayılmaz: hedef bu oturumda vurulmadı, ses ve patlama yinelenmez.
 func from_save(data: Dictionary) -> void:
-	if data.has("position"):
-		position = Vector2(float(data["position"][0]), float(data["position"][1]))
 	_patrol_travelled = float(data.get("patrol_travelled", 0.0))
+	var length := _patrol_from.distance_to(_patrol_to)
+	if ship_class == "" and patrol_speed > 0.0 and length > 0.0:
+		# Devriye gezen hedef, kaydedilen ilerleme payıyla görevin bugünkü hattına oturur: güzergâh paketle
+		# değiştiyse (§194) eski kayıt onu yolun dışında bırakmaz.
+		position = _patrol_from.lerp(_patrol_to, pingpong(_patrol_travelled, length) / length)
+	elif data.has("position") and get_shape() != "bridge":   # köprü, görev paketindeki yerinde durur
+		position = Vector2(float(data["position"][0]), float(data["position"][1]))
 	nav_mode = ""
 	var nav: Variant = data.get("nav")
 	if nav is Array and nav.size() == 4 and str(nav[0]) in ["return", "docked", "adrift"]:

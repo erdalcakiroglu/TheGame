@@ -378,6 +378,10 @@ def main():
     known = {}   # tesviye edilmiş yol noktası → kot
     buried = bury(terrain, rule["depots"], rule["depot_yard"]) if "depots" in rule else set()   # yollardan önce: kol avluya bağlanır
     for name, start, end in rule["links"]:
+        if ": hub" in name and known and "hub_snap" in rule:   # kol, güzergâhı değişen ana yolun üstünden başlar (§194)
+            near = min(known, key=lambda p: math.dist(p, start))
+            if math.dist(near, start) <= rule["hub_snap"]:
+                start = list(near)
         path = route(terrain, rule, size, float(config["unit_m"]), start, end, areas)
         if not path:
             sys.exit("yol bulunamadi: " + name)

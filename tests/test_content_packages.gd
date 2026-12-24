@@ -77,7 +77,7 @@ func _init() -> void:
 		for point in road:
 			if heights.height(half + Vector2(point[0], point[1])) <= 0.0:
 				wet_points += 1
-	verify(plants.service_roads.size() == 47 and wet_points == 0 and plants.service_road_classes.size() == 47 and plants.road_tunnels.size() == 16, "47 yol parçası, 16 tünel (§171–§173, §181, §193), hepsi karada (%d denizde)" % wet_points)
+	verify(plants.service_roads.size() == 48 and wet_points == 0 and plants.service_road_classes.size() == 48 and plants.road_tunnels.size() == 16, "48 yol parçası, 16 tünel (§171–§173, §181, §193–§194), hepsi karada (%d denizde)" % wet_points)
 	plants.service_road_classes[0] = "canal"
 	verify(not Packages.vegetation_valid(plants), "Bilinmeyen yol sınıfı reddedilir")
 	plants = catalog.get_map("girit").vegetation.duplicate(true)

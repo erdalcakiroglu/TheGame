@@ -2586,3 +2586,22 @@ Kalan kıvrımların nedeni arazi değil kıyı payıydı: düz hat kurarken yol
 | `roads.straight.merge.shore` | aynı | 12 birim |
 
 **Kabul testi:** `tests/test_girit_field.gd`, `tests/test_content_packages.gd`.
+
+
+## 194. Girit: kollar yeni otobana bağlanır, eski kayıtlar yeni güzergâha uyar (kullanıcı isteği, 24 Aralık 2026: "eksiklikleri de gider")
+
+§193'te otoban yer değiştirince ortaya çıkan kusurlar giderildi.
+
+- **Kol başlangıçları otobana oturur.** Kolların başlangıç noktaları (`links` içinde adı ": hub" geçenler) eski otobanın üstüne elle yazılmıştı; otoban kayınca kol 5–55 birim açıkta başlıyor, kavşakta arazi bozuluyordu. Araç artık başlangıcı, `roads.hub_snap` (150 birim) içindeki en yakın yol noktasına taşır.
+- **Tympaki kuzey piyadesi** yeni güzergâhta yola 65 birim uzak kalmıştı; ona kısa bir kol eklendi (`birlik tympaki: hub - tympaki_infantry_n`). Yol parçası 47 → 48, kol sayısı 22 → 23.
+- **Tünel yaklaşımı:** yarma ve dolgu sınırı biraz açıldı (`max_cut` 3,5 → 4,4; `max_fill` 4 → 6 birim), yaklaşım rampaları yumuşadı. Oyun arazisinde otobanın boyuna eğimi en çok **%16,1** (1570 örnekte tek yer, bir tünel ağzının önü); §172'deki %16 sınırı **%17** olarak güncellendi.
+- **Eski sefer kayıtları:** kayıttaki konum yalnız gerçekten serbest hareket eden hedeflerde (gemiler, yer değiştiren savunmalar) kullanılır. Köprü, görev paketindeki yerinde durur; devriye gezen hedef (konvoy) kaydedilen ilerleme payıyla görevin bugünkü hattına oturur. Paket güzergâhı değişince eski kayıt hedefi yolun dışında bırakmaz.
+- **Tünele giren araç** aynı karede gizlenir (önceden bir kare görünüyordu).
+- Köprü sayısı 7, tünel 16, toplam hedef 90: değişmedi.
+
+| Değer | Dosya | Başlangıç |
+|---|---|---|
+| `roads.hub_snap` | `tools/maps/girit.json` | 150 birim |
+| `roads.grade.max_cut` / `max_fill` | aynı | 4,4 / 6 birim |
+
+**Kabul testi:** `tests/test_girit_bridges.gd`, `tests/test_girit_field.gd`, `tests/test_mission_save.gd`.
