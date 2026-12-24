@@ -55,6 +55,14 @@
     {"id": "tor_kyriamadi", "defense_id": "tor_m1", "position": [27040, 5290]},
     {"id": "s300_south", "defense_id": "s300", "position": [10140, 5260]}
   ],
+  "field_targets": [
+    {"id": "depot_souda", "target_id": "mountain_depot", "position": [8090, 3960], "facing_deg": 150},
+    {"id": "depot_s300", "target_id": "mountain_depot", "position": [10090, 5680], "facing_deg": 30},
+    {"id": "depot_kastelli", "target_id": "mountain_depot", "position": [19020, 6580], "facing_deg": 180},
+    {"id": "depot_tympaki", "target_id": "mountain_depot", "position": [14800, 8950], "facing_deg": 330},
+    {"id": "convoy_west", "target_id": "convoy", "position": [9960, 5136], "patrol": {"to": [10540, 5136], "speed": 2.2}},
+    {"id": "convoy_east", "target_id": "convoy", "position": [18367, 6640], "patrol": {"to": [18604, 6749], "speed": 2.2}}
+  ],
   "scenery": [
     {"id": "s300_tanks_w", "kind": "tank_battery", "position": [9800, 5330], "facing_deg": 350, "target_id": "tank", "tank": "leopard"},
     {"id": "s300_tanks_e", "kind": "tank_battery", "position": [10620, 5500], "facing_deg": 10, "target_id": "tank", "tank": "abrams"},

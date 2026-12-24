@@ -565,15 +565,17 @@ func _mission(pack: Dictionary) -> Dictionary:
 		"free_flight":
 			m.free_flight = true
 			# İsteğe bağlı: haritanın yer ve deniz unsurları etkin gelir (KURALLAR §159); puansızdır, hasar kalıcı değildir.
-			if spec.has("targets") or spec.has("ships") or spec.has("defenses") or spec.has("scenery"):
+			if spec.has("targets") or spec.has("ships") or spec.has("defenses") or spec.has("scenery") or spec.has("field_targets"):
 				var free_spawns := _targets(spec.get("targets"), map) if spec.has("targets") else []
 				var free_ships: Variant = _ships(spec.get("ships", []), map)
 				var free_defenses: Variant = _defenses(spec.get("defenses", []), map)
 				var free_units: Variant = _scenery(spec.get("scenery", []), map)
-				if (spec.has("targets") and free_spawns.is_empty()) or free_ships == null or free_defenses == null or free_units == null:
+				var free_field: Variant = _field_targets(spec.get("field_targets", []), map)
+				if (spec.has("targets") and free_spawns.is_empty()) or free_ships == null or free_defenses == null or free_units == null \
+						or free_field == null:
 					return {}
 				m.scenery = free_units
-				m.object_spawns = free_spawns + free_ships + _unit_targets(free_units)
+				m.object_spawns = free_spawns + free_ships + _unit_targets(free_units) + free_field
 				m.air_defense_spawns = free_defenses
 		"route":
 			var points: Variant = spec.get("points")
@@ -592,10 +594,12 @@ func _mission(pack: Dictionary) -> Dictionary:
 			var ships: Variant = _ships(spec.get("ships", []), map)
 			var defenses: Variant = _defenses(spec.get("defenses", []), map)
 			var units: Variant = _scenery(spec.get("scenery", []), map)
-			if spawns.is_empty() or ships == null or defenses == null or units == null or not _number(spec.get("reward_multiplier", 1.0), 0.1, 10.0):
+			var field: Variant = _field_targets(spec.get("field_targets", []), map)
+			if spawns.is_empty() or ships == null or defenses == null or units == null or field == null \
+					or not _number(spec.get("reward_multiplier", 1.0), 0.1, 10.0):
 				return {}
 			m.objective = "strike"
-			m.object_spawns = spawns + ships + _unit_targets(units)
+			m.object_spawns = spawns + ships + _unit_targets(units) + field
 			m.air_defense_spawns = defenses
 			m.scenery = units
 			m.world_id = pack.id
@@ -750,6 +754,33 @@ static func _unit_targets(units: Array) -> Array:
 			spawns.append({"id": "%s_%d" % [unit.id, index + 1], "target_id": unit.target_id,
 				"part": "%s%s/%d" % [FIELD_PART, unit.id, index], "position": [at.x, at.y]})
 			index += 1
+	return spawns
+
+
+## Arazideki serbest hedefler (KURALLAR §179): dağ deposu, yolda gidip gelen konvoy. Üs parçasına bağlı değildir.
+## [{id, target_id, position, facing_deg?, patrol?: {to: [x, y], speed}}]. Geçersizse null.
+func _field_targets(list: Variant, map: Dictionary) -> Variant:
+	if not list is Array or list.size() > 16:
+		return null
+	var seen := {}
+	var spawns := []
+	for item: Variant in list:
+		if not item is Dictionary or not _id(item.get("id")) or not _id(item.get("target_id")) or seen.has(item.id) \
+				or not _point(item.get("position"), map.world_size) or not _number(item.get("facing_deg", 180.0), 0.0, 360.0):
+			return null
+		for key: String in item.keys():
+			if key not in ["id", "target_id", "position", "facing_deg", "patrol"]:
+				return null
+		seen[item.id] = true
+		var spawn := {"id": item.id, "target_id": item.target_id, "position": item.position.duplicate(),
+			"facing_deg": float(item.get("facing_deg", 180.0))}
+		if item.has("patrol"):
+			var patrol: Variant = item.patrol
+			if not patrol is Dictionary or patrol.size() != 2 or not _point(patrol.get("to"), map.world_size) \
+					or not _number(patrol.get("speed"), 0.1, 40.0) or patrol.to == item.position:
+				return null
+			spawn["patrol"] = {"to": patrol.to.duplicate(), "speed": float(patrol.speed)}
+		spawns.append(spawn)
 	return spawns
 
 

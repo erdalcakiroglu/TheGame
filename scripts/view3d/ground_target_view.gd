@@ -163,7 +163,8 @@ func show_damage(state_index: int, hp: int) -> void:
 		label.modulate = Color.WHITE
 	# Orta hasardan itibaren tüter; yıkılınca yoğun kara duman ve alev.
 	if state_index >= 2:
-		_effects.set_smoke(target.instance_id, get_aim_point() / effects_scale if real_scale > 0.0 else global_position + Vector3(0, 8, 0), state_index - 1)
+		_effects.set_smoke(target.instance_id, get_aim_point() / effects_scale if real_scale > 0.0 else global_position + Vector3(0, 8, 0), state_index - 1,
+			_effects.fire_scale_for(get_view_size()))
 
 
 

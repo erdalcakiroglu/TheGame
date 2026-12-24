@@ -178,7 +178,7 @@ func show_damage(state_index: int, hp: int) -> void:
 		label.modulate = Color.WHITE
 		_ruin(_nodes.size() * (target.max_hp - hp) / target.max_hp)
 	if state_index >= 2 and is_inside_tree():
-		_effects.set_smoke(target.instance_id, get_aim_point() / _effects_scale, state_index - 1)
+		_effects.set_smoke(target.instance_id, get_aim_point() / _effects_scale, state_index - 1, _effects.fire_scale_for(get_view_size()))
 
 
 ## İmha görüntüsü: parçalar kararır; yapı çöker, uçak yana yatar, gemi batar, pistte krater açılır.

@@ -3,12 +3,16 @@ extends "res://scripts/view3d/base_part_view.gd"
 ## `naval_traffic.gd` verir. Efektler üs parçaları gibi küçültülmüş katmanda çizilir. Oyun durumunu değiştirmez.
 
 
+const DECK_SHARE := 0.05   # güverte yüksekliği / gemi boyu (çizim ölçeğinde)
+
+
 func setup_ship(ground_object: Node2D, hull: Node3D, size: float, effects: Node3D, effects_scale: float, metre: float) -> void:
 	target = ground_object
 	_effects = effects
 	_effects_scale = effects_scale
 	_metre = metre
 	_span = size
+	_top = size * DECK_SHARE / 0.6   # nişan ve yangın noktası güvertede (yoksa boyun %30'u kadar yukarıda, havada kalır)
 	_kind = "ships"
 	_model = hull
 	_nodes = [hull]
@@ -22,7 +26,7 @@ func setup_ship(ground_object: Node2D, hull: Node3D, size: float, effects: Node3
 func update(_game_delta: float) -> void:
 	visible = target.visible
 	if shown_state >= 2 and is_inside_tree():
-		_effects.set_smoke(target.instance_id, get_aim_point() / _effects_scale, shown_state - 1)
+		_effects.set_smoke(target.instance_id, get_aim_point() / _effects_scale, shown_state - 1, _effects.fire_scale_for(get_view_size()))
 
 
 ## Gemi kararır; yana yatıp batması konumla birlikte `naval_traffic.gd`'de.

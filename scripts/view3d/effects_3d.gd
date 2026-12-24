@@ -7,6 +7,7 @@ const Models := preload("res://scripts/view3d/models.gd")
 const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 
 const POWERED_SHAPES := ["missile", "rocket", "som", "pac3", "48n6"]   # motorlu biçimler: alev ve duman izi; ötekiler (MAM, bomba) süzülür
+const FLAME_HEIGHT := 23.0   # tam hasarlı kaynağın ana alev boyu (katman birimi)
 const STORE_LENGTH := 8.5   # kanat altı biçimi (1 birim boy) uçarken bu boya büyür: uzaktan seçilsin
 
 const SMOKE_INTERVAL := 0.28
@@ -19,6 +20,9 @@ var ground_height := Callable()   # Vector2 -> zemin yüksekliği; yanık izi ve
 
 var run_while_paused := false
 var drift := Vector3(4.5, 0, 0)   # dumanın rüzgarla sürüklenme hızı
+## Büyütülmüş çizilen hedefte alev, duman ve patlama hedefle orantılı büyür (KURALLAR §178): `view3d.json › effects`.
+var fire := {}
+var _gain := 1.0   # şu an üretilen parçacıkların boyut çarpanı
 
 var _clock: RefCounted
 var _rng := RandomNumberGenerator.new()
@@ -151,35 +155,47 @@ func launch_blast(at: Vector3, toward: Vector3) -> void:
 			_rng.randf_range(2.0, 3.6), 6.0, 22.0, Color(0.86, 0.85, 0.82, 0.6))
 
 
-## Hedef yıkılırken büyük patlama.
-func explosion(at: Vector3) -> void:
-	_flash(at + Vector3(0, 8, 0), 60.0, 9.0)
+## Büyütülmüş hedef için efekt çarpanı: alev boyu hedefin görünen boyunun `fire_size_share` kadarı olur, en çok
+## `fire_max_scale` kat. `world_size` sahne birimidir; katmanın kendi ölçeği hesaba katılır. Ayar yoksa 1.
+func fire_scale_for(world_size: float) -> float:
+	if fire.is_empty():
+		return 1.0
+	return clampf(world_size * float(fire["fire_size_share"]) / (FLAME_HEIGHT * scale.x), 1.0, float(fire["fire_max_scale"]))
+
+
+## Hedef yıkılırken büyük patlama. `size`: büyütülmüş hedefte efekt çarpanı (`fire_scale_for`).
+func explosion(at: Vector3, size := 1.0) -> void:
+	_gain = size
+	_flash(at + Vector3(0, 8, 0) * size, 60.0, 9.0)
 	for i in 14:
-		_puff("fire", at + _jitter(14.0) + Vector3(0, 8, 0), _jitter(16.0) + Vector3(0, 14, 0),
+		_puff("fire", at + _jitter(14.0) + Vector3(0, 8, 0) * size, _jitter(16.0) + Vector3(0, 14, 0),
 			_rng.randf_range(0.5, 1.0), 10.0, 30.0, Color(1.0, _rng.randf_range(0.35, 0.75), 0.1, 0.95))
 	for i in 16:
-		_puff("smoke", at + _jitter(18.0) + Vector3(0, 8, 0), _jitter(10.0) + Vector3(0, _rng.randf_range(8, 22), 0),
+		_puff("smoke", at + _jitter(18.0) + Vector3(0, 8, 0) * size, _jitter(10.0) + Vector3(0, _rng.randf_range(8, 22), 0),
 			_rng.randf_range(2.0, 4.0), 12.0, 42.0, Color(0.1, 0.09, 0.085, 0.75))
-	_sparks(at + Vector3(0, 6, 0), 26, 60.0)
+	_sparks(at + Vector3(0, 6, 0) * size, 26, 60.0)
 	var floor_y := _floor(at)
-	if at.y - floor_y < 16.0 and floor_y > 0.5:   # yerdeki patlama (havada veya denizde iz kalmaz)
-		_shockwave(Vector3(at.x, floor_y + 2.0, at.z), 75.0)
-		_scorch(Vector3(at.x, floor_y, at.z), 42.0)
-	_debris(at + Vector3(0, 5, 0), 18)
+	if at.y - floor_y < 16.0 * size and floor_y > 0.5:   # yerdeki patlama (havada veya denizde iz kalmaz)
+		_shockwave(Vector3(at.x, floor_y + 2.0, at.z), 75.0 * size)
+		_scorch(Vector3(at.x, floor_y, at.z), 42.0 * size)
+	_debris(at + Vector3(0, 5, 0) * size, 18)
+	_gain = 1.0
 	blasted.emit(at, 1.0)
 
 
-## İsabet: kısa alev ve kıvılcım.
-func impact(at: Vector3) -> void:
-	_flash(at + Vector3(0, 6, 0), 40.0, 5.0)
+## İsabet: kısa alev ve kıvılcım. `size`: büyütülmüş hedefte efekt çarpanı.
+func impact(at: Vector3, size := 1.0) -> void:
+	_gain = size
+	_flash(at + Vector3(0, 6, 0) * size, 40.0, 5.0)
 	for i in 7:
-		_puff("fire", at + _jitter(6.0) + Vector3(0, 5, 0), _jitter(10.0) + Vector3(0, 9, 0),
+		_puff("fire", at + _jitter(6.0) + Vector3(0, 5, 0) * size, _jitter(10.0) + Vector3(0, 9, 0),
 			_rng.randf_range(0.3, 0.6), 6.0, 18.0, Color(1.0, _rng.randf_range(0.45, 0.8), 0.15, 0.95))
 	for i in 6:
-		_puff("smoke", at + _jitter(8.0) + Vector3(0, 5, 0), _jitter(7.0) + Vector3(0, 10, 0),
+		_puff("smoke", at + _jitter(8.0) + Vector3(0, 5, 0) * size, _jitter(7.0) + Vector3(0, 10, 0),
 			_rng.randf_range(1.2, 2.2), 7.0, 22.0, Color(0.2, 0.18, 0.16, 0.65))
-	_sparks(at + Vector3(0, 4, 0), 12, 42.0)
-	_debris(at + Vector3(0, 3, 0), 6)
+	_sparks(at + Vector3(0, 4, 0) * size, 12, 42.0)
+	_debris(at + Vector3(0, 3, 0) * size, 6)
+	_gain = 1.0
 	blasted.emit(at, 0.55)
 
 
@@ -212,11 +228,12 @@ func scorch_count() -> int:
 
 
 ## Hareketli hedef konumunu her karede bildirir. Yalnız artan hasar yeniden tutuşturur.
-func set_smoke(key: String, at: Vector3, level: int) -> void:
+func set_smoke(key: String, at: Vector3, level: int, size := 1.0) -> void:
 	if not _smokes.has(key):
 		_smokes[key] = {"level": 0, "flames": [], "light": null, "age": 0.0, "wait": 0.0}
 	var source: Dictionary = _smokes[key]
 	source.position = at
+	source.size = size
 	if level > source.level:
 		source.age = 0.0
 		source.wait = 0.0
@@ -236,12 +253,14 @@ func depot_blast(key: String) -> void:
 		_smokes[key].depot = true
 
 
-func fuel_blast(at: Vector3) -> void:
+func fuel_blast(at: Vector3, size := 1.0) -> void:
+	_gain = size
 	_flash(at + Vector3.UP * 7, 46, 8)
 	for i in 18:
 		_puff("fire", at + _jitter(5), _jitter(6) + Vector3.UP * _rng.randf_range(10, 26),
 			_rng.randf_range(0.75, 1.4), 9, 29, Color(1, 0.32, 0.04, 0.9))
 	_sparks(at, 20, 36)
+	_gain = 1.0
 	blasted.emit(at, 0.6)
 
 
@@ -260,7 +279,8 @@ func _burn(source: Dictionary, delta: float) -> void:
 				impact(at + _jitter(10))
 	var duration := 10.0 if source.get("suppressed", false) else 6.0 * level
 	var heat := 1.0 - smoothstep(duration * 0.62, duration, age)
-	var strength := 0.48 + level * 0.24
+	var size: float = source.get("size", 1.0)
+	var strength := (0.48 + level * 0.24) * size
 	if heat > 0.0:
 		if source.light == null:
 			var lamp := OmniLight3D.new()
@@ -281,7 +301,7 @@ func _burn(source: Dictionary, delta: float) -> void:
 			source.flames.append(tongue)
 		for i in source.flames.size():
 			var flame: MeshInstance3D = source.flames[i]
-			var height := (24.0 if i == 0 else 16.0) * strength * (0.25 + 0.75 * heat)
+			var height := (FLAME_HEIGHT / 0.96 if i == 0 else 16.0) * strength * (0.25 + 0.75 * heat)
 			height *= 1.0 + sin(age * 8.0 + i * 1.9) * 0.13
 			var spread := Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * (0.0 if i == 0 else 5.0 * strength)
 			flame.position = at + spread + Vector3.UP * (height * 0.32 - 1.0)
@@ -301,13 +321,14 @@ func _burn(source: Dictionary, delta: float) -> void:
 	source.wait = SMOKE_INTERVAL * (0.68 + cooling * 2.5)
 	var shade := lerpf(0.15 - level * 0.035, 0.36, cooling)
 	var color := Color(shade, shade * 0.94, shade * 0.9, (0.68 + 0.06 * level) * (1.0 - cooling))
-	_puff("smoke", at + Vector3.UP * (3 + 7 * heat) + _jitter(2.5),
-		drift + Vector3(_jitter(2).x, _rng.randf_range(7, 11), _jitter(2).z),
-		_rng.randf_range(4, 6), 9 * strength, 35 * strength, color, 0.0, true)
+	var rise := sqrt(size)   # büyük duman daha yükseğe çıkar ama aynı hızla büyümez
+	_puff("smoke", at + Vector3.UP * (3 + 7 * heat) * size + _jitter(2.5 * size),
+		drift + Vector3(_jitter(2).x, _rng.randf_range(7, 11) * rise, _jitter(2).z),
+		_rng.randf_range(4, 6) * rise, 9 * strength, 35 * strength, color, 0.0, true)
 	if heat > 0.15:
 		for i in level:
-			_puff("spark", at + _jitter(4), drift * 0.6 + Vector3(_jitter(4).x, _rng.randf_range(10, 21), _jitter(4).z),
-				_rng.randf_range(0.7, 1.6), 1.3, 0.2, Color(1, 0.48, 0.09), 3.0)
+			_puff("spark", at + _jitter(4 * size), drift * 0.6 + Vector3(_jitter(4).x, _rng.randf_range(10, 21) * rise, _jitter(4).z),
+				_rng.randf_range(0.7, 1.6), 1.3 * rise, 0.2, Color(1, 0.48, 0.09), 3.0)
 
 
 func burn_ages() -> Dictionary:
@@ -529,11 +550,17 @@ func _puff(kind: String, at: Vector3, velocity: Vector3, life: float, from_size:
 		if kind == "fire" or kind == "spark" or kind == "exhaust":
 			material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		node.material_override = material
+	reach *= _gain
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.position = at
 	node.scale = Vector3(from_size, from_size, from_size)
 	add_child(node)
 	_puffs.append({"node": node, "age": 0.0, "life": life, "velocity": velocity, "gravity": gravity,
+	if _gain != 1.0:   # büyütülmüş hedef: parçacık boyu ve hızı birlikte büyür
+		velocity *= _gain
+		from_size *= _gain
+		to_size *= _gain
+		gravity *= _gain
 		"from": from_size, "to": to_size, "color": color, "kind": kind})
 
 
@@ -542,7 +569,7 @@ func _flash(at: Vector3, radius: float, energy: float) -> void:
 		energy *= 1.45
 	var light := OmniLight3D.new()
 	light.position = at
-	light.omni_range = radius * 2.0
+	light.omni_range = radius * 2.0 * _gain
 	light.light_color = Color(1.0, 0.66, 0.3)
 	light.light_energy = energy
 	add_child(light)

@@ -109,6 +109,19 @@ func populate(bounds: Rect2, sample: Callable, rules: Dictionary, clear: Array =
 	_height = Callable()
 
 
+## Trafik ağı için (§180): yolların sınıfları, tünelleri (dünya konumu) ve çizim ölçüleri.
+func road_classes() -> Array:
+	return _rules.get("service_road_classes", [])
+
+
+func road_tunnels() -> Array:
+	return _rules.get("road_tunnels", []).map(func(t): return [_origin + Vector2(t[0], t[1]), _origin + Vector2(t[2], t[3])])
+
+
+func road_style() -> Dictionary:
+	return _rules.get("service_road", {})
+
+
 ## Askerî servis yolları (KURALLAR §147): paketin verdiği çizgiler sık örneklenir, altlarına bitki dikilmez.
 ## Yalnız görüntüdür; oyun kuralını etkilemez.
 func _plan_service_roads(origin: Vector2) -> void:

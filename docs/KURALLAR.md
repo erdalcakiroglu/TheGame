@@ -2332,3 +2332,46 @@ Yalnız görünümdür; uçuş değerleri değişmez.
 - Kural: oyun duraklatılmışken hangarda bir seçim kabul edilirse oyun son çalışan hızında kendiliğinden sürer (`mission_scene.gd › _run_for_hangar`). Düşen uçağın yerine yedek seçme zaten böyleydi (§51).
 
 **Kabul testi:** `tests/test_mission_save.gd`.
+
+## 178. Girit: vurulan hedefte orantılı yangın ve duman (kullanıcı kararı, 24 Aralık 2026: "hedefin vurulma sonrası yangın ve duman efektleri")
+
+- Gerçek ölçekli haritada hedefler büyütülerek çizilir (§124), efekt katmanı ise küçültülmüştür (§117): yangın ve duman vardı ama hedefin yanında nokta kadar kalıyordu.
+- Kural: küçültülmüş katmanda alev boyu hedefin görünen boyunun `fire_size_share` katına getirilir; ölçek 1'den küçük olmaz, `fire_max_scale` ile sınırlıdır (`effects_3d.gd › fire_scale_for`). Duman, kıvılcım, isabet patlaması ve yakıt patlaması aynı ölçekle büyür; isabet toz bulutu `impact_max_scale` ile sınırlıdır.
+- Gemilerde yangın ve nişan noktası güvertededir (gemi boyunun %5'i yükseklikte); önceden boyun %30'u kadar yukarıda, havada duruyordu.
+- Eski haritalar etkilenmez (ölçek 1). Yalnız görüntüdür; hasar kuralı değişmez.
+
+| Değer (`data/view3d.json › effects`) | Başlangıç |
+|---|---|
+| `fire_size_share` | 0.25 |
+| `fire_max_scale` | 6 |
+| `impact_max_scale` | 3 |
+
+**Kabul testi:** `tests/test_girit_field.gd`, `tests/test_visuals.gd`.
+
+## 179. Girit: dağ depoları ve konvoylar (kullanıcı kararı, 24 Aralık 2026: "dağ içerisine gizlenmiş depolar; yollarda hareket eden kamyonlar, konvoylar")
+
+- Paket görevine yeni alan: `field_targets` — üs parçasına bağlı olmayan arazi hedefleri. Kayıt: `{id, target_id, position, facing_deg?, patrol?: {to, speed}}`; en çok 16. Taarruz ve serbest uçuş görevlerinde geçerlidir (`content_packages.gd › _field_targets`).
+- **Dağ deposu** (`mountain_depot`, §92 kuralları aynen): can 180, kaya zırhı 25, yalnız kapısının önündeki 110° yaydan görülür ve vurulur. Görev başında gizlidir; öteki Girit hedefleri gibi "bilinen tesis" değildir, uçak kapı yönünden görünce ortaya çıkar. Dört depo, her savunma kümesinin yakınındaki yamaçta: Souda, S-300 mevzii, Kastelli, Tympaki.
+- **Konvoy** (`convoy`, §65 kuralları aynen): can 90; otobanın düz bir kesiminde iki nokta arasında gidip gelir. İki konvoy: S-300 mevziinin kuzeyindeki kıyı otobanında (5,8 km) ve Kastelli'nin batısında (2,6 km). Hız 2,2 birim/sn (≈ 80 km/sa).
+- Görev hedefi sayısı 84'ten 90'a çıktı. Hasar öteki hedefler gibi harekât boyunca kalır.
+- Modeller öteki Girit kara hedefleri gibi büyütülmüş çizilir (eski harita ölçüsü: depo 40, konvoy 30 birim).
+
+**Kabul testi:** `tests/test_girit_field.gd`, `tests/test_girit_strike.gd`.
+
+## 180. Girit: yol trafiği (kullanıcı kararı, 24 Aralık 2026: "yollarda hareket eden kamyonlar")
+
+- Paket haritasının servis yollarında (otoban ve kollar, §147, §172) kamyon, tanker ve zırhlı araç dolaşır. §91'deki trafik sınıfı kullanılır; yol ağı paket yollarından kurulur (`package_roads.gd`): kol, bağlandığı yolu yol ağzında böler; köprü ve tünel ayrı yol parçasıdır.
+- Araçlar sağdan gider (otobanda kendi şeridinde), yol ağzında yeni yol seçer, çıkmazda geri döner. Tüneldeki araç çizilmez, öbür ağızdan çıkar. Köprü hedefi yıkılınca köprüden geçilmez; yıkılırken üstünde olan araç kaybolur. Yakına patlama düşünce araçlar hızlanır.
+- Yalnız görüntüdür: vurulamaz, kaydedilmez, oyun kuralını etkilemez. Yerleşim harita seed'inden gelir. Paket haritasında yürüyen asker yoktur.
+
+| Değer (`data/view3d.json › package_traffic`) | Başlangıç |
+|---|---|
+| `vehicles_per_km` | 0.45 |
+| `max_vehicles` | 80 |
+| `vehicle_scale` (eski harita ölçüsüne göre; şeride sığar) | 0.4 |
+| Hız: kamyon / tanker / zırhlı (birim/sn) | 2.0–2.6 / 1.8–2.3 / 2.2–3.0 |
+| `gap` (araç arası, birim) | 14 |
+| `blast_radius` (birim) | 60 |
+| `draw_distance` (birim) | 2600 |
+
+**Kabul testi:** `tests/test_girit_field.gd`.

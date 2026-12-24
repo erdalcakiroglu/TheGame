@@ -52,6 +52,7 @@ const SitePlan := preload("res://scripts/view3d/site_plan.gd")
 const RoadPlanner := preload("res://scripts/view3d/road_planner.gd")
 const RoadView := preload("res://scripts/view3d/road_view.gd")
 const RoadTraffic := preload("res://scripts/view3d/road_traffic.gd")
+const PackageRoads := preload("res://scripts/view3d/package_roads.gd")
 const NavalTraffic := preload("res://scripts/view3d/naval_traffic.gd")
 var basin_view: Node3D
 var naval_traffic: NavalTraffic
@@ -198,6 +199,7 @@ func _ready() -> void:
 	part_effects.setup(_clock, int(map_data["seed"]) + 11)
 	part_effects.scale = Vector3.ONE * _part_scale
 	part_effects.ground_height = func(point: Vector2) -> float: return terrain.get_surface(point * _part_scale) / _part_scale
+	part_effects.fire = view_settings["effects"]
 	aircraft_view = AircraftView.new()
 	aircraft_view.motion = view_settings["aircraft_motion"]
 	aircraft_view.vapor_settings = view_settings.get("jet_vapor", {})
@@ -372,6 +374,29 @@ func _clear_discs(mission_data: Dictionary) -> Array:
 	return discs
 
 
+## Paket haritasının servis yollarında araç trafiği (KURALLAR §180): yalnız görüntü. Köprü hedefi yıkılınca geçilmez.
+func _setup_package_traffic(mission_data: Dictionary, map_seed: int) -> void:
+	var nature: Node3D = world.vegetation
+	if nature == null or nature.get("road_paths") == null or nature.road_paths.is_empty() or not _view_settings.has("package_traffic"):
+		return
+	var bridges: Array = []
+	for item: Dictionary in mission_data.get("scenery", []):
+		if str(item["kind"]) != "bridge":
+			continue
+		var at := Vector2(item["position"][0], item["position"][1])
+		var half: Vector2 = SitePlan.facing(float(item["facing_deg"])) * float(item.get("span", _view_settings["scenery"]["bridge"]["span"])) * 0.5
+		var owner_part := Packages.FIELD_PART + str(item["id"])
+		var hit: Array = _ground_objects.filter(func(o): return o.part == owner_part)
+		bridges.append({"from": at - half, "to": at + half, "object": hit[0] if not hit.is_empty() else null})
+	var network := PackageRoads.new()
+	network.build(nature.road_paths, nature.road_classes(), nature.road_tunnels(), bridges, terrain.get_surface, nature.road_style())
+	traffic = RoadTraffic.new()
+	world.add_child(traffic)
+	traffic.build(network, terrain, _view_settings["package_traffic"], 1.0 / maxf(_unit_m, 1.0), map_seed + TRAFFIC_SALT, effects_3d.heat_material)
+	effects_3d.blasted.connect(func(at: Vector3, _power: float): traffic.alarm(at))
+	part_effects.blasted.connect(func(at: Vector3, _power: float): traffic.alarm(at * _part_scale))
+
+
 ## Bataryalar, yol yüzeyi ve trafik (yalnız görüntü).
 func _setup_scenery(mission_data: Dictionary, map_seed: int) -> void:
 	scenery = SceneryView.new()
@@ -379,6 +404,7 @@ func _setup_scenery(mission_data: Dictionary, map_seed: int) -> void:
 	scenery.build(mission_data.get("scenery", []), terrain, _view_settings["scenery"], float(_view_settings["model_scale"]), effects_3d.heat_material,
 		_view_settings["soldiers"])
 	if roads == null:
+		_setup_package_traffic(mission_data, map_seed)
 		return
 	var surface := RoadView.new()
 	world.add_child(surface)
@@ -1513,15 +1539,16 @@ func _on_attack_effect(result: Dictionary) -> void:
 		effects.miss(to)
 		return
 	view.show_damage(view.target.get_state_index(), view.target.hp)
+	var size: float = effects.fire_scale_for(view.get_view_size())   # büyütülmüş hedefte efekt de büyür (KURALLAR §178)
 	if result["target_disabled"]:
-		effects.explosion(at)
+		effects.explosion(at, size)
 		if view.target.target_id in ["depot", "mountain_depot"]:
 			effects.depot_blast(view.target.instance_id)
-		elif view.target.target_id == "base_fuel_tank":
-			effects.fuel_blast(at)
+		elif view.target.target_id in ["base_fuel_tank", "base_fuel_farm"]:
+			effects.fuel_blast(at, size)
 		_secondary_blasts(view, effects, at)
 	else:
-		effects.impact(to)
+		effects.impact(to, minf(size, float(_view_settings["effects"]["impact_max_scale"])))
 
 
 ## Mühimmat ya da akaryakıt taşıyan hedefin art arda patlamaları (KURALLAR §123): `ground_targets.json › blast`.

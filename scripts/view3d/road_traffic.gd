@@ -27,6 +27,7 @@ var _exits := {}           # düğüm → [yol sırası]: o düğümden çıkıl
 var _bodies: MultiMesh
 var _legs: MultiMesh
 var _time := 0.0
+var _scale := 1.0          # araç ölçeği (paket haritası, §180); uzunluk sabitleri de bununla çarpılır
 
 
 func build(planner: RefCounted, terrain: RefCounted, settings: Dictionary, unit: float, seed_value: int, heat: Material = null) -> void:
@@ -35,6 +36,7 @@ func build(planner: RefCounted, terrain: RefCounted, settings: Dictionary, unit:
 	_settings = settings
 	_unit = unit
 	_rng.seed = seed_value
+	_scale = float(settings.get("vehicle_scale", 1.0))
 	var open: Array = []
 	var length := 0.0
 	for i in planner.edges.size():
@@ -43,7 +45,7 @@ func build(planner: RefCounted, terrain: RefCounted, settings: Dictionary, unit:
 			if not _exits.has(id):
 				_exits[id] = []
 			_exits[id].append(i)
-		if edge["bridge"] == null and edge["convoy"] == null and _length(i) > 60.0:
+		if edge["bridge"] == null and edge["convoy"] == null and not edge.get("tunnel", false) and _length(i) > 60.0:
 			open.append(i)
 			length += _length(i)
 	if open.is_empty():
@@ -162,7 +164,7 @@ func update(game_delta: float, eye: Vector3, is_revealed: Callable) -> void:
 			vehicle["lane"] = _lane_offset(_planner.edges[vehicle["edge"]], at)
 			_place_vehicle(vehicle, 0.0)
 		vehicle["near"] = near
-		vehicle["node"].visible = near and is_revealed.call(at)
+		vehicle["node"].visible = near and not _planner.edges[vehicle["edge"]].get("tunnel", false) and is_revealed.call(at)
 	if game_delta > 0.0:
 		_drive(game_delta)
 		_walk(game_delta)
@@ -204,9 +206,9 @@ func _drive_one(vehicle: Dictionary, lane: Array, lanes: Dictionary, gap: float,
 	var length := _length(vehicle["edge"])
 	var node := int(edge["b"] if vehicle["dir"] > 0 else edge["a"])
 	var left: float = length - vehicle["at"] if vehicle["dir"] > 0 else vehicle["at"]
-	if left <= (STAND_OFF if _exits[node].size() == 1 else 0.0):
+	if left <= (STAND_OFF * _scale if _exits[node].size() == 1 else 0.0):
 		_turn_into(vehicle, node, lanes)
-	_place_vehicle(vehicle, step / TURN_PATH)
+	_place_vehicle(vehicle, step / (TURN_PATH * _scale))
 
 
 ## Yol ağzı: geldiği yol dışında açık bir yol seçer; yoksa döner.
@@ -238,7 +240,7 @@ func _lane_offset(edge: Dictionary, at: Vector2) -> float:
 	var half: float = _planner.half_width(str(edge["kind"]))
 	if edge["convoy"] != null and at.distance_to(edge["convoy"].position) < PULL_OVER:
 		return half + 3.5
-	return half * 0.48 if edge["kind"] == "main" else 0.0
+	return half * 0.48 if edge["kind"] in ["main", "motorway", "road"] else 0.0
 
 
 ## turn_limit: gösterilen yönün bu adımda dönebileceği açı (radyan): kavşakta ve dönüşte araç birden dönmez.
@@ -253,11 +255,12 @@ func _place_vehicle(vehicle: Dictionary, turn_limit: float) -> void:
 	var right := Vector2(-forward.y, forward.x)
 	vehicle["lane"] = move_toward(vehicle["lane"], _lane_offset(edge, here[0]), turn_limit * 3.0)
 	var at: Vector2 = here[0] + right * float(vehicle["lane"])
-	var front: float = RoadPlanner.sample(edge, vehicle["at"] + AXLE * vehicle["dir"])[1]
-	var back: float = RoadPlanner.sample(edge, vehicle["at"] - AXLE * vehicle["dir"])[1]
-	var ahead := Vector3(forward.x, (front - back) / (AXLE * 2.0), forward.y).normalized()
+	var axle := AXLE * _scale
+	var front: float = RoadPlanner.sample(edge, vehicle["at"] + axle * vehicle["dir"])[1]
+	var back: float = RoadPlanner.sample(edge, vehicle["at"] - axle * vehicle["dir"])[1]
+	var ahead := Vector3(forward.x, (front - back) / (axle * 2.0), forward.y).normalized()
 	var side := ahead.cross(Vector3.UP).normalized()
-	vehicle["node"].transform = Transform3D(Basis(side, side.cross(ahead), -ahead), Vector3(at.x, here[1], at.y))
+	vehicle["node"].transform = Transform3D(Basis(side, side.cross(ahead), -ahead).scaled(Vector3.ONE * _scale), Vector3(at.x, here[1], at.y))
 
 
 func _walk(delta: float) -> void:

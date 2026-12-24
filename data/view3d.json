@@ -44,6 +44,15 @@
       { "mesh": "armored", "share": 3, "speed": [24, 34] }
     ]
   },
+  "package_traffic": {
+    "vehicles_per_km": 0.45, "max_vehicles": 80, "walker_groups_per_km": 0, "max_walker_groups": 0, "walkers": [2, 4],
+    "vehicle_scale": 0.4, "draw_distance": 2600, "walker_distance": 0, "walk_speed": 0.35, "run_speed": 1.1, "gap": 14, "blast_radius": 60, "alarm_seconds": 14,
+    "kinds": [
+      { "mesh": "truck", "share": 5, "speed": [2.0, 2.6] },
+      { "mesh": "tanker", "share": 2, "speed": [1.8, 2.3] },
+      { "mesh": "armored", "share": 3, "speed": [2.2, 3.0] }
+    ]
+  },
   "scenery": {
     "bridge": { "half": [4, 6], "units": [], "span": 48, "width": 6.4, "truss_height": 2.4, "lift": 0.45, "collapse_deg": 18 },
     "draw_distance": 2600,
@@ -115,7 +124,7 @@
     "steady_pitch": 0.4, "yaw_share": 0.3, "strobe_period": 1.3, "strobe_flash": 0.05, "strobe_gap": 0.12,
     "beacon_period": 1.0, "beacon_flash": 0.14, "gear_seconds": 4.0, "gear_up_height": 12, "gear_leg_share": 0.75, "gear_door_share": 0.35 },
   "crash": { "fall_seconds": 3.0, "min_gravity": 15, "forward_share": 0.8, "drag": 0.35, "max_pitch": 1.1, "pitch_rate": 0.7, "roll_rate": 1.6 },
-  "effects": { "shake_offset": 1.8, "shake_range": 360, "shake_decay": 2.0, "dust_height": 8 },
+  "effects": { "fire_size_share": 0.25, "fire_max_scale": 6.0, "impact_max_scale": 3.0, "shake_offset": 1.8, "shake_range": 360, "shake_decay": 2.0, "dust_height": 8 },
   "model_scale": 2.5,
   "aircraft_scale": 2.0,
   "base_part_effects_unit_m": 1.2,
