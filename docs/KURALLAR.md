@@ -2505,3 +2505,18 @@ Neden: gemi canı %60'ın altında limana döner (§183), ama %50–60 arası "h
 - Bilinçli sonuç: "Büyük" mini harita %100 ölçekte artık tam boyuna ulaşamaz (altındaki kutu yer alır); "Normal" boy etkilenmez.
 
 **Kabul testi:** `tests/test_modern_hud.gd`.
+
+## 189. Vurulan araçta sıra: yangın, duman, kalıcı hasar görüntüsü (kullanıcı bildirimi, 24 Aralık 2026: "korvet vurulduktan sonra da çok sağlam görünüyor; tüm araçlar önce yangın, sonrasında duman, sonrasında hasarlı bir şekilde görünmeli")
+
+Neden: yangın efekti birkaç saniye alev ve yarım dakika kadar duman çıkarıp söner; gemide ardından hiçbir iz kalmıyordu. Canı %75'in üstünde kalan hedef (tek isabet almış korvet) ise hiç efekt göstermiyordu.
+
+- **Her isabette yangın:** canı azalan her hedef (gemi, üs parçası, kara hedefi) önce alevle yanar, alev sönünce duman tüter, duman da biter. Eskiden yalnız orta hasardan (canın yarısı) itibaren başlardı. Şiddet hasarla büyür (§178).
+- **Gemide** canı %75'in üstündeki isabette tek noktada küçük yangın çıkar; daha ağır hasarda §187'deki noktalar yanar. Gemi yangını ve dumanı `ship_burn_factor` kat uzun sürer. Yeni isabet sönmüş yangını yeniden başlatır. **§187'deki "onarılana kadar yanar" ifadesi geçersizdir:** yangın ve duman biter, kalıcı iz kalır.
+- **Kalıcı hasar görüntüsü (gemi):** yangın noktalarının çevresindeki üst yapı (köprü, baca, direk, silahlar) yanık renge döner ve öyle kalır; hasar arttıkça daha çok nokta kararır. Tekne ve güverte kararmaz. Yana yatma (§187) sürer. Canı tamamen dolan gemi eski görünümüne döner. Kara hedeflerinin hasar görünümü (§92 ve sonrası: aşınma, is, devrilen parçalar) ve üs parçalarının sırayla yıkılması (§123) zaten kalıcıdır, değişmedi.
+- Yalnız görünümdür; can, onarım ve savunma kuralları aynıdır.
+
+| Değer | Dosya | Başlangıç |
+|---|---|---|
+| `ship_burn_factor` | `data/view3d.json › effects` | 4 (ağır hasarda alev ~72 sn, ardından duman ~96 sn; oyun saniyesi) |
+
+**Kabul testi:** `tests/test_naval_damage.gd`.

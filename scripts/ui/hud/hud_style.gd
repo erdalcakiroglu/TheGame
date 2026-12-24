@@ -43,6 +43,7 @@ const GUIDE_IDS := ["off", "on"]
 const DEFAULT_GUIDES_ID := "off"
 const GUIDE_ALPHAS := [40, 70, 100]
 const DEFAULT_GUIDE_ALPHA := 100
+const COMPACT_BUTTON := Vector2(30, 22)   # dar sütun düğmesi (1080p referans)
 const MINIMAP_RADIUS := {"normal": 92.0, "large": 124.0}
 
 static var EDGE := 28                     # ekran kenar boşluğu
@@ -201,6 +202,15 @@ static func style_button(button: Button, color := DEFAULT) -> void:
 	button.add_theme_color_override("font_disabled_color", Color(SECONDARY, 0.4))
 	button.add_theme_color_override("font_outline_color", OUTLINE)
 	button.add_theme_constant_override("outline_size", maxi(1, px(3)))
+	if button.has_meta(&"hud_compact"):   # dar sütun düğmesi (yükseklik kademeleri)
+		button.add_theme_font_size_override("font_size", px(SMALL_SIZE - 3))
+		button.custom_minimum_size = Vector2(px(COMPACT_BUTTON.x), px(COMPACT_BUTTON.y))
+		for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var box := button.get_theme_stylebox(state) as StyleBoxFlat
+			box.content_margin_left = px(4)
+			box.content_margin_right = px(4)
+			box.content_margin_top = 0
+			box.content_margin_bottom = 0
 
 
 ## Ana rengi değiştirir; kökün altındaki ana renkli yazı, düğme, çerçeve ve şeritler yenilenir.

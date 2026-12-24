@@ -179,8 +179,14 @@ func show_damage(state_index: int, hp: int) -> void:
 		label.text = "%s %d/%d" % [target.display_name, hp, target.max_hp]
 		label.modulate = Color.WHITE
 		_ruin(_nodes.size() * (target.max_hp - hp) / target.max_hp)
-	if state_index >= 2 and is_inside_tree():
-		_effects.set_smoke(target.instance_id, get_aim_point() / _effects_scale, state_index - 1, _effects.fire_scale_for(get_view_size()))
+	# Her isabette önce alev, sonra duman (§189); hasar arttıkça büyür. Gemi kendi yangın noktalarını yönetir.
+	if hp < int(target.max_hp) and is_inside_tree() and not _manages_fire():
+		_effects.set_smoke(target.instance_id, get_aim_point() / _effects_scale, maxi(state_index - 1, 1), _effects.fire_scale_for(get_view_size()))
+
+
+## Yangın noktalarını kendisi yöneten görünüm (dolaşan gemi) burada tek noktalı yangın açtırmaz.
+func _manages_fire() -> bool:
+	return false
 
 
 ## İmha görüntüsü: parçalar kararır; yapı çöker, uçak yana yatar, gemi batar, pistte krater açılır.

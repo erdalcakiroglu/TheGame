@@ -229,16 +229,37 @@ func scorch_count() -> int:
 
 
 ## Hareketli hedef konumunu her karede bildirir. Yalnız artan hasar yeniden tutuşturur.
-func set_smoke(key: String, at: Vector3, level: int, size := 1.0) -> void:
+## lasting: yangın ve duman süresinin çarpanı (gemi uzun yanar, KURALLAR §189).
+func set_smoke(key: String, at: Vector3, level: int, size := 1.0, lasting := 1.0) -> void:
 	if not _smokes.has(key):
 		_smokes[key] = {"level": 0, "flames": [], "light": null, "age": 0.0, "wait": 0.0}
 	var source: Dictionary = _smokes[key]
 	source.position = at
 	source.size = size
+	source.lasting = lasting
 	if level > source.level:
 		source.age = 0.0
 		source.wait = 0.0
 	source.level = level
+
+
+## Yeni isabet sönmüş ya da sönmekte olan yangını yeniden başlatır.
+func reignite(key: String) -> void:
+	if _smokes.has(key):
+		_smokes[key].age = 0.0
+		_smokes[key].wait = 0.0
+
+
+## Yangın ve dumanı kaldırır (onarılan hedef).
+func clear_smoke(key: String) -> void:
+	if not _smokes.has(key):
+		return
+	var source: Dictionary = _smokes[key]
+	if source.light != null:
+		source.light.queue_free()
+	for flame in source.flames:
+		flame.queue_free()
+	_smokes.erase(key)
 
 
 func base_fire(key: String, at: Vector3, age: float, dispatched: bool) -> void:
@@ -266,7 +287,8 @@ func fuel_blast(at: Vector3, size := 1.0) -> void:
 
 
 func _burn(source: Dictionary, delta: float) -> void:
-	if source.age >= 6.0 * source.level + 24.0 and source.light == null:
+	var lasting: float = source.get("lasting", 1.0)
+	if source.age >= (6.0 * source.level + 24.0) * lasting and source.light == null:
 		return
 	var before: float = source.age
 	if not source.get("base_fire", false):
@@ -278,7 +300,7 @@ func _burn(source: Dictionary, delta: float) -> void:
 		for delay in [0.6, 1.1, 1.8]:
 			if before < delay and age >= delay:
 				impact(at + _jitter(10))
-	var duration := 10.0 if source.get("suppressed", false) else 6.0 * level
+	var duration := 10.0 if source.get("suppressed", false) else 6.0 * level * lasting
 	var heat := 1.0 - smoothstep(duration * 0.62, duration, age)
 	var size: float = source.get("size", 1.0)
 	var strength := (0.48 + level * 0.24) * size
@@ -315,7 +337,7 @@ func _burn(source: Dictionary, delta: float) -> void:
 		for flame in source.flames:
 			flame.queue_free()
 		source.flames.clear()
-	var cooling := smoothstep(duration, duration + 24.0, age)
+	var cooling := smoothstep(duration, duration + 24.0 * lasting, age)
 	source.wait -= delta
 	if source.wait > 0 or cooling >= 1.0:
 		return

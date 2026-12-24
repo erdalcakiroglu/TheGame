@@ -150,6 +150,19 @@ func _init() -> void:
 	scene.naval_traffic.update(1.0)
 	var heel: float = light.rotation.z
 	_check("hasarlı gemi yana yatar, sağlam gemi yatmaz", heel > deg_to_rad(2.0) and heel < deg_to_rad(8.0), rad_to_deg(heel))
+	# Kalıcı hasar görüntüsü ve hafif isabet (§189)
+	var charred := func(): return light._meshes().filter(func(mesh): return mesh.has_meta("clean")).size()
+	_check("hasarlı geminin yangın noktalarındaki üst yapı kararır", light._charred == 2 and charred.call() > 0, [light._charred, charred.call()])
+	other.from_world({"hp": other.max_hp * 90 / 100, "visible": true})
+	light.show_damage(other.get_state_index(), other.hp)
+	light.update(0.1)
+	_check("canı %75'in üstünde isabet almış gemi tek noktada yanar", other.get_state_index() == 0 and light.fire_levels() == [2]
+		and fx.smoke_level(other.instance_id) == 2 and light._charred == 1 and charred.call() > 0, [light.fire_levels(), light._charred])
+	other.from_world({"hp": other.max_hp, "visible": true})
+	light.show_damage(other.get_state_index(), other.hp)
+	light.update(0.1)
+	_check("canı dolan gemide yangın ve yanık izi kalkar", fx.smoke_level(other.instance_id) == 0 and charred.call() == 0 and light._charred == 0,
+		[fx.smoke_level(other.instance_id), charred.call()])
 	_check("gemi yangını ölçeği ayardan, kara hedefinden büyük olabilir", fx.fire_scale_for(view.get_view_size(), "ship_fire_share", "ship_fire_max_scale") > fx.fire_scale_for(view.get_view_size()), null)
 	_finish()
 

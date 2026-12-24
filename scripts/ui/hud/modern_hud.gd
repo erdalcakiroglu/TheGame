@@ -672,7 +672,7 @@ func add_altitude_control(control: Control) -> void:
 	altitude_levels = VBoxContainer.new()
 	altitude_levels.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	altitude_levels.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	altitude_levels.add_theme_constant_override("separation", HudStyle.px(5))
+	altitude_levels.add_theme_constant_override("separation", HudStyle.px(3))
 	_altitude_row.add_child(altitude_levels)
 	var buttons: Array = control.buttons
 	for i in range(buttons.size() - 1, -1, -1):
@@ -680,8 +680,8 @@ func add_altitude_control(control: Control) -> void:
 		button.get_parent().remove_child(button)
 		button.tooltip_text = button.text
 		button.text = HudStyle.initials(button.text)
+		button.set_meta(&"hud_compact", true)   # küçük düğme; renk teması değişince de küçük kalır
 		HudStyle.style_button(button)
-		button.custom_minimum_size = Vector2(HudStyle.px(42), HudStyle.px(30))
 		altitude_levels.add_child(button)
 
 
