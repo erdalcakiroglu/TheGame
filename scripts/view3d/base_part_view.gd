@@ -3,6 +3,7 @@ extends "res://scripts/view3d/ground_target_view.gd"
 ## iskele, vinç. Model üs görünümündedir (`air_base_view.gd`, `naval_base_view.gd`); bu görünüm ona yalnız bağlanır:
 ## ad/can yazısı, duman ve imha görüntüsü. Oyun durumunu değiştirmez.
 
+const WRECK_SHADER := preload("res://scripts/view3d/wreck_piece.gdshader")
 const BURNT := Color("2b2826")
 const CRATER_RADIUS_M := 12.0
 const LABEL_GAP_M := 6.0
@@ -162,7 +163,8 @@ func _node_meshes(node: Node3D) -> Array:
 
 func add_highlight(material: Material, _cold_surfaces: Array = []) -> void:
 	for mesh: MeshInstance3D in _meshes():
-		mesh.material_overlay = material
+		if not mesh.has_meta("wreck"):   # enkaz dilimi kesilerek çizilir; vurgu bütün ağı çizerdi (§182)
+			mesh.material_overlay = material
 
 
 func show_damage(state_index: int, hp: int) -> void:
@@ -194,6 +196,42 @@ func _ruin(count: int) -> void:
 		_ruined += 1
 
 
+## Vurulan uçak parçalanır (KURALLAR §182): gövde boyuna üç dilime ayrılır (burun, kanatlı orta gövde, kuyruk); iniş
+## takımı çöker, dilimler birbirinden ayrılıp yana yatar. Model tek ağsa uygulanır; değilse false (eski görünüm).
+## Diziliş sabittir (rastgelelik yok); uçaktan uçağa sırayla değişir.
+func _break_aircraft(node: Node3D) -> bool:
+	var model := node.get_node_or_null("Model") as MeshInstance3D
+	if model == null or model.mesh == null:
+		return false
+	var box: AABB = model.get_aabb()
+	var length := box.size.z
+	var turn := 1.0 if _ruined % 2 == 0 else -1.0
+	# [dilimin başı, sonu (boyun payı), kayma (boy payı: yana, yukarı, boyuna), dönüş (x, y, z radyan)]
+	var pieces: Array = [
+		[0.0, 0.34, Vector3(0.10 * turn, -0.05, -0.07), Vector3(0.10, 0.45 * turn, 0.30 * turn)],
+		[0.34, 0.68, Vector3(0.0, -0.07, 0.0), Vector3(0.0, -0.12 * turn, -0.16 * turn)],
+		[0.68, 1.0, Vector3(-0.08 * turn, -0.06, 0.08), Vector3(-0.16, -0.50 * turn, 0.38 * turn)]]
+	for piece: Array in pieces:
+		var look := ShaderMaterial.new()
+		look.shader = WRECK_SHADER
+		look.set_shader_parameter("lo", box.position.z + length * float(piece[0]))
+		look.set_shader_parameter("hi", box.position.z + length * float(piece[1]))
+		look.set_shader_parameter("tint", BURNT)
+		var part := MeshInstance3D.new()
+		part.mesh = model.mesh
+		part.set_meta("wreck", true)
+		part.material_override = look
+		part.layers = model.layers
+		part.visibility_range_end = model.visibility_range_end
+		# Dilim kendi ortası çevresinde döner: kırık uçlar yerde kalır.
+		var centre := Vector3(box.get_center().x, box.position.y, box.position.z + length * (float(piece[0]) + float(piece[1])) * 0.5)
+		var shift: Vector3 = piece[2]
+		part.transform = model.transform * Transform3D(Basis.from_euler(piece[3]), centre + shift * length) * Transform3D(Basis.IDENTITY, -centre)
+		node.add_child(part)
+	model.visible = false
+	return true
+
+
 func _ruin_node(node: Node3D) -> void:
 	var burnt := Models.material(BURNT, 1.0)
 	for mesh: MeshInstance3D in _node_meshes(node):
@@ -208,8 +246,9 @@ func _ruin_node(node: Node3D) -> void:
 				Models.part(node, Models.box(Vector3(2.2, 1.0, 1.6) * _metre), Vector3(cos(angle) * reach, 0.6 * _metre, sin(angle) * reach),
 					burnt, Vector3(0, angle, 0.3))
 		"aircraft":
-			node.rotation.z = 0.3
-			node.scale.y *= 0.6
+			if not _break_aircraft(node):
+				node.rotation.z = 0.3
+				node.scale.y *= 0.6
 		"ships":
 			node.rotation.z = 0.4
 			node.position.y = -7.0 * node.scale.y

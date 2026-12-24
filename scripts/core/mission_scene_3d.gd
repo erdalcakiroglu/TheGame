@@ -365,7 +365,10 @@ func _clear_discs(mission_data: Dictionary) -> Array:
 	for object in _ground_objects:
 		if object.get_shape() == "tunnel":
 			for k in [-0.8, 0.0, 0.8]:
-				discs.append([object.position + object.facing * object.get_visual_size() * k, object.get_visual_size() * 1.1])
+				var disc: Array = [object.position + object.facing * object.get_visual_size() * k, object.get_visual_size() * 1.1]
+				if _unit_m > 0.0:   # paket haritasında yalnız "site" işaretli daireler temizlenir (§181)
+					disc.append("site")
+				discs.append(disc)
 	# Gerçek ölçekli haritada sabit batarya mevzisi (§156): büyütülmüş araçların arasında ağaç kalmaz.
 	var site_share := float(_view_settings.get("target_visual_scale", {}).get("site_clear", 0.0))
 	for defense in _air_defenses:

@@ -40,11 +40,11 @@
     {"id": "marathi_nb_supply", "target_id": "supply_ship", "part": "marathi/ships/0"}
   ],
   "ships": [
-    {"id": "carrier_1", "target_id": "carrier", "class": "carrier", "speed": 6, "route": [[8600, 2050], [9500, 2050], [9600, 2250], [8600, 2250]]},
+    {"id": "carrier_1", "target_id": "carrier", "class": "carrier", "speed": 6, "route": [[8600, 2050], [9500, 2050], [9600, 2250], [8600, 2250]], "port": [[9700, 2150], [9750, 3050], [9400, 3300]]},
     {"id": "frigate_1", "target_id": "escort_frigate", "class": "frigate", "speed": 8, "route": [[8915, 3220], [9150, 3220], [9600, 3150], [9900, 3800], [10800, 4500], [12200, 4200], [13200, 3700], [13000, 3200], [11500, 3300], [10200, 2900], [9500, 2700], [9200, 3220]], "dock_seconds": 180},
     {"id": "frigate_2", "target_id": "escort_frigate", "class": "frigate", "speed": 9, "route": [[8612, 3560], [8612, 3730], [9150, 3690], [9450, 3000], [9300, 2200], [8300, 1850], [6800, 2400], [5700, 2300], [5300, 900], [6500, 1300], [8500, 1500], [9600, 2400], [9600, 3300], [9150, 3700], [8612, 3735]], "dock_seconds": 180},
-    {"id": "corvette_1", "target_id": "escort_corvette", "class": "corvette", "speed": 8, "route": [[8800, 3600], [9200, 3650], [9100, 3780], [8600, 3700]]},
-    {"id": "corvette_2", "target_id": "escort_corvette", "class": "corvette", "speed": 8, "route": [[27300, 4900], [28100, 4700], [28200, 5200], [27400, 5400]]}
+    {"id": "corvette_1", "target_id": "escort_corvette", "class": "corvette", "speed": 8, "route": [[8800, 3600], [9200, 3650], [9100, 3780], [8600, 3700]], "port": [[8700, 3640]]},
+    {"id": "corvette_2", "target_id": "escort_corvette", "class": "corvette", "speed": 8, "route": [[27300, 4900], [28100, 4700], [28200, 5200], [27400, 5400]], "port": [[27600, 5400], [27800, 5650]]}
   ],
   "defenses": [
     {"id": "patriot_souda", "defense_id": "patriot", "position": [8330, 2720]},
@@ -56,10 +56,10 @@
     {"id": "s300_south", "defense_id": "s300", "position": [10140, 5260]}
   ],
   "field_targets": [
-    {"id": "depot_souda", "target_id": "mountain_depot", "position": [8090, 3960], "facing_deg": 150},
-    {"id": "depot_s300", "target_id": "mountain_depot", "position": [10090, 5680], "facing_deg": 30},
-    {"id": "depot_kastelli", "target_id": "mountain_depot", "position": [19020, 6580], "facing_deg": 180},
-    {"id": "depot_tympaki", "target_id": "mountain_depot", "position": [14800, 8950], "facing_deg": 330},
+    {"id": "depot_lefka", "target_id": "mountain_depot", "position": [10210, 6260], "facing_deg": 30},
+    {"id": "depot_kouloukonas", "target_id": "mountain_depot", "position": [14710, 4910], "facing_deg": 120},
+    {"id": "depot_dikti", "target_id": "mountain_depot", "position": [20020, 7160], "facing_deg": 120},
+    {"id": "depot_psiloritis", "target_id": "mountain_depot", "position": [15430, 7400], "facing_deg": 240},
     {"id": "convoy_west", "target_id": "convoy", "position": [9960, 5136], "patrol": {"to": [10540, 5136], "speed": 2.2}},
     {"id": "convoy_east", "target_id": "convoy", "position": [18367, 6640], "patrol": {"to": [18604, 6749], "speed": 2.2}}
   ],

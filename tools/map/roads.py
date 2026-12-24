@@ -24,6 +24,10 @@ DİKKAT: araç tesviye edilmemiş araziyle çalıştırılmalıdır: ikinci bağ
 
 `roads.straight` verilmişse (§173) güzergâh uzun düz hatlara indirgenir: {"relief": [birim, ...] (sırayla denenir),
 "max_segment": birim, "curve": köşede iki yandan kesilen boy (birim)}.
+
+`roads.depots` verilmişse (§181) dağ depoları yamaca gömülür: [{"id", "at": [x, y], "facing_deg"}]; ölçüler
+`roads.depot_yard`: avlu (`yard_half_width`, kapının `yard_back` gerisinden `yard_front` önüne) düzlenir, kaya kabuğunun
+çevresinde (`rock_*`) arazi kabartılır. Depoya giden kol `links` listesine elle yazılır (uç: kapının önü).
 """
 import heapq
 import json
@@ -312,6 +316,43 @@ def grade(terrain, jobs, rule, areas):
     return touched
 
 
+def bury(terrain, depots, rule):
+    """Dağ depoları (§181): depo yamaca gömülür. Önce modelin kaya kabuğunun çevresinde arazi kabartılır (kaya dağın
+    parçası olur), sonra kapının önündeki avlu, avlunun doğal kotuna düzlenir. Döndürür: değişen örnekler."""
+    step = level.STEP
+    half_w, back, front, blend = rule["yard_half_width"], rule["yard_back"], rule["yard_front"], rule["blend"]
+    rock_w, rock_d, rock_c, rock_h = rule["rock_half_width"], rule["rock_half_depth"], rule["rock_center"], rule["rock_height"]
+    reach = max(rock_w, rock_d + abs(rock_c), front) + blend + step
+    touched = set()
+    for depot in depots:
+        x0, y0 = depot["at"]
+        angle = math.radians(depot["facing_deg"])
+        fx, fy = math.sin(angle), -math.cos(angle)   # kapının baktığı yön
+        base = sample(terrain, x0 + fx * front * 0.7, y0 + fy * front * 0.7)
+        changes = []
+        for row in range(int((y0 - reach) / step), int((y0 + reach) / step) + 2):
+            for col in range(int((x0 - reach) / step), int((x0 + reach) / step) + 2):
+                dx, dy = col * step - x0, row * step - y0
+                z, x = dx * fx + dy * fy, dx * fy - dy * fx
+                old = terrain.get(col, row)
+                new = old
+                dome = 1.0 - (x / rock_w) ** 2 - ((z - rock_c) / rock_d) ** 2
+                if dome > 0.0:
+                    share = min(1.0, dome / 0.6)
+                    new = max(new, base + rock_h * share * share * (3 - 2 * share))
+                out = math.hypot(max(0.0, abs(x) - half_w), max(0.0, z - front, -back - z)) / blend
+                if out < 1.0:
+                    share = 1.0 - out * out * (3 - 2 * out)
+                    new += (base - new) * share
+                if abs(new - old) > 1e-3:
+                    changes.append((col, row, new))
+        for col, row, new in changes:
+            terrain.tile((col // level.SIZE, row // level.SIZE))[0][(row % level.SIZE) * level.SIZE + col % level.SIZE] = new
+            touched.add((col, row))
+        print("depo %-14s avlu kotu %.1f, %d ornek" % (depot["id"], base, len(changes)))
+    return touched
+
+
 def main():
     if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
@@ -322,6 +363,8 @@ def main():
     areas = base_areas(json.loads((package / "map.json").read_text(encoding="utf-8")))
     half = (size[0] / 2, size[1] / 2)
     roads, classes, crossings, tunnels, jobs = [], [], [], [], []
+    known = {}   # tesviye edilmiş yol noktası → kot
+    buried = bury(terrain, rule["depots"], rule["depot_yard"]) if "depots" in rule else set()   # yollardan önce: kol avluya bağlanır
     for name, start, end in rule["links"]:
         path = route(terrain, rule, size, float(config["unit_m"]), start, end, areas)
         if not path:
@@ -345,12 +388,17 @@ def main():
         found = bridges(terrain, rule["bridges"], name, points, rule["grade"]["passes"]) if main_road and "grade" in rule else []
         spans = [(item["from"], item["from"] + int(rule["bridges"]["span_points"])) for item in found]
         heights = [sample(terrain, x, y) for x, y in points]
+        for end in (0, -1):   # kol, bağlandığı yolun tesviye kotundan başlar (yol ağzında basamak olmaz)
+            near = min(known, key=lambda p: math.dist(p, points[end]), default=None)
+            if near is not None and math.dist(near, points[end]) <= rule["step"]:
+                heights[end] = known[near]
         heights, holes = profile(heights, spans, rule["grade"], main_road) if "grade" in rule else (heights, [])
         for first, last in holes:
             print("  tunnel (%d, %d) - (%d, %d), %.0f m" % (*points[first], *points[last], math.dist(points[first], points[last]) * config["unit_m"]))
             tunnels.append([round(points[first][0] - half[0]), round(points[first][1] - half[1]),
                             round(points[last][0] - half[0]), round(points[last][1] - half[1])])
         gaps = sorted(spans + holes)
+        known.update(zip(points, heights))
         jobs.append((points, heights, gaps))
         start_at = 0
         for first, last in gaps:   # yol köprünün altında ve tünelin içinde çizilmez
@@ -362,7 +410,7 @@ def main():
             item.pop("from")
         crossings += found
     if "grade" in rule:
-        touched = grade(terrain, jobs, rule["grade"], areas)
+        touched = grade(terrain, jobs, rule["grade"], areas) | buried
         level.repaint(terrain, touched, config)
         terrain.save(package / "terrain.bin")
         print(len(touched), "arazi ornegi tesviye edildi")

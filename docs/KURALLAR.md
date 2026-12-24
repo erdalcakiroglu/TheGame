@@ -2351,7 +2351,7 @@ Yalnız görünümdür; uçuş değerleri değişmez.
 ## 179. Girit: dağ depoları ve konvoylar (kullanıcı kararı, 24 Aralık 2026: "dağ içerisine gizlenmiş depolar; yollarda hareket eden kamyonlar, konvoylar")
 
 - Paket görevine yeni alan: `field_targets` — üs parçasına bağlı olmayan arazi hedefleri. Kayıt: `{id, target_id, position, facing_deg?, patrol?: {to, speed}}`; en çok 16. Taarruz ve serbest uçuş görevlerinde geçerlidir (`content_packages.gd › _field_targets`).
-- **Dağ deposu** (`mountain_depot`, §92 kuralları aynen): can 180, kaya zırhı 25, yalnız kapısının önündeki 110° yaydan görülür ve vurulur. Görev başında gizlidir; öteki Girit hedefleri gibi "bilinen tesis" değildir, uçak kapı yönünden görünce ortaya çıkar. Dört depo, her savunma kümesinin yakınındaki yamaçta: Souda, S-300 mevzii, Kastelli, Tympaki.
+- **Dağ deposu** (`mountain_depot`, §92 kuralları aynen): can 180, kaya zırhı 25, yalnız kapısının önündeki 110° yaydan görülür ve vurulur. Görev başında gizlidir; öteki Girit hedefleri gibi "bilinen tesis" değildir, uçak kapı yönünden görünce ortaya çıkar. Dört depo dağ yamaçlarına gömülüdür (yerleri §181).
 - **Konvoy** (`convoy`, §65 kuralları aynen): can 90; otobanın düz bir kesiminde iki nokta arasında gidip gelir. İki konvoy: S-300 mevziinin kuzeyindeki kıyı otobanında (5,8 km) ve Kastelli'nin batısında (2,6 km). Hız 2,2 birim/sn (≈ 80 km/sa).
 - Görev hedefi sayısı 84'ten 90'a çıktı. Hasar öteki hedefler gibi harekât boyunca kalır.
 - Modeller öteki Girit kara hedefleri gibi büyütülmüş çizilir (eski harita ölçüsü: depo 40, konvoy 30 birim).
@@ -2373,5 +2373,36 @@ Yalnız görünümdür; uçuş değerleri değişmez.
 | `gap` (araç arası, birim) | 14 |
 | `blast_radius` (birim) | 60 |
 | `draw_distance` (birim) | 2600 |
+
+**Kabul testi:** `tests/test_girit_field.gd`.
+
+## 181. Girit: dağ depoları dağın içinde, yolları var (kullanıcı kararı, 24 Aralık 2026: "Mountain Depot'lar dağların içerisinde olmalı, yolları da yapalım; mevcutta sahilde bile görünüyor")
+
+- İlk yerleşimde depolar alçak yamaçlarda, kıyıya yakın duruyor ve kaya kabuğu arazinin üstünde höyük gibi kalıyordu. Depolar dağlara taşındı ve arazi depoya göre işlendi.
+- Yer seçimi: avlu en az 250 m yükseklikte, arkasındaki yamaç dik (40 birimde en az 15 birim yükselir), kıyıdan en az 2 km içeride, önü yola elverişli.
+
+| Depo | Konum (birim) | Kapı yönü | Avlu kotu | Yol |
+|---|---|---|---|---|
+| `depot_lefka` (Lefka Ori etekleri, S-300'ün güneyi) | 10210, 6260 | 30° | ≈ 440 m | kıyı otobanından 11,1 km |
+| `depot_kouloukonas` (kuzey sıradağı) | 14710, 4910 | 120° | ≈ 700 m | otobandan 4,4 km |
+| `depot_psiloritis` (Psiloritis güney eteği) | 15430, 7400 | 240° | ≈ 480 m | Kastelli–Tympaki otobanından 3,1 km |
+| `depot_dikti` (Dikti, Kastelli'nin doğusu) | 20020, 7160 | 120° | ≈ 1070 m | Kastelli kavşağından 14,5 km |
+
+- Arazi (`tools/map/roads.py › bury`, ayar `tools/maps/girit.json › roads.depots`, `roads.depot_yard`): kapının önündeki avlu doğal kotuna düzlenir; modelin kaya kabuğunun çevresinde arazi kabartılır, kaya dağın parçası olur. Depo çevresinde ağaç dikilmez.
+- Her deponun avlusuna asfalt bir kol gelir (`roads.links`, "depo …"); kol, bağlandığı yolun tesviye kotundan başlar (yol ağzında basamak olmaz). Yol parçası sayısı 41'den 45'e çıktı; otoban, köprüler ve tüneller değişmedi. Trafik (§180) bu kollara da girer.
+
+| Değer (`roads.depot_yard`, birim) | Başlangıç |
+|---|---|
+| `yard_half_width` / `yard_back` / `yard_front` | 36 / 12 / 32 |
+| `blend` | 12 |
+| `rock_half_width` / `rock_half_depth` / `rock_center` / `rock_height` | 62 / 58 / −20 / 27 |
+
+**Kabul testi:** `tests/test_girit_field.gd`, `tests/test_girit_bridges.gd`.
+
+## 182. Vurulan park uçakları parçalanır (kullanıcı bildirimi, 24 Aralık 2026: "F-16'lar vuruluyor ama hâlâ tek parça görünüyorlar")
+
+- Üsteki park uçakları (`base_aircraft_park`, dört F-16 tek hedef) vurulunca yalnız kararıyor ve hafif yana yatıyordu; gövde bütün kalıyordu.
+- Kural: yıkılan uçak boyuna üç dilime ayrılır (burun, kanatlı orta gövde, kuyruk); dilimler yere çöker, birbirinden ayrılır ve yana yatar, kırık uçtan içi koyu görünür (`base_part_view.gd › _break_aircraft`, `wreck_piece.gdshader`). Diziliş sabittir, uçaktan uçağa sırayla değişir (rastgelelik yok).
+- Hasar sırası aynıdır (§123): hedefin canı düştükçe uçaklar tek tek parçalanır. Yalnız görüntüdür.
 
 **Kabul testi:** `tests/test_girit_field.gd`.

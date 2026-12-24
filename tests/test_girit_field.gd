@@ -58,13 +58,23 @@ func _init() -> void:
 	# Dağ depoları (§179)
 	var depots: Array = scene._ground_objects.filter(func(o): return o.target_id == "mountain_depot")
 	var rock: Array = []
+	var roadless: Array = []
+	var service: Array = scene.world.vegetation.road_paths
 	for depot: Node2D in depots:
-		var behind: float = scene.terrain.get_surface(depot.position - depot.facing * 80.0)
-		var yard: float = scene.terrain.get_surface(depot.position + depot.facing * 30.0)
-		if behind - yard < 10.0:
-			rock.append([depot.instance_id, behind - yard])
-	_check("4 dağ deposu: görev başında gizli, korunaklı, yamaca yaslı", depots.size() == 4 \
-		and depots.all(func(d): return not d.visible and int(d.protection["armor"]) == 25 and d.max_hp == 180) and rock.is_empty(), [depots.size(), rock])
+		var yard: float = scene.terrain.get_surface(depot.position + depot.facing * 22.0)
+		var behind: float = scene.terrain.get_surface(depot.position - depot.facing * 30.0)
+		var beside: float = minf(scene.terrain.get_surface(depot.position - depot.facing * 20.0 + depot.facing.orthogonal() * 40.0),
+			scene.terrain.get_surface(depot.position - depot.facing * 20.0 - depot.facing.orthogonal() * 40.0))
+		var flat: float = absf(scene.terrain.get_surface(depot.position + depot.facing * 10.0) - yard)
+		if yard < 250.0 / 10.0 or behind - yard < 20.0 or beside - yard < 10.0 or flat > 0.5:
+			rock.append([depot.instance_id, yard, behind - yard, beside - yard, flat])
+		var gate: Vector2 = depot.position + depot.facing * 36.0
+		if not service.any(func(path): return path[0].distance_to(gate) < 6.0 or path[path.size() - 1].distance_to(gate) < 6.0):
+			roadless.append(depot.instance_id)
+	_check("4 dağ deposu: görev başında gizli, korunaklı", depots.size() == 4 \
+		and depots.all(func(d): return not d.visible and int(d.protection["armor"]) == 25 and d.max_hp == 180), depots.size())
+	_check("depolar dağda (avlu 250 m üstünde), kaya yamaca gömülü, avlu düz", rock.is_empty(), rock)
+	_check("her deponun avlusuna yol gelir", roadless.is_empty(), roadless)
 	var depot: Node2D = depots[0]
 	_check("depo yalnız kapı yönünden görülür", depot.is_exposed_to(depot.position + depot.facing * 300.0)
 		and not depot.is_exposed_to(depot.position - depot.facing * 300.0), null)
@@ -103,7 +113,7 @@ func _init() -> void:
 	var tunnels: Array = network.edges.filter(func(e): return e["tunnel"])
 	var crossings: Array = network.edges.filter(func(e): return e["bridge"] != null)
 	_check("yol ağı: 14 tünel, 7 köprü (hedefine bağlı), kollar yol ağzında bağlanır", tunnels.size() == 14 and crossings.size() == 7
-		and crossings.all(func(e): return e["bridge"].target_id == "road_bridge") and network.edges.size() > 41 + 21, network.edges.size())
+		and crossings.all(func(e): return e["bridge"].target_id == "road_bridge") and network.edges.size() > 45 + 21, network.edges.size())
 	var hidden: Array = traffic.vehicles.filter(func(v): return network.edges[v["edge"]]["tunnel"] or network.edges[v["edge"]]["bridge"] != null)
 	_check("araçlar açık yolda başlar, sayısı ayardaki sınırda, askersiz", traffic.vehicles.size() == int(rules["max_vehicles"]) and hidden.is_empty()
 		and traffic.walkers.is_empty(), [traffic.vehicles.size(), hidden.size()])
@@ -147,6 +157,20 @@ func _init() -> void:
 	tank.apply_damage(tank.max_hp)
 	tank_view.show_damage(tank.get_state_index(), tank.hp)
 	_check("vurulan tank yanar", scene.part_effects.smoke_level(tank.instance_id) > 0, scene.part_effects.smoke_level(tank.instance_id))
+	# Vurulan F-16'lar parçalanır (§182)
+	var park: Node2D = scene._ground_objects.filter(func(o): return o.target_id == "base_aircraft_park")[0]
+	var park_view: Node3D = scene.target_views[park.instance_id]
+	park.apply_damage(park.max_hp / 2)
+	park_view.show_damage(park.get_state_index(), park.hp)
+	var broken: Array = park_view._nodes.filter(func(n): return n.get_children().filter(func(c): return c.has_meta("wreck")).size() == 3)
+	_check("yarı hasarda uçakların yarısı parçalanır, kalanı sağlam", park_view._nodes.size() == 4 and broken.size() == 2
+		and park_view._nodes.filter(func(n): return n.get_node("Model").visible).size() == 2, [park_view._nodes.size(), broken.size()])
+	park.apply_damage(park.max_hp)
+	park_view.show_damage(park.get_state_index(), park.hp)
+	broken = park_view._nodes.filter(func(n): return n.get_children().filter(func(c): return c.has_meta("wreck")).size() == 3 and not n.get_node("Model").visible)
+	var apart: Array = broken.filter(func(n): return n.get_children().filter(func(c): return c.has_meta("wreck") and c.material_overlay == null \
+		and absf(c.rotation.z) > 0.1).size() == 3)
+	_check("imhada dört uçak da üç parça: burun, gövde, kuyruk ayrı ve yatık", broken.size() == 4 and apart.size() == 4, [broken.size(), apart.size()])
 	_finish()
 
 
