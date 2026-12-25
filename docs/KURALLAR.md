@@ -2681,7 +2681,7 @@ Liman ana adaya taşınınca (§199) yol ağına bağlandı.
 - **Dağıtım:** büyük mühimmat içte. Yük askıdan fazlaysa her tip sırayla ikişer askı alır (iki kanat dengeli dolar), kalanı yedekte bekler.
 - **Çıkış noktası:** atılan tipi taşıyan askı. Aynı tipi birden çok askı taşıyorsa atışlar askıları sırayla kullanır (sol, sağ; içten dışa). O tipin yedeği varsa askı aynı tiple dolu kalır, yoksa boşalır.
 - Atılan tip hiçbir askıda değilse (yalnız yedekte) ve askısı olmayan XQ-58A Valkyrie'de çıkış gövdenin 3 birim altındandır. ANKA-3'ün özel askı ve iç hazne kuralları değişmedi.
-- Hangar ve hazırlık önizlemesi eski dizilişi kullanır (büyükten küçüğe ilk askılar); askıdan fazla karışık yükte uçuştaki dağıtımdan farklı görünebilir.
+- Hangar ve hazırlık önizlemesi aynı dağıtımı kullanır (`kit.gd › slots_of`; uçuş ve önizleme tek kuraldan beslenir). Askıdan fazla karışık yükte önizleme de her tipten ikişer askı gösterir.
 
 ## 202. Oynanış testi bulguları: atak sonrası bekleme, beklerken mühimmat seçimi, bildirim yeri (25 Aralık 2026, "bulguları gider")
 

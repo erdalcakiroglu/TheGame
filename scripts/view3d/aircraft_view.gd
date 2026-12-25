@@ -251,29 +251,11 @@ func _only_spent(ammo: Dictionary) -> bool:
 	return ammo.keys().all(func(id): return int(ammo[id]) <= _held(id))
 
 
-## Askıları dağıt: büyükler içte. Yük askıdan fazlaysa her tip sırayla ikişer askı alır, kalanı yedekte bekler.
+## Askıları dağıt (Kit.slots_of): önizlemeyle aynı kural.
 func _assign(ammo: Dictionary, ids: Array) -> void:
-	var order: Array = ids.filter(func(id): return int(ammo.get(id, 0)) > 0)
-	order.sort_custom(func(a, b): return float(_store_scale.get(a, 1.0)) > float(_store_scale.get(b, 1.0)))
-	var share := {}
-	var free := _stations.size()
-	var given := true
-	while free > 0 and given:
-		given = false
-		for id in order:
-			var more := mini(mini(2, free), int(ammo[id]) - int(share.get(id, 0)))   # çift çift: iki kanat dengeli dolar
-			if more > 0:
-				share[id] = int(share.get(id, 0)) + more
-				free -= more
-				given = true
-	_slots = []
-	_reserve = {}
-	for id in order:
-		for i in int(share.get(id, 0)):
-			_slots.append(str(id))
-		_reserve[str(id)] = int(ammo[id]) - int(share.get(id, 0))
-	while _slots.size() < _stations.size():
-		_slots.append("")
+	var plan := Kit.slots_of(_stations.size(), ammo, ids, _store_scale)
+	_slots = plan["slots"]
+	_reserve = plan["reserve"]
 
 
 ## Bir mühimmat atıldı: o tipi taşıyan askılar sırayla (sol, sağ; içten dışa) kullanılır. Yedek varsa askı

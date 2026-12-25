@@ -320,10 +320,15 @@ static func show_stores(stations: Array[Node], rounds: Array, scales: Dictionary
 		if LoadoutRules.anka3_internal_som(planned):
 			rounds = []
 			planned = {}
+	elif rounds.size() > stations.size():   # askıdan fazla yük: uçuştaki dağılım (§201)
+		var loadout := {}
+		for id in rounds:
+			loadout[id] = int(loadout.get(id, 0)) + 1
+		rounds = slots_of(stations.size(), loadout, loadout.keys(), scales)["slots"]
 	for i in stations.size():
 		var station := stations[i] as Node3D
 		var store: Node3D = station.get_node("Store")
-		var loaded := i < rounds.size()
+		var loaded := i < rounds.size() and str(rounds[i]) != ""
 		if station.has_meta("only_munition"):
 			# Tek tip dış yükte (ANKA-3) iç yükler istasyon sırasına girmez.
 			var id := str(station.get_meta("only_munition"))
@@ -344,6 +349,33 @@ static func dress_store(store: Node3D, munition_id: String, scales: Dictionary, 
 	var shape := str(shapes.get(munition_id, DEFAULT_STORE_SHAPE))
 	for model in store.get_children():
 		model.visible = model.name == shape
+
+
+## Askı dağılımı (KURALLAR §201): büyükler içte. Yük askıdan fazlaysa her tip sırayla ikişer askı alır (iki kanat
+## dengeli dolar), kalanı yedekte bekler. Döner: {slots: askı başına mühimmat kimliği ("" boş), reserve: kimlik -> adet}.
+static func slots_of(count: int, loadout: Dictionary, order: Array, scales: Dictionary) -> Dictionary:
+	var ids: Array = order.filter(func(id): return int(loadout.get(id, 0)) > 0)
+	ids.sort_custom(func(a, b): return float(scales.get(a, 1.0)) > float(scales.get(b, 1.0)))
+	var share := {}
+	var free := count
+	var given := true
+	while free > 0 and given:
+		given = false
+		for id in ids:
+			var more := mini(mini(2, free), int(loadout[id]) - int(share.get(id, 0)))
+			if more > 0:
+				share[id] = int(share.get(id, 0)) + more
+				free -= more
+				given = true
+	var slots: Array = []
+	var reserve := {}
+	for id in ids:
+		for i in int(share.get(id, 0)):
+			slots.append(str(id))
+		reserve[str(id)] = int(loadout[id]) - int(share.get(id, 0))
+	while slots.size() < count:
+		slots.append("")
+	return {"slots": slots, "reserve": reserve}
 
 
 ## Yüklemeyi (mühimmat_id -> adet) istasyon sırasına dizer: büyükler içte. order: mühimmatların katalog sırası.

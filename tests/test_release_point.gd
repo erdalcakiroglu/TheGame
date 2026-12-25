@@ -59,6 +59,12 @@ func _init() -> void:
 		and _offsets(view, [2, 3]).any(func(p): return p.is_equal_approx(third)), [third, view.get_shown_stores()])
 	plane.set_loadout({"standard": 2})
 	_check("yeni yüklemede askılar yeniden dağıtılır", view.get_shown_stores() == ["standard", "standard"], view.get_shown_stores())
+	# Hangar ve hazırlık önizlemesi aynı dağılımı kullanır (Kit.show_stores, askıdan fazla yük).
+	var Kit := load("res://scripts/view3d/aircraft/kit.gd")
+	var rounds: Array = Kit.rounds_of({"standard": 4, "light": 4}, ["light", "standard"], cfg.store_scale)
+	Kit.show_stores(view._stations, rounds, cfg.store_scale, cfg.store_shape)
+	_check("önizleme fazla karışık yükte uçuşla aynı dizilir", view.get_shown_stores() == ["standard", "standard", "light", "light"],
+		view.get_shown_stores())
 
 	# Askısı olmayan uçak (Valkyrie): gövde altı.
 	made = _view(catalog, cfg, "uav_valkyrie", {"gbu39": 2})
