@@ -296,6 +296,20 @@
       ]
     },
     {
+      "id": "submarine",
+      "sprite_id": "",
+      "max_hp": 260,
+      "unarmed": true,
+      "visual": { "shape": "ship", "size": 24, "size_m": 68, "color": "2f363b", "outline_color": "1b1b1b", "soldiers": 0, "buildings": [] },
+      "visual_states": [
+        { "id": "intact", "min_hp_percent": 75 },
+        { "id": "light_damage", "min_hp_percent": 50 },
+        { "id": "moderate_damage", "min_hp_percent": 25 },
+        { "id": "heavy_damage", "min_hp_percent": 1 },
+        { "id": "disabled", "min_hp_percent": 0 }
+      ]
+    },
+    {
       "id": "supply_ship",
       "sprite_id": "",
       "max_hp": 180,

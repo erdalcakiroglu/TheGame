@@ -20,6 +20,14 @@ func _init() -> void:
 	var catalog: RefCounted = preload("res://scripts/data/catalog_loader.gd").new()
 	catalog.load_all()
 	SaveService.load_or_create(catalog)
+	# Paket kuralı: görev grubundaki yer (§197)
+	var reader: RefCounted = preload("res://scripts/data/content_packages.gd").new()
+	var sea := {"world_size": [1000, 1000]}
+	var ship := {"id": "s1", "target_id": "submarine", "class": "submarine", "speed": 6, "route": [[10, 10], [90, 10], [90, 90]], "offset": [-26, 30]}
+	var read: Variant = reader._ships([ship], sea)
+	_check("gruptaki gemi ve denizaltı sınıfı okunur", read is Array and read[0]["offset"] == [-26.0, 30.0] and read[0]["ship_class"] == "submarine", read)
+	_check("bozuk yer, rıhtıma uğrayan grup gemisi ve bilinmeyen sınıf reddedilir", reader._ships([ship.merged({"offset": [5000, 0]}, true)], sea) == null
+		and reader._ships([ship.merged({"dock_seconds": 60}, true)], sea) == null and reader._ships([ship.merged({"class": "battleship"}, true)], sea) == null, null)
 	SceneFlow.start_mission(self, catalog, {"light": 4}, "clear", "girit_strike", "ac_1")
 	var scene: Node = null
 	var limit := Time.get_ticks_msec() + 90000
@@ -46,7 +54,8 @@ func _fleet(scene: Node) -> void:
 	var classes := {}
 	for ship in ships:
 		classes[ship.ship_class] = int(classes.get(ship.ship_class, 0)) + 1
-	_check("1 uçak gemisi, 2 fırkateyn, 2 korvet devriyede", classes == {"carrier": 1, "frigate": 2, "corvette": 2}, classes)
+	_check("1 uçak gemisi, 3 fırkateyn, 3 korvet, 1 denizaltı devriyede (§197)", classes == {"carrier": 1, "frigate": 3, "corvette": 3, "submarine": 1}, classes)
+	_task_group(scene)
 	var dry: Array = []
 	var near_base := INF
 	var home: Vector2 = scene._aircraft.get_recovery_point()
@@ -66,6 +75,8 @@ func _fleet(scene: Node) -> void:
 	_check("gemiler yol alır", moved, range(ships.size()).map(func(i): return ships[i].position.distance_to(before[i])))
 	var guns := {}
 	for ship in ships:
+		if ship.onboard_defense == null:   # denizaltı silahsızdır (§197)
+			continue
 		guns[ship.instance_id] = [ship.onboard_defense.defense_id if "defense_id" in ship.onboard_defense else "",
 			ship.onboard_defense.weapon_range * scene._unit_m / 1000.0, ship.onboard_defense.position == ship.position]
 	var frigate: Node2D = scene._find_ground_object("frigate_1")
@@ -95,6 +106,45 @@ func _fleet(scene: Node) -> void:
 	scene.naval_traffic.update(60.0)
 	_check("batan korvet durur, savunması susar, yana yatar", corvette.position == stopped and corvette.onboard_defense.is_disabled
 		and absf(scene.target_views["corvette_1"].rotation.z) > 0.3, scene.target_views["corvette_1"].rotation)
+
+
+## Görev grubu (KURALLAR §197): batı açığında uçak gemisi ortada, iki fırkateyn önde, iki korvet arkada, denizaltı
+## en önde. Tur boyunca dizilim bozulmaz, hiçbir gemi karaya çıkmaz; limanlarda birer gemi kalır.
+func _task_group(scene: Node) -> void:
+	var patrol: RefCounted = scene.naval_patrol
+	var carrier: Node2D = scene._find_ground_object("carrier_1")
+	var escorts: Array = ["frigate_2", "frigate_3", "corvette_1", "corvette_3", "submarine_1"].map(func(id): return scene._find_ground_object(id))
+	var period: float = patrol.route_of(patrol.ships.find(carrier)).get_baked_length() / carrier.route_speed
+	var spread := Vector2(INF, 0.0)   # refakatçilerin uçak gemisine en küçük ve en büyük uzaklığı
+	var pair := INF                    # iki refakatçi arasındaki en küçük uzaklık
+	var dry: Array = []
+	var east := 0.0
+	var ahead_ok := true
+	for k in 120:
+		patrol.update(period * k / 120.0)
+		east = maxf(east, carrier.position.x)
+		for i in escorts.size():
+			var ship: Node2D = escorts[i]
+			var gap: float = ship.position.distance_to(carrier.position)
+			spread = Vector2(minf(spread.x, gap), maxf(spread.y, gap))
+			if scene.terrain.get_height(ship.position) >= 0.0:
+				dry.append([ship.instance_id, Vector2i(ship.position)])
+			for j in i:
+				pair = minf(pair, ship.position.distance_to(escorts[j].position))
+		var forward: Vector2 = carrier.facing
+		ahead_ok = ahead_ok and (escorts[0].position - carrier.position).dot(forward) > 150.0 and (escorts[1].position - carrier.position).dot(forward) > 150.0 \
+			and (escorts[2].position - carrier.position).dot(forward) < -150.0 and (escorts[3].position - carrier.position).dot(forward) < -150.0 \
+			and (escorts[4].position - carrier.position).dot(forward) > 400.0
+	patrol.update(0.0)
+	_check("görev grubu adanın batı açığında", east < 2600.0 and scene.terrain.get_height(carrier.position) < 0.0, east)
+	_check("refakatçiler tur boyunca uçak gemisinin çevresinde (%.0f–%.0f birim)" % [spread.x, spread.y], spread.x > 300.0 and spread.y < 600.0, spread)
+	_check("fırkateynler ve denizaltı önde, korvetler arkada", ahead_ok, ahead_ok)
+	_check("refakatçiler birbirine girmez, hiçbiri karaya çıkmaz", pair > 250.0 and dry.is_empty(), [pair, dry.slice(0, 4)])
+	var sub: Node2D = escorts[4]
+	_check("denizaltı vurulabilir hedef, hava savunması yok", sub.max_hp == 260 and sub.onboard_defenses.is_empty() and sub.ship_class == "submarine"
+		and (sub.display_name == "Denizaltı" or sub.display_name == "Submarine"), [sub.max_hp, sub.display_name])
+	var home := [scene._find_ground_object("frigate_1"), scene._find_ground_object("corvette_2")]
+	_check("limanlarda birer gemi kalır", home[0].route_offset == Vector2.ZERO and home[0].position.x > 8000.0 and home[1].position.x > 27000.0, home.map(func(s): return s.position))
 
 
 ## Uçak gemisi (KURALLAR §170): ESSM dikey fırlatma hücrelerinden, RAM lançerden çıkar; ikisi de gemiyle susar.

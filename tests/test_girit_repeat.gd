@@ -50,7 +50,7 @@ func _init() -> void:
 			and heights.height(at) > 0.5 and not WorldState.inside_base(map, at), [item.hp, offset.length(), heights.height(at), at])
 
 	var docking: Array = mission.object_spawns.filter(func(s): return float(s.get("dock_seconds", 0.0)) > 0.0)
-	_check("iki fırkateyn rıhtıma döner", docking.size() == 2, docking.size())
+	_check("limanda kalan fırkateyn rıhtıma döner (öteki görev grubunda, §197)", docking.size() == 1, docking.size())
 	for spawn in docking:
 		var ship: Node2D = GroundObjectScene.instantiate()
 		root.add_child(ship)

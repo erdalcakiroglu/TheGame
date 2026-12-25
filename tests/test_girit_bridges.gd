@@ -41,7 +41,7 @@ func _init() -> void:
 	scene.set_process(false)
 	var bridges: Array = scene._ground_objects.filter(func(o): return o.target_id == "road_bridge")
 	_check("7 köprü hedefi, canı 140, görev hedefi sayılır", bridges.size() == 7 and bridges.all(func(b): return b.max_hp == 140 and b.visible) \
-		and scene._controller.get_objective_progress().y == 90, [bridges.size(), scene._controller.get_objective_progress()])
+		and scene._controller.get_objective_progress().y == 93, [bridges.size(), scene._controller.get_objective_progress()])
 	var low: Array = []
 	var deepest := 0.0
 	for bridge: Node2D in bridges:

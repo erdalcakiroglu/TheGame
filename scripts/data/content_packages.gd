@@ -811,7 +811,7 @@ func _ships(list: Variant, map: Dictionary) -> Variant:
 	var spawns := []
 	for item: Variant in list:
 		if not item is Dictionary or not _id(item.get("id")) or not _id(item.get("target_id")) or seen.has(item.id) \
-				or item.get("class") not in ["carrier", "frigate", "corvette"] or not _number(item.get("speed"), 0.1, 40.0) \
+				or item.get("class") not in ["carrier", "frigate", "corvette", "submarine"] or not _number(item.get("speed"), 0.1, 40.0) \
 				or not item.get("route") is Array or item.route.size() < 3 or item.route.size() > 16:
 			return null
 		for point: Variant in item.route:
@@ -822,8 +822,11 @@ func _ships(list: Variant, map: Dictionary) -> Variant:
 		var port: Variant = item.get("port", [])   # rotanın başından limandaki yere (§183)
 		if not port is Array or port.size() > 6 or not port.all(func(p): return _point(p, map.world_size)):
 			return null
+		var offset: Variant = item.get("offset", [0, 0])   # görev grubundaki yer: (sancak, ileri), birim (§197)
+		if not _numbers(offset, 2, -1000, 1000) or (offset != [0, 0] and float(item.get("dock_seconds", 0)) > 0.0):
+			return null
 		seen[item.id] = true
 		spawns.append({"id": item.id, "target_id": item.target_id, "ship_class": item["class"], "position": item.route[0],
 			"route": item.route.duplicate(true), "speed": float(item.speed), "dock_seconds": float(item.get("dock_seconds", 0)),
-			"port": port.duplicate(true)})
+			"port": port.duplicate(true), "offset": [float(offset[0]), float(offset[1])]})
 	return spawns

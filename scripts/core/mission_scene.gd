@@ -510,6 +510,8 @@ func _spawn_air_defenses(mission_data: Dictionary, saved: Dictionary = {}) -> vo
 func _spawn_onboard_defense(host: Node2D) -> void:
 	var spec_source: Dictionary = catalog.get_ground_target(host.target_id)
 	var spec: Dictionary = spec_source.get("onboard_defense", {})
+	if spec_source.get("unarmed", false):   # hava savunması olmayan gemi (denizaltı, §197)
+		return
 	# `own`: hedefin kendi gemi savunması (§123); yoksa eski devriye gemisi kuralı (§99).
 	if host.ship_class != "" and not spec.get("own", false):
 		spec = {"defense_id": "hisar_o" if host.ship_class == "frigate" else "hisar_a", "active_min_hp_percent": 50}
@@ -556,7 +558,7 @@ func _setup_naval_patrol(map_data: Dictionary) -> void:
 		if ship.route.is_empty():
 			naval_patrol.add_ship(ship)
 		else:
-			naval_patrol.add_looping_ship(ship, ship.route, ship.route_speed, ship.route_dock, ship.route_port)
+			naval_patrol.add_looping_ship(ship, ship.route, ship.route_speed, ship.route_dock, ship.route_port, ship.route_offset)
 	naval_patrol.update(0.0)
 
 
@@ -586,6 +588,8 @@ func _spawn_ground_objects(mission_data: Dictionary) -> void:
 		obj.route_speed = float(spawn.get("speed", 0.0))
 		obj.route_dock = float(spawn.get("dock_seconds", 0.0))
 		obj.route_port = spawn.get("port", [])
+		var offset: Array = spawn.get("offset", [0, 0])
+		obj.route_offset = Vector2(offset[0], offset[1])
 		var visual: Dictionary = catalog.get_ground_target(str(spawn["target_id"]))["visual"]
 		if visual.has("size_m") and _unit_m > 0.0:   # gerçek ölçekli parça: boy metreden türer (KURALLAR §117)
 			obj.set_visual_size(float(visual["size_m"]) / _unit_m)

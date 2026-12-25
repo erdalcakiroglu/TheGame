@@ -29,6 +29,8 @@ func register(view: Node3D, host: Node2D, length := 0.0, wake_length := 1.0) -> 
 	var radar: Node3D = null
 	if carrier:
 		radar = ShipModels.build_carrier(model)
+	elif host.ship_class == "submarine":
+		ShipModels.build_submarine(model)
 	else:
 		radar = ShipModels.build(model, frigate)
 	_radars.append(radar)

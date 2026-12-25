@@ -34,6 +34,7 @@ var route_dock := 0.0          # rotanın ilk noktasında bekleme (sn); 0: rıht
 var part := ""   # bağlı üs parçası ("<üs>/<liste>/<sıra>", KURALLAR §115); yoksa boş
 var sailing := false
 var route_port: Array = []    # rotanın başından limandaki yere giden noktalar (§183); boşsa liman rotanın başıdır
+var route_offset := Vector2.ZERO   # görev grubundaki yer: rota noktasına göre (sancak, ileri), birim (§197)
 ## Hasarlı geminin durumu (KURALLAR §183): "" devriyede, "return" limana dönüyor, "docked" limanda onarımda,
 ## "adrift" olduğu yerde hareketsiz. `nav_at`: dönüşte rota üstündeki yer (−1: rota bitti), `nav_port`: liman yolundaki yer.
 var nav_mode := ""

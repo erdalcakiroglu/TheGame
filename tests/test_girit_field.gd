@@ -80,7 +80,7 @@ func _init() -> void:
 		and not depot.is_exposed_to(depot.position - depot.facing * 300.0), null)
 	var depot_view: Node3D = scene.target_views[depot.instance_id]
 	_check("depo modeli sahnede, hedef sayısında", depot_view != null and depot_view.get_view_size() >= 30.0
-		and scene._controller.get_objective_progress().y == 90, scene._controller.get_objective_progress())
+		and scene._controller.get_objective_progress().y == 93, scene._controller.get_objective_progress())
 	# Konvoylar (§179)
 	var nature: Node3D = scene.world.vegetation
 	var convoys: Array = scene._ground_objects.filter(func(o): return o.target_id == "convoy")

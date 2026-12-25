@@ -132,7 +132,7 @@ func _init() -> void:
 	patrol.settle()
 	var other_berth: Vector2 = patrol.berth(patrol.ships.find(other))[0]
 	_check("görev başında %40 canlı gemi limanda, tam canlı gemi devriyede, %15'lik yerinde", other.nav_mode == "docked"
-		and other.position.distance_to(other_berth) < 1.0 and other_berth.distance_to(Vector2(8700, 3640)) < 1.0 and frigate.nav_mode == ""
+		and other.position.distance_to(other_berth) < 1.0 and other_berth.distance_to(Vector2(8720, 3660)) < 1.0 and frigate.nav_mode == ""
 		and corvette.nav_mode == "adrift" and corvette.position == stopped, [other.nav_mode, other.position, frigate.nav_mode])
 	# Yangın: hasar arttıkça daha çok noktada
 	var view: Node3D = scene.target_views[carrier.instance_id]

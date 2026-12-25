@@ -1733,6 +1733,7 @@ Süzülme oranları ve hızlar **oyun varsayımıdır**: üreticiler azami menzi
 | `escort_corvette` korvet | 300 (önce 100) | 90 m | RAM |
 | `supply_ship` lojistik destek gemisi | 180 (önce 60) | 150 m | savunmasız, büyük patlama |
 
+| `submarine` denizaltı (§197) | 260 | 68 m | su üstünde seyreder, hava savunması yok |
 - **Lojistik gemileri:** Suda ve Marathi rıhtımlarında birer tane, demirlidir. İçindeki mühimmat ve yakıt art arda patlar (`blast`: patlama sayısı, süre, yarıçap; lojistik gemisi 12 / 5 s / 60 m, yakıt deposu 5 / 2,5 s / 60 m). Patlamalar görüntüdür, komşu hedefe hasar vermez (§4).
 - **Onarım:** Girit Harekâtı'nda hasarlı (yıkılmamış) sabit hedefler artık §83'e göre görevler arasında onarılır (günde en çok canın %15'i; ağır hasarda yavaş). Yıkılan hedef yıkık kalır. §115'teki "düşman onarmaz" bu kuralla kalkmıştır.
 - **Sayılar oyun değeridir:** can, atış aralığı, isabet, hasar ve patlama değerleri denge için seçildi; oynanarak dengelenmedi.
@@ -2626,3 +2627,23 @@ Kalan kıvrımların nedeni arazi değil kıyı payıydı: düz hat kurarken yol
 - **Kapı bağlantı yolu** (`naval_bases[].links`, en çok 8; `points` 2–6 nokta): kapıyı arazideki yola bağlayan kısa asfalt. Sahanın dışında ayrı bir kaplamadır; `yards` gibi üs alanı sayılmaz (birlik yerleşimini ve yol aracını etkilemez).
 - **Yerleşim:** Suda'da batı iskelesinin açığında yüzer havuz, sahanın kuzeyindeki yamaçta üç sığınak, iki kapıya bağlantı yolu; Marathi'de batı kapısına bağlantı yolu; Kyriamadi'de güney kıyıda kızak. Üç üste birer bayrak direği.
 - Yapılmadı: dönen vinç bomu. Vinç modeli tek parçadır ve vurulabilir hedeftir; bomu ayrı döndürmek için modelin Blender'da bölünmesi gerekir.
+
+## 197. Girit: uçak gemisi görev grubu (kullanıcı isteği, 25 Aralık 2026: "uçak gemisi, 2 fırkateyn, 2 korvet, 1 denizaltı takım hâlinde adanın batı ucunda sürekli hareket hâlinde olsun")
+
+Uçak gemisi artık tek başına değil, refakat gemileriyle **tek grup** olarak dolaşır. Kullanıcı kararları: grup "karma" kurulur (uçak gemisi, bir fırkateyn ve bir korvet eski yerinden gelir, bir fırkateyn ve bir korvet yeni eklenir; limanlarda birer gemi kalır); denizaltı su üstünde seyreden, vurulabilir bir hedeftir.
+
+- **Grup hareketi** (`naval_patrol.gd`, `ships[].offset`): gruptaki bütün gemiler aynı rotayı ve aynı hızı paylaşır; her birinin rota noktasına göre sabit bir yeri vardır (`offset`: sancak, ileri; birim). Konum yine yalnız görev saatinden hesaplanır. `offset` verilen gemi rıhtıma uğrayamaz (`dock_seconds` 0 olmalı).
+- **Dizilim** (uçak gemisi merkezde):
+
+| Gemi | Yer (sancak, ileri) |
+|---|---|
+| `carrier_1` uçak gemisi | 0, 0 |
+| `frigate_2`, `frigate_3` fırkateyn | ∓260, +280 (iki yanda önde) |
+| `corvette_1`, `corvette_3` korvet | ∓260, −300 (iki yanda arkada) |
+| `submarine_1` denizaltı | 0, +520 (en önde) |
+
+- **Rota:** adanın batı açığında kapalı tur, (1500, 2600) → (2100, 3200) → (2100, 5800) → (1500, 6400) → (900, 5800) → (900, 3200); hız 6 birim/sn. Batı kıyısına en yakın nokta yaklaşık 9 km açıktadır.
+- **Limanlarda kalanlar:** `frigate_1` (Marathi) ve `corvette_2` (Kyriamadi) eski rotalarında.
+- **Denizaltı** (`ground_targets.json › submarine`, gemi sınıfı `submarine`): can 260, boy 68 m, hava savunması yok (`unarmed: true`; eski "her devriye gemisi HİSAR taşır" varsayılanı uygulanmaz). Su üstünde seyreder; dalmaz.
+- **Hasar kuralı (§183) aynen geçerli:** canı %60'ın altına inen gemi gruptan ayrılır, kuzey kıyısı boyunca Suda / Marathi'deki yerine döner; ayrılırken yerinden rota çizgisine süzülür (sıçramaz). Kalan gemiler dizilimdeki yerlerini korur.
+- **Hedef sayısı 90 → 93** (yeni fırkateyn, yeni korvet, denizaltı). Eski kayıtlardaki gemi canları kimlikle eşleştiği için korunur; yeni gemiler tam canla başlar.

@@ -18,6 +18,8 @@ var rules := {}
 var _speeds: Array[float] = []   # seyir hızı (birim/sn)
 var _ports: Array = []           # rotanın başından limana giden yol (Curve2D); rotanın başı limansa null
 var _last := -1.0                # son `update` saati: limana dönen gemi geçen süre kadar ilerler
+var _offsets: Array[Vector2] = []   # görev grubundaki yer (§197): rota noktasına göre (sancak, ileri), birim
+const OFFSET_FADE := 300.0       # limana dönen gemi rotanın ucuna bu kadar kala rota çizgisine yaklaşır (birim)
 
 
 ## route: harita verisindeki ortak rota; kendi rotasıyla dolaşan gemiler için boş olabilir.
@@ -46,12 +48,15 @@ func add_ship(ship: Node2D) -> void:
 	_own.append(false)
 	_speeds.append(path.get_baked_length() / maxf(period - dock_seconds, 1.0))
 	_ports.append(null)
+	_offsets.append(Vector2.ZERO)
 
 
 ## Kendi kapalı rotasında rıhtıma uğramadan sabit hızla dolaşan gemi (§123).
 ## `dock` > 0 ise ilk nokta rıhtımdır (§137): gemi her turda oraya yanaşıp `dock` saniye bekler.
 ## `port`: rotanın ilk noktasından limandaki yerine giden noktalar (§183); boşsa liman rotanın ilk noktasıdır.
-func add_looping_ship(ship: Node2D, points: Array, speed: float, dock := 0.0, port: Array = []) -> void:
+## `offset`: görev grubundaki yer (§197). Aynı rota ve hızı paylaşan gemiler rota noktasının çevresinde bu kadar
+## sancakta ve ileride gider; böylece grup tek parça hareket eder.
+func add_looping_ship(ship: Node2D, points: Array, speed: float, dock := 0.0, port: Array = [], offset := Vector2.ZERO) -> void:
 	var path := Curve2D.new()
 	var count := points.size()
 	for i in count + 1:
@@ -73,6 +78,7 @@ func add_looping_ship(ship: Node2D, points: Array, speed: float, dock := 0.0, po
 		for point: Array in port:
 			lane.add_point(Vector2(point[0], point[1]))
 	_ports.append(lane)
+	_offsets.append(offset)
 
 
 ## Geminin kapalı rotası (denetim için).
@@ -101,6 +107,12 @@ func _patrol_at(index: int, elapsed: float) -> float:
 	elif ramp > 0.0 and t > travel - ramp:
 		distance = travel - ramp - (travel - t) ** 2 / (2.0 * ramp)
 	return _routes[index].get_baked_length() * distance / (travel - ramp)
+
+
+## Rota üstündeki noktanın yanında, geminin gruptaki yeri: `facing` baş yönü; sancak onun sağıdır.
+func _placed(index: int, at: Vector2, facing: Vector2, share := 1.0) -> Vector2:
+	var offset := _offsets[index] * share
+	return at + facing * offset.y + Vector2(-facing.y, facing.x) * offset.x
 
 
 ## Geminin limandaki yeri ve baş yönü.
@@ -148,8 +160,10 @@ func _sail_home(index: int, delta: float) -> void:
 		var way := -1.0 if ship.nav_at <= length * 0.5 else 1.0
 		ship.nav_at += way * step
 		if ship.nav_at > 0.0 and ship.nav_at < length:
-			ship.position = path.sample_baked(ship.nav_at)
 			ship.facing = path.sample_baked(clampf(ship.nav_at - 3.0 * way, 0.0, length)).direction_to(path.sample_baked(clampf(ship.nav_at + 3.0 * way, 0.0, length)))
+			# Gruptaki gemi yerinden ayrılıp rotanın ucuna yaklaşırken rota çizgisine süzülür (sıçramaz).
+			ship.position = _placed(index, path.sample_baked(ship.nav_at), ship.facing * -way,
+				clampf(minf(ship.nav_at, length - ship.nav_at) / OFFSET_FADE, 0.0, 1.0))
 			return
 		ship.nav_at = -1.0
 		ship.nav_port = 0.0
@@ -196,8 +210,8 @@ func update(elapsed: float) -> void:
 			var path := _routes[i]
 			var length := path.get_baked_length()
 			var at := _patrol_at(i, elapsed)
-			ship.position = path.sample_baked(at)
 			ship.facing = path.sample_baked(maxf(0, at - 3)).direction_to(path.sample_baked(minf(length, at + 3)))
+			ship.position = _placed(i, path.sample_baked(at), ship.facing)
 			if not ship.sailing:
 				var outward := path.sample_baked(0).direction_to(path.sample_baked(3))
 				ship.facing = ship.facing.slerp(outward, smoothstep(travel, _periods[i], time))

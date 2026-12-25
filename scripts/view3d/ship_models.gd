@@ -252,6 +252,37 @@ static func build(ship: Node3D, frigate: bool) -> Node3D:
 	return radar
 
 
+## Su üstünde seyreden denizaltı (KURALLAR §197): puro gövdenin üst yarısı, kule, kule üstünde periskop ve
+## direkler, kule yanlarında yatay dümenler, kıçta haç dümen. Boy öteki gemilerle aynı model ölçeğindedir (LENGTH).
+## Burun yerel -Z yönünde, su hattı y = 0; gövdenin çoğu suyun altındadır.
+static func build_submarine(ship: Node3D) -> void:
+	var black := _paint(Color("23282c"), 0.7, 0.2)
+	var dark := Models.material(Color("14181c"), 0.6, 0.3)
+	var steel := Models.material(Color("6c747a"), 0.5, 0.5)
+	var radius := 7.0
+	var sink := -2.6   # gövde ekseninin su hattına göre yeri
+	Models.part(ship, Models.cylinder(radius, radius, 78.0, 18), Vector3(0, sink, 2.0), black, Vector3(PI / 2.0, 0, 0))
+	var nose := SphereMesh.new()
+	nose.radius = radius
+	nose.height = radius * 2.0
+	nose.radial_segments = 18
+	nose.rings = 9
+	var bow := Models.part(ship, nose, Vector3(0, sink, -37.0), black)
+	bow.scale = Vector3(1.0, 1.0, 2.6)
+	Models.part(ship, Models.cylinder(radius, 1.2, 22.0, 18), Vector3(0, sink, 52.0), black, Vector3(-PI / 2.0, 0, 0))
+	Models.part(ship, Models.box(Vector3(5.0, 0.5, 70.0)), Vector3(0, sink + radius + 0.1, 0.0), dark)   # üst güverte
+	# Kule (yelken): öne ve arkaya incelen blok.
+	_block(ship, Vector3(0, sink + radius - 0.5, -12.0), Vector3(4.2, 10.0, 17.0), 0.7, black, dark)
+	for side in [-1.0, 1.0]:
+		Models.part(ship, Models.box(Vector3(7.0, 0.6, 4.0)), Vector3(side * 5.0, sink + radius + 6.0, -13.0), black)
+		Models.part(ship, Models.box(Vector3(9.0, 0.6, 5.0)), Vector3(side * 5.0, sink + 1.0, 58.0), black)
+	Models.part(ship, Models.box(Vector3(0.7, 12.0, 5.0)), Vector3(0, sink + 4.0, 58.0), black)   # dikey dümen
+	Models.part(ship, Models.cylinder(0.25, 0.3, 7.0, 8), Vector3(0, sink + radius + 13.5, -14.0), steel)
+	Models.part(ship, Models.cylinder(0.2, 0.2, 5.0, 8), Vector3(0.9, sink + radius + 12.5, -10.0), steel)
+	Models.part(ship, Models.cylinder(0.45, 0.45, 2.4, 8), Vector3(-0.9, sink + radius + 11.2, -8.0), steel)
+	_merge(ship)
+
+
 ## İkmal (akaryakıt) gemisi: dolgun gövde, kıçta köprüüstü ve baca, ortada yakıt aktarma direkleri.
 ## Boy savaş gemisiyle aynı model ölçeğindedir (LENGTH). Burun yerel -Z yönünde, su hattı y = 0.
 static func build_supply(ship: Node3D) -> void:

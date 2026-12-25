@@ -26,15 +26,15 @@ func _init() -> void:
 		and not mission.get("air_start", true) and mission.get("world_id") == "girit_strike"
 		and int(mission.get("time_limit_seconds", -1)) == 0, "tek harekât: taarruz, üsten kalkış, süresiz, kalıcı")
 	var spawns: Array = mission.get("object_spawns", [])
-	_check(spawns.size() == 90, "90 hedef (%d)" % spawns.size())
+	_check(spawns.size() == 93, "93 hedef (%d)" % spawns.size())
 	var kinds := {}
 	for spawn: Dictionary in spawns:
 		kinds[spawn.target_id] = int(kinds.get(spawn.target_id, 0)) + 1
 		_check(not catalog.get_ground_target(spawn.target_id).is_empty(), "hedef türü katalogda: %s" % spawn.target_id)
 	_check(kinds.get("base_runway") == 6 and kinds.get("base_shelter") == 5
 		and kinds.get("base_hangar") == 5 and kinds.get("base_tower") == 2 and kinds.get("base_fuel_farm") == 4
-		and kinds.get("base_aircraft_park") == 2 and kinds.get("carrier") == 1 and kinds.get("escort_frigate") == 2
-		and kinds.get("escort_corvette") == 2 and kinds.get("supply_ship") == 2 and not kinds.has("base_ship"), "hedef dağılımı %s" % kinds)
+		and kinds.get("base_aircraft_park") == 2 and kinds.get("carrier") == 1 and kinds.get("escort_frigate") == 3
+		and kinds.get("escort_corvette") == 3 and kinds.get("submarine") == 1 and kinds.get("supply_ship") == 2 and not kinds.has("base_ship"), "hedef dağılımı %s" % kinds)
 	_check(Packages.part_point(map, "souda_ab/shelters/9") == null and Packages.part_point(map, "souda_ab/clear/0") == null
 		and Packages.part_point(map, "nowhere/ships/0") == null and Packages.part_point(map, "souda/ships/0") != null, "parça yolu denetimi")
 	var runway: Dictionary = map.air_bases[2].runways[0]
@@ -56,8 +56,8 @@ func _init() -> void:
 		await process_frame
 	scene.set_process(false)
 	var objects: Array = scene._ground_objects
-	_check(objects.size() == 97 and objects.all(func(o): return o.visible or o.target_id == "mountain_depot"), "90 hedef ve 7 savunma görev başında görünür (bilinen tesisler; dağ depoları gizli, §179)")
-	_check(scene._controller.get_objective_progress() == Vector2i(0, 90) and not scene._controller.free_flight, "ilerleme 0/90")
+	_check(objects.size() == 100 and objects.all(func(o): return o.visible or o.target_id == "mountain_depot"), "93 hedef ve 7 savunma görev başında görünür (bilinen tesisler; dağ depoları gizli, §179)")
+	_check(scene._controller.get_objective_progress() == Vector2i(0, 93) and not scene._controller.free_flight, "ilerleme 0/93")
 	var bound := 0
 	for object: Node2D in objects:
 		var view: Node3D = scene.target_views.get(object.instance_id)
@@ -99,7 +99,7 @@ func _init() -> void:
 	_check(jet.is_disabled and jet_view._wrecked and jet_view.shown_hp == 0, "altı isabetle park sahası devre dışı, görüntü güncel (can %d)" % jet.hp)
 	_check(scene.part_effects.count("fire") > fire_before and scene.effects_3d.count("fire") == big_before,
 		"patlama küçültülmüş katmanda çizilir")
-	_check(scene._controller.get_objective_progress() == Vector2i(1, 90), "ilerleme 1/90")
+	_check(scene._controller.get_objective_progress() == Vector2i(1, 93), "ilerleme 1/93")
 	# Uçak vurulur: yana yatar; sığınak çöker; gemi batar; pistte krater açılır.
 	for id in ["souda_ab_f16", "souda_ab_shelter_1", "souda_nb_supply", "tympaki_runway_1"]:
 		var object: Node2D = scene._find_ground_object(id)
@@ -110,7 +110,7 @@ func _init() -> void:
 		view.show_damage(object.get_state_index(), object.hp)
 		_check(object.is_disabled and view._wrecked and (view._model.transform != before or view._model.get_child_count() > children)
 			and view.label.text.begins_with("✕"), "imha görüntüsü: %s" % id)
-	_check(scene._controller.get_objective_progress() == Vector2i(5, 90), "ilerleme 5/90")
+	_check(scene._controller.get_objective_progress() == Vector2i(5, 93), "ilerleme 5/93")
 	# Kayıt: üs parçalarının yangın yaşı da yazılır (sürdürülen görevde alev baştan başlamaz).
 	scene.part_effects.advance(3.0)
 	var saved_state: Dictionary = scene.capture().state
@@ -123,7 +123,7 @@ func _init() -> void:
 	# Sabit hedefler onarılır, imha edilen geri gelmez (KURALLAR §83, §123).
 	var World := preload("res://scripts/systems/world_state.gd")
 	var limits: Dictionary = World.max_hps(catalog, "girit_strike")
-	_check(limits.size() == 97 and int(limits["patriot_souda"]) == 120 and int(limits["carrier_1"]) == 1800, "onarım sınırları görevden okunur")
+	_check(limits.size() == 100 and int(limits["patriot_souda"]) == 120 and int(limits["carrier_1"]) == 1800, "onarım sınırları görevden okunur")
 	snapshot.targets["kastelli_tower_1"].hp = 40
 	World.repair_day(snapshot, limits, catalog.settings["enemy_repair"])
 	_check(int(snapshot.targets["kastelli_tower_1"].hp) > 40 and int(snapshot.targets["souda_nb_supply"].hp) == 0, "hasarlı onarılır, imha edilen kalır")
