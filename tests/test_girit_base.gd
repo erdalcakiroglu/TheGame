@@ -74,7 +74,7 @@ func _init() -> void:
 	_check(dock != null and is_zero_approx(dock.position.y) and world.model.get_height(Vector2(dock.position.x, dock.position.z)) < 0.0,
 		"yüzer havuz denizde (%.2f, §196)" % world.model.get_height(Vector2(dock.position.x, dock.position.z)))
 	var bunker: Node3D = souda_site.get_node_or_null("PropBunker")
-	_check(bunker != null and bunker.position.y > 0.0 and souda_site.get_node_or_null("Link") != null and souda_site.get_node_or_null("PropFlag") != null,
+	_check(bunker != null and bunker.position.y > 0.0 and souda_site.get_node_or_null("Link") != null and world.naval_bases.sites["palaiochora"].get_node_or_null("Link") != null and world.naval_bases.sites["palaiochora"].get_node_or_null("PropGate") != null and souda_site.get_node_or_null("PropFlag") != null,
 		"sığınak karada, kapı bağlantı yolu ve bayrak direği kuruldu (§196)")
 	_check(world.air_bases != null and world.air_bases.sites.has("souda_ab") and world.air_bases.sites.has("kastelli") and world.air_bases.sites.has("tympaki"), "Suda, Kastelli ve Tympaki hava üsleri kuruldu (KURALLAR §112–§114)")
 	_check(not aircraft.is_airborne() and aircraft.position.distance_to(base) < 1.0, "uçak üste, yerde")

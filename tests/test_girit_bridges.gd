@@ -79,7 +79,7 @@ func _init() -> void:
 				if point.distance_to(bridge.position) < 10.0:
 					under.append(bridge.instance_id)
 					break
-	_check("48 yol parçası, köprülerin altında yol yok", roads.size() == 48 and under.is_empty(), [roads.size(), under])
+	_check("49 yol parçası, köprülerin altında yol yok", roads.size() == 49 and under.is_empty(), [roads.size(), under])
 	# Otoban ve tüneller (§172): ana yollar bölünmüş asfalt, kollar asfalt; tünel içinde yol yok, iki ucunda portal.
 	var rules: Dictionary = paths[0]._rules
 	var classes: Array = rules["service_road_classes"]
@@ -88,7 +88,7 @@ func _init() -> void:
 		var surface := mesh.material_override as ShaderMaterial
 		looks[[surface.get_shader_parameter("paved"), surface.get_shader_parameter("motorway")]] = true
 	_check("ana yollar otoban, kollar asfalt, toprak yol kalmadı", classes.count("motorway") + classes.count("road") == roads.size()
-		and classes.count("road") == 23 and looks.has([true, true]) and looks.has([true, false]) and looks.size() == 2, [classes.count("motorway"), looks.keys()])
+		and classes.count("road") == 24 and looks.has([true, true]) and looks.has([true, false]) and looks.size() == 2, [classes.count("motorway"), looks.keys()])
 	var tunnels: Array = rules["road_tunnels"]
 	var portals: Array = get_nodes_in_group(&"tunnel_portal")
 	var inside: Array = []

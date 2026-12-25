@@ -2665,3 +2665,10 @@ Kyriamadi deniz üssü İHA ana üssüne yaklaşık 7 km uzaktaydı. Liman, TOR'
 - **TOR-M1** `tor_palaiochora` (eski `tor_kyriamadi`): (3800, 6310), limanın yaklaşık 4 km batısındaki kıyı düzlüğünde; 12 km menzili limanı örter.
 - **Korvet** `corvette_2`: limanın güneyindeki açıkta dolaşır, (3600, 6650) → (4500, 6700) → (4600, 7100) → (3700, 7050); liman yolu (3800, 6520) → (3960, 6420), yüzer bariyerin dışında demirler.
 - **Hedef kimlikleri:** `kyriamadi_nb_pier_1` → `palaiochora_nb_pier_1`, `kyriamadi_nb_fuel` → `palaiochora_nb_fuel`. Eski harekât kayıtlarında bu iki hedefin ve TOR'un hasarı yeni kimlikle eşleşmez (tam canla başlarlar). Hedef sayısı değişmedi (93).
+
+## 200. Girit: Palaiochora limanı kara yoluna bağlandı (25 Aralık 2026)
+
+Liman ana adaya taşınınca (§199) yol ağına bağlandı.
+
+- **Yol** (`tools/maps/girit.json › roads.links › "souda_ab - palaiochora"`): Suda hava üssü kavşağından (8515, 2795) liman kapısının önüne (4356, 6386), 56,3 km. Sınıfı `road` (asfalt kol): köprü hedefi eklemez, hedef sayısı 93 kalır. En yüksek nokta yaklaşık 900 m, en büyük eğim %21, tünel yok. Eski 48 yol parçası ve 16 tünel değişmedi; yol parçası sayısı 49.
+- **Kapı** (`map.json › naval_bases › palaiochora`): doğu çitinde (4330, 6386) kapı, çitte 24 birimlik boşluk, kapıdan iç yola saha yolu ve dışarıdaki yola bağlantı (`links`).
