@@ -825,8 +825,11 @@ func _ships(list: Variant, map: Dictionary) -> Variant:
 		var offset: Variant = item.get("offset", [0, 0])   # görev grubundaki yer: (sancak, ileri), birim (§197)
 		if not _numbers(offset, 2, -1000, 1000) or (offset != [0, 0] and float(item.get("dock_seconds", 0)) > 0.0):
 			return null
+		if item.has("return_factor") and not _number(item.return_factor, 0.1, 2.0):   # gemiye özel dönüş hızı (§198)
+			return null
 		seen[item.id] = true
 		spawns.append({"id": item.id, "target_id": item.target_id, "ship_class": item["class"], "position": item.route[0],
 			"route": item.route.duplicate(true), "speed": float(item.speed), "dock_seconds": float(item.get("dock_seconds", 0)),
-			"port": port.duplicate(true), "offset": [float(offset[0]), float(offset[1])]})
+			"port": port.duplicate(true), "offset": [float(offset[0]), float(offset[1])],
+			"return_factor": float(item.get("return_factor", 0.0))})
 	return spawns

@@ -89,7 +89,7 @@ func _init() -> void:
 	if scene.naval == null or scene.naval.sites.size() != 3 or not scene.naval.sites.souda.find_children("Frigate*", "", false, false).is_empty() \
 			or scene.naval.sites.marathi.find_children("Supply*", "", false, false).size() != 1 \
 			or scene.naval.sites.souda.find_children("Supply*", "", false, false).size() != 1 \
-			or not scene.nature.landmarks.has("souda") or not scene.nature.landmarks.has("kyriamadi"):
+			or not scene.nature.landmarks.has("souda") or not scene.nature.landmarks.has("palaiochora"):
 		failed = true
 	else:
 		# Gece ışıkları yalnız gece görünür.

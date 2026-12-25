@@ -47,7 +47,7 @@ func _init() -> void:
 	_check(world.naval_bases != null and world.naval_bases.sites.size() == 3, "deniz üsleri kuruldu (KURALLAR §110)")
 	# Beton sahanın çevresinde çakıl kuşağı: kaplama sahadan geniştir, kuşağın dış köşesi boş, sahanın ortası dolu (§152).
 	var apron := float(load("res://scripts/view3d/view_settings.gd").read().get("naval_base", {}).get("yard_apron", 0.0))
-	var yard_decal: Decal = world.naval_bases.sites["kyriamadi"].get_node("Yard")
+	var yard_decal: Decal = world.naval_bases.sites["palaiochora"].get_node("Yard")
 	var yard_image: Image = yard_decal.texture_albedo.get_image()
 	_check(apron > 0.0 and is_equal_approx(yard_decal.size.x, 152.0 + apron * 2.0) and is_equal_approx(yard_decal.size.z, 230.0 + apron * 2.0),
 		"deniz üssü sahasının kaplaması çakıl kuşağı kadar geniş (§152)")
@@ -60,15 +60,15 @@ func _init() -> void:
 	_check(gravel > yard_image.get_width() / 4, "kuşakta çakıl boyalı (§152)")
 	# Liman ayrıntıları (KURALLAR §195): sahada asfalt yol, iskelede ayrıntı ağı, taş dolgu dalgakıran, kapı ve yüzer bariyer.
 	var edge := int(apron / 0.25) / 4 * 4
-	var asphalt := yard_image.get_pixel(edge + int((27950.0 - 27908.0) / 0.25), edge + int((5763.0 - 5690.0) / 0.25))
+	var asphalt := yard_image.get_pixel(edge + int((4220.0 - 4178.0) / 0.25), edge + int((6363.0 - 6290.0) / 0.25))
 	_check(asphalt.r < 0.4 and asphalt.a == 1.0, "sahada servis yolu boyalı (§195)")
 	var naval_parts: Dictionary = world.naval_bases.parts
 	_check(naval_parts["souda/piers/0"].get_node_or_null("Detail") != null and naval_parts["marathi/piers/1"].get_node_or_null("Detail") != null,
 		"iskelelerde ayrıntı ağı (§195)")
-	var rubble: MultiMeshInstance3D = naval_parts["kyriamadi/piers/1"].get_node_or_null("Rubble")
+	var rubble: MultiMeshInstance3D = naval_parts["palaiochora/piers/1"].get_node_or_null("Rubble")
 	_check(rubble != null and rubble.multimesh.instance_count > 300, "dalgakıran taş dolgu (§195)")
-	_check(world.naval_bases.sites["souda"].get_node_or_null("PropGate") != null and world.naval_bases.sites["kyriamadi"].get_node_or_null("PropBoom") != null
-		and is_zero_approx(world.naval_bases.sites["kyriamadi"].get_node("PropBoom").position.y), "kapı kuruldu, yüzer bariyer deniz yüzeyinde (§195)")
+	_check(world.naval_bases.sites["souda"].get_node_or_null("PropGate") != null and world.naval_bases.sites["palaiochora"].get_node_or_null("PropBoom") != null
+		and is_zero_approx(world.naval_bases.sites["palaiochora"].get_node("PropBoom").position.y), "kapı kuruldu, yüzer bariyer deniz yüzeyinde (§195)")
 	var souda_site: Node3D = world.naval_bases.sites["souda"]
 	var dock: Node3D = souda_site.get_node_or_null("PropDrydock")
 	_check(dock != null and is_zero_approx(dock.position.y) and world.model.get_height(Vector2(dock.position.x, dock.position.z)) < 0.0,

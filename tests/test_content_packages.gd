@@ -100,7 +100,7 @@ func _init() -> void:
 	# Deniz üsleri (KURALLAR §110): Suda, Marathi, Kyriamadi; bozuk kayıt haritayı reddettirir.
 	var naval: Array = catalog.get_map("girit").get("naval_bases", [])
 	var size: Array = catalog.get_map("girit").world_size
-	verify(naval.map(func(s): return s.id) == ["souda", "marathi", "kyriamadi"] and Packages.naval_valid(naval, size), "Girit deniz üsleri")
+	verify(naval.map(func(s): return s.id) == ["souda", "marathi", "palaiochora"] and Packages.naval_valid(naval, size), "Girit deniz üsleri")
 	var bad_ship := naval.duplicate(true)
 	bad_ship[0].ships[0]["class"] = "carrier"
 	var bad_point := naval.duplicate(true)

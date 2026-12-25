@@ -19,6 +19,7 @@ var _speeds: Array[float] = []   # seyir hızı (birim/sn)
 var _ports: Array = []           # rotanın başından limana giden yol (Curve2D); rotanın başı limansa null
 var _last := -1.0                # son `update` saati: limana dönen gemi geçen süre kadar ilerler
 var _offsets: Array[Vector2] = []   # görev grubundaki yer (§197): rota noktasına göre (sancak, ileri), birim
+var _returns: Array[float] = []     # gemiye özel dönüş hızı çarpanı (§198); 0: genel kural (`return_speed_factor`)
 const OFFSET_FADE := 300.0       # limana dönen gemi rotanın ucuna bu kadar kala rota çizgisine yaklaşır (birim)
 
 
@@ -49,6 +50,7 @@ func add_ship(ship: Node2D) -> void:
 	_speeds.append(path.get_baked_length() / maxf(period - dock_seconds, 1.0))
 	_ports.append(null)
 	_offsets.append(Vector2.ZERO)
+	_returns.append(0.0)
 
 
 ## Kendi kapalı rotasında rıhtıma uğramadan sabit hızla dolaşan gemi (§123).
@@ -56,7 +58,9 @@ func add_ship(ship: Node2D) -> void:
 ## `port`: rotanın ilk noktasından limandaki yerine giden noktalar (§183); boşsa liman rotanın ilk noktasıdır.
 ## `offset`: görev grubundaki yer (§197). Aynı rota ve hızı paylaşan gemiler rota noktasının çevresinde bu kadar
 ## sancakta ve ileride gider; böylece grup tek parça hareket eder.
-func add_looping_ship(ship: Node2D, points: Array, speed: float, dock := 0.0, port: Array = [], offset := Vector2.ZERO) -> void:
+## `return_factor`: hasarlı geminin limana dönüş hızı çarpanı (§198); 0 ise genel kural geçerlidir.
+func add_looping_ship(ship: Node2D, points: Array, speed: float, dock := 0.0, port: Array = [], offset := Vector2.ZERO,
+		return_factor := 0.0) -> void:
 	var path := Curve2D.new()
 	var count := points.size()
 	for i in count + 1:
@@ -79,6 +83,7 @@ func add_looping_ship(ship: Node2D, points: Array, speed: float, dock := 0.0, po
 			lane.add_point(Vector2(point[0], point[1]))
 	_ports.append(lane)
 	_offsets.append(offset)
+	_returns.append(return_factor)
 
 
 ## Geminin kapalı rotası (denetim için).
@@ -113,6 +118,11 @@ func _patrol_at(index: int, elapsed: float) -> float:
 func _placed(index: int, at: Vector2, facing: Vector2, share := 1.0) -> Vector2:
 	var offset := _offsets[index] * share
 	return at + facing * offset.y + Vector2(-facing.y, facing.x) * offset.x
+
+
+## Hasarlı geminin limana dönüş hızı çarpanı: gemiye özel değer, yoksa genel kural.
+func return_factor(index: int) -> float:
+	return _returns[index] if _returns[index] > 0.0 else float(rules.get("return_speed_factor", 0.5))
 
 
 ## Geminin limandaki yeri ve baş yönü.
@@ -154,7 +164,7 @@ func _sail_home(index: int, delta: float) -> void:
 	var ship: Node2D = ships[index]
 	var path := _routes[index]
 	var length := path.get_baked_length()
-	var step := _speeds[index] * float(rules["return_speed_factor"]) * delta
+	var step := _speeds[index] * return_factor(index) * delta
 	ship.sailing = true
 	if ship.nav_at >= 0.0:   # rota üstünde
 		var way := -1.0 if ship.nav_at <= length * 0.5 else 1.0
@@ -222,7 +232,7 @@ func update(elapsed: float) -> void:
 ## Seyir hızının en yüksek hıza oranı (0–1); kalkış ve yanaşmada düşer. Dümen suyu görünümü kullanır.
 func throttle(index: int, elapsed: float) -> float:
 	if ships[index].nav_mode != "":
-		return float(rules.get("return_speed_factor", 0.5)) if ships[index].nav_mode == "return" else 0.0
+		return minf(return_factor(index), 1.0) if ships[index].nav_mode == "return" else 0.0
 	var ramp := _ramp(index)
 	if ramp <= 0.0:
 		return 1.0

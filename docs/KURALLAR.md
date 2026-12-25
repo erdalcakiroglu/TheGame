@@ -2647,3 +2647,21 @@ Uçak gemisi artık tek başına değil, refakat gemileriyle **tek grup** olarak
 - **Denizaltı** (`ground_targets.json › submarine`, gemi sınıfı `submarine`): can 260, boy 68 m, hava savunması yok (`unarmed: true`; eski "her devriye gemisi HİSAR taşır" varsayılanı uygulanmaz). Su üstünde seyreder; dalmaz.
 - **Hasar kuralı (§183) aynen geçerli:** canı %60'ın altına inen gemi gruptan ayrılır, kuzey kıyısı boyunca Suda / Marathi'deki yerine döner; ayrılırken yerinden rota çizgisine süzülür (sıçramaz). Kalan gemiler dizilimdeki yerlerini korur.
 - **Hedef sayısı 90 → 93** (yeni fırkateyn, yeni korvet, denizaltı). Eski kayıtlardaki gemi canları kimlikle eşleştiği için korunur; yeni gemiler tam canla başlar.
+
+## 198. Girit: görev grubu gemileri limana seyir hızıyla döner (kullanıcı kararı, 25 Aralık 2026: "çıkart, yalnızca görev grubu için")
+
+Görev grubu (§197) batı açığında, limanı ise Suda / Marathi'dedir: dönüş yolu 10.000–15.000 birimdir ve yarı hızla (§183) oyun saatiyle 55–85 dakika sürüyordu.
+
+- `mission.json › ships[].return_factor` (0,1–2; isteğe bağlı): hasarlı geminin limana dönüş hızı çarpanı. Verilmezse genel kural (`game_settings.json › naval_damage.return_speed_factor`, 0,5) geçerlidir.
+- Görev grubunun altı gemisinde `return_factor` **1,0**: hasarlıyken seyir hızıyla (6 birim/sn) dönerler; dönüş 28–42 dakikaya iner.
+- Limanlarda kalan `frigate_1` ve `corvette_2` yine yarı hızla döner; §183'ün "hasarlı gemi daha yavaş ilerler" kuralı onlar için değişmedi.
+
+## 199. Girit: üsse yakın liman güneybatıya taşındı — Palaiochora (kullanıcı isteği, 25 Aralık 2026: "UAV üs bölgesine yakın olan liman, TOR ve korveti adanın güneybatı bölgesindeki uygun bir noktaya taşıyalım")
+
+Kyriamadi deniz üssü İHA ana üssüne yaklaşık 7 km uzaktaydı. Liman, TOR'u ve korvetiyle birlikte güneybatı kıyısındaki **Palaiochora** yarımadasına taşındı (gerçek bir liman kasabası; harita izdüşümünde yaklaşık (4266, 6477)).
+
+- **Liman** (`map.json › naval_bases › palaiochora`, eski kimlik `kyriamadi`): bütün yerleşim (saha, iskele, dalgakıran, yapılar, süsler, saha boyaları) aynı düzende (−23730, +600) birim kaydırıldı. Saha (4178, 6290)–(4330, 6520). Ad: "Palaiochora Deniz Üssü".
+- **Arazi** (`tools/maps/girit.json › pads`): Kyriamadi'nin iki düzleme alanı listeden çıkarıldı; yerine deniz alanı (4040, 6440; yarı boyut 135 × 110; kot 0) ve saha alanı (4260, 6405; 85 × 130; kot 2,5 birim) eklendi. Yalnız yeni iki alan araziye işlendi; yollar, tüneller ve köprüler değişmedi. Eski adadaki düzlük arazide kaldı (arazi baştan üretilirse doğal hâline döner).
+- **TOR-M1** `tor_palaiochora` (eski `tor_kyriamadi`): (3800, 6310), limanın yaklaşık 4 km batısındaki kıyı düzlüğünde; 12 km menzili limanı örter.
+- **Korvet** `corvette_2`: limanın güneyindeki açıkta dolaşır, (3600, 6650) → (4500, 6700) → (4600, 7100) → (3700, 7050); liman yolu (3800, 6520) → (3960, 6420), yüzer bariyerin dışında demirler.
+- **Hedef kimlikleri:** `kyriamadi_nb_pier_1` → `palaiochora_nb_pier_1`, `kyriamadi_nb_fuel` → `palaiochora_nb_fuel`. Eski harekât kayıtlarında bu iki hedefin ve TOR'un hasarı yeni kimlikle eşleşmez (tam canla başlarlar). Hedef sayısı değişmedi (93).

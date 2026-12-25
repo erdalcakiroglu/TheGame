@@ -27,7 +27,9 @@ func _init() -> void:
 	var read: Variant = reader._ships([ship], sea)
 	_check("gruptaki gemi ve denizaltı sınıfı okunur", read is Array and read[0]["offset"] == [-26.0, 30.0] and read[0]["ship_class"] == "submarine", read)
 	_check("bozuk yer, rıhtıma uğrayan grup gemisi ve bilinmeyen sınıf reddedilir", reader._ships([ship.merged({"offset": [5000, 0]}, true)], sea) == null
-		and reader._ships([ship.merged({"dock_seconds": 60}, true)], sea) == null and reader._ships([ship.merged({"class": "battleship"}, true)], sea) == null, null)
+		and reader._ships([ship.merged({"dock_seconds": 60}, true)], sea) == null and reader._ships([ship.merged({"class": "battleship"}, true)], sea) == null
+		and reader._ships([ship.merged({"return_factor": 5.0}, true)], sea) == null
+		and reader._ships([ship.merged({"return_factor": 1.0}, true)], sea)[0]["return_factor"] == 1.0, null)
 	SceneFlow.start_mission(self, catalog, {"light": 4}, "clear", "girit_strike", "ac_1")
 	var scene: Node = null
 	var limit := Time.get_ticks_msec() + 90000
@@ -144,7 +146,22 @@ func _task_group(scene: Node) -> void:
 	_check("denizaltı vurulabilir hedef, hava savunması yok", sub.max_hp == 260 and sub.onboard_defenses.is_empty() and sub.ship_class == "submarine"
 		and (sub.display_name == "Denizaltı" or sub.display_name == "Submarine"), [sub.max_hp, sub.display_name])
 	var home := [scene._find_ground_object("frigate_1"), scene._find_ground_object("corvette_2")]
-	_check("limanlarda birer gemi kalır", home[0].route_offset == Vector2.ZERO and home[0].position.x > 8000.0 and home[1].position.x > 27000.0, home.map(func(s): return s.position))
+	# Dönüş hızı (§198): grup gemisi hasarlıyken seyir hızıyla, limandaki gemi yarı hızla döner.
+	var factors: Array = [carrier, escorts[0], home[0], home[1]].map(func(s): return patrol.return_factor(patrol.ships.find(s)))
+	_check("grup gemileri limana seyir hızıyla, liman gemileri yarı hızla döner", factors == [1.0, 1.0, 0.5, 0.5], factors)
+	var hurt: Node2D = escorts[3]
+	var hp_before: int = hurt.hp
+	patrol.update(1000.0)
+	hurt.apply_damage(hurt.max_hp / 2)
+	patrol.update(1001.0)
+	var from: Vector2 = hurt.position
+	patrol.update(1011.0)
+	var pace: float = hurt.position.distance_to(from) / 10.0
+	_check("hasarlı grup korveti 6 birim/sn ile döner (%.2f)" % pace, hurt.nav_mode == "return" and absf(pace - 6.0) < 0.6, [hurt.nav_mode, pace])
+	hurt.hp = hp_before
+	hurt.nav_mode = ""
+	patrol.update(0.0)
+	_check("limanlarda birer gemi kalır", home[0].route_offset == Vector2.ZERO and home[0].position.x > 8000.0 and home[1].position.x > 3000.0 and home[1].position.y > 6400.0, home.map(func(s): return s.position))
 
 
 ## Uçak gemisi (KURALLAR §170): ESSM dikey fırlatma hücrelerinden, RAM lançerden çıkar; ikisi de gemiyle susar.

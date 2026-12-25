@@ -5,11 +5,11 @@
   "version": 2,
   "files": {
     "credits.txt": "6e3491a6608b524ec550b6bd98400d3ce36860412698f26f4dedec5aaebb52d7",
-    "locales/en.json": "b16987d81f26ffa1bfa0d7599ec7356e624d18b1150c742615629871dcee6cbd",
-    "locales/tr.json": "65fa643c1900392d3496782043d02275b7be3495f4cb7ef3dde24fc3b4bdff63",
-    "map.json": "21dfe0dfcbf975eba8ae7ab5155dd04fbd7ef359ec8c3be83ce373b51807810a",
+    "locales/en.json": "60dd5cd26ef556163fb62805de8dd66809e66da7881efc40cea3a13b048d5cd0",
+    "locales/tr.json": "918959e37cb420cc9b1d30e06b35bdc0062c7310ec4df547e0312375f4247c34",
+    "map.json": "3b4b5075208548c8e3d9537f92dcc5d0a13f48e649219ac8b0eab334d0274d7a",
     "preview.png": "98a85d810b6f08c57a75d5ecbe2458f17c0f669b527b27e63b96e31de24ea3ab",
-    "terrain.bin": "d98403676180cd3dffc92d93cdba4fc912670c09d73f5692560fbdf989dbb4a3",
+    "terrain.bin": "ea13786b84fbf4eb489ab6e3e85720be1983a8f5a060bdcc17d4bd7b447983a9",
     "vegetation.json": "f6ec6a935e926866bd8bd191a9f8057045c4f7b64ae75764e40cf32177426182"
   }
 }

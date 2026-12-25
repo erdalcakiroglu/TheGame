@@ -34,20 +34,20 @@
     {"id": "marathi_nb_pier_1", "target_id": "base_pier", "part": "marathi/piers/0"},
     {"id": "marathi_nb_pier_2", "target_id": "base_pier", "part": "marathi/piers/1"},
     {"id": "marathi_nb_fuel", "target_id": "base_fuel_farm", "parts": ["marathi/buildings/3", "marathi/buildings/4"]},
-    {"id": "kyriamadi_nb_pier_1", "target_id": "base_pier", "part": "kyriamadi/piers/0"},
-    {"id": "kyriamadi_nb_fuel", "target_id": "base_fuel_farm", "parts": ["kyriamadi/buildings/4", "kyriamadi/buildings/5"]},
+    {"id": "palaiochora_nb_pier_1", "target_id": "base_pier", "part": "palaiochora/piers/0"},
+    {"id": "palaiochora_nb_fuel", "target_id": "base_fuel_farm", "parts": ["palaiochora/buildings/4", "palaiochora/buildings/5"]},
     {"id": "souda_nb_supply", "target_id": "supply_ship", "part": "souda/ships/0"},
     {"id": "marathi_nb_supply", "target_id": "supply_ship", "part": "marathi/ships/0"}
   ],
   "ships": [
-    {"id": "carrier_1", "target_id": "carrier", "class": "carrier", "speed": 6, "route": [[1500, 2600], [2100, 3200], [2100, 5800], [1500, 6400], [900, 5800], [900, 3200]], "offset": [0, 0], "port": [[3000, 1200], [5200, 700], [8600, 1400], [9700, 2150], [9750, 3050], [9400, 3300]]},
+    {"id": "carrier_1", "target_id": "carrier", "class": "carrier", "speed": 6, "route": [[1500, 2600], [2100, 3200], [2100, 5800], [1500, 6400], [900, 5800], [900, 3200]], "return_factor": 1.0, "offset": [0, 0], "port": [[3000, 1200], [5200, 700], [8600, 1400], [9700, 2150], [9750, 3050], [9400, 3300]]},
     {"id": "frigate_1", "target_id": "escort_frigate", "class": "frigate", "speed": 8, "route": [[8915, 3220], [9150, 3220], [9600, 3150], [9900, 3800], [10800, 4500], [12200, 4200], [13200, 3700], [13000, 3200], [11500, 3300], [10200, 2900], [9500, 2700], [9200, 3220]], "dock_seconds": 180},
-    {"id": "frigate_2", "target_id": "escort_frigate", "class": "frigate", "speed": 6, "route": [[1500, 2600], [2100, 3200], [2100, 5800], [1500, 6400], [900, 5800], [900, 3200]], "offset": [-260, 280], "port": [[3000, 1200], [5200, 700], [8600, 1400], [9450, 2400], [9150, 3690], [8612, 3600]]},
-    {"id": "corvette_1", "target_id": "escort_corvette", "class": "corvette", "speed": 6, "route": [[1500, 2600], [2100, 3200], [2100, 5800], [1500, 6400], [900, 5800], [900, 3200]], "offset": [-260, -300], "port": [[3000, 1200], [5200, 700], [8600, 1400], [9450, 2400], [9150, 3690], [8720, 3660]]},
-    {"id": "corvette_2", "target_id": "escort_corvette", "class": "corvette", "speed": 8, "route": [[27300, 4900], [28100, 4700], [28200, 5200], [27400, 5400]], "port": [[27600, 5400], [27800, 5650]]},
-    {"id": "frigate_3", "target_id": "escort_frigate", "class": "frigate", "speed": 6, "route": [[1500, 2600], [2100, 3200], [2100, 5800], [1500, 6400], [900, 5800], [900, 3200]], "offset": [260, 280], "port": [[3000, 1200], [5200, 700], [8600, 1400], [9450, 2400], [9300, 3300], [8980, 3480]]},
-    {"id": "corvette_3", "target_id": "escort_corvette", "class": "corvette", "speed": 6, "route": [[1500, 2600], [2100, 3200], [2100, 5800], [1500, 6400], [900, 5800], [900, 3200]], "offset": [260, -300], "port": [[3000, 1200], [5200, 700], [8600, 1400], [9450, 2400], [9350, 3500], [9000, 3560]]},
-    {"id": "submarine_1", "target_id": "submarine", "class": "submarine", "speed": 6, "route": [[1500, 2600], [2100, 3200], [2100, 5800], [1500, 6400], [900, 5800], [900, 3200]], "offset": [0, 520], "port": [[3000, 1200], [5200, 700], [8600, 1400], [9450, 2400], [9200, 3760], [8480, 3700]]}
+    {"id": "frigate_2", "target_id": "escort_frigate", "class": "frigate", "speed": 6, "route": [[1500, 2600], [2100, 3200], [2100, 5800], [1500, 6400], [900, 5800], [900, 3200]], "return_factor": 1.0, "offset": [-260, 280], "port": [[3000, 1200], [5200, 700], [8600, 1400], [9450, 2400], [9150, 3690], [8612, 3600]]},
+    {"id": "corvette_1", "target_id": "escort_corvette", "class": "corvette", "speed": 6, "route": [[1500, 2600], [2100, 3200], [2100, 5800], [1500, 6400], [900, 5800], [900, 3200]], "return_factor": 1.0, "offset": [-260, -300], "port": [[3000, 1200], [5200, 700], [8600, 1400], [9450, 2400], [9150, 3690], [8720, 3660]]},
+    {"id": "corvette_2", "target_id": "escort_corvette", "class": "corvette", "speed": 8, "route": [[3600, 6650], [4500, 6700], [4600, 7100], [3700, 7050]], "port": [[3800, 6520], [3960, 6420]]},
+    {"id": "frigate_3", "target_id": "escort_frigate", "class": "frigate", "speed": 6, "route": [[1500, 2600], [2100, 3200], [2100, 5800], [1500, 6400], [900, 5800], [900, 3200]], "return_factor": 1.0, "offset": [260, 280], "port": [[3000, 1200], [5200, 700], [8600, 1400], [9450, 2400], [9300, 3300], [8980, 3480]]},
+    {"id": "corvette_3", "target_id": "escort_corvette", "class": "corvette", "speed": 6, "route": [[1500, 2600], [2100, 3200], [2100, 5800], [1500, 6400], [900, 5800], [900, 3200]], "return_factor": 1.0, "offset": [260, -300], "port": [[3000, 1200], [5200, 700], [8600, 1400], [9450, 2400], [9350, 3500], [9000, 3560]]},
+    {"id": "submarine_1", "target_id": "submarine", "class": "submarine", "speed": 6, "route": [[1500, 2600], [2100, 3200], [2100, 5800], [1500, 6400], [900, 5800], [900, 3200]], "return_factor": 1.0, "offset": [0, 520], "port": [[3000, 1200], [5200, 700], [8600, 1400], [9450, 2400], [9200, 3760], [8480, 3700]]}
   ],
   "defenses": [
     {"id": "patriot_souda", "defense_id": "patriot", "position": [8330, 2720]},
@@ -55,7 +55,7 @@
     {"id": "tor_souda_nb", "defense_id": "tor_m1", "position": [8700, 3290]},
     {"id": "tor_kastelli", "defense_id": "tor_m1", "position": [18940, 6880]},
     {"id": "tor_tympaki", "defense_id": "tor_m1", "position": [14250, 8030]},
-    {"id": "tor_kyriamadi", "defense_id": "tor_m1", "position": [27040, 5290]},
+    {"id": "tor_palaiochora", "defense_id": "tor_m1", "position": [3800, 6310]},
     {"id": "s300_south", "defense_id": "s300", "position": [10140, 5260]}
   ],
   "field_targets": [

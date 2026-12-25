@@ -42,7 +42,7 @@ func _init() -> void:
 	_check("S-300 menzili gerçek uzaklık (150 km), aracı gerçek boyda", absf(s300.weapon_range - 15000.0) < 100.0 and scene.target_views[s300.instance_id].real_scale > 0.0,
 		[s300.weapon_range, scene.target_views[s300.instance_id].real_scale])
 	var patriot: Node2D = scene._find_ground_object("patriot_souda")
-	var tor: Node2D = scene._find_ground_object("tor_kyriamadi")
+	var tor: Node2D = scene._find_ground_object("tor_palaiochora")
 	_check("menziller gerçek uzaklık: Patriot 100 km, Tor 12 km", absf(patriot.weapon_range - 10000.0) < 100.0 and absf(tor.weapon_range - 1200.0) < 20.0,
 		[patriot.weapon_range, tor.weapon_range])
 	_check("hepsi karada", own.all(func(d): return scene.terrain.get_surface(d.position) > 0.2), own.map(func(d): return scene.terrain.get_surface(d.position)))

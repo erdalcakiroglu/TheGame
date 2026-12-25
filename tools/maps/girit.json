@@ -31,9 +31,9 @@
     {"at": [14250, 8322], "heading_deg": 89, "half": [235, 215], "height": 5, "blend": 90},
     {"at": [8545, 3590], "heading_deg": 90, "half": [175, 140], "height": 0, "blend": 30},
     {"at": [8975, 3320], "heading_deg": 90, "half": [145, 160], "height": 0, "blend": 30},
-    {"at": [27770, 5800], "heading_deg": 90, "half": [140, 150], "height": 0, "blend": 30},
+    {"at": [4040, 6440], "heading_deg": 90, "half": [135, 110], "height": 0, "blend": 30},
     {"at": [8540, 3380], "heading_deg": 90, "half": [190, 70], "height": 2.5, "blend": 24},
     {"at": [8765, 3320], "heading_deg": 90, "half": [65, 140], "height": 2.5, "blend": 24},
-    {"at": [27990, 5805], "heading_deg": 90, "half": [85, 130], "height": 2.5, "blend": 30}
+    {"at": [4260, 6405], "heading_deg": 90, "half": [85, 130], "height": 2.5, "blend": 30}
   ]
 }
