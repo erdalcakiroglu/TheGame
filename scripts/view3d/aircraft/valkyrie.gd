@@ -1,16 +1,16 @@
 extends RefCounted
-## HONAZ görünümü (gerçek örnek: jet motorlu, gizlilik için biçimlendirilmiş, rampadan kalkıp paraşütle inen "sadık
+## Valkyrie görünümü (gerçek örnek: jet motorlu, gizlilik için biçimlendirilmiş, rampadan kalkıp paraşütle inen "sadık
 ## kanat" İHA'sı): kanat 8,2 m, boy 9,1 m. Yanları keskin kenarlı düz yüzlü gövde, sırtta tek hava girişi, ok açılı
 ## orta kanat, dışa yatık V kuyruk, gövde sonunda alt rafın üstünde lüle. İniş takımı yoktur: gövde rampanın üstünde
-## durur (KURALLAR §70); mühimmat iç yuvadadır (kanat altı istasyon yok). Ölçü kaynakları: docs/TEKNIK_BILGILER.md › HONAZ.
-## Gövde, tools/blender/honaz_model.py ile üretilen modelden gelir (2.0 HONAZ-1); model yoksa kod çizimi kullanılır.
+## durur (KURALLAR §70); mühimmat iç yuvadadır (kanat altı istasyon yok). Ölçü kaynakları: docs/TEKNIK_BILGILER.md › Valkyrie.
+## Gövde, tools/blender/valkyrie_model.py ile üretilen modelden gelir (2.0 Valkyrie-1); model yoksa kod çizimi kullanılır.
 ## Seyir ışıkları, jet izi ve kuyruk yazısı koddan eklenir. Kumanda yüzeyi ve ışık hareketi yalnızca modelde vardır.
 
 const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 const Models := preload("res://scripts/view3d/models.gd")
 
-const MODEL_PATH := "res://assets/models/aircraft/honaz.glb"
-const MODEL_GROUND := 0.44          # gövde merkezinden düz karın altına (honaz_model.py GROUND)
+const MODEL_PATH := "res://assets/models/aircraft/valkyrie.glb"
+const MODEL_GROUND := 0.44          # gövde merkezinden düz karın altına (valkyrie_model.py GROUND)
 const MODEL_LAMP_TIP := Vector3(4.10, -0.22, 2.16)   # kanat ucunda, hücum kenarına yakın
 const MODEL_NOZZLE_RADIUS := 0.14
 # Kuyruk yazısı (adın ilk sözcüğü): V kuyruğun dış yüzünde (modeldeki FIN_ROOT, FIN_CANT, FIN satırlarıyla aynı yer).
@@ -39,7 +39,7 @@ const LAMP_TIP := Vector3(4.10, 0.03, 1.60)
 const NOZZLE := Vector3(0, 0.12, 4.42)
 const NOZZLE_RADIUS := 0.18
 
-## Kalkış ve iniş donanımı (2.0 HONAZ-2..3; KURALLAR §70). Ölçüler tahmindir (docs/TEKNIK_BILGILER.md › HONAZ).
+## Kalkış ve iniş donanımı (2.0 Valkyrie-2..3; KURALLAR §70). Ölçüler tahmindir (docs/TEKNIK_BILGILER.md › Valkyrie).
 ## Roket güçlendirici: gövde arkasının altında, ekseni arkaya doğru aşağı eğik; yanınca bırakılır.
 const BOOSTER_FRONT := Vector3(0, -0.62, 1.15)
 const BOOSTER_BACK := Vector3(0, -0.98, 3.20)   # lüle ağzı
@@ -78,7 +78,7 @@ const RAIL := Color(0.42, 0.44, 0.45)
 
 static func build(title: String) -> Node3D:
 	var root := _build_model(title) if ResourceLoader.exists(MODEL_PATH) else _build_code(title)
-	# Sahne iniş takımını "Gear" adlı çocukta arar; HONAZ'da takım yoktur, düğüm boş kalır.
+	# Sahne iniş takımını "Gear" adlı çocukta arar; Valkyrie'de takım yoktur, düğüm boş kalır.
 	var gear := Node3D.new()
 	gear.name = "Gear"
 	root.add_child(gear)
@@ -375,7 +375,7 @@ static func _lights(root: Node3D, model: Node3D) -> Array:
 	return result
 
 
-## HONAZ boyası: orta açık gri, yarı mat, seyrek panel çizgisi, ortam kapanması.
+## Valkyrie boyası: orta açık gri, yarı mat, seyrek panel çizgisi, ortam kapanması.
 static func _paint(color: Color) -> ShaderMaterial:
 	var paint := Kit.matte(color)
 	paint.set_shader_parameter("roughness", 0.60)
@@ -386,7 +386,7 @@ static func _paint(color: Color) -> ShaderMaterial:
 	return paint
 
 
-## Blender modeli bulunamazsa kullanılan kod çizimi (HONAZ-0).
+## Blender modeli bulunamazsa kullanılan kod çizimi (Valkyrie-0).
 static func _build_code(title: String) -> Node3D:
 	var root := Kit.root(GROUND)
 	var skin := Kit.matte(Color(0.42, 0.45, 0.48))   # orta gri, mat

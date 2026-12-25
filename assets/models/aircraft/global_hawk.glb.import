@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://belm3vb2bvxxw"
-path="res://.godot/imported/agri.glb-d4bea685ba9b1b209a754cfddb9ec694.scn"
+uid="uid://dcblxhyuapu4b"
+path="res://.godot/imported/global_hawk.glb-46a6461171be0dae45a11e91a1ded8c1.scn"
 
 [deps]
 
-source_file="res://assets/models/aircraft/agri.glb"
-dest_files=["res://.godot/imported/agri.glb-d4bea685ba9b1b209a754cfddb9ec694.scn"]
+source_file="res://assets/models/aircraft/global_hawk.glb"
+dest_files=["res://.godot/imported/global_hawk.glb-46a6461171be0dae45a11e91a1ded8c1.scn"]
 
 [params]
 

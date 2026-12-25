@@ -1,19 +1,18 @@
-"""HASANDAĞ görünüm modelini kurar ve .glb olarak kaydeder.
+"""MQ-9B görünüm modelini kurar ve .glb olarak kaydeder.
 
 Kullanım (proje kökünden):
-    blender -b --factory-startup -P tools/blender/hasandag_model.py -- assets/models/aircraft/hasandag.glb
+    blender -b --factory-startup -P tools/blender/mq9b_model.py -- assets/models/aircraft/mq9b.glb
 
-Gerçek örneği çok yüksekten uçan, tek jet motorlu, silahsız keşif İHA'sıdır (kaynaklar docs/TEKNIK_BILGILER.md ›
-HASANDAĞ; oyunda gerçek ad geçmez). Ölçüler: kanat açıklığı 39,9 m, boy 14,5 m, yükseklik ~4,7 m.
+Gerçek örneği uzun kanatlı, tek turboproplu büyük MALE sınıfı İHA'dır (kaynaklar docs/TEKNIK_BILGILER.md › MQ-9B). Ölçüler: kanat açıklığı 24 m, boy 11,7 m, yükseklik ~3,8 m; dört palli itici pervane.
 Koordinatlar Godot düzenindedir (x sağ, y yukarı, burun -z); gövde ekseni y = 0, tekerlek altı y = -GROUND.
 Parçaların dönüşümü birimdir, UV metredir. Malzeme adları oyunda kendi malzemeleriyle değiştirilir
-(scripts/view3d/aircraft/hasandag.gd).
+(scripts/view3d/aircraft/mq9b.gd). Pervane ve mühimmat oyunda koddan eklenir; modelde yerleri işaretlidir.
 
-Uçak: uydu antenini örten şişkin alınlı burun, oval gövde, alttan oturan çok uzun ve ince kanat (hafif geriye ok,
-~2° yukarı açı); arka gövdenin sırtında jet motoru kaportası (öne bakan hava girişi, V kuyruğun arasından çıkan
-egzoz); dışa yatık yukarı V kuyruk; burun altında kamera topu, karında uzun radar kaportası; burunda tek, ana
-bacaklarda çift tekerlekli katlanır takım. Silah istasyonu yoktur. Boya: gövde orta gri, kanat beyaz. Kaporta,
-takım ve radar kaportasının biçimi fotoğrafla doğrulanmadı (yaklaşık).
+Uçak: kısa yuvarlak burun, burnun üstünde uydu anteni kamburu, ince uzun gövde; gövdenin ortasına oturan, uzun,
+hücum kenarı düz, firar kenarı uca doğru daralan kanat ve uçta yukarı kıvrık kanatçık; yukarı V kuyruk ve altında
+dümenli karın yüzgeci (Y kuyruk); arka karında motor hava girişi, iki yanda egzoz; burun altında kamera topu;
+üç tekerlekli katlanır takım (burun bacağı geriye karına, ana bacaklar geriye ve içe karına). Kanat başına dört
+istasyon. Kamburun, takım yerinin ve kanat ucunun biçimi fotoğrafla doğrulanmadı (yaklaşık).
 """
 import math
 import os
@@ -25,101 +24,99 @@ import model_kit  # noqa: E402
 
 from mathutils import Vector  # noqa: E402
 
-GROUND = 1.60   # gövde ekseninden tekerlek altına (V kuyruk ucu +3,08: toplam yükseklik ~4,7 m)
+GROUND = 1.45   # gövde ekseninden tekerlek altına (V kuyruk ucu +2,34: toplam yükseklik ~3,8 m)
 
-# Gövde kesitleri: z, yarı genişlik, üst y, alt y. Burun ucu z -7,55; alın (uydu anteni) z -5,4'te en yüksek, kanadın
-# önünde sırt çizgisine iner; alt çizgi düz, arka gövde alttan yükselerek motorun altında incelir.
+# Gövde kesitleri: z, yarı genişlik, üst y, alt y. Burun -z (z -5,60), pervane düzlemi z 5,64 (göbek ucu 6,10).
+# Burnun üstü uydu anteni kamburuyla ~0,3 m yükselir ve kanadın önünde gövde çizgisine iner; alt çizgi düz,
+# arka gövde alttan yükselerek pervaneye incelir.
 FUSELAGE = [
-    (-7.55, 0.06, -0.18, -0.34),
-    (-7.42, 0.32, 0.12, -0.52),
-    (-7.10, 0.50, 0.44, -0.62),
-    (-6.55, 0.64, 0.78, -0.69),
-    (-5.85, 0.72, 0.99, -0.73),
-    (-5.10, 0.74, 1.03, -0.75),
-    (-4.20, 0.73, 0.94, -0.76),
-    (-3.20, 0.72, 0.81, -0.76),
-    (-2.20, 0.71, 0.73, -0.75),
-    (-0.50, 0.70, 0.69, -0.73),
-    (1.20, 0.68, 0.67, -0.69),
-    (2.60, 0.62, 0.63, -0.57),
-    (3.80, 0.52, 0.56, -0.36),
-    (4.80, 0.42, 0.49, -0.13),
-    (5.70, 0.30, 0.41, 0.06),
-    (6.35, 0.14, 0.31, 0.17),
+    (-5.60, 0.05, -0.12, -0.24),
+    (-5.48, 0.26, 0.18, -0.40),
+    (-5.25, 0.38, 0.42, -0.47),
+    (-4.80, 0.45, 0.66, -0.50),
+    (-4.20, 0.47, 0.77, -0.51),
+    (-3.50, 0.47, 0.73, -0.51),
+    (-2.80, 0.46, 0.57, -0.50),
+    (-2.20, 0.45, 0.48, -0.49),
+    (-0.80, 0.44, 0.46, -0.47),
+    (1.00, 0.42, 0.46, -0.42),
+    (2.60, 0.36, 0.43, -0.33),
+    (3.90, 0.27, 0.35, -0.22),
+    (4.90, 0.19, 0.26, -0.13),
+    (5.62, 0.14, 0.18, -0.08),
 ]
-FUSELAGE_ROUND = (2.2, 2.6)   # süperelips üsleri
-
-# Sırttaki motor kaportası: z, yarı genişlik, üst y, alt y (altı gövdenin içinde). Önde hava girişi, arkada egzoz.
-NACELLE = [
-    (0.00, 0.50, 1.50, 0.60),
-    (0.15, 0.55, 1.57, 0.56),
-    (0.90, 0.62, 1.66, 0.44),
-    (2.00, 0.65, 1.67, 0.40),
-    (3.20, 0.62, 1.59, 0.38),
-    (4.30, 0.53, 1.42, 0.42),
-    (5.00, 0.44, 1.29, 0.50),
-    (5.45, 0.38, 1.22, 0.54),
-]
-NOZZLE_Y = 0.88               # egzoz merkezi (son kesitin ortası)
-# Karındaki radar kaportası: z, yarı genişlik, alt y.
-RADOME = [(-2.90, 0.10, -0.74), (-2.60, 0.34, -0.86), (-1.90, 0.46, -0.98), (-0.90, 0.48, -1.00), (0.00, 0.44, -0.94),
-          (0.60, 0.30, -0.82), (0.95, 0.10, -0.70)]
+FUSELAGE_ROUND = (2.3, 2.6)   # süperelips üsleri
+SPINNER = (5.64, 6.10, 0.16)  # pervane göbeği: başlangıç z, uç z, yarıçap
+PROP_Y = 0.05
 
 # Kanat yarısı: x, hücum kenarı z, veter, veter çizgisi y, üst kalınlık, alt kalınlık (veterin payı).
-# Çeyrek veterde ~5,5° geriye ok, ~2° yukarı açı.
+# Hücum kenarı hafif geriye, firar kenarı uca doğru öne gelir; hafif yukarı açı (~1,3°).
 WING = [
-    (0.30, -1.34, 2.25, -0.44, 0.100, 0.060),
-    (0.80, -1.29, 2.18, -0.425, 0.100, 0.060),
-    (1.40, -1.23, 2.11, -0.40, 0.100, 0.060),
-    (5.00, -0.82, 1.83, -0.275, 0.098, 0.058),
-    (10.00, -0.26, 1.49, -0.10, 0.095, 0.055),
-    (15.00, 0.31, 1.16, 0.075, 0.090, 0.050),
-    (19.60, 0.83, 0.88, 0.235, 0.085, 0.045),
-    (19.95, 0.92, 0.74, 0.25, 0.060, 0.030),
+    (0.30, -0.84, 1.86, 0.17, 0.095, 0.055),
+    (0.60, -0.80, 1.78, 0.18, 0.095, 0.055),
+    (1.00, -0.78, 1.73, 0.19, 0.095, 0.055),
+    (4.00, -0.69, 1.37, 0.26, 0.090, 0.050),
+    (8.00, -0.57, 0.99, 0.35, 0.085, 0.045),
+    (11.70, -0.46, 0.64, 0.44, 0.080, 0.040),
+    (11.95, -0.45, 0.60, 0.45, 0.070, 0.035),
 ]
-FLAP_SPAN = (1.40, 9.00)
-FLAP_CUT = (0.76, 0.775)
-AILERON_SPAN = (10.00, 18.50)  # flap ile arada bir kanat kesiti kalır
-AILERON_CUT = (0.74, 0.755)
+FLAP_SPAN = (1.05, 7.40)
+FLAP_CUT = (0.72, 0.74)
+AILERON_SPAN = (7.80, 11.70)  # flap ile arada bir kanat kesiti kalır
+AILERON_CUT = (0.72, 0.74)
+# Kanat ucu kıvrımı: kanat ucundan dikeyden WINGLET_CANT kadar dışa yatık düzlemde; s, hücum kenarı z, veter, kalınlık.
+WINGLET_CANT = 18.0
+WINGLET = [(0.00, -0.45, 0.60, 0.040), (0.12, -0.40, 0.52, 0.036), (0.30, -0.30, 0.38, 0.030), (0.52, -0.16, 0.22, 0.022)]
 
 # V kuyruk yarısı: kökten açıklık boyunca s, hücum kenarı z, veter, kalınlık (m). Düzlem dikeyden FIN_CANT kadar
-# dışa yatık (yatayla 50°); kök FIN_ROOT (x, y) noktasında, gövdenin içinde.
-FIN_ROOT = (0.20, 0.25)
-FIN_CANT = 40.0
+# dışa yatık; kök FIN_ROOT (x, y) noktasında.
+FIN_ROOT = (0.10, 0.18)
+FIN_CANT = 45.0
 FIN = [
-    (0.00, 4.25, 1.85, 0.20),
-    (0.60, 4.52, 1.74, 0.18),
-    (1.90, 5.12, 1.42, 0.14),
-    (3.70, 5.98, 0.97, 0.09),
+    (0.00, 3.95, 1.40, 0.12),
+    (0.50, 4.08, 1.28, 0.11),
+    (1.60, 4.38, 1.04, 0.09),
+    (3.05, 4.74, 0.70, 0.06),
 ]
-RUDDERVATOR_SPAN = (0.90, 3.40)
-RUDDERVATOR_CUT = (0.68, 0.70)
+RUDDERVATOR_SPAN = (0.40, 2.80)
+RUDDERVATOR_CUT = (0.66, 0.68)
+# Karın yüzgeci: gövde altından aşağı (d), hücum kenarı z, veter, kalınlık; arkasında istikamet dümeni.
+VENTRAL_TOP = -0.10
+VENTRAL = [(0.00, 4.05, 1.25, 0.10), (0.30, 4.18, 1.10, 0.09), (0.85, 4.48, 0.76, 0.07)]
+VENTRAL_RUDDER = (0.15, 0.68)
+VENTRAL_CUT = (0.62, 0.64)
 
-NOSE_WHEEL = (Vector((0.0, -GROUND + 0.23, -4.55)), 0.23, 0.15)   # merkez, yarıçap, genişlik
-MAIN_WHEEL = (Vector((1.55, -GROUND + 0.29, 0.95)), 0.29, 0.15)   # merkez: iki tekerin ortası
-MAIN_TWIN = 0.14                  # çift tekerin dingildeki yarı aralığı
-GEAR_DEPTH = 0.24                 # burun bacağı kökü alt yüzeyin bu kadar içinde
-MAIN_ROOT = (0.46, 0.16)          # ana bacak kökü: x, alt yüzeyin içinde derinlik
-NOSE_STOW = (0.0, 0.10, 1.0)      # burun bacağının katlı yönü (geriye, hafif yukarı)
-MAIN_STOW = (0.26, -0.20, 2.30)   # sağ ana dingil merkezinin katlı yeri için hedef (x, y, z)
-MAIN_BRACE = 0.18                 # çapraz desteğin karın bağlantısı: kökten içe (x) uzaklık
-NOSE_BAY = (-4.80, -3.40)         # burun yuvası z aralığı
-NOSE_DOOR_X = 0.17
+# Arka karında motor hava girişi (öne bakan ağız) ve sırtta küçük soğutma girişi: z, merkez y, yarıçap.
+BELLY_SCOOP = [(1.55, -0.45, 0.15), (1.70, -0.47, 0.17), (2.40, -0.43, 0.17), (3.00, -0.33, 0.13), (3.50, -0.22, 0.06)]
+TOP_SCOOP = [(1.70, 0.47, 0.07), (1.80, 0.48, 0.08), (2.20, 0.46, 0.07), (2.50, 0.42, 0.03)]
+
+# Kanat altı istasyonları: x (kanat boyunca). Mühimmat merkezi pilonun STORE_DROP altında (mq9b.gd okur).
+STATIONS = (2.00, 3.60, 5.20, 6.80)
+STORE_DROP = 0.32
+STORE_TOP = 0.10
+
+NOSE_WHEEL = (Vector((0.0, -GROUND + 0.20, -4.55)), 0.20, 0.12)   # merkez, yarıçap, genişlik
+MAIN_WHEEL = (Vector((1.30, -GROUND + 0.25, 0.80)), 0.25, 0.15)
+GEAR_DEPTH = 0.20                 # burun bacağı kökü alt yüzeyin bu kadar içinde
+MAIN_ROOT = (0.30, 0.12)          # ana bacak kökü: x, alt yüzeyin içinde derinlik
+NOSE_STOW = (0.0, 0.06, 1.0)      # burun bacağının katlı yönü (geriye, hafif yukarı)
+MAIN_STOW = (0.21, -0.17, 2.10)   # sağ ana teker merkezinin katlı yeri için hedef (x, y, z)
+MAIN_BRACE = 0.16                 # çapraz desteğin karın bağlantısı: kökten içe (x) uzaklık
+NOSE_BAY = (-4.75, -3.55)         # burun yuvası z aralığı
+NOSE_DOOR_X = 0.15
 P_BOTTOM = 2.6                    # gövde kesitinin alt süperelips üssü (FUSELAGE_ROUND[1])
-TURRET = (Vector((0.0, -0.76, -6.10)), 0.27)   # burun altında, tekerin önünde
+TURRET = (Vector((0.0, -0.70, -3.05)), 0.23)   # karında, burun tekerinin arkasında
 
 # İşaretler (oyundaki öteki uçaklar gibi; firma yazısı ve logosu konmaz).
-FLAG = (2.30, 0.28, 0.34)          # V kuyruk dış yüzü: açıklık boyunca s, hücum kenarından geri, bayrak yüksekliği
-BODY_ROUNDEL = (3.10, 0.10, 0.24)  # arka gövde iki yanı: z, merkez y, yarıçap
-SEAM = 0.05
+FLAG = (1.90, 0.24, 0.24)          # V kuyruk dış yüzü: açıklık boyunca s, hücum kenarından geri, bayrak yüksekliği
+BODY_ROUNDEL = (2.70, 0.05, 0.16)  # arka gövde iki yanı: z, merkez y, yarıçap
+SEAM = 0.04
 
 COLORS = {
-    "skin": (0.50, 0.52, 0.55, 1.0),
-    "wing": (0.86, 0.87, 0.88, 1.0),
-    "radome": (0.60, 0.62, 0.64, 1.0),
-    "camera": (0.40, 0.42, 0.45, 1.0),
+    "skin": (0.64, 0.66, 0.68, 1.0),
+    "camera": (0.55, 0.58, 0.60, 1.0),
     "dark": (0.05, 0.05, 0.06, 1.0),
-    "nozzle": (0.09, 0.09, 0.10, 1.0),
+    "exhaust": (0.20, 0.18, 0.16, 1.0),
     "metal": (0.58, 0.60, 0.62, 1.0),
     "rubber": (0.03, 0.03, 0.035, 1.0),
     "glass": (0.02, 0.05, 0.09, 1.0),
@@ -127,7 +124,7 @@ COLORS = {
     "white": (0.93, 0.93, 0.92, 1.0),
 }
 model_kit.COLORS.update(COLORS)
-model_kit.AO_DISTANCE = 1.1
+model_kit.AO_DISTANCE = 0.9
 
 
 def fuselage_at(z):
@@ -140,6 +137,15 @@ def fuselage_at(z):
     return rows[0][1:4] if z < rows[0][0] else rows[-1][1:4]
 
 
+def wing_at(x):
+    """Kanadın x'teki (hücum kenarı z, veter, veter çizgisi y)."""
+    for a, b in zip(WING, WING[1:]):
+        if a[0] <= x <= b[0]:
+            t = (x - a[0]) / (b[0] - a[0])
+            return tuple(a[i] + (b[i] - a[i]) * t for i in (1, 2, 3))
+    return WING[-1][1:4]
+
+
 def fin_frame(side):
     """V kuyruk düzlemi: kök noktası, açıklık yönü (dışa yatık), düzlemin dış normali."""
     c = math.radians(FIN_CANT)
@@ -147,6 +153,11 @@ def fin_frame(side):
     up = Vector((side * math.sin(c), math.cos(c), 0.0))
     normal = Vector((up.y, -up.x, 0.0)) * side
     return base, up, normal
+
+
+def ventral_frame():
+    """Karın yüzgeci düzlemi: kök noktası, aşağı açıklık yönü, sağa bakan normal."""
+    return Vector((0.0, VENTRAL_TOP, 0.0)), Vector((0.0, -1.0, 0.0)), Vector((1.0, 0.0, 0.0))
 
 
 def surface_rings(frame, part, x0=0.0, x1=1.0, n=32):
@@ -163,51 +174,38 @@ def build_fuselage():
     rings = []
     for z, hw, top, bottom in smooth_rows(FUSELAGE, 6):
         cy = (top + bottom) / 2
-        rings.append(superellipse_ring(0.0, cy, z, hw, top - cy, cy - bottom, 56, *FUSELAGE_ROUND))
+        rings.append(superellipse_ring(0.0, cy, z, hw, top - cy, cy - bottom, 48, *FUSELAGE_ROUND))
     loft("Fuselage", rings, "skin", sharp_deg=60.0)
-    build_nacelle()
-    # Karındaki radar kaportası
-    rings = [superellipse_ring(0.0, -0.55, z, hw, 0.05, -0.55 - bottom, 40, 2.0, 2.3)
-             for z, hw, bottom in smooth_rows(RADOME, 5)]
-    loft("BellyRadome", rings, "radome", sharp_deg=60.0)
-    # Kamera topu: burun altında
-    c, r = TURRET
-    cylinder("TurretNeck", c + Vector((0, 0.06, 0)), c + Vector((0, 0.34, 0)), r * 0.80, "camera", sides=28)
-    sphere("Turret", c, r, "camera")
-    sphere("TurretWindow", c + Vector((0, -0.04, -r * 0.82)), 1.0, "glass", scale=(r * 0.42, r * 0.36, r * 0.24))
-    # Antenler: sırtta bıçak anten, karında iki bıçak; burunda iki yanda hava veri çubuğu
-    _, top, _ = fuselage_at(-1.60)
-    loft("TopAntenna", [airfoil(Vector((0, top - 0.02, -1.70)), Vector((0, 0, 0.26)), Vector((1, 0, 0)), 0.09, 0.09, 16),
-                        airfoil(Vector((0, top + 0.30, -1.56)), Vector((0, 0, 0.13)), Vector((1, 0, 0)), 0.09, 0.09, 16)], "dark")
-    for z in (1.70, 2.70):
-        _, _, bottom = fuselage_at(z)
-        loft("BellyAntenna%d" % int(z * 10), [airfoil(Vector((0, bottom + 0.03, z)), Vector((0, 0, 0.18)), Vector((1, 0, 0)), 0.08, 0.08, 16),
-                                              airfoil(Vector((0, bottom - 0.18, z + 0.07)), Vector((0, 0, 0.09)), Vector((1, 0, 0)), 0.08, 0.08, 16)],
-             "dark")
+    z0, z1, r = SPINNER
+    marker("Propeller", (0.0, PROP_Y, z0 + 0.04))
+    # Arka karında motor hava girişi: öne bakan yuvarlak ağız, arkaya gövdeye gömülür
+    tube("BellyScoop", [((0, y, z), r) for z, y, r in smooth_rows(BELLY_SCOOP, 4)], "skin", sides=32, squash=0.8)
+    z, y, r = BELLY_SCOOP[0]
+    cylinder("BellyScoopMouth", (0, y, z - 0.002), (0, y, z + 0.10), r * 0.75, "dark", sides=32)
+    tube("TopScoop", [((0, y, z), r) for z, y, r in smooth_rows(TOP_SCOOP, 4)], "skin", sides=24)
+    z, y, r = TOP_SCOOP[0]
+    cylinder("TopScoopMouth", (0, y, z - 0.002), (0, y, z + 0.06), r * 0.7, "dark", sides=24)
+    # Egzoz: arka gövdenin iki yanında, dışa ve arkaya bakan kısa borular
     for s in (-1, 1):
-        hw, _, _ = fuselage_at(-6.90)
-        tube("Probe%d" % (s + 1), [((s * (hw - 0.03), 0.02, -6.90), 0.02), ((s * (hw + 0.14), 0.02, -7.02), 0.018),
-                                   ((s * (hw + 0.15), 0.02, -7.32), 0.012)], "metal", sides=10)
-
-
-def nacelle_ring(z, hw, top, bottom, scale=1.0):
-    cy = (top + bottom) / 2
-    return superellipse_ring(0.0, cy, z, hw * scale, (top - cy) * scale, (cy - bottom) * scale, 56, 2.2, 2.4)
-
-
-def build_nacelle():
-    """Motor kaportası: öndeki ağız ve arkadaki egzoz içe doğru çukurdur (kapalı yüzey, koyu dip)."""
-    rows = smooth_rows(NACELLE, 6)
-    z0, zn = rows[0], rows[-1]
-    inlet = [nacelle_ring(z0[0] + 0.45, *z0[1:], scale=0.80), nacelle_ring(z0[0] + 0.03, *z0[1:], scale=0.87),
-             nacelle_ring(z0[0] - 0.02, *z0[1:], scale=0.93), nacelle_ring(z0[0] - 0.005, *z0[1:], scale=0.98)]
-    outlet = [nacelle_ring(zn[0] + 0.01, *zn[1:], scale=0.92), nacelle_ring(zn[0] - 0.30, *zn[1:], scale=0.84)]
-    loft("Nacelle", inlet + [nacelle_ring(*row) for row in rows] + outlet, "skin", sharp_deg=50.0)
-    loft("InletDark", [nacelle_ring(z0[0] + 0.30, *z0[1:], scale=0.86), nacelle_ring(z0[0] + 0.44, *z0[1:], scale=0.86)], "dark")
-    loft("NozzleDark", [nacelle_ring(zn[0] - 0.28, *zn[1:], scale=0.90), nacelle_ring(zn[0] - 0.12, *zn[1:], scale=0.90)], "nozzle")
-    # Egzoz kenarı: kaportanın ardından çıkan koyu halka
-    torus("NozzleRing", (0, NOZZLE_Y, zn[0] + 0.02), (0, 0, 1), 0.30, 0.05, "nozzle", sides=40)
-    marker("Nozzle", (0.0, NOZZLE_Y, zn[0] - 0.06))
+        hw, _, _ = fuselage_at(3.10)
+        a, b = Vector((s * (hw - 0.04), 0.02, 3.05)), Vector((s * (hw + 0.10), -0.01, 3.42))
+        tube("Exhaust%d" % (s + 1), [(a, 0.055), (b, 0.06)], "exhaust", sides=16)
+        cylinder("ExhaustHole%d" % (s + 1), b - (b - a).normalized() * 0.03, b + (b - a).normalized() * 0.002, 0.046,
+                 "dark", sides=16)
+    # Kamera topu: karında kısa boyunla
+    c, r = TURRET
+    cylinder("TurretNeck", c + Vector((0, 0.10, 0)), c + Vector((0, 0.32, 0)), r * 0.70, "camera", sides=24)
+    sphere("Turret", c, r, "camera")
+    sphere("TurretWindow", c + Vector((0, -0.03, -r * 0.82)), 1.0, "glass", scale=(r * 0.42, r * 0.36, r * 0.24))
+    # Antenler: sırtta bıçak anten, karında iki bıçak
+    _, top, _ = fuselage_at(-1.50)
+    loft("TopAntenna", [airfoil(Vector((0, top - 0.02, -1.58)), Vector((0, 0, 0.20)), Vector((1, 0, 0)), 0.09, 0.09, 16),
+                        airfoil(Vector((0, top + 0.24, -1.48)), Vector((0, 0, 0.10)), Vector((1, 0, 0)), 0.09, 0.09, 16)], "dark")
+    for z in (-1.6, 0.3):
+        _, _, bottom = fuselage_at(z)
+        loft("BellyAntenna%d" % int(z * 10 + 20), [airfoil(Vector((0, bottom + 0.02, z)), Vector((0, 0, 0.16)), Vector((1, 0, 0)), 0.08, 0.08, 16),
+                                                   airfoil(Vector((0, bottom - 0.15, z + 0.07)), Vector((0, 0, 0.08)), Vector((1, 0, 0)), 0.08, 0.08, 16)],
+             "dark")
 
 
 def build_wings():
@@ -218,18 +216,25 @@ def build_wings():
         def rings(part, x0=0.0, x1=1.0):
             return [airfoil(Vector((side * x, y, le)), Vector((0, 0, chord)), Vector((0, 1, 0)), upper, lower, 48, x0=x0, x1=x1)
                     for x, le, chord, y, upper, lower in part]
-        loft("WingRoot" + tag, rings(rows[:f0 + 1]), "wing", sharp_deg=55.0)
-        loft("WingInner" + tag, rings(rows[f0:f1 + 1], 0.0, FLAP_CUT[0]), "wing", sharp_deg=55.0)
-        loft("Flap" + tag, rings(rows[f0:f1 + 1], FLAP_CUT[1], 1.0), "wing", sharp_deg=55.0)
-        loft("WingMid" + tag, rings(rows[f1:a0 + 1]), "wing", sharp_deg=55.0)
-        loft("WingOuter" + tag, rings(rows[a0:a1 + 1], 0.0, AILERON_CUT[0]), "wing", sharp_deg=55.0)
-        loft("Aileron" + tag, rings(rows[a0:a1 + 1], AILERON_CUT[1], 1.0), "wing", sharp_deg=55.0)
-        loft("WingTip" + tag, rings(rows[a1:]), "wing", sharp_deg=55.0)
+        loft("WingRoot" + tag, rings(rows[:f0 + 1]), "skin", sharp_deg=55.0)
+        loft("WingInner" + tag, rings(rows[f0:f1 + 1], 0.0, FLAP_CUT[0]), "skin", sharp_deg=55.0)
+        loft("Flap" + tag, rings(rows[f0:f1 + 1], FLAP_CUT[1], 1.0), "skin", sharp_deg=55.0)
+        loft("WingMid" + tag, rings(rows[f1:a0 + 1]), "skin", sharp_deg=55.0)
+        loft("WingOuter" + tag, rings(rows[a0:a1 + 1], 0.0, AILERON_CUT[0]), "skin", sharp_deg=55.0)
+        loft("Aileron" + tag, rings(rows[a0:a1 + 1], AILERON_CUT[1], 1.0), "skin", sharp_deg=55.0)
+        loft("WingTip" + tag, rings(rows[a1:]), "skin", sharp_deg=55.0)
         for name, row in (("HingeA", rows[a0]), ("HingeB", rows[a1])):
             x, le, chord, y = row[:4]
             marker("Aileron" + tag + name, (side * x, y, le + chord * AILERON_CUT[1]))
+        # Kanat ucu kıvrımı: uç kesitinden yukarı ve hafif dışa
         x, le, chord, y = WING[-1][:4]
-        marker("Strobe" + tag, (side * (x - 0.03), y + 0.04, le + chord * 0.6))
+        c = math.radians(WINGLET_CANT)
+        up = Vector((side * math.sin(c), math.cos(c), 0.0))
+        frame = (Vector((side * (x - 0.01), y, 0.0)), up, Vector((up.y, -up.x, 0.0)) * side)
+        loft("Winglet" + tag, surface_rings(frame, smooth_rows(WINGLET, 3), n=32), "skin", sharp_deg=55.0)
+        s, wle, wchord, _ = WINGLET[-1]
+        tip = frame[0] + up * s
+        marker("Strobe" + tag, (tip.x, tip.y + 0.02, wle + wchord * 0.6))
 
 
 def build_tail():
@@ -246,9 +251,38 @@ def build_tail():
             s, le, chord = row[:3]
             p = base + up * s
             marker("Ruddervator" + tag + name, (p.x, p.y, le + chord * RUDDERVATOR_CUT[1]))
-    marker("BeaconTop", (0.0, 1.69, 2.00))
-    _, _, bottom = fuselage_at(1.35)
-    marker("BeaconBelly", (0.0, bottom - 0.03, 1.35))
+    # Karın yüzgeci ve dümeni (menteşe A üstte, B altta)
+    rows = smooth_rows(VENTRAL, 4)
+    v0, v1 = nearest(rows, VENTRAL_RUDDER[0]), nearest(rows, VENTRAL_RUDDER[1])
+    frame = ventral_frame()
+    base, up, _ = frame
+    loft("Ventral", surface_rings(frame, rows[:v0 + 1]), "skin", sharp_deg=50.0)
+    loft("VentralMid", surface_rings(frame, rows[v0:v1 + 1], 0.0, VENTRAL_CUT[0]), "skin", sharp_deg=50.0)
+    loft("Rudder", surface_rings(frame, rows[v0:v1 + 1], VENTRAL_CUT[1], 1.0), "skin", sharp_deg=50.0)
+    loft("VentralTip", surface_rings(frame, rows[v1:]), "skin", sharp_deg=50.0)
+    for name, row in (("HingeA", rows[v0]), ("HingeB", rows[v1])):
+        d, le, chord = row[:3]
+        p = base + up * d
+        marker("Rudder" + name, (p.x, p.y, le + chord * VENTRAL_CUT[1]))
+    marker("BeaconTop", (0.0, TOP_SCOOP[1][1] + TOP_SCOOP[1][2] + 0.02, 1.95))
+    _, _, bottom = fuselage_at(-0.6)
+    marker("BeaconBelly", (0.0, bottom - 0.03, -0.6))
+
+
+def build_pylons():
+    """Kanat altı pilonları: mühimmat atılınca da yerinde kalır. "Station<sıra>" mühimmat merkezidir."""
+    index = 0
+    for side, tag in ((-1, "L"), (1, "R")):
+        for x in STATIONS:
+            le, chord, y = wing_at(x)
+            store_y = y - STORE_DROP
+            front = le + chord * 0.15
+            length = chord * 0.55
+            rings = [airfoil(Vector((side * x, h, front)), Vector((0, 0, length)), Vector((1, 0, 0)), 0.10, 0.10, 24)
+                     for h in (store_y + STORE_TOP, store_y + STORE_TOP + 0.02, y)]
+            loft("Pylon%s%d" % (tag, int(x * 10)), rings, "skin", sharp_deg=60.0)
+            marker("Station%d" % index, (side * x, store_y, front + length * 0.45))
+            index += 1
 
 
 def lower_y(z, x):
@@ -268,14 +302,14 @@ def door(name, parent, hinge_a, hinge_b, down, mat="skin"):
 
 
 def hinge(name, a, b, parent):
-    """Takım menteşesi: oyun "<ad>HingeA" → "<ad>HingeB" ekseninde katlar (hasandag.gd RETRACT)."""
+    """Takım menteşesi: oyun "<ad>HingeA" → "<ad>HingeB" ekseninde katlar (mq9b.gd RETRACT)."""
     marker(name + "HingeA", a, parent)
     marker(name + "HingeB", b, parent)
 
 
 def flap_door(name, parent, a, b, closed, hang):
     """Gövde yüzeyine oturan kapak: a→b menteşesi, kapalıyken closed yönünde yatar, açıkken hang yönüne sarkar.
-    Kapanma açısı yazdırılır (hasandag.gd RETRACT)."""
+    Kapanma açısı yazdırılır (mq9b.gd RETRACT)."""
     a, b, closed, hang = Vector(a), Vector(b), Vector(closed), Vector(hang)
     axis = (b - a).normalized()
     c = closed - axis * axis.dot(closed)
@@ -301,9 +335,9 @@ def fold(name, parent, root, leg, axle, stow_leg, stow_axle):
 
 
 def build_gear():
-    """Takım açık (yerdeki) duruştadır; oyun menteşelerde hasandag.gd RETRACT açılarıyla katlar. Burun: dik bacak,
+    """Takım açık (yerdeki) duruştadır; oyun menteşelerde mq9b.gd RETRACT açılarıyla katlar. Burun: dik bacak,
     arkaya çapraz destek, çatal, tek teker. Ana: gövdenin alt yanından dışa ve aşağı açılan bacak, çapraz destek,
-    çift teker."""
+    tek teker."""
     gear = empty("Gear")
     c, r, w = NOSE_WHEEL
     top = Vector((0, lower_y(c.z - 0.05, 0.0) + GEAR_DEPTH, c.z - 0.05))
@@ -328,11 +362,10 @@ def build_gear():
         hub = Vector((side * c.x, c.y, c.z))
         z = c.z - 0.05
         root = Vector((side * MAIN_ROOT[0], lower_y(z, MAIN_ROOT[0]) + MAIN_ROOT[1], z))
-        foot = hub + Vector((0, 0.05, 0))   # bacak iki tekerin arasına iner
-        tube("MainLeg" + tag, [(root, 0.075), (root.lerp(foot, 0.5), 0.07), (foot, 0.05)], "metal", gear, 14)
-        tube("MainAxle" + tag, [(hub - Vector((MAIN_TWIN, 0, 0)), 0.036), (hub + Vector((MAIN_TWIN, 0, 0)), 0.036)], "metal", gear, 10)
-        wheel("Main%sIn" % tag, gear, hub - Vector((side * MAIN_TWIN, 0, 0)), r, w)
-        wheel("Main%sOut" % tag, gear, hub + Vector((side * MAIN_TWIN, 0, 0)), r, w)
+        foot = hub - Vector((side * (w * 0.5 + 0.06), -0.05, 0))
+        tube("MainLeg" + tag, [(root, 0.065), (root.lerp(foot, 0.5), 0.06), (foot, 0.05)], "metal", gear, 14)
+        tube("MainAxle" + tag, [(foot, 0.032), (hub, 0.032)], "metal", gear, 10)
+        wheel("Main" + tag, gear, hub, r, w)
         target = Vector((side * MAIN_STOW[0], MAIN_STOW[1], MAIN_STOW[2]))
         rot, axis = fold("MainLeg" + tag, gear, root, hub - root, (side, 0, 0), target - root, (side, 0, 0))
         print("Main%s stowed hub (%.2f, %.2f, %.2f)" % (tag, *(rot @ (hub - root) + root)))
@@ -412,6 +445,9 @@ def build_seams():
     for side, tag in ((-1, "L"), (1, "R")):
         fin_seams("RuddervatorSeam%s" % tag, fin_frame(side), rows, r0, r1, RUDDERVATOR_CUT[0],
                   [n + tag for n in ("Fin", "FinMid", "FinTop")])
+    rows = smooth_rows(VENTRAL, 4)
+    fin_seams("RudderSeam", ventral_frame(), rows, nearest(rows, VENTRAL_RUDDER[0]), nearest(rows, VENTRAL_RUDDER[1]),
+              VENTRAL_CUT[0], ("Ventral", "VentralMid", "VentralTip"))
     print("seam misses", misses[0])
 
 
@@ -422,12 +458,13 @@ def main():
     build_fuselage()
     build_wings()
     build_tail()
+    build_pylons()
     build_gear()
     build_markings()
     build_seams()
     bake_ao()
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
-    print("HASANDAG parts:", len(meshes), "faces:", sum(len(o.data.polygons) for o in meshes))
+    print("AGRI parts:", len(meshes), "faces:", sum(len(o.data.polygons) for o in meshes))
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_yup=True,
                               export_vertex_color="ACTIVE")
     print("WROTE", out)

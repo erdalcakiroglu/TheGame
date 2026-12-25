@@ -1280,7 +1280,7 @@ func from_save(data: Dictionary) -> void:
 	_target = Vector2(float(data["target"][0]), float(data["target"][1]))
 	_orbit_center = Vector2(float(data["orbit_center"][0]), float(data["orbit_center"][1]))
 	_orbit_radius = float(data["orbit_radius"])
-	# Paraşüt ve toplama (2.0 HONAZ): eski kayıtlarda yoktur.
+	# Paraşüt ve toplama (2.0 Valkyrie): eski kayıtlarda yoktur.
 	_phase_time = float(data.get("phase_time", 0.0))
 	_collect_left = float(data.get("collect_left", 0.0))
 	_cruise_speed = float(data.get("cruise_speed", -1.0))   # §126; eski kayıtlarda yoktur

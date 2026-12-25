@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dcblxhyuapu4b"
-path="res://.godot/imported/hasandag.glb-62eaadff281eb6083283f250f4d2274f.scn"
+uid="uid://belm3vb2bvxxw"
+path="res://.godot/imported/mq9b.glb-593dacaa8f5bebecf309f14fbebe9462.scn"
 
 [deps]
 
-source_file="res://assets/models/aircraft/hasandag.glb"
-dest_files=["res://.godot/imported/hasandag.glb-62eaadff281eb6083283f250f4d2274f.scn"]
+source_file="res://assets/models/aircraft/mq9b.glb"
+dest_files=["res://.godot/imported/mq9b.glb-593dacaa8f5bebecf309f14fbebe9462.scn"]
 
 [params]
 

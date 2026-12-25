@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://btjis8lpiufml"
-path="res://.godot/imported/aladag.glb-fb0af3b558d388ba3fd4c91a1acf286a.scn"
+uid="uid://b1vhvxmpwcjxr"
+path="res://.godot/imported/valkyrie.glb-4ac6f2929728c3a74fc45139b7194518.scn"
 
 [deps]
 
-source_file="res://assets/models/aircraft/aladag.glb"
-dest_files=["res://.godot/imported/aladag.glb-fb0af3b558d388ba3fd4c91a1acf286a.scn"]
+source_file="res://assets/models/aircraft/valkyrie.glb"
+dest_files=["res://.godot/imported/valkyrie.glb-4ac6f2929728c3a74fc45139b7194518.scn"]
 
 [params]
 

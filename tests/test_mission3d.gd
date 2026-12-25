@@ -1443,20 +1443,20 @@ func _content(catalog: RefCounted) -> void:
 				view.update(view.position.y, 0.5)
 			var ak_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
 			_check("AKSUNGUR yerde takım tam açılır", view.get_gear_state() == 0.0 and ak_down and view._gear.visible, view.get_gear_state())
-			# AĞRI (AĞRI-3): iki kanatçık, iki yukarı V dümeni, karın yüzgecinde istikamet dümeni; üç teker, dört ışık, beş katlanır parça
+			# MQ-9B (MQ-9B-3): iki kanatçık, iki yukarı V dümeni, karın yüzgecinde istikamet dümeni; üç teker, dört ışık, beş katlanır parça
 			view.rebuild("uav_mq9b", "X", view._scale_factor)
 			var ag_kinds: Array = view._controls.map(func(c: Dictionary) -> String: return str(c["kind"]))
 			ag_kinds.sort()
-			_check("AĞRI modelinde kanatçıklar, V kuyruk dümenleri ve karın dümeni, üç teker, dört ışık, katlanır takım",
+			_check("MQ-9B modelinde kanatçıklar, V kuyruk dümenleri ve karın dümeni, üç teker, dört ışık, katlanır takım",
 				view._smooth and ag_kinds == ["aileron", "aileron", "rudder", "vtail", "vtail"] and view._wheels.size() == 3
 				and view._lights.size() == 4 and view._retract.size() == 5, [ag_kinds, view._wheels.size(), view._lights.size(), view._retract.size()])
 			var ag_right := true
 			for control: Dictionary in view._controls:
 				var moved: Vector3 = Basis(control["axis"], 0.3 * float(control["sign"])) * Vector3(0, 0, 0.5)
 				ag_right = ag_right and (moved.x > 0.0 if control["kind"] == "rudder" else moved.y > 0.0)
-			_check("AĞRI kumanda yüzeylerinde artı sapma firar kenarını yukarı / sağa götürür", ag_right, view._controls.size())
+			_check("MQ-9B kumanda yüzeylerinde artı sapma firar kenarını yukarı / sağa götürür", ag_right, view._controls.size())
 			view._steer_surfaces(0.0, deg_to_rad(8.0), true, 1.0)   # tırmanış
-			_check("AĞRI tırmanışta iki V kuyruk dümeni birlikte yukarı", view._controls.all(
+			_check("MQ-9B tırmanışta iki V kuyruk dümeni birlikte yukarı", view._controls.all(
 				func(c: Dictionary) -> bool: return c["kind"] != "vtail" or view._deflections[view._controls.find(c)] > 0.0), view._deflections)
 			view._steer_surfaces(deg_to_rad(30.0), 0.0, true, 1.0)   # sola yatış ve dönüş
 			var ag_turn := true
@@ -1467,30 +1467,30 @@ func _content(catalog: RefCounted) -> void:
 				else:   # V dümenleri ve karın dümeni: firar kenarı sola gider (menteşenin arkasındaki nokta -x yönünde)
 					var moved: Vector3 = Basis(c["axis"], view._deflections[i] * float(c["sign"])) * Vector3(0, 0, 0.5)
 					ag_turn = ag_turn and moved.x < 0.0
-			_check("AĞRI sola dönüşte sol kanatçık yukarı, sağ aşağı, V ve karın dümenlerinin firar kenarı sola", ag_turn, view._deflections)
+			_check("MQ-9B sola dönüşte sol kanatçık yukarı, sağ aşağı, V ve karın dümenlerinin firar kenarı sola", ag_turn, view._deflections)
 			aircraft.phase = aircraft.Phase.ENROUTE
 			for i in 30:
 				view.update(view.position.y, 0.2)
-			_check("AĞRI seyirde takım katlanır ve gizlenir", view.get_gear_state() == 1.0 and not view._gear.visible, view.get_gear_state())
+			_check("MQ-9B seyirde takım katlanır ve gizlenir", view.get_gear_state() == 1.0 and not view._gear.visible, view.get_gear_state())
 			aircraft.phase = aircraft.Phase.PARKED
 			for i in 12:
 				view.update(view.position.y, 0.5)
 			var ag_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
-			_check("AĞRI yerde takım tam açılır", view.get_gear_state() == 0.0 and ag_down and view._gear.visible, view.get_gear_state())
-			# ALADAĞ (ALADAĞ-3): iki kanatçık, iki yukarı V dümeni, karın yüzgecinde istikamet dümeni; üç teker, dört ışık, beş katlanır parça
+			_check("MQ-9B yerde takım tam açılır", view.get_gear_state() == 0.0 and ag_down and view._gear.visible, view.get_gear_state())
+			# Wing Loong II (Wing Loong II-3): iki kanatçık, iki yukarı V dümeni, karın yüzgecinde istikamet dümeni; üç teker, dört ışık, beş katlanır parça
 			view.rebuild("uav_wing_loong2", "X", view._scale_factor)
 			var al_kinds: Array = view._controls.map(func(c: Dictionary) -> String: return str(c["kind"]))
 			al_kinds.sort()
-			_check("ALADAĞ modelinde kanatçıklar, V kuyruk dümenleri ve karın dümeni, üç teker, dört ışık, katlanır takım",
+			_check("Wing Loong II modelinde kanatçıklar, V kuyruk dümenleri ve karın dümeni, üç teker, dört ışık, katlanır takım",
 				view._smooth and al_kinds == ["aileron", "aileron", "rudder", "vtail", "vtail"] and view._wheels.size() == 3
 				and view._lights.size() == 4 and view._retract.size() == 5, [al_kinds, view._wheels.size(), view._lights.size(), view._retract.size()])
 			var al_right := true
 			for control: Dictionary in view._controls:
 				var moved: Vector3 = Basis(control["axis"], 0.3 * float(control["sign"])) * Vector3(0, 0, 0.5)
 				al_right = al_right and (moved.x > 0.0 if control["kind"] == "rudder" else moved.y > 0.0)
-			_check("ALADAĞ kumanda yüzeylerinde artı sapma firar kenarını yukarı / sağa götürür", al_right, view._controls.size())
+			_check("Wing Loong II kumanda yüzeylerinde artı sapma firar kenarını yukarı / sağa götürür", al_right, view._controls.size())
 			view._steer_surfaces(0.0, deg_to_rad(8.0), true, 1.0)   # tırmanış
-			_check("ALADAĞ tırmanışta iki V kuyruk dümeni birlikte yukarı", view._controls.all(
+			_check("Wing Loong II tırmanışta iki V kuyruk dümeni birlikte yukarı", view._controls.all(
 				func(c: Dictionary) -> bool: return c["kind"] != "vtail" or view._deflections[view._controls.find(c)] > 0.0), view._deflections)
 			view._steer_surfaces(deg_to_rad(30.0), 0.0, true, 1.0)   # sola yatış ve dönüş
 			var al_turn := true
@@ -1501,30 +1501,30 @@ func _content(catalog: RefCounted) -> void:
 				else:   # V dümenleri ve karın dümeni: firar kenarı sola gider (menteşenin arkasındaki nokta -x yönünde)
 					var moved: Vector3 = Basis(c["axis"], view._deflections[i] * float(c["sign"])) * Vector3(0, 0, 0.5)
 					al_turn = al_turn and moved.x < 0.0
-			_check("ALADAĞ sola dönüşte sol kanatçık yukarı, sağ aşağı, V ve karın dümenlerinin firar kenarı sola", al_turn, view._deflections)
+			_check("Wing Loong II sola dönüşte sol kanatçık yukarı, sağ aşağı, V ve karın dümenlerinin firar kenarı sola", al_turn, view._deflections)
 			aircraft.phase = aircraft.Phase.ENROUTE
 			for i in 30:
 				view.update(view.position.y, 0.2)
-			_check("ALADAĞ seyirde takım katlanır ve gizlenir", view.get_gear_state() == 1.0 and not view._gear.visible, view.get_gear_state())
+			_check("Wing Loong II seyirde takım katlanır ve gizlenir", view.get_gear_state() == 1.0 and not view._gear.visible, view.get_gear_state())
 			aircraft.phase = aircraft.Phase.PARKED
 			for i in 12:
 				view.update(view.position.y, 0.5)
 			var al_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
-			_check("ALADAĞ yerde takım tam açılır", view.get_gear_state() == 0.0 and al_down and view._gear.visible, view.get_gear_state())
-			# HASANDAĞ (HASANDAĞ-3): iki kanatçık, iki yukarı V dümeni; beş teker (ana bacaklarda çift), dört ışık, beş katlanır parça
+			_check("Wing Loong II yerde takım tam açılır", view.get_gear_state() == 0.0 and al_down and view._gear.visible, view.get_gear_state())
+			# Global Hawk (Global Hawk-3): iki kanatçık, iki yukarı V dümeni; beş teker (ana bacaklarda çift), dört ışık, beş katlanır parça
 			view.rebuild("uav_global_hawk", "X", view._scale_factor)
 			var ha_kinds: Array = view._controls.map(func(c: Dictionary) -> String: return str(c["kind"]))
 			ha_kinds.sort()
-			_check("HASANDAĞ modelinde kanatçıklar, V kuyruk dümenleri, beş teker, dört ışık, katlanır takım; silah istasyonu yok",
+			_check("Global Hawk modelinde kanatçıklar, V kuyruk dümenleri, beş teker, dört ışık, katlanır takım; silah istasyonu yok",
 				view._smooth and ha_kinds == ["aileron", "aileron", "vtail", "vtail"] and view._wheels.size() == 5
 				and view._lights.size() == 4 and view._retract.size() == 5 and view._stations.is_empty(), [ha_kinds, view._wheels.size(), view._lights.size(), view._retract.size()])
 			var ha_right := true
 			for control: Dictionary in view._controls:
 				var moved: Vector3 = Basis(control["axis"], 0.3 * float(control["sign"])) * Vector3(0, 0, 0.5)
 				ha_right = ha_right and moved.y > 0.0
-			_check("HASANDAĞ kumanda yüzeylerinde artı sapma firar kenarını yukarı götürür", ha_right, view._controls.size())
+			_check("Global Hawk kumanda yüzeylerinde artı sapma firar kenarını yukarı götürür", ha_right, view._controls.size())
 			view._steer_surfaces(0.0, deg_to_rad(8.0), true, 1.0)   # tırmanış
-			_check("HASANDAĞ tırmanışta iki V kuyruk dümeni birlikte yukarı", view._controls.all(
+			_check("Global Hawk tırmanışta iki V kuyruk dümeni birlikte yukarı", view._controls.all(
 				func(c: Dictionary) -> bool: return c["kind"] != "vtail" or view._deflections[view._controls.find(c)] > 0.0), view._deflections)
 			view._steer_surfaces(deg_to_rad(30.0), 0.0, true, 1.0)   # sola yatış ve dönüş
 			var ha_turn := true
@@ -1535,21 +1535,21 @@ func _content(catalog: RefCounted) -> void:
 				else:   # V dümenleri: firar kenarı sola gider (menteşenin arkasındaki nokta -x yönünde)
 					var moved: Vector3 = Basis(c["axis"], view._deflections[i] * float(c["sign"])) * Vector3(0, 0, 0.5)
 					ha_turn = ha_turn and moved.x < 0.0
-			_check("HASANDAĞ sola dönüşte sol kanatçık yukarı, sağ aşağı, V dümenlerinin firar kenarı sola", ha_turn, view._deflections)
+			_check("Global Hawk sola dönüşte sol kanatçık yukarı, sağ aşağı, V dümenlerinin firar kenarı sola", ha_turn, view._deflections)
 			aircraft.phase = aircraft.Phase.ENROUTE
 			for i in 30:
 				view.update(view.position.y, 0.2)
-			_check("HASANDAĞ seyirde takım katlanır ve gizlenir", view.get_gear_state() == 1.0 and not view._gear.visible, view.get_gear_state())
+			_check("Global Hawk seyirde takım katlanır ve gizlenir", view.get_gear_state() == 1.0 and not view._gear.visible, view.get_gear_state())
 			aircraft.phase = aircraft.Phase.PARKED
 			for i in 12:
 				view.update(view.position.y, 0.5)
 			var ha_down: bool = view._retract.all(func(p: Dictionary) -> bool: return (p["pivot"] as Node3D).basis.is_equal_approx(Basis()))
-			_check("HASANDAĞ yerde takım tam açılır", view.get_gear_state() == 0.0 and ha_down and view._gear.visible, view.get_gear_state())
-			# HONAZ (HONAZ-1): iki kanatçık, iki V kuyruk dümeni, dört ışık; takım ve kanat altı istasyonu yok
+			_check("Global Hawk yerde takım tam açılır", view.get_gear_state() == 0.0 and ha_down and view._gear.visible, view.get_gear_state())
+			# Valkyrie (Valkyrie-1): iki kanatçık, iki V kuyruk dümeni, dört ışık; takım ve kanat altı istasyonu yok
 			view.rebuild("uav_valkyrie", "X", view._scale_factor)
 			var ho_kinds: Array = view._controls.map(func(c: Dictionary) -> String: return str(c["kind"]))
 			ho_kinds.sort()
-			_check("HONAZ modelinde kanatçıklar, V kuyruk dümenleri, dört ışık; teker, katlanır takım ve istasyon yok",
+			_check("Valkyrie modelinde kanatçıklar, V kuyruk dümenleri, dört ışık; teker, katlanır takım ve istasyon yok",
 				view._smooth and ho_kinds == ["aileron", "aileron", "vtail", "vtail"] and view._wheels.is_empty()
 				and view._lights.size() == 4 and view._retract.is_empty() and view._stations.is_empty(),
 				[ho_kinds, view._wheels.size(), view._lights.size(), view._retract.size(), view._stations.size()])
@@ -1557,7 +1557,7 @@ func _content(catalog: RefCounted) -> void:
 			for control: Dictionary in view._controls:
 				var moved: Vector3 = Basis(control["axis"], 0.3 * float(control["sign"])) * Vector3(0, 0, 0.5)
 				ho_right = ho_right and moved.y > 0.0
-			_check("HONAZ kumanda yüzeylerinde artı sapma firar kenarını yukarı götürür", ho_right, view._controls.size())
+			_check("Valkyrie kumanda yüzeylerinde artı sapma firar kenarını yukarı götürür", ho_right, view._controls.size())
 			view._steer_surfaces(deg_to_rad(30.0), 0.0, true, 1.0)   # sola yatış ve dönüş
 			var ho_turn := true
 			for i in view._controls.size():
@@ -1567,12 +1567,12 @@ func _content(catalog: RefCounted) -> void:
 				else:
 					var moved: Vector3 = Basis(c["axis"], view._deflections[i] * float(c["sign"])) * Vector3(0, 0, 0.5)
 					ho_turn = ho_turn and moved.x < 0.0
-			_check("HONAZ sola dönüşte sol kanatçık yukarı, sağ aşağı, V dümenlerinin firar kenarı sola", ho_turn, view._deflections)
+			_check("Valkyrie sola dönüşte sol kanatçık yukarı, sağ aşağı, V dümenlerinin firar kenarı sola", ho_turn, view._deflections)
 			aircraft.phase = aircraft.Phase.ENROUTE
 			view.update(view.position.y, 0.2)
 			aircraft.phase = aircraft.Phase.PARKED
 			view.update(view.position.y, 0.2)
-			_check("HONAZ görünümü takımsız güncellenir; jet izi yerde söner", view._exhaust != null and not view._exhaust.visible,
+			_check("Valkyrie görünümü takımsız güncellenir; jet izi yerde söner", view._exhaust != null and not view._exhaust.visible,
 				view._exhaust)
 		scene.queue_free()
 		await process_frame

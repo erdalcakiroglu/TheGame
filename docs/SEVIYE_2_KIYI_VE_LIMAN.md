@@ -49,7 +49,7 @@ Her kesim keşifle açılır. Tablodaki sayı, o harekâtın başarı sayacını
 
 ## Kilitler ve kayıtlar
 
-1. Yeni kariyerde `border_final` başarısı A kesimini açar. Mevcut Seviye 2 hediyesi ANKA-3 bir kez verilir. AĞRI ve ALADAĞ satın alınabilir.
+1. Yeni kariyerde `border_final` başarısı A kesimini açar. Mevcut Seviye 2 hediyesi ANKA-3 bir kez verilir. MQ-9B ve Wing Loong II satın alınabilir.
 2. Geçici finalden kalan `legacy_level_two` hakkı olan oyuncu da A kesimine girebilir. Bunun için ilk harekâtın erişimi [kariyer seviyesinden](../scripts/systems/career_rules.gd) hesaplanmalı. Yalnızca `requires: border_final` kullanmak bu kayıtları dışarıda bırakır. Eski kayda sahte başarı puanı eklenmez.
 3. İkinci harekâttan itibaren her kayıt bir önceki kimliği `requires` olarak kullanır. Görev Merkezi ve hazırlık aynı erişim kararını gösterir. İki seviye aynı anda açıksa son seçilen erişilebilir görev korunur.
 4. Seviye 1 ve 2 ayrı dünya anahtarları kullanır. Aynı seviye içinde sis ve görev ilerlemesi korunur. Oyuncu eski haritaya dönünce kıyıdaki durum değişmez.

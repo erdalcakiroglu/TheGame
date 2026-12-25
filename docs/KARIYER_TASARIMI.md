@@ -46,8 +46,8 @@ Altı savunma tipi üç seviyeye dağıtılır. Menzil ve tavanlar `data/air_def
 | Seviye | Harita | Savunmalar | Yeni hedef ve kurallar | Açılan uçaklar |
 |---|---|---|---|---|
 | 1 | Sınır Bölgesi | KORKUT (260 / 3.000 m), SUNGUR (360 / 4.000 m), HİSAR A+ (500 / 10.000 m) | Depo, radar, komuta, köprü, konvoy; devriye gezen savunma | TB2, ANKA, AKSUNGUR, Akıncı (başlangıç) |
-| 2 | Kıyı ve Liman | Yukarıdakiler + HİSAR O+ (820 / 15.000 m), SİPER (1.300 / 20.000 m) | Deniz üssü, gemi (gemide savunma), havaalanı; gizli savunma | + ANKA-3, AĞRI, ALADAĞ |
-| 3 | Stratejik Derinlik | Hepsi + SAMP/T (1.410 / 20.000 m), THAAD (hedef) | Üst üste binen katmanlar, SOM-J ile çok uzaktan vuruş | + Kızılelma, HASANDAĞ, HONAZ |
+| 2 | Kıyı ve Liman | Yukarıdakiler + HİSAR O+ (820 / 15.000 m), SİPER (1.300 / 20.000 m) | Deniz üssü, gemi (gemide savunma), havaalanı; gizli savunma | + ANKA-3, MQ-9B, Wing Loong II |
+| 3 | Stratejik Derinlik | Hepsi + SAMP/T (1.410 / 20.000 m), THAAD (hedef) | Üst üste binen katmanlar, SOM-J ile çok uzaktan vuruş | + Kızılelma, Global Hawk, Valkyrie |
 
 **Uçak erişimi.** Kariyer dört uçakla başlar: TB2, ANKA, AKSUNGUR, Akıncı. Bir seviyenin son harekâtı tamamlanınca sonraki seviyenin uçaklarından biri filoya hediye edilir, diğerleri satın alınabilir hale gelir. Hangi uçağın hediye edileceği seviye tasarımında belirlenir (Seviye 2 için öneri: ANKA-3). Bu karar, yeni oyunun on uçakla başlaması kuralının (KURALLAR §77) yerine geçer; o kural ilgili iş paketinde değiştirilecek.
 

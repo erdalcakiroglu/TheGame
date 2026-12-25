@@ -24,8 +24,8 @@ const BUILDING_PAINT := {
 	"fire_red": [Color(0.62, 0.06, 0.04), 0.5, 0.2, TargetModels.PAINT],
 }
 
-## Pist genişliği: en geniş uçak (HASANDAĞ, ~100 birim kanat açıklığı; önce AKSUNGUR 61) pistin üstüne sığar (1.9,
-## kullanıcı isteği; 2.0 HASANDAĞ ile 64'ten 110'a).
+## Pist genişliği: en geniş uçak (Global Hawk, ~100 birim kanat açıklığı; önce AKSUNGUR 61) pistin üstüne sığar (1.9,
+## kullanıcı isteği; 2.0 Global Hawk ile 64'ten 110'a).
 const RUNWAY_WIDTH := 110.0
 const EDGE := RUNWAY_WIDTH / 2.0   # pist kenarı (x); taksi yolu ağızları ve yan yapılar buna göre yerleşir
 ## Uçağın izlediği yollar (üs eksenlerinde; 2.0, kullanıcı isteği: S kavisi ve pistte U dönüşü yok). Giriş: üs
@@ -37,7 +37,7 @@ const HANGAR_END := Vector3(EDGE + 58.0, 0, -60)   # ana hangarın (2) içi: gir
 const EXIT_START := Vector3(EDGE + 58.0, 0, 60)    # hangar 3'ün içi: çıkış yolunun başı
 const PATH_STEP := 0.75   # yaylardaki nokta aralığı: yön değişimi adım başına 2 dereceyi geçmez
 ## Hangarlar: merkez, boyut (derinlik x, duvar yüksekliği y, genişlik z), kemer yüksekliği. 2 (giriş) ve 3 (çıkış)
-## açıktır ve en büyük uçağı (HASANDAĞ) alır; 1 küçük ve kapalıdır.
+## açıktır ve en büyük uçağı (Global Hawk) alır; 1 küçük ve kapalıdır.
 const HANGARS := [
 	{"at": Vector3(EDGE + 56.0, 0, -134), "size": Vector3(24, 8, 24), "rise": 6.5, "open": false},
 	{"at": Vector3(EDGE + 59.0, 0, HANGAR_END.z), "size": Vector3(44, 14.5, 112), "rise": 13.0, "open": true},

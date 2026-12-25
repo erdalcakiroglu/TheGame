@@ -9,10 +9,10 @@ const BUILDERS := {
 	"uav_anka3": "res://scripts/view3d/aircraft/anka3.gd",
 	"uav_kizilelma": "res://scripts/view3d/aircraft/kizilelma.gd",
 	"uav_aksungur": "res://scripts/view3d/aircraft/aksungur.gd",
-	"uav_mq9b": "res://scripts/view3d/aircraft/agri.gd",
-	"uav_wing_loong2": "res://scripts/view3d/aircraft/aladag.gd",
-	"uav_global_hawk": "res://scripts/view3d/aircraft/hasandag.gd",
-	"uav_valkyrie": "res://scripts/view3d/aircraft/honaz.gd",
+	"uav_mq9b": "res://scripts/view3d/aircraft/mq9b.gd",
+	"uav_wing_loong2": "res://scripts/view3d/aircraft/wing_loong2.gd",
+	"uav_global_hawk": "res://scripts/view3d/aircraft/global_hawk.gd",
+	"uav_valkyrie": "res://scripts/view3d/aircraft/valkyrie.gd",
 }
 ## Rampadan kalkıp paraşütle inen uçaklar (KURALLAR §70): görünümü `recovery_parts()` donanımını da kurar.
 const RECOVERY := ["uav_valkyrie"]

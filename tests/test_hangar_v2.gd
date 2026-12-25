@@ -85,7 +85,7 @@ func _stage() -> void:
 	stage.show_aircraft("uav_valkyrie", "TEST", scale)
 	var on_ramp: bool = stage.model.get_node_or_null("Launcher") != null
 	stage.show_aircraft("uav_valkyrie", "TEST", scale, false)
-	_check("HONAZ önizlemede römorkun üstünde, kart görselinde tek başına", on_ramp
+	_check("Valkyrie önizlemede römorkun üstünde, kart görselinde tek başına", on_ramp
 		and stage.model.get_node_or_null("Launcher") == null and stage.model.get_node_or_null("Booster") != null, on_ramp)
 	stage.queue_free()
 

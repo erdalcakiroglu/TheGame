@@ -275,4 +275,4 @@ func from_save(data: Dictionary) -> void:
 	terrain_warning = bool(data["terrain_warning"])
 	_ground_level = float(data["ground_level"])
 	_was_airborne = bool(data["was_airborne"])
-	_descent_from = float(data.get("descent_from", -1.0))   # 2.0 HONAZ: eski kayıtlarda yok
+	_descent_from = float(data.get("descent_from", -1.0))   # 2.0 Valkyrie: eski kayıtlarda yok

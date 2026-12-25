@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b1vhvxmpwcjxr"
-path="res://.godot/imported/honaz.glb-661f4195dc887307e1357777e2b749bf.scn"
+uid="uid://btjis8lpiufml"
+path="res://.godot/imported/wing_loong2.glb-0d9395166faa1bd923cbef357cae4fe0.scn"
 
 [deps]
 
-source_file="res://assets/models/aircraft/honaz.glb"
-dest_files=["res://.godot/imported/honaz.glb-661f4195dc887307e1357777e2b749bf.scn"]
+source_file="res://assets/models/aircraft/wing_loong2.glb"
+dest_files=["res://.godot/imported/wing_loong2.glb-0d9395166faa1bd923cbef357cae4fe0.scn"]
 
 [params]
 

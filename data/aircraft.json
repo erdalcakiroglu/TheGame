@@ -209,7 +209,7 @@
       "instrument_display": { "speed_scale": 6.71, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
       "equipment_ids": ["hellfire", "brimstone", "gbu39", "paveway4"],
       "visual": {
-        "shape": "agri",
+        "shape": "mq9b",
         "size": 38,
         "color": "d0d4d8",
         "outline_color": "1b1b1b",
@@ -240,7 +240,7 @@
       "instrument_display": { "speed_scale": 5.67, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
       "equipment_ids": ["ba7", "ft9", "ft7"],
       "visual": {
-        "shape": "aladag",
+        "shape": "wing_loong2",
         "size": 34,
         "color": "c4ccd4",
         "outline_color": "1b1b1b",
@@ -271,7 +271,7 @@
       "instrument_display": { "speed_scale": 8.2, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
       "equipment_ids": [],
       "visual": {
-        "shape": "hasandag",
+        "shape": "global_hawk",
         "size": 44,
         "color": "e4e8ec",
         "outline_color": "1b1b1b",
@@ -304,7 +304,7 @@
       "instrument_display": { "speed_scale": 10.07, "cruise_altitude": 4000, "climb_rate": 800, "energy_warning": 35 },
       "equipment_ids": ["gbu39"],
       "visual": {
-        "shape": "honaz",
+        "shape": "valkyrie",
         "size": 28,
         "color": "b8c0c8",
         "outline_color": "1b1b1b",

@@ -27,7 +27,7 @@ const DEFAULT_PATHS := {
 	"weather": "res://data/weather.json",
 	"sounds": "res://data/sounds.json",
 }
-const AIRCRAFT_SHAPES := ["tb2", "anka", "akinci", "flying_wing", "delta_canard", "aksungur", "agri", "aladag", "hasandag", "honaz"]
+const AIRCRAFT_SHAPES := ["tb2", "anka", "akinci", "flying_wing", "delta_canard", "aksungur", "mq9b", "wing_loong2", "global_hawk", "valkyrie"]
 const WEATHER_EFFECTS := ["none", "clouds", "rain", "fog"]
 const SOUND_WAVEFORMS := ["sine", "square", "triangle", "noise"]
 const SOUND_FADES := ["linear", "none"]

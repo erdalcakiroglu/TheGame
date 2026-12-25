@@ -1,12 +1,12 @@
-"""HONAZ görünüm modelini kurar ve .glb olarak kaydeder.
+"""Valkyrie görünüm modelini kurar ve .glb olarak kaydeder.
 
 Kullanım (proje kökünden):
-    blender -b --factory-startup -P tools/blender/honaz_model.py -- assets/models/aircraft/honaz.glb
+    blender -b --factory-startup -P tools/blender/valkyrie_model.py -- assets/models/aircraft/valkyrie.glb
 
-Ölçüler (docs/TEKNIK_BILGILER.md › HONAZ): boy 9,1 m, kanat açıklığı 8,2 m, tek turbofan; yükseklik kaynaklarda
+Ölçüler (docs/TEKNIK_BILGILER.md › Valkyrie): boy 9,1 m, kanat açıklığı 8,2 m, tek turbofan; yükseklik kaynaklarda
 yok (model ~1,7 m). Biçim yayımlanmış fotoğraflardan (yalnız ölçü ve biçim için; oyuna resim eklenmez).
 Koordinatlar Godot düzenindedir (x sağ, y yukarı, burun -z); karın altı y = -GROUND. Parçaların dönüşümü birimdir,
-UV metredir. Malzeme adları oyunda kendi malzemeleriyle değiştirilir (scripts/view3d/aircraft/honaz.gd). Jet izi
+UV metredir. Malzeme adları oyunda kendi malzemeleriyle değiştirilir (scripts/view3d/aircraft/valkyrie.gd). Jet izi
 oyunda koddan eklenir; modelde yeri işaretlidir.
 
 Uçak: gizlilik için düz yüzlü gövde; yan duvarlar keskin bir kenar çizgisinden (chine) yukarı ve içe yatar, karın
@@ -26,7 +26,7 @@ import model_kit  # noqa: E402
 
 from mathutils import Vector  # noqa: E402
 
-GROUND = 0.44   # gövde merkezinden düz karın altına (takım yok; honaz.gd MODEL_GROUND ile aynı)
+GROUND = 0.44   # gövde merkezinden düz karın altına (takım yok; valkyrie.gd MODEL_GROUND ile aynı)
 
 # Gövde kesitleri: z, kenar çizgisi yarı genişliği, kenar y, sırt omzu yarı genişliği, omuz y, karın y, karın yarı
 # genişliği. Kesit yedi köşeli: kenar → omuz (yan duvar) → sırt tepesi → karşı omuz → kenar → karın köşeleri.
@@ -354,7 +354,7 @@ def main():
     build_seams()
     bake_ao()
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
-    print("HONAZ parts:", len(meshes), "faces:", sum(len(o.data.polygons) for o in meshes))
+    print("Valkyrie parts:", len(meshes), "faces:", sum(len(o.data.polygons) for o in meshes))
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_yup=True,
                               export_vertex_color="ACTIVE")
     print("WROTE", out)

@@ -1,19 +1,19 @@
 extends RefCounted
-## AĞRI görünümü (gerçek örnek: büyük, uzun kanatlı MALE sınıfı turboprop İHA): kanat 24 m, boy 11,7 m,
+## MQ-9B görünümü (gerçek örnek: büyük, uzun kanatlı MALE sınıfı turboprop İHA): kanat 24 m, boy 11,7 m,
 ## yükseklik ~3,8 m; burun üstünde uydu anteni kamburu, ince uzun gövde, düz yüksek oranlı kanat ve uçta yukarı
 ## kıvrık kanatçık, yukarı V kuyruk ve altında dümenli karın yüzgeci (Y kuyruk), arkada dört palli itici pervane;
-## karında elektro-optik küre. Kanat altında dörder istasyon. Ölçü kaynakları: docs/TEKNIK_BILGILER.md › AĞRI.
-## Gövde, tools/blender/agri_model.py ile üretilen modelden gelir (2.0 AĞRI-1); model yoksa kod çizimi kullanılır.
+## karında elektro-optik küre. Kanat altında dörder istasyon. Ölçü kaynakları: docs/TEKNIK_BILGILER.md › MQ-9B.
+## Gövde, tools/blender/mq9b_model.py ile üretilen modelden gelir (2.0 MQ-9B-1); model yoksa kod çizimi kullanılır.
 ## Pervane, mühimmat istasyonları, seyir ışıkları ve gövde yazısı koddan eklenir (yerleri modeldeki noktalardır).
 
 const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 const Models := preload("res://scripts/view3d/models.gd")
 
-const MODEL_PATH := "res://assets/models/aircraft/agri.glb"
-const MODEL_GROUND := 1.45          # gövde ekseninden tekerlek altına (agri_model.py GROUND)
+const MODEL_PATH := "res://assets/models/aircraft/mq9b.glb"
+const MODEL_GROUND := 1.45          # gövde ekseninden tekerlek altına (mq9b_model.py GROUND)
 const MODEL_LAMP_TIP := Vector3(11.90, 0.45, -0.40)   # kanat ucunda, hücum kenarına yakın
 const STORE_SIZE := 1.25            # istasyon askısının ölçeği (mühimmat ölçeği yüklemeye göre değişir)
-# Hareket (AĞRI-3): kumanda yüzeyleri menteşe ekseninde, tekerler dingilde döner; takım kalkıştan sonra katlanır.
+# Hareket (MQ-9B-3): kumanda yüzeyleri menteşe ekseninde, tekerler dingilde döner; takım kalkıştan sonra katlanır.
 # Sahne (aircraft_view.gd) bunları gövdenin "controls", "wheels", "lights", "retract" bilgilerinden okur.
 # Yukarı V kuyruk dümenleri tırmanışta ikisi birden yukarı, dönüşte dönüş yönüne açılır ("vtail"); karın
 # yüzgecindeki istikamet dümeni dönüş yönüne açılır ("rudder").
@@ -24,7 +24,7 @@ const STROBES := ["StrobeL", "StrobeR"]        # kanat ucu kıvrımının tepesi
 const BEACONS := ["BeaconTop", "BeaconBelly"]  # sırttaki soğutma girişinde ve karında kırmızı döner ışık
 # Katlanır takım: menteşe adı ("<ad>HingeA" → "<ad>HingeB") → [parçalar, katlanma açısı (derece), tür].
 # Burun bacağı geriye, karındaki iki kapaklı yuvaya; ana bacaklar geriye ve içe, arka karına katlanır (katlı teker
-# motor hava girişinin arkasında kalır, takım havada gizlenir). Açılar agri_model.py çıktısındaki "fold" ve "close" değerleridir.
+# motor hava girişinin arkasında kalır, takım havada gizlenir). Açılar mq9b_model.py çıktısındaki "fold" ve "close" değerleridir.
 const RETRACT := {
 	"NoseLeg": [["NoseLeg", "NoseStrut", "NoseFork0", "NoseFork2", "NoseAxle", "WheelNose"], 90.4, "leg"],
 	"MainLegL": [["MainLegL", "MainBraceL", "MainAxleL", "WheelMainL"], 99.8, "leg"],

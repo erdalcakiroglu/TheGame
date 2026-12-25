@@ -1,19 +1,19 @@
-"""AĞRI görünüm modelini kurar ve .glb olarak kaydeder.
+"""Wing Loong II görünüm modelini kurar ve .glb olarak kaydeder.
 
 Kullanım (proje kökünden):
-    blender -b --factory-startup -P tools/blender/agri_model.py -- assets/models/aircraft/agri.glb
+    blender -b --factory-startup -P tools/blender/wing_loong2_model.py -- assets/models/aircraft/wing_loong2.glb
 
-Gerçek örneği uzun kanatlı, tek turboproplu büyük MALE sınıfı İHA'dır (kaynaklar docs/TEKNIK_BILGILER.md › AĞRI;
-oyunda gerçek ad geçmez). Ölçüler: kanat açıklığı 24 m, boy 11,7 m, yükseklik ~3,8 m; dört palli itici pervane.
+Gerçek örneği tek turboproplu orta MALE sınıfı İHA'dır (kaynaklar docs/TEKNIK_BILGILER.md › Wing Loong II). Ölçüler: kanat açıklığı 20,5 m, boy 11 m, yükseklik 4,1 m. Yapı MQ-9B betiğinin (mq9b_model.py)
+kopyasıdır; ölçüler ve biçim sabitleri farklıdır (çalışan modeli değiştirmemek için ortak modüle alınmadı).
 Koordinatlar Godot düzenindedir (x sağ, y yukarı, burun -z); gövde ekseni y = 0, tekerlek altı y = -GROUND.
 Parçaların dönüşümü birimdir, UV metredir. Malzeme adları oyunda kendi malzemeleriyle değiştirilir
-(scripts/view3d/aircraft/agri.gd). Pervane ve mühimmat oyunda koddan eklenir; modelde yerleri işaretlidir.
+(scripts/view3d/aircraft/wing_loong2.gd). Pervane ve mühimmat oyunda koddan eklenir; modelde yerleri işaretlidir.
 
-Uçak: kısa yuvarlak burun, burnun üstünde uydu anteni kamburu, ince uzun gövde; gövdenin ortasına oturan, uzun,
-hücum kenarı düz, firar kenarı uca doğru daralan kanat ve uçta yukarı kıvrık kanatçık; yukarı V kuyruk ve altında
-dümenli karın yüzgeci (Y kuyruk); arka karında motor hava girişi, iki yanda egzoz; burun altında kamera topu;
-üç tekerlekli katlanır takım (burun bacağı geriye karına, ana bacaklar geriye ve içe karına). Kanat başına dört
-istasyon. Kamburun, takım yerinin ve kanat ucunun biçimi fotoğrafla doğrulanmadı (yaklaşık).
+Uçak: iri yuvarlak burun ve üstünde uydu anteni kamburu, ince gövde; gövdenin ortasına oturan, firar kenarı uca
+doğru daralan kanat ve uçta belirgin yukarı kıvrık kanatçık; dik açılı yüksek yukarı V kuyruk ve altında dümenli
+karın yüzgeci; arkada üç palli itici pervane; arka karında motor hava girişi, iki yanda egzoz; burun altında kamera
+topu; üç tekerlekli katlanır takım. Kanat başına üç istasyon. Pal sayısı, kamburun ve takımın biçimi fotoğrafla
+doğrulanmadı (yaklaşık).
 """
 import math
 import os
@@ -25,96 +25,88 @@ import model_kit  # noqa: E402
 
 from mathutils import Vector  # noqa: E402
 
-GROUND = 1.45   # gövde ekseninden tekerlek altına (V kuyruk ucu +2,34: toplam yükseklik ~3,8 m)
+GROUND = 1.50   # gövde ekseninden tekerlek altına (V kuyruk ucu +2,60: toplam yükseklik 4,1 m)
 
-# Gövde kesitleri: z, yarı genişlik, üst y, alt y. Burun -z (z -5,60), pervane düzlemi z 5,64 (göbek ucu 6,10).
-# Burnun üstü uydu anteni kamburuyla ~0,3 m yükselir ve kanadın önünde gövde çizgisine iner; alt çizgi düz,
-# arka gövde alttan yükselerek pervaneye incelir.
+# Gövde kesitleri: z, yarı genişlik, üst y, alt y. Burun -z (z -5,25), pervane düzlemi z 5,32 (göbek ucu 5,75).
 FUSELAGE = [
-    (-5.60, 0.05, -0.12, -0.24),
-    (-5.48, 0.26, 0.18, -0.40),
-    (-5.25, 0.38, 0.42, -0.47),
-    (-4.80, 0.45, 0.66, -0.50),
-    (-4.20, 0.47, 0.77, -0.51),
-    (-3.50, 0.47, 0.73, -0.51),
-    (-2.80, 0.46, 0.57, -0.50),
-    (-2.20, 0.45, 0.48, -0.49),
-    (-0.80, 0.44, 0.46, -0.47),
-    (1.00, 0.42, 0.46, -0.42),
-    (2.60, 0.36, 0.43, -0.33),
-    (3.90, 0.27, 0.35, -0.22),
-    (4.90, 0.19, 0.26, -0.13),
-    (5.62, 0.14, 0.18, -0.08),
+    (-5.25, 0.05, -0.12, -0.24),
+    (-5.13, 0.25, 0.17, -0.40),
+    (-4.90, 0.37, 0.41, -0.47),
+    (-4.45, 0.44, 0.64, -0.50),
+    (-3.85, 0.46, 0.74, -0.51),
+    (-3.20, 0.46, 0.70, -0.51),
+    (-2.55, 0.45, 0.55, -0.50),
+    (-1.95, 0.44, 0.47, -0.49),
+    (-0.70, 0.43, 0.45, -0.46),
+    (1.00, 0.40, 0.45, -0.41),
+    (2.50, 0.34, 0.42, -0.32),
+    (3.70, 0.26, 0.34, -0.21),
+    (4.65, 0.18, 0.25, -0.12),
+    (5.30, 0.13, 0.17, -0.08),
 ]
 FUSELAGE_ROUND = (2.3, 2.6)   # süperelips üsleri
-SPINNER = (5.64, 6.10, 0.16)  # pervane göbeği: başlangıç z, uç z, yarıçap
+SPINNER = (5.32, 5.75, 0.15)  # pervane göbeği: başlangıç z, uç z, yarıçap
 PROP_Y = 0.05
 
 # Kanat yarısı: x, hücum kenarı z, veter, veter çizgisi y, üst kalınlık, alt kalınlık (veterin payı).
-# Hücum kenarı hafif geriye, firar kenarı uca doğru öne gelir; hafif yukarı açı (~1,3°).
 WING = [
-    (0.30, -0.84, 1.86, 0.17, 0.095, 0.055),
-    (0.60, -0.80, 1.78, 0.18, 0.095, 0.055),
-    (1.00, -0.78, 1.73, 0.19, 0.095, 0.055),
-    (4.00, -0.69, 1.37, 0.26, 0.090, 0.050),
-    (8.00, -0.57, 0.99, 0.35, 0.085, 0.045),
-    (11.70, -0.46, 0.64, 0.44, 0.080, 0.040),
-    (11.95, -0.45, 0.60, 0.45, 0.070, 0.035),
+    (0.30, -0.76, 1.70, 0.16, 0.095, 0.055),
+    (0.60, -0.73, 1.63, 0.17, 0.095, 0.055),
+    (1.00, -0.71, 1.58, 0.18, 0.095, 0.055),
+    (3.50, -0.63, 1.26, 0.24, 0.090, 0.050),
+    (7.00, -0.52, 0.92, 0.32, 0.085, 0.045),
+    (9.90, -0.42, 0.64, 0.39, 0.080, 0.040),
+    (10.10, -0.41, 0.60, 0.40, 0.070, 0.035),
 ]
-FLAP_SPAN = (1.05, 7.40)
+FLAP_SPAN = (1.05, 6.20)
 FLAP_CUT = (0.72, 0.74)
-AILERON_SPAN = (7.80, 11.70)  # flap ile arada bir kanat kesiti kalır
+AILERON_SPAN = (6.60, 9.90)
 AILERON_CUT = (0.72, 0.74)
-# Kanat ucu kıvrımı: kanat ucundan dikeyden WINGLET_CANT kadar dışa yatık düzlemde; s, hücum kenarı z, veter, kalınlık.
-WINGLET_CANT = 18.0
-WINGLET = [(0.00, -0.45, 0.60, 0.040), (0.12, -0.40, 0.52, 0.036), (0.30, -0.30, 0.38, 0.030), (0.52, -0.16, 0.22, 0.022)]
+# Kanat ucu kıvrımı (belirgin): dikeyden WINGLET_CANT kadar dışa yatık; s, hücum kenarı z, veter, kalınlık.
+WINGLET_CANT = 15.0
+WINGLET = [(0.00, -0.41, 0.60, 0.040), (0.15, -0.35, 0.52, 0.036), (0.42, -0.22, 0.38, 0.030), (0.78, -0.04, 0.22, 0.022)]
 
-# V kuyruk yarısı: kökten açıklık boyunca s, hücum kenarı z, veter, kalınlık (m). Düzlem dikeyden FIN_CANT kadar
-# dışa yatık; kök FIN_ROOT (x, y) noktasında.
-FIN_ROOT = (0.10, 0.18)
-FIN_CANT = 45.0
+# V kuyruk yarısı: s, hücum kenarı z, veter, kalınlık. Düzlem dikeyden FIN_CANT kadar dışa yatık.
+FIN_ROOT = (0.10, 0.17)
+FIN_CANT = 38.0
 FIN = [
-    (0.00, 3.95, 1.40, 0.12),
-    (0.50, 4.08, 1.28, 0.11),
-    (1.60, 4.38, 1.04, 0.09),
-    (3.05, 4.74, 0.70, 0.06),
+    (0.00, 3.60, 1.38, 0.12),
+    (0.50, 3.74, 1.26, 0.11),
+    (1.70, 4.06, 1.02, 0.09),
+    (3.08, 4.42, 0.70, 0.06),
 ]
-RUDDERVATOR_SPAN = (0.40, 2.80)
+RUDDERVATOR_SPAN = (0.40, 2.85)
 RUDDERVATOR_CUT = (0.66, 0.68)
-# Karın yüzgeci: gövde altından aşağı (d), hücum kenarı z, veter, kalınlık; arkasında istikamet dümeni.
 VENTRAL_TOP = -0.10
-VENTRAL = [(0.00, 4.05, 1.25, 0.10), (0.30, 4.18, 1.10, 0.09), (0.85, 4.48, 0.76, 0.07)]
-VENTRAL_RUDDER = (0.15, 0.68)
+VENTRAL = [(0.00, 3.75, 1.15, 0.10), (0.30, 3.88, 1.00, 0.09), (0.80, 4.16, 0.70, 0.07)]
+VENTRAL_RUDDER = (0.15, 0.64)
 VENTRAL_CUT = (0.62, 0.64)
 
-# Arka karında motor hava girişi (öne bakan ağız) ve sırtta küçük soğutma girişi: z, merkez y, yarıçap.
-BELLY_SCOOP = [(1.55, -0.45, 0.15), (1.70, -0.47, 0.17), (2.40, -0.43, 0.17), (3.00, -0.33, 0.13), (3.50, -0.22, 0.06)]
-TOP_SCOOP = [(1.70, 0.47, 0.07), (1.80, 0.48, 0.08), (2.20, 0.46, 0.07), (2.50, 0.42, 0.03)]
+BELLY_SCOOP = [(1.45, -0.44, 0.14), (1.60, -0.46, 0.16), (2.25, -0.42, 0.16), (2.85, -0.32, 0.12), (3.30, -0.21, 0.06)]
+TOP_SCOOP = [(1.60, 0.46, 0.07), (1.70, 0.47, 0.08), (2.10, 0.45, 0.07), (2.40, 0.41, 0.03)]
 
-# Kanat altı istasyonları: x (kanat boyunca). Mühimmat merkezi pilonun STORE_DROP altında (agri.gd okur).
-STATIONS = (2.00, 3.60, 5.20, 6.80)
+STATIONS = (2.00, 3.50, 5.00)
 STORE_DROP = 0.32
 STORE_TOP = 0.10
 
-NOSE_WHEEL = (Vector((0.0, -GROUND + 0.20, -4.55)), 0.20, 0.12)   # merkez, yarıçap, genişlik
-MAIN_WHEEL = (Vector((1.30, -GROUND + 0.25, 0.80)), 0.25, 0.15)
-GEAR_DEPTH = 0.20                 # burun bacağı kökü alt yüzeyin bu kadar içinde
-MAIN_ROOT = (0.30, 0.12)          # ana bacak kökü: x, alt yüzeyin içinde derinlik
-NOSE_STOW = (0.0, 0.06, 1.0)      # burun bacağının katlı yönü (geriye, hafif yukarı)
-MAIN_STOW = (0.21, -0.17, 2.10)   # sağ ana teker merkezinin katlı yeri için hedef (x, y, z)
-MAIN_BRACE = 0.16                 # çapraz desteğin karın bağlantısı: kökten içe (x) uzaklık
-NOSE_BAY = (-4.75, -3.55)         # burun yuvası z aralığı
+NOSE_WHEEL = (Vector((0.0, -GROUND + 0.20, -4.25)), 0.20, 0.12)
+MAIN_WHEEL = (Vector((1.25, -GROUND + 0.24, 0.80)), 0.24, 0.14)
+GEAR_DEPTH = 0.20
+MAIN_ROOT = (0.28, 0.12)
+NOSE_STOW = (0.0, 0.06, 1.0)
+MAIN_STOW = (0.20, -0.16, 2.10)
+MAIN_BRACE = 0.15
+NOSE_BAY = (-4.45, -3.20)
 NOSE_DOOR_X = 0.15
-P_BOTTOM = 2.6                    # gövde kesitinin alt süperelips üssü (FUSELAGE_ROUND[1])
-TURRET = (Vector((0.0, -0.70, -3.05)), 0.23)   # karında, burun tekerinin arkasında
+P_BOTTOM = 2.6
+TURRET = (Vector((0.0, -0.70, -2.80)), 0.22)   # karında, burun tekerinin arkasında
 
-# İşaretler (oyundaki öteki uçaklar gibi; firma yazısı ve logosu konmaz).
-FLAG = (1.90, 0.24, 0.24)          # V kuyruk dış yüzü: açıklık boyunca s, hücum kenarından geri, bayrak yüksekliği
-BODY_ROUNDEL = (2.70, 0.05, 0.16)  # arka gövde iki yanı: z, merkez y, yarıçap
+FLAG = (2.00, 0.24, 0.24)
+BODY_ROUNDEL = (2.55, 0.05, 0.15)
 SEAM = 0.04
 
 COLORS = {
-    "skin": (0.64, 0.66, 0.68, 1.0),
+    "skin": (0.68, 0.69, 0.70, 1.0),
     "camera": (0.55, 0.58, 0.60, 1.0),
     "dark": (0.05, 0.05, 0.06, 1.0),
     "exhaust": (0.20, 0.18, 0.16, 1.0),
@@ -303,14 +295,14 @@ def door(name, parent, hinge_a, hinge_b, down, mat="skin"):
 
 
 def hinge(name, a, b, parent):
-    """Takım menteşesi: oyun "<ad>HingeA" → "<ad>HingeB" ekseninde katlar (agri.gd RETRACT)."""
+    """Takım menteşesi: oyun "<ad>HingeA" → "<ad>HingeB" ekseninde katlar (wing_loong2.gd RETRACT)."""
     marker(name + "HingeA", a, parent)
     marker(name + "HingeB", b, parent)
 
 
 def flap_door(name, parent, a, b, closed, hang):
     """Gövde yüzeyine oturan kapak: a→b menteşesi, kapalıyken closed yönünde yatar, açıkken hang yönüne sarkar.
-    Kapanma açısı yazdırılır (agri.gd RETRACT)."""
+    Kapanma açısı yazdırılır (wing_loong2.gd RETRACT)."""
     a, b, closed, hang = Vector(a), Vector(b), Vector(closed), Vector(hang)
     axis = (b - a).normalized()
     c = closed - axis * axis.dot(closed)
@@ -336,7 +328,7 @@ def fold(name, parent, root, leg, axle, stow_leg, stow_axle):
 
 
 def build_gear():
-    """Takım açık (yerdeki) duruştadır; oyun menteşelerde agri.gd RETRACT açılarıyla katlar. Burun: dik bacak,
+    """Takım açık (yerdeki) duruştadır; oyun menteşelerde wing_loong2.gd RETRACT açılarıyla katlar. Burun: dik bacak,
     arkaya çapraz destek, çatal, tek teker. Ana: gövdenin alt yanından dışa ve aşağı açılan bacak, çapraz destek,
     tek teker."""
     gear = empty("Gear")
@@ -465,7 +457,7 @@ def main():
     build_seams()
     bake_ao()
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
-    print("AGRI parts:", len(meshes), "faces:", sum(len(o.data.polygons) for o in meshes))
+    print("ALADAG parts:", len(meshes), "faces:", sum(len(o.data.polygons) for o in meshes))
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_apply=True, export_yup=True,
                               export_vertex_color="ACTIVE")
     print("WROTE", out)

@@ -1,19 +1,19 @@
 extends RefCounted
-## HASANDAĞ görünümü (gerçek örnek: çok yüksekten uçan, tek jet motorlu, silahsız keşif İHA'sı): kanat 39,9 m,
+## Global Hawk görünümü (gerçek örnek: çok yüksekten uçan, tek jet motorlu, silahsız keşif İHA'sı): kanat 39,9 m,
 ## boy 14,5 m, yükseklik 4,7 m; uydu antenini örten şişkin alınlı burun, alttan oturan çok uzun ince kanat, arka
 ## gövdenin sırtında jet kaportası, dışa yatık yukarı V kuyruk; burun altında kamera topu, karında radar kaportası.
-## Mühimmat istasyonu yoktur. Ölçü kaynakları: docs/TEKNIK_BILGILER.md › HASANDAĞ.
-## Gövde, tools/blender/hasandag_model.py ile üretilen modelden gelir (2.0 HASANDAĞ-1); model yoksa kod çizimi kullanılır.
+## Mühimmat istasyonu yoktur. Ölçü kaynakları: docs/TEKNIK_BILGILER.md › Global Hawk.
+## Gövde, tools/blender/global_hawk_model.py ile üretilen modelden gelir (2.0 Global Hawk-1); model yoksa kod çizimi kullanılır.
 ## Egzoz, seyir ışıkları ve gövde yazısı koddan eklenir (yerleri modeldeki noktalardır).
 
 const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 const Models := preload("res://scripts/view3d/models.gd")
 
-const MODEL_PATH := "res://assets/models/aircraft/hasandag.glb"
-const MODEL_GROUND := 1.60          # gövde ekseninden tekerlek altına (hasandag_model.py GROUND)
+const MODEL_PATH := "res://assets/models/aircraft/global_hawk.glb"
+const MODEL_GROUND := 1.60          # gövde ekseninden tekerlek altına (global_hawk_model.py GROUND)
 const MODEL_LAMP_TIP := Vector3(19.90, 0.26, 1.00)   # kanat ucunda, hücum kenarına yakın
 const NOZZLE_RADIUS := 0.27
-# Hareket (HASANDAĞ-3): kumanda yüzeyleri menteşe ekseninde, tekerler dingilde döner; takım kalkıştan sonra katlanır.
+# Hareket (Global Hawk-3): kumanda yüzeyleri menteşe ekseninde, tekerler dingilde döner; takım kalkıştan sonra katlanır.
 # Sahne (aircraft_view.gd) bunları gövdenin "controls", "wheels", "lights", "retract" bilgilerinden okur.
 # Yukarı V kuyruk dümenleri tırmanışta ikisi birden yukarı, dönüşte dönüş yönüne açılır ("vtail").
 const CONTROLS := {"AileronL": ["aileron", -1.0], "AileronR": ["aileron", 1.0],
@@ -23,7 +23,7 @@ const STROBES := ["StrobeL", "StrobeR"]        # kanat ucunda beyaz çakar
 const BEACONS := ["BeaconTop", "BeaconBelly"]  # motor kaportasının sırtında ve karında kırmızı döner ışık
 # Katlanır takım: menteşe adı ("<ad>HingeA" → "<ad>HingeB") → [parçalar, katlanma açısı (derece), tür].
 # Burun bacağı geriye, karındaki iki kapaklı yuvaya; ana bacaklar geriye ve içe, arka karına katlanır (takım
-# havada gizlenir). Açılar hasandag_model.py çıktısındaki "fold" ve "close" değerleridir.
+# havada gizlenir). Açılar global_hawk_model.py çıktısındaki "fold" ve "close" değerleridir.
 const RETRACT := {
 	"NoseLeg": [["NoseLeg", "NoseStrut", "NoseFork0", "NoseFork2", "NoseAxle", "WheelNose"], 92.4, "leg"],
 	"MainLegL": [["MainLegL", "MainBraceL", "MainAxleL", "WheelMainLIn", "WheelMainLOut"], 109.1, "leg"],

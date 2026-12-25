@@ -1,19 +1,19 @@
 extends RefCounted
-## ALADAĞ görünümü (gerçek örnek: tek turboproplu orta MALE sınıfı İHA): kanat 20,5 m, boy 11 m, yükseklik 4,1 m;
+## Wing Loong II görünümü (gerçek örnek: tek turboproplu orta MALE sınıfı İHA): kanat 20,5 m, boy 11 m, yükseklik 4,1 m;
 ## burun üstünde uydu anteni kamburu, ince gövde, kanat ucunda belirgin yukarı kıvrık kanatçık, dik açılı yüksek
 ## yukarı V kuyruk ve altında dümenli karın yüzgeci, arkada üç palli itici pervane; karında elektro-optik küre.
-## Kanat altında üçer istasyon. Ölçü kaynakları: docs/TEKNIK_BILGILER.md › ALADAĞ.
-## Gövde, tools/blender/aladag_model.py ile üretilen modelden gelir (2.0 ALADAĞ-1); model yoksa kod çizimi kullanılır.
+## Kanat altında üçer istasyon. Ölçü kaynakları: docs/TEKNIK_BILGILER.md › Wing Loong II.
+## Gövde, tools/blender/wing_loong2_model.py ile üretilen modelden gelir (2.0 Wing Loong II-1); model yoksa kod çizimi kullanılır.
 ## Pervane, mühimmat istasyonları, seyir ışıkları ve gövde yazısı koddan eklenir (yerleri modeldeki noktalardır).
 
 const Kit := preload("res://scripts/view3d/aircraft/kit.gd")
 const Models := preload("res://scripts/view3d/models.gd")
 
-const MODEL_PATH := "res://assets/models/aircraft/aladag.glb"
-const MODEL_GROUND := 1.50          # gövde ekseninden tekerlek altına (aladag_model.py GROUND)
+const MODEL_PATH := "res://assets/models/aircraft/wing_loong2.glb"
+const MODEL_GROUND := 1.50          # gövde ekseninden tekerlek altına (wing_loong2_model.py GROUND)
 const MODEL_LAMP_TIP := Vector3(10.05, 0.40, -0.36)   # kanat ucunda, hücum kenarına yakın
 const STORE_SIZE := 1.15            # istasyon askısının ölçeği (mühimmat ölçeği yüklemeye göre değişir)
-# Hareket (ALADAĞ-3): kumanda yüzeyleri menteşe ekseninde, tekerler dingilde döner; takım kalkıştan sonra katlanır.
+# Hareket (Wing Loong II-3): kumanda yüzeyleri menteşe ekseninde, tekerler dingilde döner; takım kalkıştan sonra katlanır.
 # Sahne (aircraft_view.gd) bunları gövdenin "controls", "wheels", "lights", "retract" bilgilerinden okur.
 # Yukarı V kuyruk dümenleri tırmanışta ikisi birden yukarı, dönüşte dönüş yönüne açılır ("vtail"); karın
 # yüzgecindeki istikamet dümeni dönüş yönüne açılır ("rudder").
@@ -24,7 +24,7 @@ const STROBES := ["StrobeL", "StrobeR"]        # kanat ucu kıvrımının tepesi
 const BEACONS := ["BeaconTop", "BeaconBelly"]  # sırttaki soğutma girişinde ve karında kırmızı döner ışık
 # Katlanır takım: menteşe adı ("<ad>HingeA" → "<ad>HingeB") → [parçalar, katlanma açısı (derece), tür].
 # Burun bacağı geriye, karındaki iki kapaklı yuvaya; ana bacaklar geriye ve içe, arka karına katlanır (katlı teker
-# motor hava girişinin arkasında kalır, takım havada gizlenir). Açılar aladag_model.py çıktısındaki "fold" ve "close" değerleridir.
+# motor hava girişinin arkasında kalır, takım havada gizlenir). Açılar wing_loong2_model.py çıktısındaki "fold" ve "close" değerleridir.
 const RETRACT := {
 	"NoseLeg": [["NoseLeg", "NoseStrut", "NoseFork0", "NoseFork2", "NoseAxle", "WheelNose"], 90.6, "leg"],
 	"MainLegL": [["MainLegL", "MainBraceL", "MainAxleL", "WheelMainL"], 99.0, "leg"],
