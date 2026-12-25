@@ -9,6 +9,7 @@ const BaseModel := preload("res://scripts/view3d/base_model.gd")
 
 const UnitMeshes := preload("res://scripts/view3d/unit_meshes.gd")
 const Buildings := preload("res://scripts/view3d/base_buildings.gd")
+const HarbourKit := preload("res://scripts/view3d/harbour_kit.gd")
 const FENCE_COLOR := Color("4a4f52")
 const DIR := "res://assets/models/ground/"
 ## tür → dosya, modeldeki kök, parça öneki, ön yüzü -Z'ye getiren dönüş (derece).
@@ -72,6 +73,8 @@ static func props(parent: Node3D, list: Array, height: Callable, offset: Vector2
 				body.mesh = mesh
 				node = Node3D.new()
 				node.add_child(body)
+		elif HarbourKit.has(kind):
+			node = HarbourKit.build(kind)
 		else:
 			node = piece(kind)
 		if node == null:
@@ -80,8 +83,11 @@ static func props(parent: Node3D, list: Array, height: Callable, offset: Vector2
 		parent.add_child(node, true)
 		var at := Buildings.point(item.at)
 		var local := at - offset
-		node.position = Vector3(local.x, float(height.call(at)), local.y)
+		node.position = Vector3(local.x, 0.0 if HarbourKit.FLOATING.has(kind) else float(height.call(at)), local.y)
 		node.rotation.y = -deg_to_rad(float(item.get("heading_deg", 0.0)))
+		var light := HarbourKit.lamp(kind)
+		if not light.is_empty():
+			lamp.call(node.position + (light[0] as Vector3), light[1], light[2])
 		if kind == "floodlight":
 			lamp.call(node.position + Vector3.UP * 28.0, Buildings.LAMP_WARM, 5.0)
 

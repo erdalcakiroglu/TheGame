@@ -2605,3 +2605,15 @@ Kalan kıvrımların nedeni arazi değil kıyı payıydı: düz hat kurarken yol
 | `roads.grade.max_cut` / `max_fill` | aynı | 4,4 / 6 birim |
 
 **Kabul testi:** `tests/test_girit_bridges.gd`, `tests/test_girit_field.gd`, `tests/test_mission_save.gd`.
+
+## 195. Girit: liman ayrıntıları (kullanıcı isteği, 25 Aralık 2026: "limanları daha da detaylandırabiliyor muyuz" → "başla")
+
+Üç deniz üssü (§110, §136) az parçalı ve birbirine benzer duruyordu. Eklenenlerin hepsi **yalnız görüntüdür**: vurulamaz, hedef sayısı (90) değişmez.
+
+- **İskele** (`naval_base_view.gd › _detail_pier`, büyütülmüş üste): kenar bordürü, 12 birimde bir beton derzi, ortada asfalt şerit ve kesik çizgi, 20 birimden geniş iskelede çift vinç rayı ve yük istifleri, uçta sarı şerit ve kırmızı beyaz fener (gece kırmızı ışık). Hepsi iskele başına tek ağdır.
+- **Yakıt iskelesi** (`piers[].use: "fuel"`; varsayılan `"cargo"`): asfalt ve ray yerine ikiz boru hattı ve dolum kolları. Marathi'nin güney iskelesi yakıt iskelesidir.
+- **Dalgakıran**: düz kutunun üstüne taş dolgu (tek MultiMesh; kayaların yeri sıra numarasından türetilir, rastgelelik yok) ve ucunda yeşil beyaz fener.
+- **Saha boyaları** (`naval_bases[].marks`, en çok 32): `road` (`points`; 14 birim asfalt, kenar çizgisi, kesik orta çizgi; bütün yollar birlikte boyanır, kavşakta çizgi şeridi kesmez), `parking` ve `hatch` (`from`, `to` köşeli dikdörtgen; 7 birimlik park yerleri / sarı taralı yükleme alanı). Beton saha dokusuna boyanır.
+- **Yeni süs türleri** (`props`, `harbour_kit.gd`; kodla çizilir, tür başına paylaşılan tek ağ): `gate` (bariyer kollu giriş kapısı, nöbetçi kulübesi, zikzak beton bloklar), `barrier`, `pipes`, `mast` (haberleşme direği, gece kırmızı ışık), `generator`, `boat` (hizmet botu), `buoy_red` / `buoy_green` (gece ışıklı), `boom` (yüzer liman bariyeri). Yüzenler zemine değil deniz yüzeyine oturur. Süs üst sınırı üs başına 64'ten 96'ya çıktı.
+- **Limanlar arası fark:** Suda ana üs (dört vinç, iki kapı, üç iskeleye inen yol ağı, araç parkı, giriş şamandıraları); Marathi yakıt ve ikmal limanı (tanklardan yakıt iskelesine boru hattı, tanker parkı, batı kapısı); Kyriamadi küçük bot ve helikopter üssü (taş dalgakıran, üç bot, liman ağzında yüzer bariyer, beton bariyerler).
+- Çit, kapıların önünde açıktır. Suda'da kamyonlar park yerine, Marathi'de yola alındı; yolun üstünde kalan konteynerler kaydırıldı. Suda'nın 3. iskelesindeki vinç raya çekildi (hedef kaydı `souda/buildings/4` aynı parçadır).

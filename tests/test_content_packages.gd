@@ -109,6 +109,19 @@ func _init() -> void:
 	bad_key[1]["targets"] = []
 	verify(not Packages.naval_valid(bad_ship, size) and not Packages.naval_valid(bad_point, size)
 		and not Packages.naval_valid(bad_key, size) and not Packages.naval_valid({}, size), "Bozuk deniz üssü reddedilir")
+	# Liman ayrıntıları (KURALLAR §195): saha boyaları, yeni süs türleri ve yakıt iskelesi.
+	verify(naval.all(func(s): return s.get("marks", []).size() >= 4) and naval[1].piers[1].get("use") == "fuel"
+		and naval[0].props.any(func(p): return p.kind == "gate") and naval[2].props.any(func(p): return p.kind == "boom"), "Liman ayrıntıları veride")
+	var bad_mark := naval.duplicate(true)
+	bad_mark[0].marks[0].points = [[8368, 3360]]
+	var bad_rect := naval.duplicate(true)
+	bad_rect[1].marks[2].to = bad_rect[1].marks[2].from
+	var bad_use := naval.duplicate(true)
+	bad_use[1].piers[1].use = "passenger"
+	var bad_prop := naval.duplicate(true)
+	bad_prop[0].props[0].kind = "lighthouse"
+	verify(not Packages.naval_valid(bad_mark, size) and not Packages.naval_valid(bad_rect, size)
+		and not Packages.naval_valid(bad_use, size) and not Packages.naval_valid(bad_prop, size), "Bozuk liman ayrıntısı reddedilir")
 	# Hava üssü (KURALLAR §112): Suda; bozuk kayıt haritayı reddettirir.
 	var air: Array = catalog.get_map("girit").get("air_bases", [])
 	verify(air.map(func(s): return s.id) == ["souda_ab", "kastelli", "tympaki"] and air[0].shelters.size() == 5 and air[0].aircraft.size() == 4 and Packages.air_valid(air, size), "Girit hava üsleri")

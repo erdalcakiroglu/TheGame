@@ -58,6 +58,17 @@ func _init() -> void:
 		if yard_image.get_pixel(x, int(apron * 2.0)).a > 0.5:   # sahanın kuzey kenarının dışında, kuşağın ortası
 			gravel += 1
 	_check(gravel > yard_image.get_width() / 4, "kuşakta çakıl boyalı (§152)")
+	# Liman ayrıntıları (KURALLAR §195): sahada asfalt yol, iskelede ayrıntı ağı, taş dolgu dalgakıran, kapı ve yüzer bariyer.
+	var edge := int(apron / 0.25) / 4 * 4
+	var asphalt := yard_image.get_pixel(edge + int((27950.0 - 27908.0) / 0.25), edge + int((5763.0 - 5690.0) / 0.25))
+	_check(asphalt.r < 0.4 and asphalt.a == 1.0, "sahada servis yolu boyalı (§195)")
+	var naval_parts: Dictionary = world.naval_bases.parts
+	_check(naval_parts["souda/piers/0"].get_node_or_null("Detail") != null and naval_parts["marathi/piers/1"].get_node_or_null("Detail") != null,
+		"iskelelerde ayrıntı ağı (§195)")
+	var rubble: MultiMeshInstance3D = naval_parts["kyriamadi/piers/1"].get_node_or_null("Rubble")
+	_check(rubble != null and rubble.multimesh.instance_count > 300, "dalgakıran taş dolgu (§195)")
+	_check(world.naval_bases.sites["souda"].get_node_or_null("PropGate") != null and world.naval_bases.sites["kyriamadi"].get_node_or_null("PropBoom") != null
+		and is_zero_approx(world.naval_bases.sites["kyriamadi"].get_node("PropBoom").position.y), "kapı kuruldu, yüzer bariyer deniz yüzeyinde (§195)")
 	_check(world.air_bases != null and world.air_bases.sites.has("souda_ab") and world.air_bases.sites.has("kastelli") and world.air_bases.sites.has("tympaki"), "Suda, Kastelli ve Tympaki hava üsleri kuruldu (KURALLAR §112–§114)")
 	_check(not aircraft.is_airborne() and aircraft.position.distance_to(base) < 1.0, "uçak üste, yerde")
 	_check(ground > 3.0 and ground < 5.0, "üs adası 40 m'de düz (%.2f)" % ground)

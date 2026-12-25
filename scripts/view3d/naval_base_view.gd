@@ -7,6 +7,7 @@ const Models := preload("res://scripts/view3d/models.gd")
 const ShipModels := preload("res://scripts/view3d/ship_models.gd")
 const Buildings := preload("res://scripts/view3d/base_buildings.gd")
 const BaseKit := preload("res://scripts/view3d/base_kit.gd")
+const HarbourKit := preload("res://scripts/view3d/harbour_kit.gd")
 const GROUND_LAYER := preload("res://scripts/view3d/terrain_builder.gd").GROUND_LAYER
 # Büyütülmüş üssün derzli beton sahası (`yards`, KURALLAR §136).
 const YARD_PIXEL := 0.25          # kaplama dokusunda bir piksel (birim)
@@ -25,6 +26,18 @@ const DECK := 0.35                         # iskele üstü deniz seviyesinin 3,5
 const LAMP_WARM := Buildings.LAMP_WARM     # sodyum rıhtım lambası
 const LAMP_WHITE := Color("eef4ff")
 const LAMP_SPACING := 5.0                  # iskele kenarında lamba aralığı (50 m)
+# Saha boyaları ve iskele ayrıntıları (KURALLAR §195).
+const ROAD_WIDTH := 14.0          # sahadaki servis yolu (birim): iki kamyon şeridi
+const ASPHALT := Color("5f6062")
+const LINE := Color("d8d8d2")
+const MARK_YELLOW := Color("c9a21c")
+const BAY := 7.0                  # park yeri genişliği (birim)
+const KERB := Color("b9b6ad")
+const RAIL := Color("33363a")
+const PIPE := Color("8a9096")
+const BEACON_RED := Color("b8281e")
+const BEACON_GREEN := Color("2f7d45")
+const BEACON_WHITE := Color("e6e6e2")
 
 var sites := {}   # id → Node3D
 var _size := 1.0   # üssün görsel ölçeği (`scale`, KURALLAR §132)
@@ -73,7 +86,7 @@ func build(source: Array, ground: Callable, origin := Vector2.ZERO, unit_m := Bu
 							part = _building(node, items[i], height, offset)
 				parts["%s/%s/%d" % [site.id, key, i]] = part
 		for yard: Array in site.get("yards", []):
-			_yard(node, yard, height, offset)
+			_yard(node, yard, height, offset, site.get("marks", []))
 		BaseKit.fence(node, site.get("fence", []), height, offset)
 		BaseKit.props(node, site.get("props", []), height, offset, _lamp)
 	_build_halos()
@@ -169,10 +182,15 @@ func _pier(parent: Node3D, pier: Dictionary, offset: Vector2) -> Node3D:
 	var root := _point(pier.at) - offset
 	if breakwater:
 		var tip := root + forward * length
-		_lamp(Vector3(tip.x, top + 0.8, tip.y), Color("8cff9a"), 1.8)
+		if _size > 1.0:
+			_rubble(body, Vector3(width, top + 2.0, length))
+		_lamp(Vector3(tip.x, top + (7.5 if _size > 1.0 else 0.8), tip.y), Color("8cff9a"), 1.8)
 		return body
 	if _size > 1.0:
 		_dress_pier(body, Vector3(width, top + 2.0, length))
+		_detail_pier(body, Vector3(width, top + 2.0, length), str(pier.get("use", "cargo")) == "fuel")
+		var end := root + forward * (length - 2.5)
+		_lamp(Vector3(end.x, top + 7.0, end.y), Color("ff5040"), 1.8)
 	var along := spacing * 0.5
 	while along < length:
 		for edge in [-1.0, 1.0]:
@@ -204,6 +222,109 @@ func _dress_pier(body: MeshInstance3D, size: Vector3) -> void:
 				Models.part(body, Models.box(Vector3(1.4, 0.5, 0.9)), Vector3(x - edge * 2.6, top + 7.2, z + 6.0), steel)
 			z += 14.0
 			i += 1
+
+
+## İskele üstü ayrıntılar (KURALLAR §195), tek ağda: kenar bordürü, beton derzleri, ucunda fener ve sarı şerit.
+## Yük iskelesinde asfalt şerit, kesik çizgi, geniş iskelede vinç rayları ve yük istifleri; yakıt iskelesinde
+## (`use: fuel`) ikiz boru hattı ve dolum kolları. Yerel eksen: uç -z, kök +z.
+func _detail_pier(body: MeshInstance3D, size: Vector3, fuel: bool) -> void:
+	var t := {}
+	var top := size.y * 0.5
+	var w := size.x
+	var l := size.z
+	for edge in [-1.0, 1.0]:
+		HarbourKit.add(t, KERB, Models.box(Vector3(0.6, 0.5, l)), Vector3(edge * (w * 0.5 - 0.3), top + 0.25, 0))
+	var z := -l * 0.5 + 12.0
+	while z < l * 0.5 - 1.0:
+		HarbourKit.add(t, JOINT, Models.box(Vector3(w - 1.2, 0.08, 0.3)), Vector3(0, top + 0.04, z))
+		z += 12.0
+	if fuel:
+		for side in [-1.0, 1.0]:
+			HarbourKit.add(t, PIPE if side < 0.0 else BEACON_WHITE, Models.cylinder(0.5, 0.5, l - 10.0, 8),
+				Vector3(side * 0.9, top + 1.4, 0), Vector3(PI / 2.0, 0, 0))
+		z = -l * 0.5 + 8.0
+		var n := 0
+		while z < l * 0.5 - 5.0:
+			HarbourKit.add(t, RAIL, Models.box(Vector3(3.6, 0.9, 0.5)), Vector3(0, top + 0.45, z))
+			if n % 3 == 1:   # dolum kolu: direk, denize uzanan mafsallı boru ve kırmızı vana
+				for side in [-1.0, 1.0]:
+					var x: float = side * (w * 0.5 - 3.4)
+					HarbourKit.add(t, PIPE, Models.cylinder(0.35, 0.45, 5.0, 8), Vector3(x, top + 2.5, z))
+					HarbourKit.add(t, PIPE, Models.cylinder(0.25, 0.25, 4.6, 8), Vector3(x + side * 1.9, top + 5.6, z), Vector3(0, 0, -side * PI / 3.0))
+					HarbourKit.add(t, BEACON_RED, Models.cylinder(0.6, 0.6, 0.3, 10), Vector3(x, top + 1.5, z + 0.7))
+					HarbourKit.add(t, PIPE, Models.cylinder(0.25, 0.25, absf(x) - 0.9, 8), Vector3(x * 0.5 + side * 0.45, top + 1.0, z), Vector3(0, 0, PI / 2.0))
+			z += 14.0
+			n += 1
+	else:
+		var lane := clampf(w * 0.34, 5.0, 10.0)
+		HarbourKit.add(t, ASPHALT, Models.box(Vector3(lane, 0.12, l - 4.0)), Vector3(0, top + 0.06, 0))
+		z = -l * 0.5 + 6.0
+		while z < l * 0.5 - 6.0:
+			HarbourKit.add(t, LINE, Models.box(Vector3(0.35, 0.08, 4.0)), Vector3(0, top + 0.16, z))
+			z += 9.0
+		if w >= 20.0:
+			for edge in [-1.0, 1.0]:
+				for gauge in [0.0, 2.4]:
+					HarbourKit.add(t, RAIL, Models.box(Vector3(0.35, 0.16, l - 8.0)), Vector3(edge * (w * 0.5 - 3.6 - gauge), top + 0.08, 0))
+			z = -l * 0.5 + 30.0
+			var k := 0
+			while z < l * 0.5 - 20.0:   # yük istifleri: sandık ve brandalı palet
+				var x := (1.0 if k % 2 == 0 else -1.0) * (lane * 0.5 + 2.6)
+				HarbourKit.add(t, HarbourKit.OLIVE, Models.box(Vector3(3.2, 2.2, 5.0)), Vector3(x, top + 1.1, z))
+				HarbourKit.add(t, HarbourKit.STEEL, Models.box(Vector3(2.6, 1.4, 3.4)), Vector3(x, top + 0.7, z + 5.6))
+				z += 46.0
+				k += 1
+	HarbourKit.add(t, MARK_YELLOW, Models.box(Vector3(w - 1.2, 0.1, 1.2)), Vector3(0, top + 0.1, -l * 0.5 + 0.9))
+	for i in 4:   # uç feneri: kırmızı beyaz kuşaklı
+		HarbourKit.add(t, BEACON_RED if i % 2 == 0 else BEACON_WHITE, Models.cylinder(0.8 - i * 0.1, 0.9 - i * 0.1, 1.6, 10),
+			Vector3(0, top + 0.8 + i * 1.6, -l * 0.5 + 2.5))
+	var detail := MeshInstance3D.new()
+	detail.name = "Detail"
+	detail.mesh = HarbourKit.commit(t)
+	body.add_child(detail)
+
+
+## Taş dolgu dalgakıran (KURALLAR §195): düz gövdenin üstüne ve yanlarına yığılmış iri kayalar (tek MultiMesh) ve
+## ucunda yeşil beyaz fener. Kayaların yeri ve boyu sıra numarasından türetilir (rastgelelik yok).
+func _rubble(body: MeshInstance3D, size: Vector3) -> void:
+	var top := size.y * 0.5
+	var half := size.x * 0.5 + 2.0
+	var rock := SphereMesh.new()
+	rock.radius = 1.0
+	rock.height = 2.0
+	rock.radial_segments = 6
+	rock.rings = 3
+	var poses: Array[Transform3D] = []
+	var rows := int(size.z / 2.0)
+	var across := int(half * 2.0 / 2.0) + 1
+	for i in rows:
+		for k in across:
+			var a := fposmod(sin(i * 12.9898 + k * 78.233) * 43758.5453, 1.0)
+			var b := fposmod(sin(i * 39.346 + k * 11.135) * 24634.6345, 1.0)
+			var x := -half + k * 2.0 + (a - 0.5) * 1.4
+			var mound := 1.0 - absf(x) / half   # ortada yüksek, kenarda suya iner
+			var y := top - 1.6 + mound * 2.4 + (b - 0.5) * 0.6
+			var shape := Basis.from_euler(Vector3(a * TAU, b * TAU, 0)) * Basis.from_scale(Vector3(1.2 + a * 0.9, 0.8 + b * 0.6, 1.3 + b * 0.9))
+			poses.append(Transform3D(shape, Vector3(x, y, -size.z * 0.5 + i * 2.0 + (b - 0.5) * 1.2)))
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = rock
+	batch.instance_count = poses.size()
+	for i in poses.size():
+		batch.set_instance_transform(i, poses[i])
+	var rocks := MultiMeshInstance3D.new()
+	rocks.name = "Rubble"
+	rocks.multimesh = batch
+	rocks.material_override = _mats.rock
+	body.add_child(rocks)
+	var t := {}
+	for i in 4:
+		HarbourKit.add(t, BEACON_GREEN if i % 2 == 0 else BEACON_WHITE, Models.cylinder(0.8 - i * 0.1, 0.9 - i * 0.1, 1.6, 10),
+			Vector3(0, top + 1.4 + i * 1.6, -size.z * 0.5 + 2.0))
+	var beacon := MeshInstance3D.new()
+	beacon.name = "Beacon"
+	beacon.mesh = HarbourKit.commit(t)
+	body.add_child(beacon)
 
 
 ## Denize bakış: dalgakıran dışındaki iskelelerin ortalama yönü (90°'lik adıma yuvarlanır).
@@ -262,7 +383,7 @@ func _detailed(parent: Node3D, item: Dictionary, height: Callable, offset: Vecto
 ## Derzli, lekeli beton saha: [x0, y0, x1, y1] (harita birimi). Yalnız araziye izdüşer.
 ## Çevresinde kenarı düzensiz bir çakıl kuşağı vardır: arazideki düz üs zemini çıplak çim olarak kalmaz;
 ## kuşak deniz seviyesine inen yerde biter.
-func _yard(parent: Node3D, yard: Array, height: Callable, offset: Vector2) -> void:
+func _yard(parent: Node3D, yard: Array, height: Callable, offset: Vector2, marks: Array = []) -> void:
 	var rect := Rect2(yard[0], yard[1], yard[2] - yard[0], yard[3] - yard[1])
 	var margin := int(_apron / YARD_PIXEL) / APRON_CELL * APRON_CELL
 	var inner := Vector2i((rect.size / YARD_PIXEL).ceil())
@@ -278,6 +399,7 @@ func _yard(parent: Node3D, yard: Array, height: Callable, offset: Vector2) -> vo
 		for x in inner.x:
 			var color := JOINT if x % slab < 2 or y % slab < 2 else YARD
 			concrete.set_pixel(x, y, color.darkened(clampf((stain[y * inner.x + x] - 128) / 400.0, 0.0, 0.2)))
+	_paint_marks(concrete, rect.position, marks)
 	var image := concrete
 	if margin > 0:
 		image = _apron_image(rect, pixels, margin, height)
@@ -301,6 +423,84 @@ func _yard(parent: Node3D, yard: Array, height: Callable, offset: Vector2) -> vo
 	decal.cull_mask = 1 << (GROUND_LAYER - 1)
 	decal.position = Vector3(center.x - offset.x, level, center.y - offset.y)
 	parent.add_child(decal, true)
+
+
+## Saha boyaları (`marks`, KURALLAR §195): servis yolu (asfalt, kenar çizgisi, kesik orta çizgi), park yerleri ve
+## sarı taralı yükleme alanı. Beton dokusuna boyanır; sahanın dışında kalan kısım kırpılır.
+func _paint_marks(image: Image, corner: Vector2, marks: Array) -> void:
+	var roads: Array = []   # [a, b, yolun başından uzaklık] (piksel): bütün yollar birlikte boyanır
+	for mark: Dictionary in marks:
+		if str(mark.kind) != "road":
+			continue
+		var run := 0.0
+		for i in mark.points.size() - 1:
+			var a := (_point(mark.points[i]) - corner) / YARD_PIXEL
+			var b := (_point(mark.points[i + 1]) - corner) / YARD_PIXEL
+			roads.append([a, b, run])
+			run += a.distance_to(b)
+	_paint_roads(image, roads)
+	for mark: Dictionary in marks:
+		if str(mark.kind) == "road":
+			continue
+		var area := Rect2i(Vector2i(((_point(mark.from) - corner) / YARD_PIXEL).round()), Vector2i.ZERO)
+		area.end = Vector2i(((_point(mark.to) - corner) / YARD_PIXEL).round())
+		area = area.intersection(Rect2i(Vector2i.ZERO, image.get_size()))
+		if area.size.x < 8 or area.size.y < 8:
+			continue
+		var bay := int(BAY / YARD_PIXEL)
+		var wide := area.size.x >= area.size.y
+		for y in range(area.position.y, area.end.y):
+			for x in range(area.position.x, area.end.x):
+				var dx := x - area.position.x
+				var dy := y - area.position.y
+				var border := dx < 2 or dy < 2 or dx >= area.size.x - 2 or dy >= area.size.y - 2
+				if str(mark.kind) == "hatch":
+					if border or (dx + dy) % 20 < 6:
+						image.set_pixel(x, y, MARK_YELLOW)
+				elif border or (dx if wide else dy) % bay < 2:
+					image.set_pixel(x, y, LINE)
+
+
+func _paint_roads(image: Image, roads: Array) -> void:
+	var half := ROAD_WIDTH * 0.5 / YARD_PIXEL
+	var bounds := Rect2i(Vector2i.ZERO, image.get_size())
+	for stage in 2:   # önce asfalt, sonra çizgiler: kavşakta bir parçanın kenar çizgisi ötekinin şeridini kesmez
+		for i in roads.size():
+			var a: Vector2 = roads[i][0]
+			var b: Vector2 = roads[i][1]
+			var run: float = roads[i][2]
+			var length := a.distance_to(b)
+			if length < 1.0:
+				continue
+			var dir := (b - a) / length
+			var box := Rect2(a, Vector2.ZERO).expand(b).grow(half + 1.0)
+			var area := Rect2i(Vector2i(box.position.floor()), Vector2i(box.size.ceil())).intersection(bounds)
+			for y in range(area.position.y, area.end.y):
+				for x in range(area.position.x, area.end.x):
+					var p := Vector2(x + 0.5, y + 0.5)
+					var along := clampf((p - a).dot(dir), 0.0, length)
+					var d := p.distance_to(a + dir * along)
+					if d > half:
+						continue
+					if stage == 0:
+						image.set_pixel(x, y, ASPHALT.darkened(float((x * 7919 + y * 104729) % 13) / 160.0))
+					elif d < 1.2:
+						if fmod(run + along, 40.0) < 20.0:
+							image.set_pixel(x, y, LINE)
+					elif d > half - 4.0 and d < half - 1.0:
+						var inside := false
+						for j in roads.size():
+							if j != i and _segment_distance(p, roads[j][0], roads[j][1]) < half - 4.0:
+								inside = true
+								break
+						if not inside:
+							image.set_pixel(x, y, LINE)
+
+
+static func _segment_distance(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var span := b - a
+	var t := clampf((p - a).dot(span) / maxf(span.length_squared(), 0.0001), 0.0, 1.0)
+	return p.distance_to(a + span * t)
 
 
 ## Sahanın çevresindeki çakıl kuşağı: kaba çözünürlükte (piksel başına `APRON_CELL` saha pikseli) üretilir ve
