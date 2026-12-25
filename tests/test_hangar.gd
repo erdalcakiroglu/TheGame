@@ -101,7 +101,7 @@ func _base_layout() -> void:
 			if absf(offset.x) < 21 and absf(offset.z) < 55:
 				technicians += 1
 				_check("hangar %d teknisyeni kanat ucunun dışında" % (i + 1), absf(offset.z) - 0.85 > half_span, offset)
-		_check("hangar %d tezgâhında bir teknisyen var" % (i + 1), technicians == 1, technicians)
+		_check("hangar %d içinde dört teknisyen çalışır (tezgâh, raf, yedek motor, güç ünitesi)" % (i + 1), technicians == 4, technicians)
 	var poses := func() -> Array:
 		return [base._walker.transform, base._legs[0].transform, base._crew[0].transform,
 			base._tractor.transform, base._patrol.transform, base._battery_radar.transform]

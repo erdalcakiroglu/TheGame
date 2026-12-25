@@ -623,6 +623,7 @@ func _hangar(at: Vector3, number: int, size: Vector3, rise: float, open: bool) -
 			lamp.omni_range = half * 0.75
 			add_child(lamp, true)
 		_workshop(at + Vector3(0, 0.65, half - 2.5), RED if number == 2 else OLIVE)
+		_hangar_fill(at, size)
 	else:
 		_block(at, Vector2(size.x + 1.0, size.z + 1.0))
 	for k in int(door / 1.25):   # kapı önü sarı-siyah tehlike şeridi
@@ -694,6 +695,120 @@ func _workshop(origin: Vector3, paint: Color) -> void:
 		for offset in [-0.85, 0.85]:
 			put.call(Models.box(Vector3(0.16, 1.55, 2.05)), Vector3(x + offset, 4.1, 0), DARK)
 	_technician(origin + Vector3(4.5, 0, -0.95), PI)
+
+
+## Hangarın boş duvarları (yalnız görüntü): bakım hattının karşısındaki yan duvarda parça rafı, sehpada yedek motor,
+## yer güç ünitesi, mühimmat arabaları ve yangın noktası; arka duvar boyunca palet rafları, dolaplar, camlı vardiya odası;
+## tavanda köprü vinç. Uyarı kuşağı ve park işaretleri.
+## Bütün donanım duvar şeridinde, kanat açıklığının dışında kalır. Üç teknisyen çalışır (eğilip doğrulur).
+func _hangar_fill(at: Vector3, size: Vector3) -> void:
+	var half := size.z / 2.0
+	var origin := at + Vector3(0, 0.65, -(half - 2.5))
+	_block(origin + Vector3(-1, 0, 0), Vector2(40, 3.8))
+	var put := _placer(origin, PI)   # yerel +z duvara bakar (bakım hattıyla aynı düzen), yerel +x kapıya
+	# İki katlı parça rafı: dikmeler, raflar, sandıklar ve variller.
+	for x in [5.0, 9.0, 13.0, 17.0]:
+		for z in [0.2, 1.7]:
+			put.call(Models.box(Vector3(0.18, 5.4, 0.18)), Vector3(x, 2.7, z), STEEL)
+	for y in [0.3, 2.4, 4.5]:
+		put.call(Models.box(Vector3(12.4, 0.16, 1.9)), Vector3(11, y, 0.95), DOOR)
+	for i in 5:
+		put.call(Models.box(Vector3(1.7, 1.2, 1.5)), Vector3(6.2 + i * 2.4, 1.0, 0.95), OLIVE if i % 2 == 0 else WALL.darkened(0.25))
+		put.call(Models.box(Vector3(1.9, 0.9 + 0.2 * (i % 3), 1.4)), Vector3(6.0 + i * 2.4, 2.95 + 0.1 * (i % 3), 0.95), STEEL.darkened(0.3) if i % 2 else OLIVE)
+	for i in 4:
+		put.call(Models.box(Vector3(2.2, 0.7, 1.3)), Vector3(6.6 + i * 2.9, 4.95, 0.95), TUG if i == 1 else OLIVE.lightened(0.08))
+	for i in 3:
+		put.call(_cylinder(0.55, 0.55, 1.7, 12), Vector3(19.2 + (i % 2) * 1.15, 0.85, 0.5 + (i / 2) * 1.1), RED if i == 0 else DARK.lightened(0.12))
+	# Sehpada yedek motor: sarı kızak, gövde, hava alığı ve egzoz.
+	for x in [-1.4, 1.4]:
+		put.call(Models.box(Vector3(0.2, 0.2, 2.2)), Vector3(x, 0.3, 0.6), YELLOW)
+		for z in [-0.3, 1.5]:
+			put.call(Models.box(Vector3(0.18, 1.5, 0.18)), Vector3(x, 0.95, z), YELLOW)
+		put.call(Models.box(Vector3(0.22, 0.2, 2.0)), Vector3(x, 1.7, 0.6), YELLOW)
+	for z in [-0.3, 1.5]:
+		put.call(Models.box(Vector3(3.0, 0.16, 0.16)), Vector3(0, 0.4, z), YELLOW)
+	put.call(_cylinder(0.78, 0.86, 3.2, 16), Vector3(0, 2.1, 0.6), STEEL, Basis(Vector3.BACK, PI / 2))
+	put.call(_cylinder(0.92, 0.92, 0.5, 16), Vector3(1.75, 2.1, 0.6), DARK, Basis(Vector3.BACK, PI / 2))
+	put.call(_cylinder(0.5, 0.74, 0.7, 14), Vector3(-1.9, 2.1, 0.6), DARK.lightened(0.1), Basis(Vector3.BACK, PI / 2))
+	for x in [-0.7, 0.4]:
+		put.call(Models.box(Vector3(0.5, 0.36, 1.9)), Vector3(x, 2.1, 0.6), DOOR)
+	# Yer güç ünitesi: tekerlekli gövde, pano ve yere sarılı kablo.
+	put.call(Models.box(Vector3(3.2, 1.7, 1.9)), Vector3(-6, 1.45, 0.7), TUG)
+	put.call(Models.box(Vector3(1.1, 0.7, 0.1)), Vector3(-6.6, 1.7, -0.28), DARK)
+	put.call(Models.box(Vector3(0.9, 0.5, 0.1)), Vector3(-5.2, 1.6, -0.28), STEEL)
+	for x in [-7.1, -4.9]:
+		for z in [-0.2, 1.6]:
+			put.call(_cylinder(0.42, 0.42, 0.3, 10), Vector3(x, 0.42, z), DARK, Basis(Vector3.RIGHT, PI / 2))
+	put.call(Models.box(Vector3(1.6, 0.1, 0.1)), Vector3(-8.4, 1.0, 0.7), STEEL)
+	put.call(_cylinder(0.7, 0.7, 0.24, 14), Vector3(-3.4, 0.12, 0.2), DARK)
+	# Yangın noktası: kırmızı dolap ve iki söndürücü.
+	put.call(Models.box(Vector3(1.6, 2.6, 0.6)), Vector3(-17.5, 1.9, 1.6), FIRE_RED)
+	put.call(Models.box(Vector3(1.2, 0.5, 0.06)), Vector3(-17.5, 2.7, 1.28), PAINT)
+	for x in [-16.2, -15.5]:
+		put.call(_cylinder(0.24, 0.24, 1.2, 10), Vector3(x, 0.6, 1.5), FIRE_RED)
+		put.call(_cylinder(0.08, 0.12, 0.3, 8), Vector3(x, 1.35, 1.5), DARK)
+	_munition_cart(origin + Vector3(12.0, 0, 0.3), PI / 2)
+	_munition_cart(origin + Vector3(16.2, 0, 0.3), PI / 2)
+	_technician(origin + Vector3(-11, 0, 0.95), 0)    # raf önünde
+	_technician(origin + Vector3(0.4, 0, 0.95), 0)    # yedek motorun başında
+	_technician(origin + Vector3(6, 0, 0.95), 0)      # güç ünitesinin panosunda
+	# Arka duvar boydan boya: yüksek palet rafları, soyunma dolapları, ortada camlı vardiya odası (duvara asılı).
+	var wall_x := size.x / 2.0 - 1.5
+	_block(at + Vector3(wall_x + 0.2, 0, 0), Vector2(2.2, size.z - 12.0))
+	var back := _placer(at + Vector3(wall_x, 0.65, 0), PI / 2)   # yerel +z arka duvara bakar, yerel +x güneyden kuzeye
+	for bay in 8:   # sekiz raf gözü: ortadaki ikisi boş kalır (vardiya odasının altı ve dolaplar)
+		var x := -44.0 + bay * 12.6
+		if bay == 3 or bay == 4:
+			continue
+		for post in [-5.6, 0.0, 5.6]:
+			for z in [-0.75, 0.85]:
+				back.call(Models.box(Vector3(0.22, 9.6, 0.22)), Vector3(x + post, 4.8, z), TUG.darkened(0.15))
+		for level in 3:
+			var y := 0.25 + level * 3.2
+			back.call(Models.box(Vector3(11.4, 0.2, 1.9)), Vector3(x, y, 0.05), DOOR)
+			for k in 4:
+				var crate := Vector3(x - 4.2 + k * 2.8, y + 0.1, 0.05)
+				var pick := (bay * 5 + level * 3 + k) % 6
+				if pick == 5:
+					continue   # boş palet yeri
+				var tall := 1.3 + 0.35 * (pick % 3)
+				back.call(Models.box(Vector3(2.3, 0.22, 1.7)), crate + Vector3.UP * 0.11, WALL.darkened(0.35))
+				if pick == 3:
+					for d in [-0.6, 0.6]:
+						back.call(_cylinder(0.52, 0.52, 1.6, 12), crate + Vector3(d, 1.02, 0), BLUE_LIGHT.darkened(0.55) if d < 0 else DARK.lightened(0.15))
+				else:
+					back.call(Models.box(Vector3(2.1, tall, 1.6)), crate + Vector3.UP * (0.22 + tall / 2.0),
+						[OLIVE, OLIVE.lightened(0.12), STEEL.darkened(0.35), WALL.darkened(0.2), OLIVE.darkened(0.2)][pick])
+					back.call(Models.box(Vector3(2.14, 0.16, 1.64)), crate + Vector3.UP * (0.22 + tall * 0.55), DARK)
+	for i in 12:   # soyunma dolapları ve önünde oturma sırası
+		back.call(Models.box(Vector3(1.7, 4.4, 1.2)), Vector3(-10.5 + i * 1.9, 2.2, 0.3), DOOR if i % 2 else STEEL.darkened(0.2))
+		back.call(Models.box(Vector3(0.1, 0.5, 0.06)), Vector3(-9.95 + i * 1.9, 2.5, -0.33), DARK)
+	back.call(Models.box(Vector3(22, 0.3, 0.8)), Vector3(0, 0.75, -0.5), WALL.darkened(0.35))
+	# Vardiya odası: duvara asılı camlı kabin, altında konsollar, yanında merdiven yok (kapısı arka koridora açılır).
+	back.call(Models.box(Vector3(24, 4.2, 2.2)), Vector3(0, 8.3, 0.2), WALL.lightened(0.08))
+	back.call(Models.box(Vector3(24.6, 0.3, 2.6)), Vector3(0, 6.1, 0.1), STEEL.darkened(0.25))
+	back.call(Models.box(Vector3(24.6, 0.3, 2.6)), Vector3(0, 10.5, 0.1), ROOF)
+	for k in 5:
+		back.call(Models.box(Vector3(0.5, 0.9, 0.5)), Vector3(-10 + k * 5, 5.6, 0.6), STEEL.darkened(0.3), Basis(Vector3.BACK, 0.0))
+	_light(at + Vector3(wall_x - 0.95, 0.65 + 8.6, 0), Color(0.75, 0.9, 1.0), 0.3, Vector3(0.08, 2.4, 22.0))   # aydınlık cam şeridi
+	for k in 6:
+		back.call(Models.box(Vector3(0.22, 2.6, 0.12)), Vector3(-11 + k * 4.4, 8.6, -0.98), DARK)   # cam dikmeleri
+	# Tavan vinci: iki ray boyunca yürüyen sarı köprü kirişi ve kanca (uçakların üstünde, yere engel değil).
+	var crane_y := size.y - 1.6
+	for s in [-1.0, 1.0]:
+		_box(Vector3(size.x - 3.0, 0.5, 0.5), at + Vector3(0, crane_y - 0.4, s * (half - 1.2)), STEEL.darkened(0.3))
+	_box(Vector3(1.6, 1.3, size.z - 2.4), at + Vector3(11.0, crane_y + 0.5, 0), TUG)
+	_box(Vector3(2.2, 1.1, 2.6), at + Vector3(11.0, crane_y - 0.7, -half * 0.42), TUG.darkened(0.25))
+	_box(Vector3(0.12, 3.0, 0.12), at + Vector3(11.0, crane_y - 2.7, -half * 0.42), DARK)
+	_box(Vector3(0.5, 0.6, 0.5), at + Vector3(11.0, crane_y - 4.4, -half * 0.42), YELLOW)
+	# Duvar boyunca uyarı kuşağı ve zeminde park yeri işaretleri.
+	_box(Vector3(0.08, 0.5, size.z - 1.4), at + Vector3(size.x / 2.0 - 0.36, 5.4, 0), YELLOW)
+	for s in [-1.0, 1.0]:
+		_box(Vector3(size.x - 1.6, 0.5, 0.08), at + Vector3(0, 5.4, s * (half - 0.36)), YELLOW)
+	for s in [-1.0, 1.0]:   # uçak park yerinin köşe işaretleri
+		for e in [-1.0, 1.0]:
+			_box(Vector3(5.0, 0.04, 0.5), at + Vector3(e * 13.0, 0.69, s * 30.0), PAINT, GROUND)
+			_box(Vector3(0.5, 0.04, 5.0), at + Vector3(e * 15.25, 0.69, s * 27.75), PAINT, GROUND)
 
 
 ## Kumaş kapı üst rayda toplanır. Alt kirişin kalınlığı hareket boyunca sabit kalır.

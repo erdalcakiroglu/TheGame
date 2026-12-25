@@ -2691,3 +2691,13 @@ Ekrandan oynanış testinde üç kusur görüldü.
 - **Atış beklerken mühimmat yeniden seçilir.** Otomatik seçim (§169) yalnız atış emri verilirken yapılıyordu; pistte verilen emirde seçilen MAM-C, hedefe varıldığında alçak irtifada hiç atılamıyor (`too_low`), uçak atış yapmadan savunmanın altında dönüyordu. Artık bekleyen atışta engel sürdükçe seçim yinelenir; elle seçim yine korunur. Hiçbiri atılamıyorken bu irtifada hiç atılamayan mühimmat, atılabilecek bir başkasının önüne geçmez (`munition_choice.gd`).
 - Beklerken engel "bu irtifadan atılamaz"a dönerse oyuncuya bir kez bildirilir (`attack.too_low`).
 - **Bildirim (toast) üst şeridin içinde gösterilir** (`toast.gd`): önceden şeridin hemen altında, tedarik ekranındaki sekmelerin üstüne biniyordu.
+
+## 203. İHA üssü: hangarların içi dolduruldu (26 Aralık 2026, "hangarın içi boş görünüyor; personel de ekleyelim")
+
+Yalnız görüntüdür; oyun kuralı ve sayı değişmez (`base_model.gd › _hangar_fill`, iki büyük hangar).
+
+- **Bakım hattının karşısındaki yan duvar:** iki katlı parça rafı (sandıklar, variller), sehpada yedek motor, tekerlekli yer güç ünitesi, iki mühimmat arabası, yangın dolabı ve söndürücüler.
+- **Arka duvar boydan boya:** altı gözlü üç katlı palet rafı, ortada soyunma dolapları ve oturma sırası, üstünde duvara asılı camlı vardiya odası.
+- **Tavan:** iki ray üzerinde köprü vinç ve kanca (uçakların üstünde, yere engel değil). Duvarlarda sarı uyarı kuşağı, zeminde park yeri köşe işaretleri.
+- **Personel:** hangar başına üç yeni teknisyen (raf, yedek motor, güç ünitesi); tezgâhtakiyle birlikte dört kişi, eğilip doğrularak çalışır.
+- **Açıklık:** bütün donanım duvar şeridindedir ve engel listesine yazılır; en geniş kanat (yarı açıklık 50,15) ve en uzun gövde (yarı boy 20,29) giriş ve çıkış yolunda hiçbirine değmez (`test_hangar`). Arka duvar donanımı en uzun uçağın ucuna yaklaşık 0,3 birim kalır; derinliği artırılamaz.
