@@ -2683,3 +2683,11 @@ Liman ana adaya taşınınca (§199) yol ağına bağlandı.
 - Atılan tip hiçbir askıda değilse (yalnız yedekte) ve askısı olmayan XQ-58A Valkyrie'de çıkış gövdenin 3 birim altındandır. ANKA-3'ün özel askı ve iç hazne kuralları değişmedi.
 - Hangar ve hazırlık önizlemesi eski dizilişi kullanır (büyükten küçüğe ilk askılar); askıdan fazla karışık yükte uçuştaki dağıtımdan farklı görünebilir.
 
+## 202. Oynanış testi bulguları: atak sonrası bekleme, beklerken mühimmat seçimi, bildirim yeri (25 Aralık 2026, "bulguları gider")
+
+Ekrandan oynanış testinde üç kusur görüldü.
+
+- **Hedef vurulunca uçak bulunduğu yerde bekler** (`mission_scene_3d.gd › _update_attack`). Önceden uçak, vurulan hedefin çevresindeki atak dairesinde kalıyordu; dairenin yarıçapı seçili mühimmatın menziline bağlı olduğu için (§57) SOM-J ile yaklaşık 85–90 km oluyor, uçak açık denize sürükleniyordu. Artık hedef devre dışı kalınca uçak o anki konumunda bekleme dairesine (§148) geçer.
+- **Atış beklerken mühimmat yeniden seçilir.** Otomatik seçim (§169) yalnız atış emri verilirken yapılıyordu; pistte verilen emirde seçilen MAM-C, hedefe varıldığında alçak irtifada hiç atılamıyor (`too_low`), uçak atış yapmadan savunmanın altında dönüyordu. Artık bekleyen atışta engel sürdükçe seçim yinelenir; elle seçim yine korunur. Hiçbiri atılamıyorken bu irtifada hiç atılamayan mühimmat, atılabilecek bir başkasının önüne geçmez (`munition_choice.gd`).
+- Beklerken engel "bu irtifadan atılamaz"a dönerse oyuncuya bir kez bildirilir (`attack.too_low`).
+- **Bildirim (toast) üst şeridin içinde gösterilir** (`toast.gd`): önceden şeridin hemen altında, tedarik ekranındaki sekmelerin üstüne biniyordu.

@@ -1,5 +1,5 @@
 extends PanelContainer
-## Kısa bildirim (UI/UX v2.0 §15.3, Toast): üst ortada ikon + metin. Yeni mesaj eskisinin yerini alır
+## Kısa bildirim (UI/UX v2.0 §15.3, Toast): üst şeridin ortasında ikon + metin. Yeni mesaj eskisinin yerini alır
 ## (aynı olay üst üste panel açmaz). Bilgi mesajı varsayılan 3 sn sonra solar; seconds ≤ 0 kalıcıdır.
 ## Gerçek süreyle çalışır (menüler oyun saatine bağlı değildir).
 
@@ -49,7 +49,8 @@ func show_message(text: String, kind := Kind.INFO, seconds := 3.0, top := -1.0) 
 		add_theme_stylebox_override("panel", box)
 	visible = true
 	reset_size()
-	offset_top = top if top >= 0.0 else float(UiTokens.px(UiTokens.TOP_BAR + UiTokens.SPACE_L))
+	# Varsayılan yer üst şeridin içi (dikeyde ortalı): şeridin altındaki sekmeleri ve düğmeleri örtmez.
+	offset_top = top if top >= 0.0 else maxf(float(UiTokens.px(UiTokens.SPACE_XS)), (float(UiTokens.px(UiTokens.TOP_BAR)) - size.y) / 2.0)
 	offset_left = -size.x / 2.0
 	offset_right = size.x / 2.0
 	if _tween != null:

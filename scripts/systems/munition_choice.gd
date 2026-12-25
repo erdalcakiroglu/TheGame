@@ -6,7 +6,8 @@ extends RefCounted
 ##   1. Hedefe göre israf sayılan mühimmat (hasarı hedef canının `overkill_factor` katından büyük) ayrılır;
 ##      başka mühimmat yoksa o da kullanılır.
 ##   2. Şu an atılabilenler içinde hedefi tek atışta imha etmeye yeten en ucuzu; hiçbiri yetmiyorsa en hasarlısı.
-##   3. Hiçbiri şu an atılamıyorsa en uzun erişimlisi: uçak ona göre yaklaşır.
+##   3. Hiçbiri şu an atılamıyorsa en uzun erişimlisi: uçak ona göre yaklaşır. Bu irtifada hiç atılamayan
+##      ("too_low") mühimmat, atılabilen bir başkası varken seçilmez.
 
 const READY := "ready"                 # şu an atılabilir
 const OUT_OF_RANGE := "out_of_range"   # yaklaşmak gerekir
@@ -30,7 +31,7 @@ static func choose(aircraft: Node2D, target: Node2D, combat: RefCounted, catalog
 		modest = ids
 	var ready: Array = modest.filter(func(id: Variant) -> bool: return combat.range_reason(aircraft, target, str(id)) == "")
 	if ready.is_empty():
-		modest.sort_custom(func(a: Variant, b: Variant) -> bool: return _before([-combat.get_reach(str(a), target), _number(catalog, a, "credit_cost")], [-combat.get_reach(str(b), target), _number(catalog, b, "credit_cost")]))
+		modest.sort_custom(func(a: Variant, b: Variant) -> bool: return _before([_too_low(combat, aircraft, target, a), -combat.get_reach(str(a), target), _number(catalog, a, "credit_cost")], [_too_low(combat, aircraft, target, b), -combat.get_reach(str(b), target), _number(catalog, b, "credit_cost")]))
 		return str(modest[0])
 	var enough: Array = ready.filter(func(id: Variant) -> bool: return _number(catalog, id, "damage") >= float(target.hp))
 	if enough.is_empty():
@@ -57,6 +58,11 @@ static func state(aircraft: Node2D, target: Node2D, combat: RefCounted, ids: Arr
 	if count == 0:
 		return NONE
 	return OUT_OF_RANGE if far == count else BLOCKED
+
+
+## Bu irtifada hiçbir uzaklıktan atılamıyorsa 1, yoksa 0 (sıralama anahtarı).
+static func _too_low(combat: RefCounted, aircraft: Node2D, target: Node2D, id: Variant) -> float:
+	return 1.0 if combat.range_reason(aircraft, target, str(id)) == "too_low" else 0.0
 
 
 static func _number(catalog: RefCounted, id: Variant, key: String) -> float:

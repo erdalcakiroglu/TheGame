@@ -107,6 +107,7 @@ var _target_states := {}       # instance_id -> [durum, hesaplandığı kare]: h
 var sensor_rays: MeshInstance3D   # burundaki sensörden yerdeki koniye ışınlar
 var attack_target: Node2D = null   # atak dairesindeki hedef (KURALLAR §57)
 var attack_pending := false        # atış, menzil ve görüş uygun olunca kendiliğinden yapılacak
+var _pending_reason := ""           # bekleyen atışın son engeli: aynı uyarı yinelenmez
 var _attack_wait := 0.0
 const ATTACK_CHECK_SECONDS := 0.25
 var _confirm_target: Node2D        # ikinci tıklaması beklenen hedef (§138)
@@ -990,6 +991,7 @@ func begin_attack(object: Node2D) -> void:
 	var grounded := _on_runway()   # pistteyken atılmaz: atış kalkıştan sonraya kalır
 	attack_pending = reason != "" or grounded
 	_attack_wait = 0.0
+	_pending_reason = reason   # ilk uyarı burada verilir, beklerken yinelenmez
 	if grounded and reason == "":
 		_hud.show_message(Texts.t("attack.after_takeoff", [object.display_name]))
 	elif reason == "too_low":   # yaklaşmak yetmez: oyuncu irtifayı değiştirmeli (oynanış bulgusu)
@@ -1062,8 +1064,14 @@ func _update_attack(game_step: float) -> void:
 		return
 	var orbiting: bool = _aircraft.is_orbiting() or _aircraft.phase == _aircraft.Phase.TAKEOFF
 	if not is_instance_valid(attack_target) or attack_target.is_disabled or not orbiting or _aircraft.is_disabled:
+		# Hedef vuruldu: uçak hedefin çevresindeki (mühimmat menzili kadar geniş) atak dairesinde kalmaz,
+		# bulunduğu yerde beklemeye geçer (KURALLAR §202).
+		var finished: bool = is_instance_valid(attack_target) and attack_target.is_disabled
 		attack_target = null
 		attack_pending = false
+		_pending_reason = ""
+		if finished and _aircraft.phase == _aircraft.Phase.ORBIT and not _aircraft.is_disabled:
+			_aircraft.command_move(_aircraft.position)
 		return
 	_aircraft.set_orbit(attack_target.position, attack_radius(attack_target))   # yükseklik değişince menzil de değişir
 	if not attack_pending:
@@ -1075,9 +1083,18 @@ func _update_attack(game_step: float) -> void:
 	if _on_runway():
 		return
 	var reason: String = _combat.block_reason(_aircraft, attack_target)
+	if reason != "" and ATTACK_WAIT_REASONS.has(reason):
+		# Beklerken irtifa ve uzaklık değişir: bu koşulda atılabilen mühimmat varsa ona geçilir (KURALLAR §202).
+		_auto_select(attack_target)
+		reason = _combat.block_reason(_aircraft, attack_target)
 	if reason == "" or not ATTACK_WAIT_REASONS.has(reason):
 		attack_pending = false
+		_pending_reason = ""
 		_combat.request_attack(_aircraft, attack_target)
+	elif reason != _pending_reason:
+		_pending_reason = reason
+		if reason == "too_low":   # yaklaşmak yetmez: oyuncu irtifayı değiştirmeli
+			_hud.show_message(Texts.t("attack.too_low"))
 
 
 ## Büyük haritada yazılacak üs adları: harita paketindeki hava ve deniz üsleri (ad: `map.place.<kimlik>`).

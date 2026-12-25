@@ -59,6 +59,10 @@ func _init() -> void:
 	combat.reaches = {"cirit": 600.0, "tolun": 1300.0, "somj": 15000.0}
 	_check("hiçbiri atılamıyor: israf olmayanların en uzun erişimlisi (TOLUN)", MunitionChoice.choose(aircraft, target, combat, catalog, rules) == "tolun",
 		MunitionChoice.choose(aircraft, target, combat, catalog, rules))
+	# Bu irtifada hiç atılamayan mühimmat, erişimi daha uzun olsa da atılabilecek olanın önüne geçmez (§202).
+	combat.reasons = {"cirit": "out_of_range", "tolun": "too_low"}
+	_check("hiçbiri atılamıyor, TOLUN bu irtifada atılamaz: Cirit seçilir", MunitionChoice.choose(aircraft, target, combat, catalog, rules) == "cirit",
+		MunitionChoice.choose(aircraft, target, combat, catalog, rules))
 	target.hp = 150
 	combat.reasons = {}
 	_check("hangar (150): yeten tek mühimmat SOM-J", MunitionChoice.choose(aircraft, target, combat, catalog, rules) == "somj",
@@ -128,6 +132,13 @@ func _init() -> void:
 	var shown: Array = reticle.get_shown()
 	_check("her hedef işareti atış durumunu taşır", not shown.is_empty() and shown.all(func(item): return ["ready", "out_of_range", "blocked", "none"].has(item.get("state", ""))),
 		shown.map(func(item): return item.get("state", "?")).slice(0, 6))
+	# Hedef vurulunca uçak atak dairesinde kalmaz, bulunduğu yerde beklemeye geçer (KURALLAR §202).
+	scene.begin_attack(tank)
+	ac.phase = ac.Phase.ORBIT
+	tank.is_disabled = true
+	scene._update_attack(0.1)
+	_check("hedef vurulunca atak biter, uçak atak dairesinden çıkar", scene.attack_target == null and not scene.attack_pending
+		and ac.phase != ac.Phase.ORBIT and not ac.is_orbiting(), [ac.phase, scene.attack_target])
 	_finish()
 
 
