@@ -250,12 +250,17 @@ static func naval_valid(list: Variant, size: Array) -> bool:
 		for key in site.keys():
 			if key == "scale" and _number(site[key], 1, 40):
 				continue
-			if key != "id" and not (key in ["piers", "ships", "buildings", "yards", "fence", "props", "marks"] and site[key] is Array):
+			if key != "id" and not (key in ["piers", "ships", "buildings", "yards", "fence", "props", "marks", "links"] and site[key] is Array):
 				return false
 		# Büyütülmüş üssün beton sahası, çiti ve süsleri (KURALLAR §136).
 		if site.get("yards", []).size() > 8 or site.get("fence", []).size() > 16 or site.get("props", []).size() > 96 \
 				or site.get("marks", []).size() > 32:
 			return false
+		if site.get("links", []).size() > 8:
+			return false
+		for item: Variant in site.get("links", []):   # kapı bağlantı yolları (KURALLAR §196)
+			if not (item is Dictionary and item.keys() == ["points"] and _places(item.points, size, 2) and item.points.size() <= 6):
+				return false
 		# Saha boyaları (KURALLAR §195): yol bir çizgi, park yeri ve taralı alan iki köşeli dikdörtgen.
 		for item: Variant in site.get("marks", []):
 			if not (item is Dictionary and NAVAL_MARKS.has(item.get("kind"))):
@@ -297,7 +302,7 @@ static func naval_valid(list: Variant, size: Array) -> bool:
 
 
 const NAVAL_PROPS := ["watchtower", "floodlight", "radar", "truck", "tanker", "armored", "crates", "containers_a", "containers_b",
-	"gate", "barrier", "buoy_red", "buoy_green", "pipes", "mast", "generator", "boat", "boom"]
+	"gate", "barrier", "buoy_red", "buoy_green", "pipes", "mast", "generator", "boat", "boom", "drydock", "slipway", "bunker", "flag"]
 const NAVAL_MARKS := ["road", "parking", "hatch"]
 const NAVAL_PIER_USES := ["cargo", "fuel"]
 const AIR_BUILDINGS := ["warehouse", "office", "hangar", "tank", "tower"]

@@ -8,13 +8,17 @@ const Models := preload("res://scripts/view3d/models.gd")
 const SCALE := {
 	"gate": 2.5, "barrier": 2.5, "pipes": 2.5, "mast": 1.5, "generator": 2.5,
 	"buoy_red": 2.5, "buoy_green": 2.5, "boat": 2.5, "boom": 1.2,
+	"drydock": 2.5, "slipway": 2.5, "bunker": 2.5, "flag": 2.5,
 }
 ## Deniz yüzeyinde duranlar (zemine değil suya oturur).
-const FLOATING := ["buoy_red", "buoy_green", "boat", "boom"]
+const FLOATING := ["buoy_red", "buoy_green", "boat", "boom", "drydock", "slipway"]
+## Çevresinde bitki ve kaya dikilmeyen iri parçalar: tür → yarıçap (oyun birimi).
+const CLEAR := {"bunker": 22.0, "slipway": 30.0}
 ## Gece ışığı: tür → [yükseklik (m), renk, boyut].
 const LAMPS := {
 	"buoy_red": [3.6, Color("ff5040"), 1.6], "buoy_green": [3.6, Color("60ff80"), 1.6],
 	"mast": [31.0, Color("ff4030"), 2.2], "gate": [3.4, Color("ffd9a0"), 2.6], "boat": [4.6, Color("eef4ff"), 1.2],
+	"drydock": [15.0, Color("ffd9a0"), 4.0], "bunker": [4.2, Color("ffd9a0"), 1.6],
 }
 
 const CONCRETE := Color("a8a59c")
@@ -27,6 +31,10 @@ const OLIVE := Color("5c6248")
 const NAVY := Color("5f6b74")
 const ORANGE := Color("d9661a")
 const YELLOW := Color("d1a81a")
+const EARTH := Color("5d6a3e")
+const PRIMER := Color("8a3a2c")
+const HULL := Color("6f777d")
+const FLAG := Color("23406b")
 
 static var _meshes := {}
 static var _materials := {}
@@ -99,11 +107,81 @@ static func _parts(kind: String) -> Dictionary:
 			_generator(t)
 		"boat":
 			_boat(t)
+		"drydock":
+			_drydock(t)
+		"slipway":
+			_slipway(t)
+		"bunker":
+			_bunker(t)
+		"flag":
+			add(t, CONCRETE, Models.box(Vector3(1.2, 0.4, 1.2)), Vector3(0, 0.2, 0))
+			add(t, WHITE, Models.cylinder(0.07, 0.1, 12.0, 8), Vector3(0, 6.0, 0))
+			add(t, FLAG, Models.box(Vector3(3.2, 1.9, 0.05)), Vector3(1.7, 10.9, 0))
+			add(t, WHITE, Models.box(Vector3(3.2, 0.35, 0.06)), Vector3(1.7, 10.9, 0))
 		"boom":
 			for i in 13:   # yüzer bariyer: 60 m, turuncu şamandıralar ve aralarında halat
 				add(t, ORANGE, Models.cylinder(1.8, 1.8, 1.6, 10), Vector3(-30.0 + i * 5.0, 0.3, 0))
 			add(t, DARK, Models.box(Vector3(60.0, 0.4, 0.4)), Vector3(0, 0.5, 0))
 	return t
+
+
+## Yüzer havuz: 60 m; U kesitli ponton, iki yan duvar, duvar üstünde vinçler ve içinde bakımdaki gemi gövdesi
+## (alt yarısı astar boyalı, çevresinde iskele). Uzun eksen z.
+static func _drydock(t: Dictionary) -> void:
+	add(t, DARK, Models.box(Vector3(18.0, 1.6, 60.0)), Vector3(0, 0.0, 0))
+	for side in [-1.0, 1.0]:
+		add(t, STEEL, Models.box(Vector3(2.4, 8.0, 56.0)), Vector3(side * 7.8, 4.8, 0))
+		add(t, YELLOW, Models.box(Vector3(2.5, 0.25, 56.0)), Vector3(side * 7.8, 8.9, 0))
+		add(t, DARK, Models.box(Vector3(2.44, 1.0, 56.04)), Vector3(side * 7.8, 1.4, 0))
+		for i in 2:   # duvar üstü vinç: kule ve denize paralel bom
+			var z := -14.0 + i * 28.0
+			add(t, YELLOW, Models.box(Vector3(1.6, 3.6, 1.6)), Vector3(side * 7.8, 10.8, z))
+			add(t, YELLOW, Models.box(Vector3(0.5, 0.5, 9.0)), Vector3(side * 7.8, 12.9, z + 3.0))
+		for i in 6:   # duvar içi iskele direkleri
+			add(t, DARK, Models.cylinder(0.08, 0.08, 6.0, 6), Vector3(side * 5.6, 4.0, -22.5 + i * 9.0))
+		add(t, DARK, Models.box(Vector3(0.6, 0.12, 46.0)), Vector3(side * 5.6, 5.2, 0))
+	# Bakımdaki gemi: omurga takozları, astarlı karina, gri borda, köprü üstü ve direk.
+	for i in 9:
+		add(t, YELLOW, Models.box(Vector3(2.0, 0.6, 1.0)), Vector3(0, 1.1, -20.0 + i * 5.0))
+	add(t, PRIMER, Models.box(Vector3(6.4, 2.4, 40.0)), Vector3(0, 2.6, 1.0))
+	add(t, HULL, Models.box(Vector3(6.6, 2.2, 40.0)), Vector3(0, 4.9, 1.0))
+	add(t, PRIMER, Models.cylinder(0.0, 3.2, 8.0, 4), Vector3(0, 2.6, -23.0), Vector3(-PI / 2.0, PI / 4.0, 0))
+	add(t, HULL, Models.cylinder(0.0, 3.3, 8.0, 4), Vector3(0, 4.9, -23.0), Vector3(-PI / 2.0, PI / 4.0, 0))
+	add(t, HULL, Models.box(Vector3(5.0, 2.6, 10.0)), Vector3(0, 7.3, -2.0))
+	add(t, DARK, Models.box(Vector3(5.05, 0.6, 3.0)), Vector3(0, 7.9, -5.6))
+	add(t, HULL, Models.box(Vector3(3.2, 1.8, 5.0)), Vector3(0, 9.5, -2.0))
+	add(t, STEEL, Models.cylinder(0.12, 0.25, 5.0, 6), Vector3(0, 12.9, -1.0))
+	add(t, HULL, Models.cylinder(0.9, 1.1, 2.4, 8), Vector3(0, 8.0, 6.0))
+	add(t, PRIMER, Models.box(Vector3(2.4, 1.2, 3.0)), Vector3(1.2, 4.8, 12.0))   # borda yaması
+
+
+## Kızak ve tekne barınağı: denize inen eğimli beton rampa (uç -z), raylar, kızak arabasında bot ve karada açık sundurma.
+static func _slipway(t: Dictionary) -> void:
+	var tilt := Vector3(deg_to_rad(-7.0), 0, 0)
+	add(t, CONCRETE, Models.box(Vector3(9.0, 0.6, 30.0)), Vector3(0, -0.6, -6.0), tilt)
+	for side in [-1.0, 1.0]:
+		add(t, DARK, Models.box(Vector3(0.25, 0.2, 30.0)), Vector3(side * 1.6, -0.2, -6.0), tilt)
+		for i in 3:   # sundurma direkleri
+			add(t, STEEL, Models.box(Vector3(0.4, 5.6, 0.4)), Vector3(side * 5.2, 2.8, 5.0 + i * 5.5))
+	add(t, OLIVE, Models.box(Vector3(11.6, 0.3, 13.0)), Vector3(0, 5.75, 10.5))
+	add(t, STEEL, Models.box(Vector3(11.6, 1.4, 0.3)), Vector3(0, 5.0, 16.9))
+	add(t, CONCRETE, Models.box(Vector3(11.0, 0.3, 14.0)), Vector3(0, 0.95, 10.5))
+	# Kızaktaki bot: araba ve gövde, rampaya paralel.
+	add(t, YELLOW, Models.box(Vector3(3.6, 0.5, 7.0)), Vector3(0, 0.55, -3.0), tilt)
+	add(t, NAVY, Models.box(Vector3(3.2, 1.5, 9.0)), Vector3(0, 1.6, -3.0), tilt)
+	add(t, WHITE, Models.box(Vector3(2.4, 1.3, 3.2)), Vector3(0, 2.95, -2.2), tilt)
+
+
+## Toprak örtülü mühimmat sığınağı: 12 m; yarım silindir toprak örtü, beton alın duvarı ve çelik kapı (ön yüz -z).
+static func _bunker(t: Dictionary) -> void:
+	add(t, EARTH, Models.cylinder(4.6, 4.6, 12.0, 14), Vector3(0, 0.0, 0.6), Vector3(PI / 2.0, 0, 0))
+	add(t, EARTH, Models.cylinder(0.0, 4.6, 3.0, 14), Vector3(0, 0.0, 8.1), Vector3(PI / 2.0, 0, 0))
+	add(t, CONCRETE, Models.box(Vector3(9.6, 5.0, 0.6)), Vector3(0, 2.5, -5.6))
+	add(t, DARK, Models.box(Vector3(3.6, 3.4, 0.2)), Vector3(0, 1.7, -5.95))
+	add(t, STEEL, Models.box(Vector3(0.15, 3.4, 0.25)), Vector3(0, 1.7, -6.0))
+	for side in [-1.0, 1.0]:   # kanat duvarları
+		add(t, CONCRETE, Models.box(Vector3(0.5, 2.6, 4.0)), Vector3(side * 4.6, 1.3, -7.6))
+	add(t, CONCRETE, Models.cylinder(0.3, 0.3, 1.6, 8), Vector3(1.6, 4.9, 2.0))   # havalandırma
 
 
 static func _jersey(t: Dictionary, at: Vector3) -> void:

@@ -69,6 +69,13 @@ func _init() -> void:
 	_check(rubble != null and rubble.multimesh.instance_count > 300, "dalgakıran taş dolgu (§195)")
 	_check(world.naval_bases.sites["souda"].get_node_or_null("PropGate") != null and world.naval_bases.sites["kyriamadi"].get_node_or_null("PropBoom") != null
 		and is_zero_approx(world.naval_bases.sites["kyriamadi"].get_node("PropBoom").position.y), "kapı kuruldu, yüzer bariyer deniz yüzeyinde (§195)")
+	var souda_site: Node3D = world.naval_bases.sites["souda"]
+	var dock: Node3D = souda_site.get_node_or_null("PropDrydock")
+	_check(dock != null and is_zero_approx(dock.position.y) and world.model.get_height(Vector2(dock.position.x, dock.position.z)) < 0.0,
+		"yüzer havuz denizde (%.2f, §196)" % world.model.get_height(Vector2(dock.position.x, dock.position.z)))
+	var bunker: Node3D = souda_site.get_node_or_null("PropBunker")
+	_check(bunker != null and bunker.position.y > 0.0 and souda_site.get_node_or_null("Link") != null and souda_site.get_node_or_null("PropFlag") != null,
+		"sığınak karada, kapı bağlantı yolu ve bayrak direği kuruldu (§196)")
 	_check(world.air_bases != null and world.air_bases.sites.has("souda_ab") and world.air_bases.sites.has("kastelli") and world.air_bases.sites.has("tympaki"), "Suda, Kastelli ve Tympaki hava üsleri kuruldu (KURALLAR §112–§114)")
 	_check(not aircraft.is_airborne() and aircraft.position.distance_to(base) < 1.0, "uçak üste, yerde")
 	_check(ground > 3.0 and ground < 5.0, "üs adası 40 m'de düz (%.2f)" % ground)

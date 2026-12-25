@@ -87,6 +87,8 @@ func build(source: Array, ground: Callable, origin := Vector2.ZERO, unit_m := Bu
 				parts["%s/%s/%d" % [site.id, key, i]] = part
 		for yard: Array in site.get("yards", []):
 			_yard(node, yard, height, offset, site.get("marks", []))
+		for link: Dictionary in site.get("links", []):
+			_link(node, link.points, height, offset)
 		BaseKit.fence(node, site.get("fence", []), height, offset)
 		BaseKit.props(node, site.get("props", []), height, offset, _lamp)
 	_build_halos()
@@ -151,6 +153,15 @@ static func clearing(source: Array, origin := Vector2.ZERO, unit_m := Buildings.
 				x += step
 		for pier: Dictionary in site.get("piers", []):
 			discs.append([_point(pier.at) - offset, float(pier.width_m) * float(site.get("scale", 1.0)) * METRE + 3.0])
+		for prop: Dictionary in site.get("props", []):   # iri süsler (sığınak, kızak)
+			if HarbourKit.CLEAR.has(prop.kind):
+				discs.append([_point(prop.at) - offset, float(HarbourKit.CLEAR[prop.kind]) / by])
+		for link: Dictionary in site.get("links", []):
+			for i in link.points.size() - 1:
+				var a := _point(link.points[i])
+				var b := _point(link.points[i + 1])
+				for k in int(a.distance_to(b) / ROAD_WIDTH) + 2:
+					discs.append([a.move_toward(b, k * ROAD_WIDTH) - offset, ROAD_WIDTH * 0.8])
 	for disc: Array in discs:   # dünya birimine geri
 		disc[0] *= by
 		disc[1] *= by
@@ -459,6 +470,42 @@ func _paint_marks(image: Image, corner: Vector2, marks: Array) -> void:
 						image.set_pixel(x, y, MARK_YELLOW)
 				elif border or (dx if wide else dy) % bay < 2:
 					image.set_pixel(x, y, LINE)
+
+
+## Bağlantı yolu (`links`, KURALLAR §196): sahanın dışında, kapıyı arazideki yola bağlayan kısa asfalt; araziye
+## izdüşen ayrı bir kaplamadır (saha gibi oyun kuralını etkilemez).
+func _link(parent: Node3D, source: Array, height: Callable, offset: Vector2) -> void:
+	var box := Rect2(_point(source[0]), Vector2.ZERO)
+	for p: Array in source:
+		box = box.expand(_point(p))
+	box = box.grow(ROAD_WIDTH * 0.5 + 1.0)
+	var image := Image.create_empty(int(box.size.x / YARD_PIXEL), int(box.size.y / YARD_PIXEL), false, Image.FORMAT_RGBA8)
+	image.fill(Color(ASPHALT, 0.0))
+	var roads: Array = []
+	var run := 0.0
+	var low := INF
+	var high := -INF
+	for i in source.size() - 1:
+		var a := (_point(source[i]) - box.position) / YARD_PIXEL
+		var b := (_point(source[i + 1]) - box.position) / YARD_PIXEL
+		roads.append([a, b, run])
+		run += a.distance_to(b)
+	for p: Array in source:
+		low = minf(low, float(height.call(_point(p))))
+		high = maxf(high, float(height.call(_point(p))))
+	_paint_roads(image, roads)
+	image.generate_mipmaps()
+	var decal := Decal.new()
+	decal.name = "Link"
+	decal.texture_albedo = ImageTexture.create_from_image(image)
+	decal.size = Vector3(box.size.x, high - low + 8.0, box.size.y)
+	decal.upper_fade = 0.0
+	decal.lower_fade = 0.0
+	decal.normal_fade = 0.0
+	decal.cull_mask = 1 << (GROUND_LAYER - 1)
+	var center := box.get_center()
+	decal.position = Vector3(center.x - offset.x, (low + high) * 0.5, center.y - offset.y)
+	parent.add_child(decal, true)
 
 
 func _paint_roads(image: Image, roads: Array) -> void:

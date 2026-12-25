@@ -2617,3 +2617,12 @@ Kalan kıvrımların nedeni arazi değil kıyı payıydı: düz hat kurarken yol
 - **Yeni süs türleri** (`props`, `harbour_kit.gd`; kodla çizilir, tür başına paylaşılan tek ağ): `gate` (bariyer kollu giriş kapısı, nöbetçi kulübesi, zikzak beton bloklar), `barrier`, `pipes`, `mast` (haberleşme direği, gece kırmızı ışık), `generator`, `boat` (hizmet botu), `buoy_red` / `buoy_green` (gece ışıklı), `boom` (yüzer liman bariyeri). Yüzenler zemine değil deniz yüzeyine oturur. Süs üst sınırı üs başına 64'ten 96'ya çıktı.
 - **Limanlar arası fark:** Suda ana üs (dört vinç, iki kapı, üç iskeleye inen yol ağı, araç parkı, giriş şamandıraları); Marathi yakıt ve ikmal limanı (tanklardan yakıt iskelesine boru hattı, tanker parkı, batı kapısı); Kyriamadi küçük bot ve helikopter üssü (taş dalgakıran, üç bot, liman ağzında yüzer bariyer, beton bariyerler).
 - Çit, kapıların önünde açıktır. Suda'da kamyonlar park yerine, Marathi'de yola alındı; yolun üstünde kalan konteynerler kaydırıldı. Suda'nın 3. iskelesindeki vinç raya çekildi (hedef kaydı `souda/buildings/4` aynı parçadır).
+
+## 196. Girit: liman tesisleri ve kapı bağlantı yolları (kullanıcı isteği, 25 Aralık 2026: "commitle, devam et")
+
+§195'in devamı; hepsi **yalnız görüntüdür**, hedef sayısı değişmez.
+
+- **Yeni süs türleri** (`harbour_kit.gd`): `drydock` (yüzer havuz: ponton, iki yan duvar, duvar üstü vinçler, içinde astar boyalı bakımdaki gemi; gece çalışma ışığı), `slipway` (denize inen kızak, kızak arabasında bot, karada sundurma), `bunker` (toprak örtülü mühimmat sığınağı; çevresinde bitki ve kaya dikilmez), `flag` (bayrak direği; gerçek bir ülke bayrağı değildir). Yüzer havuz ve kızak deniz seviyesine oturur.
+- **Kapı bağlantı yolu** (`naval_bases[].links`, en çok 8; `points` 2–6 nokta): kapıyı arazideki yola bağlayan kısa asfalt. Sahanın dışında ayrı bir kaplamadır; `yards` gibi üs alanı sayılmaz (birlik yerleşimini ve yol aracını etkilemez).
+- **Yerleşim:** Suda'da batı iskelesinin açığında yüzer havuz, sahanın kuzeyindeki yamaçta üç sığınak, iki kapıya bağlantı yolu; Marathi'de batı kapısına bağlantı yolu; Kyriamadi'de güney kıyıda kızak. Üç üste birer bayrak direği.
+- Yapılmadı: dönen vinç bomu. Vinç modeli tek parçadır ve vurulabilir hedeftir; bomu ayrı döndürmek için modelin Blender'da bölünmesi gerekir.
