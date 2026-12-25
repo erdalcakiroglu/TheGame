@@ -1249,12 +1249,12 @@ func _content(catalog: RefCounted) -> void:
 			var sample: Node3D = view.find_children("Store", "Node3D", true, false)[0]
 			_check("istasyonda bütün biçimler kurulu, hepsinin ağı var", sample.get_child_count() == Kit.STORE_SHAPES.size()
 				and sample.get_children().all(func(m): return m.find_children("*", "MeshInstance3D", true, false).size() >= 3), sample.get_child_count())
-			var release: Vector3 = view.get_release_point()
+			view.get_release_point()   # önceki atışlardan kalan nokta okunur ve silinir
 			for i in 2:
 				aircraft.consume_ammo("light")
 			_check("atıldıkça kanat boşalır", view.get_shown_stores() == ["standard", "standard", "light"], view.get_shown_stores())
 			var point: Vector3 = view.get_release_point()
-			_check("mühimmat boşalan istasyondan çıkar", point.distance_to(view.position) > release.distance_to(view.position)
+			_check("mühimmat kendi tipini taşıyan dış istasyondan çıkar (§201)", point.distance_to(view.position) > 3.5
 				and point.distance_to(view.position) < 40.0, [point, view.position])
 			_check("TB2 modelinde dört kumanda yüzeyi, üç teker, dört ışık", view._smooth and view._controls.size() == 4
 				and view._wheels.size() == 3 and view._lights.size() == 4, [view._controls.size(), view._wheels.size(), view._lights.size()])

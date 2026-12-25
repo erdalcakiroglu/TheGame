@@ -2672,3 +2672,14 @@ Liman ana adaya taşınınca (§199) yol ağına bağlandı.
 
 - **Yol** (`tools/maps/girit.json › roads.links › "souda_ab - palaiochora"`): Suda hava üssü kavşağından (8515, 2795) liman kapısının önüne (4356, 6386), 56,3 km. Sınıfı `road` (asfalt kol): köprü hedefi eklemez, hedef sayısı 93 kalır. En yüksek nokta yaklaşık 900 m, en büyük eğim %21, tünel yok. Eski 48 yol parçası ve 16 tünel değişmedi; yol parçası sayısı 49.
 - **Kapı** (`map.json › naval_bases › palaiochora`): doğu çitinde (4330, 6386) kapı, çitte 24 birimlik boşluk, kapıdan iç yola saha yolu ve dışarıdaki yola bağlantı (`links`).
+
+## 201. Mühimmatın uçaktan çıkış noktası ve askı düzeni (yapılacaklar: "füzelerin İHA üzerinden çıkış noktaları kontrol edilsin", 25 Aralık 2026)
+
+Ölçüm ve görüntü: çıkış noktası yalnızca "az önce boşalan askı" idi ve kalan mühimmat her atıştan sonra içten dışa yeniden diziliyordu. Üç kusur vardı: askı sayısından fazla mühimmat taşınırken (TB2: 4 askı, 24 yuva) hiçbir askı boşalmadığı için mühimmat gövdenin altından çıkıyordu; karışık yükte atılan tipin değil en dıştaki askının konumundan çıkıyordu; bir kanattan mühimmat çıkarken öbür kanattaki siliniyordu.
+
+- **Mühimmat uçuş boyunca kendi askısında kalır** (`aircraft_view.gd › show_stores`). Atılan mühimmatın askısı boşalır, diğerleri yer değiştirmez. Askılar yalnız ilk gösterimde, ikmalde ve yük değişince yeniden dağıtılır.
+- **Dağıtım:** büyük mühimmat içte. Yük askıdan fazlaysa her tip sırayla ikişer askı alır (iki kanat dengeli dolar), kalanı yedekte bekler.
+- **Çıkış noktası:** atılan tipi taşıyan askı. Aynı tipi birden çok askı taşıyorsa atışlar askıları sırayla kullanır (sol, sağ; içten dışa). O tipin yedeği varsa askı aynı tiple dolu kalır, yoksa boşalır.
+- Atılan tip hiçbir askıda değilse (yalnız yedekte) ve askısı olmayan XQ-58A Valkyrie'de çıkış gövdenin 3 birim altındandır. ANKA-3'ün özel askı ve iç hazne kuralları değişmedi.
+- Hangar ve hazırlık önizlemesi eski dizilişi kullanır (büyükten küçüğe ilk askılar); askıdan fazla karışık yükte uçuştaki dağıtımdan farklı görünebilir.
+

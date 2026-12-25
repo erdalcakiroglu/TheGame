@@ -23,6 +23,8 @@ var _bays: Array = []               # bağımsız iç hazne kapakları, soldan s
 var _store_scale: Dictionary = {}
 var _store_shape: Dictionary = {}   # mühimmat kimliği -> biçim (data/view3d.json › store_shape); yoksa füze
 var _released_from := Vector3.INF   # son boşalan istasyon (yerel konum)
+var _slots: Array = []              # istasyon sırasıyla askıdaki mühimmat kimliği ("" boş); uçuş boyunca yerinde kalır
+var _reserve := {}                  # askıda görünmeyen yedek adetler (askıdan fazla yük)
 var _propellers: Array[Node] = []
 var _gear: Node3D
 var _exhaust: Node3D   # yalnızca jetlerde
@@ -102,6 +104,8 @@ func rebuild(type_id: String, title: String, scale_factor: float) -> void:
 	remove_child(old)
 	old.queue_free()
 	_released_from = Vector3.INF
+	_slots = []
+	_reserve = {}
 	_falling = false
 	_bank = 0.0
 	_pitch = 0.0
@@ -211,14 +215,80 @@ func _setup_recovery(type_id: String, body: Node3D) -> void:
 	_bag_lift = maxf(0.0, float(parts["airbag_depth"]) * _scale_factor - 0.5)
 
 
-## Kalan mühimmatı önizleme ile aynı sıraya diz. İç yükler özel askıları doldurmaz.
+## Kalan mühimmatı askılarda göster (KURALLAR §201). Mühimmat uçuş boyunca kendi askısında kalır: atılan
+## mühimmatın askısı boşalır, diğerleri yer değiştirmez. Özel askılı uçakta (ANKA-3) iç hazne kuralı geçerlidir.
 func show_stores() -> void:
 	var ids: Array = _aircraft.get_ammo_ids()
 	var ammo := {}
 	for id in ids:
 		ammo[id] = _aircraft.get_ammo(id)
-	var rounds := Kit.rounds_of(ammo, ids, _store_scale)
-	_released_from = Kit.show_stores(_stations, rounds, _store_scale, _store_shape, _aircraft.get_planned_loadout())
+	if _stations.is_empty() or _stations[0].has_meta("only_munition"):
+		_released_from = Kit.show_stores(_stations, Kit.rounds_of(ammo, ids, _store_scale), _store_scale, _store_shape,
+			_aircraft.get_planned_loadout())
+		return
+	if _only_spent(ammo):
+		for id in ammo:
+			for i in _held(id) - int(ammo[id]):
+				_release(str(id))
+	else:   # ilk gösterim, ikmal ya da yük değişimi: askılar yeniden dağıtılır
+		_assign(ammo, ids)
+		_released_from = Vector3.INF
+	for i in _stations.size():
+		var store: Node3D = _stations[i].get_node("Store")
+		store.visible = _slots[i] != ""
+		if store.visible:
+			Kit.dress_store(store, _slots[i], _store_scale, _store_shape)
+
+
+func _held(id: Variant) -> int:
+	return _slots.count(str(id)) + int(_reserve.get(str(id), 0))
+
+
+## Askı dağılımı geçerli mi ve fark yalnızca atılan mühimmat mı?
+func _only_spent(ammo: Dictionary) -> bool:
+	if _slots.size() != _stations.size() or _slots.any(func(id): return id != "" and not ammo.has(id)):
+		return false
+	return ammo.keys().all(func(id): return int(ammo[id]) <= _held(id))
+
+
+## Askıları dağıt: büyükler içte. Yük askıdan fazlaysa her tip sırayla ikişer askı alır, kalanı yedekte bekler.
+func _assign(ammo: Dictionary, ids: Array) -> void:
+	var order: Array = ids.filter(func(id): return int(ammo.get(id, 0)) > 0)
+	order.sort_custom(func(a, b): return float(_store_scale.get(a, 1.0)) > float(_store_scale.get(b, 1.0)))
+	var share := {}
+	var free := _stations.size()
+	var given := true
+	while free > 0 and given:
+		given = false
+		for id in order:
+			var more := mini(mini(2, free), int(ammo[id]) - int(share.get(id, 0)))   # çift çift: iki kanat dengeli dolar
+			if more > 0:
+				share[id] = int(share.get(id, 0)) + more
+				free -= more
+				given = true
+	_slots = []
+	_reserve = {}
+	for id in order:
+		for i in int(share.get(id, 0)):
+			_slots.append(str(id))
+		_reserve[str(id)] = int(ammo[id]) - int(share.get(id, 0))
+	while _slots.size() < _stations.size():
+		_slots.append("")
+
+
+## Bir mühimmat atıldı: o tipi taşıyan askılar sırayla (sol, sağ; içten dışa) kullanılır. Yedek varsa askı
+## aynı tiple dolu kalır, yoksa boşalır. O tip hiçbir askıda değilse yedekten düşer (gövde altından çıkar).
+func _release(id: String) -> void:
+	var carriers: Array = range(_slots.size()).filter(func(i): return _slots[i] == id)
+	if carriers.is_empty():
+		_reserve[id] = int(_reserve.get(id, 0)) - 1
+		return
+	var index: int = carriers[carriers.size() - 1 - (_held(id) - 1) % carriers.size()]
+	if int(_reserve.get(id, 0)) > 0:
+		_reserve[id] = int(_reserve[id]) - 1
+	else:
+		_slots[index] = ""
+	_released_from = (_stations[index] as Node3D).position
 
 
 ## Kanat altında görünen mühimmatların biçimleri (istasyon sırasıyla).
