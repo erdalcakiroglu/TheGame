@@ -4,7 +4,7 @@ extends "res://scripts/view3d/ground_target_view.gd"
 ## ad/can yazısı, duman ve imha görüntüsü. Oyun durumunu değiştirmez.
 
 const WRECK_SHADER := preload("res://scripts/view3d/wreck_piece.gdshader")
-const BURNT := Color("2b2826")
+const BURNT := UnitDamage.BURNT
 const CRATER_RADIUS_M := 12.0
 const LABEL_GAP_M := 6.0
 const SPREAD_CLEARANCE := 1.1   # parçalar arasında kalan pay
@@ -170,18 +170,15 @@ func add_highlight(material: Material, _cold_surfaces: Array = []) -> void:
 func show_damage(state_index: int, hp: int) -> void:
 	shown_state = state_index
 	shown_hp = hp
+	UnitDamage.caption(label, target, hp)
 	if hp <= 0:
-		label.text = "✕ %s · %s" % [target.display_name, Texts.t("damage." + target.state_id)]
-		label.modulate = Color(1.0, 0.55, 0.45)
 		if not _wrecked:
 			_wreck()
 	else:
-		label.text = "%s %d/%d" % [target.display_name, hp, target.max_hp]
-		label.modulate = Color.WHITE
 		_ruin(_nodes.size() * (target.max_hp - hp) / target.max_hp)
 	# Her isabette önce alev, sonra duman (§189); hasar arttıkça büyür. Gemi kendi yangın noktalarını yönetir.
-	if hp < int(target.max_hp) and is_inside_tree() and not _manages_fire():
-		_effects.set_smoke(target.instance_id, get_aim_point() / _effects_scale, maxi(state_index - 1, 1), _effects.fire_scale_for(get_view_size()))
+	if is_inside_tree() and not _manages_fire():
+		UnitDamage.burn(_effects, target, hp, state_index, get_fire_point(), get_view_size())
 
 
 ## Yangın noktalarını kendisi yöneten görünüm (dolaşan gemi) burada tek noktalı yangın açtırmaz.
@@ -240,8 +237,7 @@ func _break_aircraft(node: Node3D) -> bool:
 
 func _ruin_node(node: Node3D) -> void:
 	var burnt := Models.material(BURNT, 1.0)
-	for mesh: MeshInstance3D in _node_meshes(node):
-		mesh.material_override = burnt
+	UnitDamage.char_meshes(_node_meshes(node))
 	match _kind:
 		"runways":
 			var radius := CRATER_RADIUS_M * _metre
@@ -266,8 +262,7 @@ func _ruin_node(node: Node3D) -> void:
 				node.rotation.x = tilt
 				node.position.y -= absf(sin(tilt)) * float(node.get_meta("ruin_half"))
 			else:   # kara birliğinin aracı (§162): yanar, süspansiyonu çöker, yana yatar
-				node.rotate_object_local(Vector3.FORWARD, 0.14)
-				node.scale.y *= 0.85
+				UnitDamage.wreck_vehicle(node)
 		_:
 			node.scale.y *= 0.4
 
@@ -290,6 +285,10 @@ func lighten(share: float) -> void:
 
 func get_view_size() -> float:
 	return _span
+
+
+func get_fire_point() -> Vector3:
+	return get_aim_point() / _effects_scale
 
 
 func get_aim_point() -> Vector3:

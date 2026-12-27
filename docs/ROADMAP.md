@@ -258,7 +258,7 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 Bağımsız geliştirme başlığı (27 Aralık 2026). Kapsam: gerçek ölçekli haritalar; eski harekât haritaları ve üs parçaları dışarıda. Ayrıntı: KURALLAR §204.
 
 - [x] 1. Tek ölçek kuralı: bütün araç aileleri çizim ölçeğini haritanın ölçeğinden tek sayıyla alır; kalan savunmalara gerçek boy
-- [ ] 2. Tek hasar ve efekt bileşeni: yanma, duman, kararma, enkaz, batma tek yerde; dört görünüm sınıfı onu kullanır
+- [x] 2. Tek hasar ve efekt bileşeni: hedef yazısı, yanma, duman, yanık renk, araç enkazı tek yerde (`unit_damage.gd`); dört görünüm sınıfı onu kullanır. Parça çökmesi ve batma 3. adımda
 - [ ] 3. Tek araç tanımı: model, ölçü, hasar aşamaları, yangın ve fırlatma noktaları tek katalog girdisinde
 - [ ] 4. Tek yerleştirme şeması: görev dosyasında tek `units` listesi; eski listeler okunmaya devam eder
 - [ ] 5. Eksik davranışlar: kalan savunmalarda fırlatma noktası ve atış alevi; tank ve topta kademeli hasar

@@ -45,8 +45,7 @@ func update(game_delta: float) -> void:
 		_model.rotation.y += clampf(wrapf(goal - _model.rotation.y, -PI, PI), -limit, limit)
 		_heading_known = true
 	if shown_state >= 2:
-		_effects.set_smoke(target.instance_id, get_aim_point() / effects_scale if real_scale > 0.0 else global_position + Vector3(0, 8 * unit_scale, 0),
-			shown_state - 1, _effects.fire_scale_for(get_view_size()))   # gerçek ölçekli savunmada efekt katmanı küçültülmüştür (§127)
+		UnitDamage.burn(_effects, target, shown_hp, shown_state, get_fire_point(), get_view_size())   # yangın araçla birlikte gider
 	_update_sight()
 	_update_canisters(game_delta)
 	_aim(game_delta)

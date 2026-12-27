@@ -125,6 +125,4 @@ func _to_view(mesh: Node3D) -> Transform3D:
 ## Gemi kararır; yana yatıp batması konumla birlikte `naval_traffic.gd`'de.
 func _wreck() -> void:
 	_wrecked = true
-	var burnt := Models.material(BURNT, 1.0)
-	for mesh: MeshInstance3D in _meshes():
-		mesh.material_override = burnt
+	UnitDamage.char_meshes(_meshes())

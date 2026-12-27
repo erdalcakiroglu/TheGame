@@ -7,6 +7,7 @@ const Texts := preload("res://scripts/core/texts.gd")
 const SoldierGroup := preload("res://scripts/view3d/soldier_group.gd")
 const CampLayout := preload("res://scripts/view3d/camp_layout.gd")
 const Models := preload("res://scripts/view3d/models.gd")
+const UnitDamage := preload("res://scripts/view3d/unit_damage.gd")
 
 const DISH_SPEED := 0.9   # rad / oyun saniyesi
 const CONVOY_HALF_LENGTH := 15.0   # m: konvoy modelinde ilk ve son aracın orta noktaları arası yarı boy (yaklaşık)
@@ -97,7 +98,7 @@ func add_heat(material: Material) -> void:
 func update(game_delta: float) -> void:
 	visible = target.visible
 	if target.ship_class != "" and shown_state >= 2:
-		_effects.set_smoke(target.instance_id, get_aim_point(), shown_state - 1)
+		UnitDamage.burn(_effects, target, shown_hp, shown_state, get_fire_point(), get_view_size())
 	if _motion_terrain != null:
 		_follow_target()
 	# Kapalı (uyuyan) savunmanın radarı yayın yapmaz, dönmez; paneli katlanan radar (SİPER) dinlenme yönüne döner.
@@ -158,16 +159,9 @@ func show_damage(state_index: int, hp: int) -> void:
 	if soldiers != null and state_index >= 1:
 		raise_alarm(state_index)
 	TargetModels.apply_state(_model, state_index)
-	if hp <= 0:
-		label.text = "✕ %s · %s" % [target.display_name, Texts.t("damage." + target.state_id)]
-		label.modulate = Color(1.0, 0.55, 0.45)
-	else:
-		label.text = "%s %d/%d" % [target.display_name, hp, target.max_hp]
-		label.modulate = Color.WHITE
+	UnitDamage.caption(label, target, hp)
 	# Her isabette önce alev, sonra duman (§189); yıkılınca yoğun kara duman ve alev.
-	if hp < int(target.max_hp):
-		_effects.set_smoke(target.instance_id, get_aim_point() / effects_scale if real_scale > 0.0 else global_position + Vector3(0, 8 * unit_scale, 0), maxi(state_index - 1, 1),
-			_effects.fire_scale_for(get_view_size()))
+	UnitDamage.burn(_effects, target, hp, state_index, get_fire_point(), get_view_size())
 
 
 
@@ -225,7 +219,7 @@ func _lie_on_ground(at: Vector2) -> void:
 	_model.rotation = Vector3(-atan2(right - left, half_width * 2.0), yaw, atan2(front - back, half_length * 2.0))
 	_model.position.y = (front + back) * 0.5 - position.y
 	if shown_state >= 2:
-		_effects.set_smoke(target.instance_id, global_position + Vector3(0, 8 * unit_scale, 0), shown_state - 1)
+		UnitDamage.burn(_effects, target, shown_hp, shown_state, get_fire_point(), get_view_size())
 
 
 ## Köprü (KURALLAR §65): iki ucu en yüksek kıyıya denk gelen yöne döner, tabliye kıyı yüksekliğine çıkar.
@@ -258,6 +252,11 @@ static func bridge_span(terrain: RefCounted, at: Vector2, size: float) -> Dictio
 ## Ekrandaki boy (kamera çerçevesi ve işaretler için); üs parçasında görsel büyütme dahildir (§124).
 func get_view_size() -> float:
 	return target.get_visual_size() * real_enlarge * unit_scale
+
+
+## Yangın ve dumanın çıktığı nokta, efekt katmanının koordinatında (küçültülmüş katmanda konum ölçeğe bölünür).
+func get_fire_point() -> Vector3:
+	return get_aim_point() / effects_scale if real_scale > 0.0 else global_position + Vector3(0, 8 * unit_scale, 0)
 
 
 func get_aim_point() -> Vector3:

@@ -2715,3 +2715,16 @@ Amaç (ROADMAP › Ortak Araç Yapısı): bir araç bir kez hazırlanır (model,
 **Savunmaların gerçek boyu** (`data/air_defense.json › visual.size_m`, metre; gerçek ölçekli haritada hedef boyu = `size_m` ÷ `unit_m`): yeni eklenenler KORKUT 7, SUNGUR 6, HİSAR A+ 8, HİSAR O+ 12, SİPER 14, SAMP/T 30 (batarya yerleşimi, Patriot gibi). Önceden yalnız TOR-M1 8, S-300 40, Patriot 30 vardı; diğerleri gerçek ölçekli haritaya konsa eski ölçekte ve yanlış efekt katmanında çizilirdi. Gemi üstü (Sea Sparrow, RAM) ve omuzdan atılan (Stinger) savunmaların ayrı modeli yoktur, ölçü taşımazlar.
 
 **Düzeltilen hata:** gerçek ölçekli haritada hasarlı kara savunmasının duman ve alevi küçültülmüş efekt katmanına bölünmemiş koordinatla veriliyor, yangın boyutu her karede 1'e dönüyordu (`defense_view.gd`).
+
+## 205. Ortak araç yapısı, 2. adım: tek hasar ve efekt bileşeni (27 Aralık 2026)
+
+Yalnız görüntüdür; sayı ve oyun kuralı değişmez. Hasar görüntüsünün kuralları tek dosyadadır: `scripts/view3d/unit_damage.gd`. Dört hedef görünümü (genel hedef, hava savunması, üs parçası, dolaşan gemi) bu bileşeni çağırır; bir aracın hasar görüntüsü hangi listeden yerleştirildiğine ya da haritaya göre değişmez.
+
+- **Hedef yazısı** (`caption`): sağken ad ve can, imha edilince çarpı, ad ve hasar durumu. Önceden iki sınıfta ayrı yazılıydı.
+- **Yangın ve duman** (`burn`): şiddet = en az 1 (duman), hasar durumu − 1 (2 alev, 3 büyük alev; §189). Boyut hedefin ekrandaki boyundan türer (`effects_3d.gd › fire_scale_for`). Konum görünümün `get_fire_point` noktasıdır: küçültülmüş efekt katmanında koordinat ölçeğe bölünür. Canı tam hedef yanmaz.
+- **Yanık renk** (`char_meshes`, `BURNT` = `2b2826`) ve **araç enkazı** (`wreck_vehicle`: 0,14 rad yana yatma, yükseklik × 0,85) tek tanımdan.
+- Dolaşan geminin çok noktalı güverte yangını (§183) kendi kuralında kalır; yanık rengi ortak bileşenden alır.
+
+**Düzeltilen hatalar:** hareketli hedeflerde (konvoy, eski haritalardaki gemi, hava savunması) yangın her karede boyutsuz yeniden veriliyor, hedefin boyuna göre hesaplanan yangın boyutu 1'e dönüyordu. Artık her çağrı aynı boyutu verir.
+
+Kapsam dışı kalan: parça parça çökme (`target_models.gd › apply_state`), üs parçalarının yıkımı (krater, uçağın üçe bölünmesi) ve geminin yana yatıp batması kendi yerlerinde durur; bunlar 3. adımda araç tanımına bağlanacaktır.
