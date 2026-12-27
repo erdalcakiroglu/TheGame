@@ -22,7 +22,7 @@ scripts/
   core/  entities/  systems/  ui/  data/
 data/
   aircraft.json  munitions.json  ground_targets.json
-  air_defense.json  weather.json  maps.json  missions.json
+  air_defense.json  weather.json  maps.json  missions.json  units.json
   game_settings.json
 assets/
   maps/  sprites/  effects/  audio/  fonts/

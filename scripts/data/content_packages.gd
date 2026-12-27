@@ -561,7 +561,10 @@ func _map(pack: Dictionary) -> Dictionary:
 
 
 func _mission(pack: Dictionary) -> Dictionary:
-	var spec := _json(pack.path.path_join("mission.json"))
+	var read: Variant = expand_units(_json(pack.path.path_join("mission.json")))   # tek yerleştirme şeması (§206)
+	if read == null:
+		return {}
+	var spec: Dictionary = read
 	if not _id(spec.get("map_id")) or not maps.has(spec.map_id):
 		return {}
 	var map: Dictionary = maps[spec.map_id]
@@ -594,7 +597,7 @@ func _mission(pack: Dictionary) -> Dictionary:
 						or free_field == null:
 					return {}
 				m.scenery = free_units
-				m.object_spawns = free_spawns + free_ships + _unit_targets(free_units) + free_field
+				m.object_spawns = free_spawns + free_ships + _unit_targets(free_units, map) + free_field
 				m.air_defense_spawns = free_defenses
 		"route":
 			var points: Variant = spec.get("points")
@@ -609,16 +612,18 @@ func _mission(pack: Dictionary) -> Dictionary:
 			m.route = [{"need":points.size(), "ordered":true, "points":points}]
 		"strike":
 			# Taarruz harekâtı (KURALLAR §115): hedefler haritadaki üs parçalarına bağlanır; hasar harekât boyunca kalır.
-			var spawns := _targets(spec.get("targets"), map)
+			var spawns := _targets(spec.get("targets"), map) if spec.has("targets") else []   # üssü olmayan harita: yalnız araçlar (§206)
 			var ships: Variant = _ships(spec.get("ships", []), map)
 			var defenses: Variant = _defenses(spec.get("defenses", []), map)
 			var units: Variant = _scenery(spec.get("scenery", []), map)
 			var field: Variant = _field_targets(spec.get("field_targets", []), map)
-			if spawns.is_empty() or ships == null or defenses == null or units == null or field == null \
+			if (spec.has("targets") and spawns.is_empty()) or ships == null or defenses == null or units == null or field == null \
 					or not _number(spec.get("reward_multiplier", 1.0), 0.1, 10.0):
 				return {}
 			m.objective = "strike"
-			m.object_spawns = spawns + ships + _unit_targets(units) + field
+			m.object_spawns = spawns + ships + _unit_targets(units, map) + field
+			if m.object_spawns.is_empty():   # vurulacak hiçbir şey yok
+				return {}
 			m.air_defense_spawns = defenses
 			m.scenery = units
 			m.world_id = pack.id
@@ -629,6 +634,77 @@ func _mission(pack: Dictionary) -> Dictionary:
 	m.fingerprint = ("%s/%s/%s/%s" % [map.fingerprint, map.package_version, int(pack.version), pack.files["mission.json"]]).sha256_text()
 	return m
 
+
+
+const UNITS_PATH := "res://data/units.json"
+## Aile → [hedef liste, görev satırında izinli ek alanlar]. Ortak alanlar: id, unit.
+const UNIT_FAMILIES := {
+	"defense": ["defenses", ["position"]],
+	"field": ["scenery", ["position", "facing_deg", "span"]],
+	"target": ["field_targets", ["position", "facing_deg", "patrol"]],
+	"ship": ["ships", ["route", "speed", "port", "offset", "dock_seconds", "return_factor"]],
+}
+static var _unit_types := {}
+
+
+## Araç kaydı (KURALLAR §206, `data/units.json`): araç tipi kimliği → tanım. Her araç bir kez tanımlanır; görev dosyası
+## onu `units` listesinde kimliğiyle çağırır.
+static func unit_types() -> Dictionary:
+	if _unit_types.is_empty():
+		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(UNITS_PATH))
+		if data is Dictionary and data.get("units") is Array:
+			for unit: Variant in data.units:
+				if unit is Dictionary and unit.get("id") is String and UNIT_FAMILIES.has(unit.get("family")):
+					_unit_types[unit.id] = unit
+	return _unit_types
+
+
+## Tek yerleştirme şeması (§206): `units`: [{id, unit, position, facing_deg?, ...}] listesindeki her satırı aracın
+## ailesine göre eski listelere (defenses, scenery, field_targets, ships) dağıtır; o listelerin kendi denetimleri sonra
+## çalışır. Eski listeler de yazılabilir, ikisi birleşir. `units` yoksa sözlük olduğu gibi döner; geçersizse null.
+static func expand_units(spec: Dictionary) -> Variant:
+	if not spec.has("units"):
+		return spec
+	var list: Variant = spec.units
+	if not list is Array or list.size() > 128:
+		return null
+	var out := spec.duplicate(true)
+	out.erase("units")
+	var types := unit_types()
+	for item: Variant in list:
+		if not item is Dictionary or not _id(item.get("id")) or not item.get("unit") is String or not types.has(item.unit):
+			return null
+		var type: Dictionary = types[item.unit]
+		var family: Array = UNIT_FAMILIES[type.family]
+		var entry := {"id": item.id}
+		for key: String in item.keys():
+			if key in ["id", "unit"]:
+				continue
+			if key not in family[1]:
+				return null
+			entry[key] = item[key]
+		match type.family:
+			"defense":
+				entry["defense_id"] = type.defense_id
+			"field":
+				entry["kind"] = type.kind
+				entry["target_id"] = type.target_id
+				if not entry.has("facing_deg"):
+					entry["facing_deg"] = 0.0
+				if type.has("tank"):
+					entry["tank"] = type.tank
+			"target":
+				entry["target_id"] = type.target_id
+			"ship":
+				entry["target_id"] = type.target_id
+				entry["class"] = type["class"]
+				if not entry.has("speed"):
+					entry["speed"] = type.speed
+		var name: String = family[0]
+		if not out.get(name, []) is Array:
+			return null
+		out[name] = out.get(name, []) + [entry]
+	return out
 
 
 const SCENERY_KINDS := ["tank_battery", "artillery_battery", "infantry_position", "bridge"]   # kara birlikleri (KURALLAR §93, §161), yol köprüsü (§171)
@@ -750,10 +826,10 @@ func _scenery(list: Variant, map: Dictionary) -> Variant:
 
 ## Hedef olan birliklerin hedef kayıtları (KURALLAR §162, §166). Parça yolu "field/units/<kimlik>" (birlik tek hedef) ya da
 ## "field/units/<kimlik>/<sıra>" (bataryanın tek aracı); model birlik görünümündedir.
-static func _unit_targets(units: Array) -> Array:
+static func _unit_targets(units: Array, map: Dictionary = {}) -> Array:
 	var view: Dictionary = ViewSettings.read()
 	var layouts: Dictionary = view.get("scenery", {})
-	var scale := float(view.get("model_scale", 1.0))
+	var scale := ViewSettings.unit_draw(view, float(map.get("unit_m", 0.0)), "scenery")   # görünümle aynı ölçek (§204)
 	var spawns := []
 	for unit: Dictionary in units:
 		if not unit.has("target_id"):

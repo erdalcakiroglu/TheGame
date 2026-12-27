@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "units": [
+    {"id": "korkut", "family": "defense", "defense_id": "korkut"},
+    {"id": "sungur", "family": "defense", "defense_id": "sungur"},
+    {"id": "hisar_a", "family": "defense", "defense_id": "hisar_a"},
+    {"id": "hisar_o", "family": "defense", "defense_id": "hisar_o"},
+    {"id": "siper", "family": "defense", "defense_id": "siper"},
+    {"id": "samp_t", "family": "defense", "defense_id": "samp_t"},
+    {"id": "tor_m1", "family": "defense", "defense_id": "tor_m1"},
+    {"id": "s300", "family": "defense", "defense_id": "s300"},
+    {"id": "patriot", "family": "defense", "defense_id": "patriot"},
+    {"id": "tank_leopard", "family": "field", "kind": "tank_battery", "target_id": "tank", "tank": "leopard"},
+    {"id": "tank_m60", "family": "field", "kind": "tank_battery", "target_id": "tank", "tank": "m60"},
+    {"id": "tank_abrams", "family": "field", "kind": "tank_battery", "target_id": "tank", "tank": "abrams"},
+    {"id": "artillery", "family": "field", "kind": "artillery_battery", "target_id": "howitzer"},
+    {"id": "infantry", "family": "field", "kind": "infantry_position", "target_id": "infantry_position"},
+    {"id": "road_bridge", "family": "field", "kind": "bridge", "target_id": "road_bridge"},
+    {"id": "mountain_depot", "family": "target", "target_id": "mountain_depot"},
+    {"id": "convoy", "family": "target", "target_id": "convoy"},
+    {"id": "depot", "family": "target", "target_id": "depot"},
+    {"id": "radar", "family": "target", "target_id": "radar"},
+    {"id": "command_center", "family": "target", "target_id": "command_center"},
+    {"id": "thaad", "family": "target", "target_id": "thaad"},
+    {"id": "carrier", "family": "ship", "target_id": "carrier", "class": "carrier", "speed": 6},
+    {"id": "frigate", "family": "ship", "target_id": "escort_frigate", "class": "frigate", "speed": 8},
+    {"id": "corvette", "family": "ship", "target_id": "escort_corvette", "class": "corvette", "speed": 8},
+    {"id": "submarine", "family": "ship", "target_id": "submarine", "class": "submarine", "speed": 6}
+  ]
+}

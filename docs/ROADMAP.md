@@ -259,8 +259,8 @@ Bağımsız geliştirme başlığı (27 Aralık 2026). Kapsam: gerçek ölçekli
 
 - [x] 1. Tek ölçek kuralı: bütün araç aileleri çizim ölçeğini haritanın ölçeğinden tek sayıyla alır; kalan savunmalara gerçek boy
 - [x] 2. Tek hasar ve efekt bileşeni: hedef yazısı, yanma, duman, yanık renk, araç enkazı tek yerde (`unit_damage.gd`); dört görünüm sınıfı onu kullanır. Parça çökmesi ve batma 3. adımda
-- [ ] 3. Tek araç tanımı: model, ölçü, hasar aşamaları, yangın ve fırlatma noktaları tek katalog girdisinde
-- [ ] 4. Tek yerleştirme şeması: görev dosyasında tek `units` listesi; eski listeler okunmaya devam eder
+- [x] 3. Tek araç kaydı: `data/units.json` her aracı tek kimlikle ailesine, katalog kaydına, model türüne bağlar (KURALLAR §206). Parça çökme tabloları ve fırlatma noktaları hâlâ model kodunda; 5. adımda veriye taşınır
+- [x] 4. Tek yerleştirme şeması: görev dosyasında tek `units` listesi; eski listeler okunmaya devam eder; üs parçası olmayan taarruz haritası geçerli (KURALLAR §206)
 - [ ] 5. Eksik davranışlar: kalan savunmalarda fırlatma noktası ve atış alevi; tank ve topta kademeli hasar
 
 ## HUD 2.0 – Flight Interface Redesign

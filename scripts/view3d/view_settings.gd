@@ -28,6 +28,18 @@ static func read(errors: PackedStringArray = PackedStringArray()) -> Dictionary:
 	return data
 
 
+## Tek ölçek kuralı (KURALLAR §204): bir aracın çizim ölçeği, birim / metre. Gerçek ölçekli haritada
+## `target_visual_scale.units` (türe özel katsayı varsa o) / harita ölçeği; eski haritada `model_scale`.
+static func unit_draw(settings: Dictionary, unit_m: float, id := "") -> float:
+	return unit_enlarge(settings, id) / unit_m if unit_m > 0.0 else float(settings.get("model_scale", 2.5))
+
+
+## Araçların görsel büyütmesi: türe özel katsayı yazılmışsa o, yoksa ortak `units`.
+static func unit_enlarge(settings: Dictionary, id := "") -> float:
+	var setting: Dictionary = settings.get("target_visual_scale", {})
+	return float(setting.get(id, setting.get("units", 25.0)))
+
+
 ## Arazi eklentisi ve dokular varsa 3D açılabilir.
 static func is_supported() -> bool:
 	return ClassDB.class_exists("Terrain3D") and FileAccess.file_exists("res://assets/textures3d/grass_color.jpg")

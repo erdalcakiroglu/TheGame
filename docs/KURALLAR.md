@@ -2728,3 +2728,32 @@ Yalnız görüntüdür; sayı ve oyun kuralı değişmez. Hasar görüntüsünü
 **Düzeltilen hatalar:** hareketli hedeflerde (konvoy, eski haritalardaki gemi, hava savunması) yangın her karede boyutsuz yeniden veriliyor, hedefin boyuna göre hesaplanan yangın boyutu 1'e dönüyordu. Artık her çağrı aynı boyutu verir.
 
 Kapsam dışı kalan: parça parça çökme (`target_models.gd › apply_state`), üs parçalarının yıkımı (krater, uçağın üçe bölünmesi) ve geminin yana yatıp batması kendi yerlerinde durur; bunlar 3. adımda araç tanımına bağlanacaktır.
+
+## 206. Ortak araç yapısı, 3. ve 4. adım: araç kaydı ve tek yerleştirme listesi (27 Aralık 2026)
+
+Amaç: bir araç bir kez tanımlanır, her gerçek ölçekli haritada tek satırla yerleştirilir.
+
+**Araç kaydı (`data/units.json`).** Her aracın tek kimliği vardır; kayıt onu ailesine ve var olan katalog girdisine bağlar. Sayısal değerler (can, menzil, boy) yine kendi dosyasında durur (`air_defense.json`, `ground_targets.json`); kayıt onları tekrarlamaz.
+
+| Aile | Araçlar | Bağlandığı kayıt |
+|---|---|---|
+| `defense` | korkut, sungur, hisar_a, hisar_o, siper, samp_t, tor_m1, s300, patriot | `air_defense.json` › `defense_id` |
+| `field` | tank_leopard, tank_m60, tank_abrams, artillery, infantry, road_bridge | birlik türü `kind`, hedef `target_id`, tankta `tank` |
+| `target` | mountain_depot, convoy, depot, radar, command_center, thaad | `ground_targets.json` › `target_id` |
+| `ship` | carrier, frigate, corvette, submarine | `target_id`, `class`, varsayılan `speed` |
+
+**Tek yerleştirme listesi.** Görev dosyasında (`mission.json`) `units` listesi; her satır `id`, `unit` ve ailesinin alanlarını taşır:
+
+- `{"id": "sam_1", "unit": "s300", "position": [8330, 2720]}`
+- `{"id": "tanks_north", "unit": "tank_leopard", "position": [9800, 5330], "facing_deg": 350}` (isteğe bağlı `span`)
+- `{"id": "depot_1", "unit": "mountain_depot", "position": [10210, 6260], "facing_deg": 30}` (isteğe bağlı `patrol`)
+- `{"id": "fleet_1", "unit": "frigate", "route": [[1500, 2600], [2100, 3200]]}` (isteğe bağlı `speed`, `port`, `offset`, `dock_seconds`, `return_factor`)
+
+Kurallar:
+
+- Liste yüklenirken ailesine göre eski dört listeye (`defenses`, `scenery`, `field_targets`, `ships`) açılır; sonraki bütün doğrulama (kara/deniz, harita sınırı, kimlik çakışması) aynıdır. Eski listeler okunmaya devam eder ve yeni listeyle birleşir.
+- Bilinmeyen araç tipi, aileye ait olmayan alan veya 128'den fazla satır görevi geçersiz kılar.
+- Üs parçası (`targets`) artık zorunlu değildir: yalnız `units` ile kurulan taarruz görevi geçerlidir; hiç hedef yoksa görev reddedilir.
+- Tank ve top bataryalarındaki tek tek araç hedeflerinin yeri, görünümle aynı ölçek kuralından (§204) gelir; harita ölçeği değişince birlikte kayar.
+- Girit'in görev dosyası bilerek çevrilmedi: dosya özeti görev parmak izine girdiği için değişmesi süren harekât kayıtlarını geçersiz kılabilir. Test, Girit'in yeni şemayla yazılınca aynı listeleri verdiğini doğrular (`tests/test_units.gd`).
+- Üs parçaları (pist, hangar, liman yapıları) bu yapının dışındadır; haritaya özgü kalır.

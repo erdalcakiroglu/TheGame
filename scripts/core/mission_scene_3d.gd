@@ -1408,13 +1408,12 @@ func _is_real_defense(object: Node2D) -> bool:
 ## `target_visual_scale.units` (görsel büyütme) / harita ölçeği; eski haritada modelin kendi ölçeği (`model_scale`).
 ## Bütün araç aileleri (hava savunması, genel hedef, kara birliği) bu tek sayıyı kullanır.
 func _unit_draw(id: String) -> float:
-	return _unit_enlarge(id) / _unit_m if _unit_m > 0.0 else float(_view_settings["model_scale"])
+	return ViewSettings.unit_draw(_view_settings, _unit_m, id)
 
 
 ## Araçların görsel büyütmesi: türe özel katsayı yazılmışsa o, yoksa ortak `units`.
 func _unit_enlarge(id: String) -> float:
-	var setting: Dictionary = _view_settings.get("target_visual_scale", {})
-	return float(setting.get(id, setting.get("units", TargetModels.UNIT * 10.0)))
+	return ViewSettings.unit_enlarge(_view_settings, id)
 
 
 ## Gerçek ölçekli hedeflerin görsel büyütmesi (§124, `view3d.json › target_visual_scale`); kurallar etkilenmez.
