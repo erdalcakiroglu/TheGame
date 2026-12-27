@@ -2931,3 +2931,23 @@ Yollar Girit'teki araçla üretildi (`tools/map/roads.py`, §147, §171–§173;
 Sonuç: ada üstünden düz geçiş her irtifada ölümcüldür; önce HİSAR-A+ ve SUNGUR uzaktan susturulmalıdır. Yüksekte asıl tehdit kara savunması değil fırkateyn ve uçak gemisidir. Değerler değiştirilmedi.
 
 Test: `tests/test_malta.gd` (33 denetim).
+
+## 213. Malta zemin rengi: kurak kireçtaşı (2.0 MALTA-4, 27 Aralık 2026)
+
+Malta'nın zemini Girit'in yeşil/kuru lekeleriyle boyanıyordu; ada olduğundan yeşil duruyordu. Uydu görüntüsünde kırsal alanın ortalama rengi soluk bejdir (131, 125, 103).
+
+- `surface.paint.bare` (isteğe bağlı): düz arazide de kireçtaşı otların arasından görünür. `share` en yüksek kaya payı, `from`–`to` leke gürültüsünün geçiş aralığı, `damp` nemli yerde taşın ne kadar azalacağı. Kumsalda uygulanmaz.
+- `surface.paint.stone` (isteğe bağlı, varsayılan [1, 1, 1]): kaya payı arttıkça zemin rengi bu çarpana yaklaşır.
+- İki ayar da yoksa sonuç eskisiyle aynıdır; Girit'in 77 bölgesi eski ve yeni kodla birebir aynı çıktı.
+
+| Malta değeri | Eski | Yeni |
+|---|---|---|
+| `bare` | yok | pay 0,75; −0,5 – 0,5; nem 0,5 |
+| `stone` | yok | 0,93 / 1,0 / 0,8 |
+| `dry` | 1,04 / 0,83 / 0,69 | 1,06 / 0,93 / 1,0 |
+| `damp` | 0,64 / 0,91 / 0,84 | 0,97 / 0,9 / 0,98 |
+| `shade`, `shade_blue` | 0,92 / 0,22; 0,96 | 0,96 / 0,16; 1,0 |
+| `valley_m` | 15–110 m | 8–45 m |
+| `patch_units` | 100 | 60 |
+
+Yalnız renk ve kaya dokusu değişti; yükseklikler, yollar, hedefler ve denge aynıdır.

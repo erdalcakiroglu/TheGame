@@ -8,8 +8,8 @@
     "locales/en.json": "f78cdc78244746afaab066cfdf99ca26e20ad06262c8174e28bf04854fc4eaa2",
     "locales/tr.json": "9488f44a998103ae34bb1988b8bafbd565b4fdb22763ff58db82d5cfbc586f9e",
     "map.json": "b2e1adcee4c6997ac3ddc2fb2f0af22f47f578ccbfdf5a804dfd05f7a0d5513d",
-    "preview.png": "324d09ed6a53f5d605287dc995513b2c0d47663613ec1cd2c12f298578d68e69",
-    "terrain.bin": "9db1d2251453a0b52c0b883d7a3c39c21db89e5e96d797d8b3d761139f320640",
+    "preview.png": "7545e2b8b8353a6a458cf2c0229abef3e7ad9acaeb203c2c53a325f78fa5a263",
+    "terrain.bin": "543f30cef45041b3a7f095fb86f682fa0f026922e6079c1341dbd005cedcbe2a",
     "vegetation.json": "0095ca818a65c1e37054716f175518c6167a264b99605cb098fd85ce1fd68547"
   }
 }

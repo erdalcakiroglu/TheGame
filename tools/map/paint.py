@@ -103,6 +103,8 @@ def _tile(job):
                 at = y * SIZE + x
                 if share > shadow.get(at, 0.0):
                     shadow[at] = share
+    # Kurak taşlık (KURALLAR §213, isteğe bağlı): kuru lekelerde kireçtaşı çimenin arasından görünür; `stone` taşın rengidir.
+    bare, stone = paint.get("bare"), paint.get("stone", [1.0, 1.0, 1.0])
     control = array("I", [0]) * (SIZE * SIZE)
     tone = bytearray(SIZE * SIZE * 4)
     for y in range(SIZE):
@@ -128,6 +130,8 @@ def _tile(job):
                 if shore_rock:
                     low = 1.0 - _smooth(shore_rock["below_m"] * 0.5, shore_rock["below_m"], h)
                     rock = max(rock, low * _smooth(shore_rock["slope"][0], shore_rock["slope"][1], slope))
+            if bare and not shore:
+                rock = max(rock, bare["share"] * _smooth(bare["from"], bare["to"], noise - wet * bare["damp"]))
             index = y * SIZE + x
             snow = 0.0
             if h + noise * 150 > snow_low:
@@ -143,7 +147,7 @@ def _tile(job):
                 damp = min(max(damp, 0.0), 1.0)
                 for c in range(3):
                     grass = dry[c] + (damp_tint[c] - dry[c]) * damp
-                    colour[c] *= grass + (1.0 - grass) * rock
+                    colour[c] *= grass + (stone[c] - grass) * rock
             forest = shadow.get(index, 0.0)
             if forest:
                 colour = [v * (1.0 - dark * forest * f) for v, f in zip(colour, (1.15, 0.8, 1.1))]

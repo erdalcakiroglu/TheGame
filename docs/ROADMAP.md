@@ -270,6 +270,7 @@ Bağımsız geliştirme başlığı (27 Aralık 2026). Amaç: ortak araç yapıs
 - [x] 1. Arazi (Copernicus, 5 m/birim, 46 × 46 km), İHA üssü, serbest uçuş paketi, yalnız `units` listesiyle deneme harekâtı
 - [x] 2. Hava üssü (Luqa, uydu görüntüsünden ölçüm), deniz üsleri (Büyük Liman, Marsaxlokk) ve haritaya özel büyütme payı (KURALLAR §211)
 - [x] 3. Yollar, dört köprü, tünel, konvoy; oynanış testi ve savunma ölçümü (KURALLAR §212)
+- [x] 4. Zemin rengi: kurak kireçtaşı (KURALLAR §213)
 
 ## HUD 2.0 – Flight Interface Redesign
 
