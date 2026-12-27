@@ -38,6 +38,9 @@ func _run() -> void:
 			high = high and at.y > 1.0 * TargetModels.UNIT * 0.5   # yerden en az yarım metre yukarıda
 		_check("%s: fırlatıcının ağzı işaretli, modelin ve kendi parçasının üstünde" % id, not mouths.is_empty() and inside and high,
 			[mouths.size(), mouths.map(func(n): return TargetModels.mouth_point(n))])
+		var counts := {"korkut": 2, "hisar_a": 2, "s300": 4, "patriot": 2}
+		_check("%s: fırlatıcı sayısı ve tanımı veri dosyasından (§208)" % id, mouths.size() == int(counts.get(id, 1))
+			and TargetModels.launchers().has(str(visual.get("model", ""))), mouths.map(func(n): return n.name))
 		if vertical.has(id):
 			_check("%s: fırlatma biçimi (dik / eğik) ve ağız parlaması modelde bildirilir" % id,
 				bool(model.get_meta("vertical_launch", false)) == vertical[id]

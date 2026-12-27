@@ -2780,4 +2780,30 @@ Yalnız görüntüdür; atış ve hasar kuralları değişmedi.
 
 **Kademeli yanık.** Tank, obüs ve zırhlı araç önceden imha edilene kadar boyası hiç bozulmadan duruyordu (yalnız duman vardı). Artık hasar durumu ilerledikçe boya kararır; pay, savunma modelleriyle aynı tablodan gelir (durum 1–4: 0,12 / 0,24 / 0,38 / 0,52). İmhada eskisi gibi tamamen kararır, süspansiyonu çöker ve yana yatar. Kararma araca özeldir; aynı bataryadaki sağlam araçlar etkilenmez (`UnitDamage.wear_meshes`).
 
-Test: `tests/test_launch_points.gd` (23 denetim).
+Test: `tests/test_launch_points.gd` (32 denetim).
+
+## 208. Ortak araç yapısı: fırlatma tanımları veri dosyasında (27 Aralık 2026)
+
+§207'deki fırlatma bilgisi model kodundan `data/units.json` › `launchers` tablosuna taşındı. Anahtar savunmanın model türüdür (`air_defense.json` › `visual.model`); aynı modeli kullanan bütün savunmalar aynı tanımı alır.
+
+| Alan | Anlamı |
+|---|---|
+| `parts` | füzenin çıktığı parçaların adı (adı bununla başlayan bütün parçalar; birden çoksa sırayla atarlar) |
+| `mouth` | ağzın yönü: `up` (yukarı bakan yüz) ya da `forward` (öne bakan yüz) |
+| `vertical` | füze dik çıkıp sonra hedefe döner |
+| `blast` | ağızda parlama ve duman |
+| `missile` | uçan füzenin özel biçimi (`48n6`, `pac3`); yoksa ortak füze |
+
+| Model | Parça | Ağız | Dik | Parlama |
+|---|---|---|---|---|
+| gun (KORKUT) | Gun | forward | hayır | hayır |
+| manpads (SUNGUR) | Turret | forward | hayır | evet |
+| tracked (HİSAR-A+) | Launcher | up | evet | evet |
+| vls (HİSAR-O+) | Launcher | up | evet | evet |
+| long_range (SİPER) | Launcher | up | hayır | evet |
+| samp_t | Launcher | up | evet | evet |
+| tor_m1 | Turret | up | evet | evet |
+| s300 | Tube | up | evet | evet |
+| patriot | Pack | up | hayır | evet |
+
+Tor-M1, S-300 ve Patriot'ta ağız noktası modelde elle ölçülmüş olarak durur (kapak ve kanister yerleri); tablo onlarda yalnız çıkış biçimini belirler. Parça parça çökme sıraları model kodunda kalmaya devam ediyor.

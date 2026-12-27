@@ -1,5 +1,16 @@
 {
   "schema_version": 1,
+  "launchers": {
+    "gun": {"parts": ["Gun"], "mouth": "forward", "vertical": false, "blast": false},
+    "manpads": {"parts": ["Turret"], "mouth": "forward", "vertical": false, "blast": true},
+    "tracked": {"parts": ["Launcher"], "mouth": "up", "vertical": true, "blast": true},
+    "vls": {"parts": ["Launcher"], "mouth": "up", "vertical": true, "blast": true},
+    "long_range": {"parts": ["Launcher"], "mouth": "up", "vertical": false, "blast": true},
+    "samp_t": {"parts": ["Launcher"], "mouth": "up", "vertical": true, "blast": true},
+    "tor_m1": {"parts": ["Turret"], "mouth": "up", "vertical": true, "blast": true},
+    "s300": {"parts": ["Tube"], "mouth": "up", "vertical": true, "blast": true, "missile": "48n6"},
+    "patriot": {"parts": ["Pack"], "mouth": "up", "vertical": false, "blast": true, "missile": "pac3"}
+  },
   "units": [
     {"id": "korkut", "family": "defense", "defense_id": "korkut"},
     {"id": "sungur", "family": "defense", "defense_id": "sungur"},
