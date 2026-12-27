@@ -138,6 +138,40 @@ func _check_bases(scene: Node, map: Dictionary, strike: Dictionary) -> void:
 			if Geometry2D.get_closest_point_to_segment(p, Vector2(w.from[0], w.from[1]), Vector2(w.to[0], w.to[1])).distance_to(p) < 80.0:
 				close.append(spawn.id)
 	_check("pistin üstünde birlik yok", close.is_empty(), close)
+	_check_roads(scene, strike)
+
+
+## Yollar ve köprüler (2.0 MALTA-3, KURALLAR §212).
+func _check_roads(scene: Node, strike: Dictionary) -> void:
+	var paths: Array = scene.world.vegetation.road_paths
+	var classes: Array = scene.world.vegetation.road_classes()
+	_check("yol ağı: ana yollar ve kollar, bir tünel", paths.size() == classes.size() and classes.count("motorway") >= 4
+		and classes.count("road") == 6 and scene.world.vegetation.road_tunnels().size() == 1, [paths.size(), classes])
+	var wet := 0
+	var steep := 0.0
+	for path: PackedVector2Array in paths:
+		for i in range(1, path.size()):
+			if scene.terrain.get_surface(path[i]) < 0.1:
+				wet += 1
+			var run: float = path[i].distance_to(path[i - 1])
+			if run > 2.0:
+				steep = maxf(steep, absf(scene.terrain.get_surface(path[i]) - scene.terrain.get_surface(path[i - 1])) / run)
+	_check("yollar karada ve en çok %35 eğimli", wet == 0 and steep < 0.35, [wet, steep])
+	var near := func(p: Vector2) -> float:
+		var best := INF
+		for path: PackedVector2Array in paths:
+			for q in path:
+				best = minf(best, q.distance_to(p))
+		return best
+	for gate: Array in [["Luqa", Vector2(6870, 6602)], ["Büyük Liman", Vector2(7090, 5906)], ["Marsaxlokk", Vector2(7261, 7050)]]:
+		_check("yol %s kapısına ulaşır" % gate[0], near.call(gate[1]) < 3.0, near.call(gate[1]))
+	var spans: Array = strike.object_spawns.filter(func(s): return s.target_id == "road_bridge")
+	_check("dört köprü hedef, altları boş", spans.size() == 4 and spans.all(func(s):
+		return scene.scenery.parts[s.id][0].global_position.y > scene.terrain.get_surface(Vector2(s.position[0], s.position[1])) + 2.0), spans.size())
+	var convoy: Node2D = scene._find_ground_object("convoy_centre")
+	_check("konvoy yolun üstünde", near.call(convoy.position) < 8.0, near.call(convoy.position))
+	var on_road: Array = strike.air_defense_spawns.filter(func(s): return near.call(Vector2(s.position[0], s.position[1])) < 30.0)
+	_check("hava savunması yolun üstünde değil", on_road.is_empty(), on_road.map(func(s): return s.id))
 
 
 func _finish() -> void:

@@ -203,7 +203,7 @@ def resample(points, step):
     return result
 
 
-def bridges(terrain, rule, name, points, passes):
+def bridges(terrain, rule, name, points, passes, unit_m):
     """Yolun vadi geçişleri: en derinden başlayarak, aralık kuralına uyanlar. Derinlik yolun kotundan (yumuşatılmış
     kesit) ölçülür: köprü, tesviyeden sonra da altında boşluk kalan yere kurulur."""
     span = int(rule["span_points"])
@@ -229,7 +229,7 @@ def bridges(terrain, rule, name, points, passes):
                        "facing_deg": round(math.degrees(math.atan2(b[0] - a[0], a[1] - b[1])) % 360.0, 1),
                        "span": round(math.dist(a, b), 1)})
         print("  bridge %-22s (%d, %d) span %.0f m, depth %.0f m" % (name, *result[-1]["position"],
-              result[-1]["span"] * 10, depth * 10))
+              result[-1]["span"] * unit_m, depth * unit_m))
     return result
 
 
@@ -401,7 +401,7 @@ def main():
         length = sum(math.dist(a, b) for a, b in zip(points, points[1:]))
         print("%-28s %6.1f km, %d nokta" % (name.encode("ascii", "replace").decode(), length * config["unit_m"] / 1000, len(points)))
         main_road = name in rule.get("bridges", {}).get("roads", [])
-        found = bridges(terrain, rule["bridges"], name, points, rule["grade"]["passes"]) if main_road and "grade" in rule else []
+        found = bridges(terrain, rule["bridges"], name, points, rule["grade"]["passes"], float(config["unit_m"])) if main_road and "grade" in rule else []
         spans = [(item["from"], item["from"] + int(rule["bridges"]["span_points"])) for item in found]
         heights = [sample(terrain, x, y) for x, y in points]
         for end in (0, -1):   # kol, bağlandığı yolun tesviye kotundan başlar (yol ağzında basamak olmaz)

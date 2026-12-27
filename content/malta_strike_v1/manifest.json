@@ -4,8 +4,8 @@
   "id": "malta_strike",
   "version": 1,
   "files": {
-    "locales/en.json": "8f3cd6a776ea54a6f2bf86922895fb300f0f99b75968fab47fcef4f3c57115af",
-    "locales/tr.json": "7b9f2c8708ffef781605b44d8020a06ed723729a9c51007c65dfe747dd99bdee",
-    "mission.json": "79c8bfe94342ee706fb2996e832b62cec96e811270d3936f39383eae17000d20"
+    "locales/en.json": "d95359534f747aea81643bf96030e34f084a48f9647ee9209c11359d38f7d644",
+    "locales/tr.json": "9a07d53f999d22de43afc91418a37671b57215ac96d2831cc424f1fb455a5d31",
+    "mission.json": "0f60a43e8f1adbdc81888afc2a0fad3fc61d0a4434d961a3e93c531a6ea5ebe0"
   }
 }

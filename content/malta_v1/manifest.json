@@ -7,9 +7,9 @@
     "credits.txt": "1c0be42e2f42a91d062ad9386a9970e54165a087c42095ccc48a29f7e4cb56ba",
     "locales/en.json": "f78cdc78244746afaab066cfdf99ca26e20ad06262c8174e28bf04854fc4eaa2",
     "locales/tr.json": "9488f44a998103ae34bb1988b8bafbd565b4fdb22763ff58db82d5cfbc586f9e",
-    "map.json": "2cd0e912d279085d1bb54f00ab2b9d03d67e9deaa7c7897280d1360a28adb710",
-    "preview.png": "46ee63fc97d38c527cc7a3387cefa1793498c6c83f854826eb2c2eb4b100efd5",
-    "terrain.bin": "bf312e85ea18a23f94673fad2273a8b6587d0d98b090946e38e9c59547d897af",
-    "vegetation.json": "066e1799f74920130b4bde11563099dcc83bf590e0f7e26f8ff5a3a05e74d9d9"
+    "map.json": "b2e1adcee4c6997ac3ddc2fb2f0af22f47f578ccbfdf5a804dfd05f7a0d5513d",
+    "preview.png": "324d09ed6a53f5d605287dc995513b2c0d47663613ec1cd2c12f298578d68e69",
+    "terrain.bin": "9db1d2251453a0b52c0b883d7a3c39c21db89e5e96d797d8b3d761139f320640",
+    "vegetation.json": "0095ca818a65c1e37054716f175518c6167a264b99605cb098fd85ce1fd68547"
   }
 }

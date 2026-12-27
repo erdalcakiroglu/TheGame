@@ -1,0 +1,38 @@
+[
+ {
+  "position": [
+   7210,
+   6973
+  ],
+  "facing_deg": 146.4,
+  "span": 48.0,
+  "id": "bridge_1"
+ },
+ {
+  "position": [
+   6345,
+   6149
+  ],
+  "facing_deg": 300.1,
+  "span": 48.0,
+  "id": "bridge_2"
+ },
+ {
+  "position": [
+   4978,
+   5148
+  ],
+  "facing_deg": 311.8,
+  "span": 48.0,
+  "id": "bridge_3"
+ },
+ {
+  "position": [
+   4405,
+   4655
+  ],
+  "facing_deg": 306.4,
+  "span": 48.1,
+  "id": "bridge_4"
+ }
+]

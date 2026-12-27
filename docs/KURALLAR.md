@@ -2898,3 +2898,36 @@ Test: `tests/test_malta.gd` (17 denetim).
 **Giderilen hata.** Ölçeği 10 m/birimden farklı haritada deniz üssünün beton sahası (`yards`) yanlış yere çiziliyordu (Girit'te görünmez).
 
 Test: `tests/test_malta.gd` (25 denetim).
+
+## 212. Malta yolları, köprüleri ve oynanış ölçümü (2.0 MALTA-3, 27 Aralık 2026)
+
+Yollar Girit'teki araçla üretildi (`tools/map/roads.py`, §147, §171–§173; ayar: `tools/maps/malta.json › roads`). Yol genişliği, köprü ve araç boyları birimle tanımlı olduğu için iki haritada aynı görünür.
+
+| Tür | Güzergâh | Boy |
+|---|---|---|
+| Ana yol | Luqa – Büyük Liman | 3,7 km |
+| Ana yol | Luqa – Marsaxlokk | 3,0 km (1 köprü) |
+| Ana yol | Luqa – Ta' Qali | 7,6 km (1 köprü) |
+| Ana yol | Ta' Qali – Mellieħa | 8,7 km (2 köprü, 300 m tünel) |
+| Kol | Rabat komuta merkezi, Dingli radarı, Mosta THAAD, Hal Far KORKUT | 12,2 km |
+| Kol (Gozo) | radar – Tor-M1 – Mġarr piyadesi | 6,2 km |
+
+- Dört köprü (240 m, vadi derinliği 20–29 m) hedeftir; harekât toplam 63 hedef.
+- Konvoy Ta' Qali – Luqa ana yolunda gider gelir. Yolun dibinde kalan iki Tor-M1 (Büyük Liman, Gozo) kaydırıldı.
+- Luqa çitinin kuzeydoğu kapısı yolun ucuna açılır.
+- `roads.py` tesviye edilmemiş araziyle çalışmalıdır: sıra `terrain.py` → (terrain.bin kopyası) → `roads.py <ayar> <kopya>` → `forests.py` → `paint.py` → `preview.py` → mühür.
+
+**Oynanış ölçümü.** Uçak üsten kalkıp Rabat – Luqa – Büyük Liman – Rabat üstünden düz uçurulup üsse döndürüldü (kaçınma yok, mühimmat atılmadı, tek uçuş; isabet rastgeledir, sayılar yaklaşıktır):
+
+| Uçak | İrtifa | Sonuç |
+|---|---|---|
+| Akıncı | 500 m | Rabat'a varmadan düştü (74. sn) |
+| Akıncı | 1000 m | Rabat'a varmadan düştü (72. sn) |
+| Akıncı | 6100 m | Luqa'ya kadar gitti (103. sn) |
+| Akıncı | 9800 m ve üstü | bütün üsleri geçti, dönüşte düştü (193. sn) |
+| TB2 | 1000 m | Rabat'a varmadan düştü (80. sn) |
+| TB2 | 6100 m | Rabat'ta düştü (106. sn) |
+
+Sonuç: ada üstünden düz geçiş her irtifada ölümcüldür; önce HİSAR-A+ ve SUNGUR uzaktan susturulmalıdır. Yüksekte asıl tehdit kara savunması değil fırkateyn ve uçak gemisidir. Değerler değiştirilmedi.
+
+Test: `tests/test_malta.gd` (33 denetim).

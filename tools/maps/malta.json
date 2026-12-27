@@ -225,5 +225,168 @@
    "height": 2.5,
    "blend": 20
   }
- ]
+ ],
+ "roads": {
+  "grid": 18,
+  "max_slope": 0.3,
+  "slope_cost": 5,
+  "min_height_m": 3,
+  "base_margin": 14,
+  "step": 12,
+  "hub_snap": 150,
+  "links": [
+   [
+    "luqa - grand_harbour",
+    [
+     6870,
+     6602
+    ],
+    [
+     7090,
+     5906
+    ]
+   ],
+   [
+    "luqa - marsaxlokk",
+    [
+     6870,
+     6602
+    ],
+    [
+     7261,
+     7050
+    ]
+   ],
+   [
+    "luqa - taqali",
+    [
+     6870,
+     6602
+    ],
+    [
+     5640,
+     5740
+    ]
+   ],
+   [
+    "taqali - mellieha",
+    [
+     5640,
+     5740
+    ],
+    [
+     4330,
+     4600
+    ]
+   ],
+   [
+    "birlik rabat: hub - command_rabat",
+    [
+     5640,
+     5740
+    ],
+    [
+     5215,
+     5510
+    ]
+   ],
+   [
+    "birlik dingli: command_rabat - radar_dingli",
+    [
+     5215,
+     5510
+    ],
+    [
+     4930,
+     6505
+    ]
+   ],
+   [
+    "birlik mosta: hub - thaad_mosta",
+    [
+     5640,
+     5740
+    ],
+    [
+     5735,
+     5215
+    ]
+   ],
+   [
+    "birlik halfar: hub - korkut_halfar",
+    [
+     7261,
+     7050
+    ],
+    [
+     7010,
+     7340
+    ]
+   ],
+   [
+    "gozo: radar_gozo - tor_gozo",
+    [
+     1484,
+     2095
+    ],
+    [
+     2330,
+     2480
+    ]
+   ],
+   [
+    "gozo: tor_gozo - infantry_mgarr",
+    [
+     2330,
+     2480
+    ],
+    [
+     2650,
+     2545
+    ]
+   ]
+  ],
+  "straight": {
+   "relief": [
+    10.0,
+    6.0,
+    4.0,
+    2.5
+   ],
+   "max_segment": 1500,
+   "merge": {
+    "relief": 2.0,
+    "shore": 12
+   },
+   "curve": 100
+  },
+  "grade": {
+   "passes": 120,
+   "spur_passes": 30,
+   "finish_passes": 6,
+   "max_cut": 4.4,
+   "max_fill": 6.0,
+   "core": 9.0,
+   "blend": 14.0,
+   "tunnel": {
+    "min_cut": 4.5,
+    "portal_cut": 2.5,
+    "min_points": 4,
+    "edge_points": 10
+   }
+  },
+  "bridges": {
+   "span_points": 4,
+   "min_depth": 2.4,
+   "max_rise": 3.0,
+   "min_clearance": 0.3,
+   "spacing_points": 60,
+   "roads": [
+    "luqa - grand_harbour",
+    "luqa - marsaxlokk",
+    "luqa - taqali",
+    "taqali - mellieha"
+   ]
+  }
+ }
 }
