@@ -5,11 +5,11 @@
   "version": 1,
   "files": {
     "credits.txt": "1c0be42e2f42a91d062ad9386a9970e54165a087c42095ccc48a29f7e4cb56ba",
-    "locales/en.json": "aba81f0d1b091a69760f9db40f99e83ac9b79f5ea6c7501db2f130c30d811a73",
-    "locales/tr.json": "ae84177159bf2fc6a96e24a2dc858dff8b27b47b533a2e38e57213cf93d9092a",
-    "map.json": "a76c32d36ca87931abea89d8a899caa6d14c2d97b8be99c02936aee0db918f5d",
-    "preview.png": "5446160105bf4646cbbe78944fc9a26cf4f808dca4fe7c950e2da71f5dee05f6",
-    "terrain.bin": "726ce4f3cb6a83169d8537242746c36f88ab4038fa759be90d0abaed47de8f83",
-    "vegetation.json": "55d4b8b518f492076318be0cc3708c33526751c240cbe5c6ddcdf7c4e93b181b"
+    "locales/en.json": "f78cdc78244746afaab066cfdf99ca26e20ad06262c8174e28bf04854fc4eaa2",
+    "locales/tr.json": "9488f44a998103ae34bb1988b8bafbd565b4fdb22763ff58db82d5cfbc586f9e",
+    "map.json": "2cd0e912d279085d1bb54f00ab2b9d03d67e9deaa7c7897280d1360a28adb710",
+    "preview.png": "46ee63fc97d38c527cc7a3387cefa1793498c6c83f854826eb2c2eb4b100efd5",
+    "terrain.bin": "bf312e85ea18a23f94673fad2273a8b6587d0d98b090946e38e9c59547d897af",
+    "vegetation.json": "066e1799f74920130b4bde11563099dcc83bf590e0f7e26f8ff5a3a05e74d9d9"
   }
 }

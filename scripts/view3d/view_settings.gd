@@ -7,6 +7,8 @@ const REQUIRED := ["model_scale", "cell_size", "altitudes", "start_altitude", "c
 	"base_flat_radius", "base_flat_core", "runway_flat", "chase_camera", "inside_camera", "airbase", "overlay_clearing", "target_highlight", "aircraft_motion", "range_scale",
 	"site_leveling", "roads", "traffic", "scenery"]
 
+const SCALE_RATIOS := ["factor", "site_clear", "fit_min", "fit_step", "skip", "ship_lighten", "wake_length"]   # büyütme katsayısı olmayan alanlar
+
 
 ## Ayarlar eksik veya bozuksa boş sözlük döner ve `errors` doldurulur.
 static func read(errors: PackedStringArray = PackedStringArray()) -> Dictionary:
@@ -32,6 +34,21 @@ static func read(errors: PackedStringArray = PackedStringArray()) -> Dictionary:
 ## `target_visual_scale.units` (türe özel katsayı varsa o) / harita ölçeği; eski haritada `model_scale`.
 static func unit_draw(settings: Dictionary, unit_m: float, id := "") -> float:
 	return unit_enlarge(settings, id) / unit_m if unit_m > 0.0 else float(settings.get("model_scale", 2.5))
+
+
+## Haritanın büyütme payı (`map.json › visual_scale`, KURALLAR §211): araç, gemi ve pist hedefi katsayıları onunla
+## çarpılır; oranlar (ağaçsız alan payı, iz boyu) değişmez. Pay 1 ise ayarlar olduğu gibi döner.
+static func for_map(settings: Dictionary, map: Dictionary) -> Dictionary:
+	var share := float(map.get("visual_scale", 1.0))
+	if share == 1.0 or not settings.has("target_visual_scale"):
+		return settings
+	var copy := settings.duplicate()
+	var setting: Dictionary = settings["target_visual_scale"].duplicate()
+	for key: String in setting:
+		if not SCALE_RATIOS.has(key):
+			setting[key] = float(setting[key]) * share
+	copy["target_visual_scale"] = setting
+	return copy
 
 
 ## Araçların görsel büyütmesi: türe özel katsayı yazılmışsa o, yoksa ortak `units`.

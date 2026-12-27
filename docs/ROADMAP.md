@@ -268,7 +268,7 @@ Bağımsız geliştirme başlığı (27 Aralık 2026). Kapsam: gerçek ölçekli
 Bağımsız geliştirme başlığı (27 Aralık 2026). Amaç: ortak araç yapısını farklı ölçekte sınamak. Ayrıntı: KURALLAR §210.
 
 - [x] 1. Arazi (Copernicus, 5 m/birim, 46 × 46 km), İHA üssü, serbest uçuş paketi, yalnız `units` listesiyle deneme harekâtı
-- [ ] 2. Hava üssü (Luqa) ve deniz üsleri (Büyük Liman, Marsaxlokk): uydu görüntüsünden ölçüm
+- [x] 2. Hava üssü (Luqa, uydu görüntüsünden ölçüm), deniz üsleri (Büyük Liman, Marsaxlokk) ve haritaya özel büyütme payı (KURALLAR §211)
 - [ ] 3. Yollar ve köprüler; oynanış testi ve denge
 
 ## HUD 2.0 – Flight Interface Redesign

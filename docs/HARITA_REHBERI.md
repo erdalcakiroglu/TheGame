@@ -74,6 +74,7 @@ Koordinatlar oyun birimidir; başlangıç kuzeybatı köşe, x doğuya, y güney
 | `entry` | evet | [x, y] tam sayı | Havada başlayan görevlerin başlangıç noktası |
 | `seed` | evet | pozitif tam sayı | Haritanın rastgelelik tohumu |
 | `unit_m` | gerçek yer haritasında evet | 1–100 | Ayar dosyasındakiyle aynı olmalı (§117) |
+| `visual_scale` | hayır | 0,2–3 | Haritanın görsel büyütme payı: araç, gemi ve üs ayrıntıları bununla çarpılır (KURALLAR §211). Hedeflerin uçağa göre Girit'teki boyda kalması için `unit_m / 10`; üslerin `scale` değeri de aynı oranda yazılır |
 | `views` | hayır | en çok 20 bakış | İnceleme sahnesinin hazır bakışları; aşağıda |
 | `base` | hayır | `position` [x, y], `runway_heading_deg` 0–360 | İHA ana üssü; `island` yalnız arazi üreticisi içindir |
 | `naval_bases` | hayır | en çok 8 yer | `piers`, `ships`, `buildings` (KURALLAR §110) |

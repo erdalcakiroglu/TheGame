@@ -53,10 +53,11 @@ var _halos := MultiMeshInstance3D.new()   # gece ışıkları; gündüz gizli (`
 
 ## height: harita noktası → zemin yüksekliği (oyun birimi; deniz 0).
 ## unit_m: haritanın ölçeği (metre / birim, KURALLAR §117); görünüm 10 m/birimde kurulur ve kökü ölçeklenir.
-func build(source: Array, ground: Callable, origin := Vector2.ZERO, unit_m := Buildings.BUILD_UNIT_M) -> void:
-	var by := Buildings.factor(unit_m)
+func build(source: Array, ground: Callable, origin := Vector2.ZERO, unit_m := Buildings.BUILD_UNIT_M,
+		share := 1.0) -> void:
+	var by := Buildings.factor(unit_m) * share
 	scale = Vector3.ONE * by
-	var list := Buildings.rescaled(source, by)
+	var list := Buildings.rescaled(Buildings.shared(source, share), by)
 	var offset := origin / by
 	var height := func(p: Vector2) -> float: return float(ground.call(p * by)) / by
 	_mats = Buildings.materials()
@@ -132,9 +133,9 @@ func _build_halos() -> void:
 
 ## Bitki ve kaya dikilmeyecek daireler: [merkez, yarıçap] (binaların ve iskele köklerinin çevresi).
 static func clearing(source: Array, origin := Vector2.ZERO, unit_m := Buildings.BUILD_UNIT_M,
-		clearance := 1.0) -> Array:
-	var by := Buildings.factor(unit_m)
-	var list := Buildings.rescaled(source, by)
+		clearance := 1.0, share := 1.0) -> Array:
+	var by := Buildings.factor(unit_m) * share
+	var list := Buildings.rescaled(Buildings.shared(source, share), by)
 	var offset := origin / by
 	var discs := []
 	for site: Dictionary in list:

@@ -540,6 +540,10 @@ func _map(pack: Dictionary) -> Dictionary:
 		if not _number(info.unit_m, 1.0, 100.0):
 			return {}
 		map.unit_m = float(info.unit_m)
+	if info.has("visual_scale"):   # haritaya özel görsel büyütme payı (KURALLAR §211)
+		if not _number(info.visual_scale, 0.2, 3.0):
+			return {}
+		map.visual_scale = float(info.visual_scale)
 	if info.has("views"):   # inceleme sahnesinin hazır bakışları (docs/HARITA_REHBERI.md)
 		if not views_valid(info.views, size):
 			return {}
@@ -827,7 +831,7 @@ func _scenery(list: Variant, map: Dictionary) -> Variant:
 ## Hedef olan birliklerin hedef kayıtları (KURALLAR §162, §166). Parça yolu "field/units/<kimlik>" (birlik tek hedef) ya da
 ## "field/units/<kimlik>/<sıra>" (bataryanın tek aracı); model birlik görünümündedir.
 static func _unit_targets(units: Array, map: Dictionary = {}) -> Array:
-	var view: Dictionary = ViewSettings.read()
+	var view: Dictionary = ViewSettings.for_map(ViewSettings.read(), map)
 	var layouts: Dictionary = view.get("scenery", {})
 	var scale := ViewSettings.unit_draw(view, float(map.get("unit_m", 0.0)), "scenery")   # görünümle aynı ölçek (§204)
 	var spawns := []

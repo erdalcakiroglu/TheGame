@@ -49,12 +49,12 @@ var _halos := MultiMeshInstance3D.new()   # gece ışıkları; gündüz gizli (`
 ## height: harita noktası → zemin yüksekliği (oyun birimi). offset: harita noktasından yerel koordinata çıkarılır.
 ## unit_m: haritanın ölçeği (metre / birim, KURALLAR §117); görünüm 10 m/birimde kurulur ve kökü ölçeklenir.
 func build(source: Array, ground: Callable, origin := Vector2.ZERO, unit_m := Buildings.BUILD_UNIT_M,
-		clearance := 1.0) -> void:
-	_factor = Buildings.factor(unit_m)
+		clearance := 1.0, share := 1.0) -> void:
+	_factor = Buildings.factor(unit_m) * share
 	_marking_scale = float(preload("res://scripts/view3d/view_settings.gd").read().get("airbase", {}).get("enlarged_marking_scale", 1.0))
 	scale = Vector3.ONE * _factor
 	var by := _factor
-	var list := Buildings.rescaled(source, by)
+	var list := Buildings.rescaled(Buildings.shared(source, share), by)
 	var offset := origin / by
 	var height := func(p: Vector2) -> float: return float(ground.call(p * by)) / by
 	_mats = Buildings.materials()

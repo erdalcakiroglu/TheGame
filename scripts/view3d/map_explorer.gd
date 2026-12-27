@@ -88,10 +88,11 @@ func _ready() -> void:
 	if map.get("has_base", false) and not view.is_empty():
 		base_at = Vector2(map.spawn_points[0].position[0], map.spawn_points[0].position[1]) - half
 	var clear := [] if base_at == Vector2.INF else World.base_clearing(base_at, map, view)
-	clear.append_array(World.NavalBaseView.clearing(map.get("naval_bases", []), half, unit_m))
+	var share := float(map.get("visual_scale", 1.0))   # haritanın büyütme payı (KURALLAR §211)
+	clear.append_array(World.NavalBaseView.clearing(map.get("naval_bases", []), half, unit_m, 1.0, share))
 	var blocked := Callable()
 	if map.has("air_bases"):
-		air_bases = World.build_air_bases(self, map.air_bases, func(p: Vector2) -> float: return elevation(p - half), half, unit_m)
+		air_bases = World.build_air_bases(self, map.air_bases, func(p: Vector2) -> float: return elevation(p - half), half, unit_m, 1.0, share)
 		blocked = air_bases.blocks
 		for site: Dictionary in map.air_bases:   # bakış noktası: ilk pistin ortası
 			var runway: Dictionary = site.runways[0]
@@ -100,7 +101,7 @@ func _ready() -> void:
 	if map.has("naval_bases"):
 		naval = World.NavalBaseView.new()
 		add_child(naval)
-		naval.build(map.naval_bases, func(p: Vector2) -> float: return elevation(p - half), half, unit_m)
+		naval.build(map.naval_bases, func(p: Vector2) -> float: return elevation(p - half), half, unit_m, share)
 	if base_at != Vector2.INF:
 		_build_base(base_at, map, view)
 		nature.landmarks["base"] = base_at

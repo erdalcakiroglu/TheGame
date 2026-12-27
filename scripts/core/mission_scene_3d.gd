@@ -159,6 +159,7 @@ func _ready() -> void:
 		return
 	var mission_data := _get_mission_data()
 	var map_data := _get_map_data(str(mission_data["map_id"]))
+	view_settings = ViewSettings.for_map(view_settings, map_data)
 	_ground_objects_root.visible = false   # mantık düğümleri çizilmez
 	_aircraft.visible = false
 	if SitePlan.is_enabled(view_settings, str(map_data["id"])):
@@ -210,7 +211,8 @@ func _ready() -> void:
 	effects_3d.ground_height = terrain.get_surface
 	# Üs parçaları gerçek ölçektedir (1 birim = 10 m): patlama, alev ve duman küçültülmüş ikinci katmanda çizilir.
 	# Katmanın bir birimi `base_part_effects_unit_m` metre sayılır; ölçek haritanın `unit_m` değerinden türer (§117).
-	_part_scale = float(view_settings.get("base_part_effects_unit_m", 12.0)) / float(map_data.get("unit_m", 10.0))
+	_part_scale = float(view_settings.get("base_part_effects_unit_m", 12.0)) / float(map_data.get("unit_m", 10.0)) \
+			* float(map_data.get("visual_scale", 1.0))
 	part_effects = Effects3D.new()
 	add_child(part_effects)
 	part_effects.setup(_clock, int(map_data["seed"]) + 11)

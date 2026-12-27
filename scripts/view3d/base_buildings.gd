@@ -45,12 +45,25 @@ static func _rescale(value: Variant, by: float) -> void:
 	elif value is Dictionary:
 		for key: Variant in value:
 			var entry: Variant = value[key]
-			if key in ["at", "from", "to"]:
+			if key == "yards":   # beton sahası: [x0, y0, x1, y1]
+				value[key] = entry.map(func(r: Array) -> Array: return r.map(func(v): return float(v) / by))
+			elif key in ["at", "from", "to"]:
 				value[key] = [entry[0] / by, entry[1] / by]
 			elif key == "points":
 				value[key] = entry.map(func(p: Array) -> Array: return [p[0] / by, p[1] / by])
 			else:
 				_rescale(entry, by)
+
+
+## Büyütme payı verilmiş haritanın üs listesi (`map.json › visual_scale`, KURALLAR §211). Sabit boylu ayrıntılar (çit, direk,
+## kamyon, saha boyası) da payla küçülsün diye görünümün kökü payla çarpılır, üslerin `scale` değeri paya bölünür.
+static func shared(list: Array, share: float) -> Array:
+	if is_equal_approx(share, 1.0):
+		return list
+	return list.map(func(site: Dictionary) -> Dictionary:
+		var copy := site.duplicate()
+		copy["scale"] = float(site.get("scale", 1.0)) / share
+		return copy)
 
 
 static func point(at: Array) -> Vector2:

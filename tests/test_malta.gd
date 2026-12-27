@@ -48,16 +48,16 @@ func _init() -> void:
 	for i in 10:
 		await process_frame
 
-	# Tek ölçek kuralı (§204) başka ölçekte: çizim ölçeği 25 / 5 = 5 birim/metre (Girit'te 2,5).
+	# Haritaya özel büyütme payı (§211): 25 × 0,5 / 5 = 2,5 birim/metre; araç uçağa göre Girit'tekiyle aynı boyda.
 	var draw: float = scene._unit_draw("")
-	_check("çizim ölçeği haritadan: 5 birim/metre", is_equal_approx(draw, 5.0), draw)
+	_check("çizim ölçeği haritadan: 2,5 birim/metre (Girit'le aynı)", is_equal_approx(draw, 2.5), draw)
 	var own: Array = scene._air_defenses.filter(func(d): return not d.is_onboard())
 	_check("sekiz kara savunması karada", own.size() == 8 and own.all(func(d): return scene.terrain.get_surface(d.position) > 0.2),
 		own.map(func(d): return [d.instance_id, scene.terrain.get_surface(d.position)]))
 	var tor: Node2D = scene._find_ground_object("tor_luqa")
 	var tor_view: Node3D = scene.target_views[tor.instance_id]
 	_check("Tor-M1 menzili gerçek uzaklık: 12 km = 2400 birim", absf(tor.weapon_range - 2400.0) < 40.0, tor.weapon_range)
-	_check("Tor-M1 Girit'tekinin iki katı birimle çizilir (aynı gerçek boy)", is_equal_approx(tor_view.real_scale, draw / TargetModels.UNIT)
+	_check("Tor-M1 harita ölçeğiyle çizilir", is_equal_approx(tor_view.real_scale, draw / TargetModels.UNIT)
 		and absf(tor_view.get_view_size() - 8.0 / 5.0 * scene._unit_enlarge(tor.target_id)) < 0.01, [tor_view.real_scale, tor_view.get_view_size()])
 	var depot_view: Node3D = scene.target_views["depot_taqali"]
 	var tank: Node3D = scene.scenery.parts["tanks_taqali"][0]
@@ -87,7 +87,57 @@ func _init() -> void:
 		and camps.all(func(spot): return scene.terrain.get_height(spot["position"]) > 1.0), camps.size())
 	var fleet: Array = ["frigate_1", "corvette_1", "carrier_1", "submarine_1"].map(func(id): return scene._find_ground_object(id))
 	_check("dört gemi denizde", fleet.all(func(s): return s != null and scene.terrain.get_surface(s.position) <= 0.0), fleet.map(func(s): return s == null))
+	_check_bases(scene, map, strike)
 	_finish()
+
+
+## Üsler (2.0 MALTA-2, KURALLAR §211).
+func _check_bases(scene: Node, map: Dictionary, strike: Dictionary) -> void:
+	_check("bir hava üssü, iki deniz üssü", map.get("air_bases", []).map(func(b): return b.id) == ["luqa"]
+		and map.get("naval_bases", []).map(func(b): return b.id) == ["grand_harbour", "marsaxlokk"], [])
+	var lengths: Array = map.air_bases[0].runways.map(func(w): return Vector2(w.from[0], w.from[1]).distance_to(Vector2(w.to[0], w.to[1])) * 5.0)
+	_check("Luqa pistleri gerçek boyda: 3364 m ve 2397 m", absf(lengths[0] - 3364.0) < 5.0 and absf(lengths[1] - 2397.0) < 5.0, lengths)
+	var spread := 0.0
+	for way: Dictionary in map.air_bases[0].runways:
+		for i in 21:
+			var at := Vector2(way.from[0], way.from[1]).lerp(Vector2(way.to[0], way.to[1]), i / 20.0)
+			spread = maxf(spread, absf(scene.terrain.get_surface(at) - 15.0))
+	_check("pistler düz zeminde", spread < 0.3, spread)
+	var dry: Array = []
+	var wet: Array = []
+	for site: Dictionary in map.naval_bases:
+		for item: Dictionary in site.buildings:
+			var ground: float = scene.terrain.get_surface(Vector2(item.at[0], item.at[1]))
+			if item.kind != "crane" and ground < 1.0:   # vinçler iskelenin üstündedir
+				dry.append([site.id, item.kind, item.at, ground])
+		for item: Dictionary in site.piers:
+			var tip := Vector2(item.at[0], item.at[1]) + Vector2.UP.rotated(deg_to_rad(float(item.heading_deg))) * float(item.length_m)
+			if scene.terrain.get_surface(tip) > 0.0:
+				wet.append([site.id, item.at])
+		for item: Dictionary in site.ships:
+			if scene.terrain.get_surface(Vector2(item.at[0], item.at[1])) > 0.0:
+				wet.append([site.id, "ship"])
+	_check("liman yapıları karada", dry.is_empty(), dry)
+	_check("iskele uçları ve bağlı gemiler suda", wet.is_empty(), wet)
+	var missing: Array = strike.targets.filter(func(t): return scene._find_ground_object(t.id) == null) if strike.has("targets") else []
+	var bases := ["luqa", "grand_harbour", "marsaxlokk"]
+	var parts: Array = strike.object_spawns.filter(func(s): return bases.has(str(s.get("part", "")).get_slice("/", 0)))
+	var unbuilt: Array = parts.filter(func(s): return (scene._base_part(str(s.part)) == null and not "/runways/" in str(s.part)) or not scene.target_views.has(s.id))
+	_check("25 üs hedefi yapılarına bağlı", missing.is_empty() and parts.size() == 25 and unbuilt.is_empty(), [parts.size(), unbuilt])
+	var yard: Node3D = scene.world.naval_bases.sites["marsaxlokk"].get_node("Yard")
+	var truck: Node3D = scene.world.naval_bases.sites["marsaxlokk"].get_node("PropTruck")
+	_check("beton sahası rıhtımda, üs süsleri Girit'teki boyda", Vector2(yard.global_position.x, yard.global_position.z).distance_to(Vector2(7340, 7117.5)) < 2.0
+		and is_equal_approx(truck.global_transform.basis.get_scale().x, 1.0), [yard.global_position, truck.global_transform.basis.get_scale()])
+	var runway: Array = map.air_bases[0].runways
+	var close: Array = []
+	for spawn: Dictionary in strike.object_spawns + strike.air_defense_spawns:
+		if not spawn.has("position") or str(spawn.get("part", "")).begins_with("luqa/"):
+			continue
+		var p := Vector2(spawn.position[0], spawn.position[1])
+		for w: Dictionary in runway:
+			if Geometry2D.get_closest_point_to_segment(p, Vector2(w.from[0], w.from[1]), Vector2(w.to[0], w.to[1])).distance_to(p) < 80.0:
+				close.append(spawn.id)
+	_check("pistin üstünde birlik yok", close.is_empty(), close)
 
 
 func _finish() -> void:

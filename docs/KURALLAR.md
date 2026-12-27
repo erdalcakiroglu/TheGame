@@ -2865,6 +2865,36 @@ Sivil yerleşim kurulmadı (AGENTS.md); hava ve deniz üsleri bu adımda yok.
 - Kışla ve askerler tek ölçek kuralına (§204) bağlandı: halka uzaklığı, bina boyu, aralık ve devriye yarıçapı araçlarla aynı ölçekle büyür. Eski haritalarda ve Girit'te değer aynı kalır.
 - `tools/map/terrain.py` Windows'ta orman kümesi olan haritada bozuk dosya yazabiliyordu (işçi süreçler betiği yeniden çalıştırıp aynı dosyaya yazıyordu); düzeltildi.
 
-**Bilinen durum.** 5 m/birimde her şey uçağa göre Girit'tekinin iki katı büyük görünür (uçak modeli ölçeğe bağlı değil, §117); 46 km'lik haritada 25 kat büyütülmüş depo ve 10 kat büyütülmüş uçak gemisi adaya göre iri durur. Büyütme katsayısını haritaya göre ayarlamak ayrı bir karardır.
+**Bilinen durum.** 5 m/birimde her şey uçağa göre Girit'tekinin iki katı büyük görünür (uçak modeli ölçeğe bağlı değil, §117); 46 km'lik haritada 25 kat büyütülmüş depo ve 10 kat büyütülmüş uçak gemisi adaya göre iri durur. Bu durum §211 ile giderildi (haritanın büyütme payı 0,5).
 
 Test: `tests/test_malta.gd` (17 denetim).
+
+## 211. Malta üsleri ve haritaya özel büyütme payı (2.0 MALTA-2; kullanıcı onayı, 27 Aralık 2026: gerçek Luqa ölçüsü, Malta'da büyütme yarıya)
+
+**Büyütme payı.** `map.json › visual_scale` (0,2–3; yazılmazsa 1): haritadaki araç, gemi ve pist hedefi katsayıları (`view3d.json › target_visual_scale`) bu payla çarpılır. Malta 0,5.
+
+| Ne | Girit (10 m/birim, pay 1) | Malta (5 m/birim, pay 0,5) |
+|---|---|---|
+| Araç büyütmesi | 25 kat | 12,5 kat |
+| Gemi büyütmesi | 10 kat | 5 kat |
+| Araç çizim ölçeği | 2,5 birim/metre | 2,5 birim/metre |
+
+- Uçak modeli ölçeğe bağlı olmadığı için (§117) hedefler uçağa göre iki haritada aynı boyda görünür.
+- Üs efektleri ve üslerin sabit boylu ayrıntıları (çit, direk, kamyon, saha boyası) da aynı payı izler. Üslerin `scale` değeri gerçek katsayıdır: Luqa 12,5, limanlar 5.
+- Yalnız görüntüdür: menzil, hasar ve isabet kuralları değişmez.
+
+**Üsler.**
+
+| Üs | Kaynak | İçerik |
+|---|---|---|
+| Luqa hava üssü | pist uçları uydu görüntüsünden ölçüldü | Ana pist 3364 m (yön 134°), ikinci pist 2397 m (yön 234°), 5 sığınak, 3 hangar, kule, 3 yakıt tankı, 4 F-16 |
+| Büyük Liman deniz üssü | yer gerçek, yerleşim kurgusal | 3 iskele, 3 vinç, 2 depo, kule, ikmal gemisi |
+| Marsaxlokk deniz üssü | yer gerçek, yerleşim Girit'teki Marathi'den | 2 iskele (biri yakıt), 2 depo, 3 yakıt tankı, ikmal gemisi |
+
+- Luqa'nın ana pisti gerçekte ikinci pistle kesişir. Pist enleri büyütüldüğü için iki pist üst üste binmesin diye ana pistin başı 180 m ileri alındı.
+- Arazi: Luqa çevresi 75 m kotunda düzlendi; Büyük Liman'da rıhtım sahası Üç Şehir burunlarının yerine kuruldu, Marsaxlokk'ta iki kara çıkıntısının ucu iskeleler için denize açıldı (`tools/maps/malta.json › pads`).
+- Harekâta 25 üs hedefi eklendi; toplam 59 hedef. Tor-M1 (Luqa, Büyük Liman), KORKUT (Luqa) ve Abrams bataryası üslerin çevresine taşındı.
+
+**Giderilen hata.** Ölçeği 10 m/birimden farklı haritada deniz üssünün beton sahası (`yards`) yanlış yere çiziliyordu (Girit'te görünmez).
+
+Test: `tests/test_malta.gd` (25 denetim).

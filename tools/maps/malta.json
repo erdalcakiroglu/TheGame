@@ -1,133 +1,229 @@
 {
-  "id": "malta",
-  "package": "content/malta_v1",
-  "unit_m": 5,
-  "projection": {
-    "proj": "tmerc",
-    "lat_0": 35.94,
-    "lon_0": 14.38
+ "id": "malta",
+ "package": "content/malta_v1",
+ "unit_m": 5,
+ "projection": {
+  "proj": "tmerc",
+  "lat_0": 35.94,
+  "lon_0": 14.38
+ },
+ "origin_m": [
+  -23040,
+  23040
+ ],
+ "size_units": [
+  9216,
+  9216
+ ],
+ "docs": "docs/malta",
+ "peak_m": [
+  235,
+  290
+ ],
+ "surface": {
+  "sand_below_m": 4,
+  "sand_slope": [
+   0.1,
+   0.28
+  ],
+  "shore_rock": {
+   "below_m": 30,
+   "slope": [
+    0.16,
+    0.4
+   ]
   },
-  "origin_m": [
-    -23040,
-    23040
+  "rock_slope": [
+   0.35,
+   1.4
   ],
-  "size_units": [
-    9216,
-    9216
+  "rock_height_m": [
+   900,
+   300
   ],
-  "docs": "docs/malta",
-  "peak_m": [
-    235,
-    290
-  ],
-  "surface": {
-    "sand_below_m": 4,
-    "sand_slope": [
-      0.1,
-      0.28
-    ],
-    "shore_rock": {
-      "below_m": 30,
-      "slope": [
-        0.16,
-        0.4
-      ]
-    },
-    "rock_slope": [
-      0.35,
-      1.4
-    ],
-    "rock_height_m": [
-      900,
-      300
-    ],
-    "paint": {
-      "seed": 11,
-      "patch_units": 100,
-      "moisture_units": 400,
-      "shade": [
-        0.92,
-        0.22
-      ],
-      "shade_blue": 0.96,
-      "dry": [
-        1.04,
-        0.83,
-        0.69
-      ],
-      "damp": [
-        0.64,
-        0.91,
-        0.84
-      ],
-      "valley_m": [
-        15,
-        110
-      ],
-      "snow_m": [
-        5000,
-        6000
-      ],
-      "snow_slope": [
-        0.95,
-        1.7
-      ],
-      "forest_dark": 0.42
-    },
-    "ramp_m": [
-      0,
-      4,
-      30,
-      80,
-      150,
-      260
-    ],
-    "tone": [
-      [
-        222,
-        214,
-        190
-      ],
-      [
-        246,
-        230,
-        198
-      ],
-      [
-        244,
-        224,
-        190
-      ],
-      [
-        232,
-        222,
-        192
-      ],
-      [
-        216,
-        215,
-        194
-      ],
-      [
-        230,
-        222,
-        196
-      ]
-    ]
+  "paint": {
+   "seed": 11,
+   "patch_units": 100,
+   "moisture_units": 400,
+   "shade": [
+    0.92,
+    0.22
+   ],
+   "shade_blue": 0.96,
+   "dry": [
+    1.04,
+    0.83,
+    0.69
+   ],
+   "damp": [
+    0.64,
+    0.91,
+    0.84
+   ],
+   "valley_m": [
+    15,
+    110
+   ],
+   "snow_m": [
+    5000,
+    6000
+   ],
+   "snow_slope": [
+    0.95,
+    1.7
+   ],
+   "forest_dark": 0.42
   },
-  "forests": {
-    "seed": 9,
-    "count": 14,
-    "discs": 4,
-    "radius": [
-      50,
-      110
-    ],
-    "height_m": [
-      15,
-      220
-    ],
-    "max_slope": 0.4,
-    "keep": 300
+  "ramp_m": [
+   0,
+   4,
+   30,
+   80,
+   150,
+   260
+  ],
+  "tone": [
+   [
+    222,
+    214,
+    190
+   ],
+   [
+    246,
+    230,
+    198
+   ],
+   [
+    244,
+    224,
+    190
+   ],
+   [
+    232,
+    222,
+    192
+   ],
+   [
+    216,
+    215,
+    194
+   ],
+   [
+    230,
+    222,
+    196
+   ]
+  ]
+ },
+ "forests": {
+  "seed": 9,
+  "count": 14,
+  "discs": 4,
+  "radius": [
+   50,
+   110
+  ],
+  "height_m": [
+   15,
+   220
+  ],
+  "max_slope": 0.4,
+  "keep": 300
+ },
+ "base_layouts": [
+  "tools/base/layouts/malta/luqa.json"
+ ],
+ "pads": [
+  {
+   "at": [
+    6660,
+    6719
+   ],
+   "heading_deg": 133.9,
+   "half": [
+    405,
+    220
+   ],
+   "height": 15,
+   "blend": 120
+  },
+  {
+   "at": [
+    6248,
+    6519
+   ],
+   "heading_deg": 234,
+   "half": [
+    265,
+    75
+   ],
+   "height": 15,
+   "blend": 100
+  },
+  {
+   "at": [
+    7085,
+    5712
+   ],
+   "heading_deg": 90,
+   "half": [
+    125,
+    58
+   ],
+   "height": 0,
+   "blend": 14
+  },
+  {
+   "at": [
+    7540,
+    7135
+   ],
+   "heading_deg": 90,
+   "half": [
+    140,
+    110
+   ],
+   "height": 0,
+   "blend": 20
+  },
+  {
+   "at": [
+    7090,
+    5830
+   ],
+   "heading_deg": 90,
+   "half": [
+    145,
+    60
+   ],
+   "height": 2.5,
+   "blend": 24
+  },
+  {
+   "at": [
+    7335,
+    7118
+   ],
+   "heading_deg": 90,
+   "half": [
+    65,
+    138
+   ],
+   "height": 2.5,
+   "blend": 24
+  },
+  {
+   "at": [
+    7080,
+    5908
+   ],
+   "heading_deg": 90,
+   "half": [
+    45,
+    18
+   ],
+   "height": 2.5,
+   "blend": 20
   }
+ ]
 }
