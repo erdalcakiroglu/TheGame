@@ -161,6 +161,9 @@ import paint  # noqa: E402  (zemin rengi ve kar, KURALLAR §139–§140)
 import peaks  # noqa: E402
 
 if __name__ == "__main__":
+    # Windows'ta işçi süreçler ana betiği yeniden içe aktarır; bu betik korumasız olduğu için her işçi araziyi
+    # baştan pişirip aynı dosyaya yazardı (yarış, bozuk terrain.bin). Yol gizlenince işçiler yalnız paint modülünü yükler.
+    del sys.modules["__main__"].__file__
     print(peaks.peaks(field, config), "samples raised")
     print(paint.paint(field, config), "regions painted")
 field.save(dest)

@@ -1,0 +1,10 @@
+{
+  "name": "Malta",
+  "views": {
+    "overview": "Malta",
+    "gozo": "Gozo",
+    "dingli": "Dingli Cliffs",
+    "grand_harbour": "Grand Harbour",
+    "base": "UAV base"
+  }
+}

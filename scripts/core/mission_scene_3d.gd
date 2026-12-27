@@ -88,6 +88,7 @@ var _part_scale := 1.0
 var target_views := {}        # instance_id -> GroundTargetView
 var onboard_views := {}       # gemideki savunmanın instance_id -> OnboardDefenseView (KURALLAR §67)
 var camp_spots: Array = []    # hedeflerin çevresindeki kışla ve yatakhaneler (CampLayout)
+var _camp_scale := 1.0        # kışla ve askerin çizim ölçeği: araçlarla aynı (§204); eski haritada model_scale
 var roads: RefCounted = null       # RoadPlanner; haritada yol yoksa null (KURALLAR §91)
 var traffic: Node3D = null         # RoadTraffic
 var scenery: Node3D = null         # SceneryView: tank ve topçu bataryaları (KURALLAR §93)
@@ -174,10 +175,21 @@ func _ready() -> void:
 	view_settings = AltitudeSystem.for_aircraft(view_settings, catalog.get_aircraft(_aircraft.aircraft_id)["altitude"], _unit_m)
 	_view_settings = view_settings
 	# Binalar dünya kurulmadan yerleşir: ağaçlar bina yerlerinden de temizlenir.
-	camp_spots = CampLayout.plan(terrain, _ground_objects, _view_settings["camp"], float(_view_settings["model_scale"]))
+	# Paket haritasında yükseklik arazi yüklenince okunabilir: kışlalar dünya kurulduktan sonra yerleşir, ağaçlar
+	# önceden hedefin çevresindeki halkadan temizlenir (§210). Kışla ve asker de araç ölçeğiyle çizilir (§204).
+	var late_camps: bool = map_data.has("terrain_path")
+	_camp_scale = _unit_draw("")
+	var camp_ratio := _camp_scale / float(_view_settings["model_scale"])
+	if not late_camps:
+		camp_spots = CampLayout.plan(terrain, _ground_objects, _view_settings["camp"], _camp_scale, camp_ratio)
 	_plan_roads(mission_data, str(map_data["id"]))
+	var discs := _clear_discs(mission_data)
+	if late_camps:
+		discs.append_array(CampLayout.clearing(_ground_objects, _view_settings["camp"], _camp_scale, camp_ratio))
 	world.build(terrain, map_data, _view_settings,
-		_ground_objects.map(func(o): return o.position) + camp_spots.map(func(spot): return spot["position"]), _clear_discs(mission_data))
+		_ground_objects.map(func(o): return o.position) + camp_spots.map(func(spot): return spot["position"]), discs)
+	if late_camps:
+		camp_spots = CampLayout.plan(terrain, _ground_objects, _view_settings["camp"], _camp_scale, camp_ratio)
 	if map_data.has("terrain_path") and terrain.dem == null:
 		_clock.set_speed(0.0)
 		_clock = null
@@ -1275,10 +1287,8 @@ func _setup_targets() -> void:
 			view.span_gap(terrain, object.get_visual_size())
 			if object.is_moving():
 				view.setup_motion(terrain)
-			view.setup_buildings(camp_spots.filter(func(spot): return spot["target"] == object.instance_id),
-				float(_view_settings["model_scale"]))
-			view.setup_soldiers(terrain, object.get_soldier_count(), _view_settings["soldiers"],
-				float(_view_settings["model_scale"]), camp_spots)
+			view.setup_buildings(camp_spots.filter(func(spot): return spot["target"] == object.instance_id), _camp_scale)
+			view.setup_soldiers(terrain, object.get_soldier_count(), _view_settings["soldiers"], _camp_scale, camp_spots)
 			if view.response != null:
 				view.response.alarm_started.connect(_sound_alarm.bind(view))
 		# Soğuk cisimler (köprü gibi motoru, insanı olmayan yapılar) bütünüyle soğuk kalır.

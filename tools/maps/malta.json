@@ -1,0 +1,133 @@
+{
+  "id": "malta",
+  "package": "content/malta_v1",
+  "unit_m": 5,
+  "projection": {
+    "proj": "tmerc",
+    "lat_0": 35.94,
+    "lon_0": 14.38
+  },
+  "origin_m": [
+    -23040,
+    23040
+  ],
+  "size_units": [
+    9216,
+    9216
+  ],
+  "docs": "docs/malta",
+  "peak_m": [
+    235,
+    290
+  ],
+  "surface": {
+    "sand_below_m": 4,
+    "sand_slope": [
+      0.1,
+      0.28
+    ],
+    "shore_rock": {
+      "below_m": 30,
+      "slope": [
+        0.16,
+        0.4
+      ]
+    },
+    "rock_slope": [
+      0.35,
+      1.4
+    ],
+    "rock_height_m": [
+      900,
+      300
+    ],
+    "paint": {
+      "seed": 11,
+      "patch_units": 100,
+      "moisture_units": 400,
+      "shade": [
+        0.92,
+        0.22
+      ],
+      "shade_blue": 0.96,
+      "dry": [
+        1.04,
+        0.83,
+        0.69
+      ],
+      "damp": [
+        0.64,
+        0.91,
+        0.84
+      ],
+      "valley_m": [
+        15,
+        110
+      ],
+      "snow_m": [
+        5000,
+        6000
+      ],
+      "snow_slope": [
+        0.95,
+        1.7
+      ],
+      "forest_dark": 0.42
+    },
+    "ramp_m": [
+      0,
+      4,
+      30,
+      80,
+      150,
+      260
+    ],
+    "tone": [
+      [
+        222,
+        214,
+        190
+      ],
+      [
+        246,
+        230,
+        198
+      ],
+      [
+        244,
+        224,
+        190
+      ],
+      [
+        232,
+        222,
+        192
+      ],
+      [
+        216,
+        215,
+        194
+      ],
+      [
+        230,
+        222,
+        196
+      ]
+    ]
+  },
+  "forests": {
+    "seed": 9,
+    "count": 14,
+    "discs": 4,
+    "radius": [
+      50,
+      110
+    ],
+    "height_m": [
+      15,
+      220
+    ],
+    "max_slope": 0.4,
+    "keep": 300
+  }
+}

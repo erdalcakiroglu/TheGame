@@ -2828,3 +2828,43 @@ Tor-M1, S-300 ve Patriot'ta ağız noktası modelde elle ölçülmüş olarak du
 **Ölçülü ağız (`launchers` › `mouth_m`).** Tor-M1 `[0, 1.58, 0]`, S-300 `[0, 6.9, 1.19]`, Patriot `[0, 4.65, 2.36]`: parçanın ekseninden metre. Verilirse yön (`mouth`) yerine bu nokta kullanılır.
 
 Kodda kalan: adsız küçük parçaların (kod çizimi modellerde teker, tüp gibi) sırası ve model dosyası bulunamazsa kullanılan yedek çizimler.
+
+## 210. Malta haritası ve deneme harekâtı (2.0 MALTA-1; kullanıcı kararı, 27 Aralık 2026: "Malta adasının benzeri bir harita oluşturalım, testlerimizi yapalım")
+
+Amaç: ortak araç yapısını (§204–§209) Girit'ten farklı ölçekte, gerçek bir haritada sınamak.
+
+**Harita (`content/malta_v1`).**
+
+| Özellik | Değer |
+|---|---|
+| Kaynak | Copernicus GLO-30 ölçülmüş yükseklik (Girit ile aynı yol, `docs/HARITA_REHBERI.md`) |
+| Ölçek | 5 m/birim (Girit 10) |
+| Boy | 9216 × 9216 birim = 46 × 46 km; Malta, Gozo, Comino ve Filfla |
+| En yüksek nokta | 251,8 m (gerçek: Ta' Dmejrek 253 m) |
+| İzdüşüm merkezi | 35,94° K, 14,38° D |
+| İHA ana üssü | güneybatı köşesinde kurgusal adacık, konum [1400, 8100], pist yönü 060° (Malta'ya doğru) |
+| Bitki yoğunluğu | 0,6; 14 orman kümesi (Malta'nın %4'ü ormanlık) |
+
+Sivil yerleşim kurulmadı (AGENTS.md); hava ve deniz üsleri bu adımda yok.
+
+**Görevler.** `malta_recon_v1` serbest uçuş (üsten kalkış). `malta_strike_v1` "Malta Harekâtı": üs parçası yok, bütün birlikler yeni tek `units` listesiyle yazıldı (§206). Ödül çarpanı 2.
+
+| Aile | Birlikler |
+|---|---|
+| Hava savunması (8) | Tor-M1: Luqa, Büyük Liman, Gozo · HİSAR-A+: Rabat · KORKUT: Luqa, Hal Far · SUNGUR: Dingli, Mellieħa |
+| Kara birliği (8) | Tank: Ta' Qali (Leopard), Luqa (Abrams), Gozo (M60) · Top: Mellieħa, Hal Far · Piyade: Dingli, Marsaxlokk, Mġarr |
+| Genel hedef (7) | Radar: Dingli, Gozo · Komuta merkezi: Rabat · Depo: Hal Far, Ta' Qali · THAAD: Mosta · Konvoy: ada ortası |
+| Gemi (4) | Fırkateyn (kuzeydoğu kıyısı), korvet (Gozo kanalı), uçak gemisi (güneydoğu), denizaltı (güney) |
+
+- Uzun menzilli sistemler (S-300 150 km, Patriot 100 km, SAMP/T, SİPER, HİSAR-O+ 40 km) bilerek konmadı: harita 46 km olduğu için ana üssü kalkışta menzile alırlardı. En uzun menzilli kara savunması HİSAR-A+ (15 km); ana üs hiçbirinin menzilinde değil.
+- Konumlar gerçek yerlerin yakınındaki en düz noktalara oturtuldu (ölçülmüş yükseklikten); birlikler arası en az 320 birim.
+
+**Bu haritanın bulduğu ve giderilen hatalar.**
+
+- Kışlalar paket haritasında arazi yüklenmeden planlanıyordu (Girit'te kışlalı hedef olmadığı için görünmemişti); yükseklik okunamıyor, betik hatası veriyordu. Paket haritasında kışlalar artık arazi yüklendikten sonra yerleşir; ağaçlar önceden hedefin çevresindeki halkadan temizlenir.
+- Kışla ve askerler tek ölçek kuralına (§204) bağlandı: halka uzaklığı, bina boyu, aralık ve devriye yarıçapı araçlarla aynı ölçekle büyür. Eski haritalarda ve Girit'te değer aynı kalır.
+- `tools/map/terrain.py` Windows'ta orman kümesi olan haritada bozuk dosya yazabiliyordu (işçi süreçler betiği yeniden çalıştırıp aynı dosyaya yazıyordu); düzeltildi.
+
+**Bilinen durum.** 5 m/birimde her şey uçağa göre Girit'tekinin iki katı büyük görünür (uçak modeli ölçeğe bağlı değil, §117); 46 km'lik haritada 25 kat büyütülmüş depo ve 10 kat büyütülmüş uçak gemisi adaya göre iri durur. Büyütme katsayısını haritaya göre ayarlamak ayrı bir karardır.
+
+Test: `tests/test_malta.gd` (17 denetim).

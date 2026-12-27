@@ -263,6 +263,14 @@ Bağımsız geliştirme başlığı (27 Aralık 2026). Kapsam: gerçek ölçekli
 - [x] 4. Tek yerleştirme şeması: görev dosyasında tek `units` listesi; eski listeler okunmaya devam eder; üs parçası olmayan taarruz haritası geçerli (KURALLAR §206)
 - [x] 5. Eksik davranışlar: kalan savunmalarda fırlatma noktası ve atış alevi; tank ve topta kademeli yanık (KURALLAR §207). Fırlatma tanımları veride (`units.json` › `launchers`, §208). Hasar sıraları ve ölçülü ağız noktaları da veride (§209)
 
+## 2.0 MALTA – ikinci gerçek ölçekli harita
+
+Bağımsız geliştirme başlığı (27 Aralık 2026). Amaç: ortak araç yapısını farklı ölçekte sınamak. Ayrıntı: KURALLAR §210.
+
+- [x] 1. Arazi (Copernicus, 5 m/birim, 46 × 46 km), İHA üssü, serbest uçuş paketi, yalnız `units` listesiyle deneme harekâtı
+- [ ] 2. Hava üssü (Luqa) ve deniz üsleri (Büyük Liman, Marsaxlokk): uydu görüntüsünden ölçüm
+- [ ] 3. Yollar ve köprüler; oynanış testi ve denge
+
 ## HUD 2.0 – Flight Interface Redesign
 
 Bağımsız geliştirme başlığı (kullanıcı kararı, 24 Aralık 2026). Kaynak: `UAV_STRIKE_HUD_2.0/` (tasarım belgesi ve üç maket); kurallar KURALLAR §184–§186. İlke: mevcut oyun işlevleri ve kayıt uyumluluğu korunur; maketlerde olmayan bileşenlerin nihai yerleşimi güncel maketler gelince yapılır.

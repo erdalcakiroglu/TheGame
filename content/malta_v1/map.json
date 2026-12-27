@@ -1,0 +1,88 @@
+{
+ "entry": [
+  2400,
+  7500
+ ],
+ "seed": 5207,
+ "unit_m": 5,
+ "views": [
+  {
+   "id": "overview",
+   "at": [
+    4608,
+    4608
+   ],
+   "distance": 5400,
+   "pitch_deg": 82,
+   "yaw_deg": 0
+  },
+  {
+   "id": "gozo",
+   "at": [
+    1900,
+    1950
+   ],
+   "distance": 900,
+   "pitch_deg": 20,
+   "yaw_deg": -30
+  },
+  {
+   "id": "dingli",
+   "at": [
+    4300,
+    5900
+   ],
+   "distance": 700,
+   "pitch_deg": 16,
+   "yaw_deg": 40
+  },
+  {
+   "id": "grand_harbour",
+   "at": [
+    6850,
+    5300
+   ],
+   "distance": 600,
+   "pitch_deg": 22,
+   "yaw_deg": -140
+  },
+  {
+   "id": "base",
+   "distance": 1150,
+   "pitch_deg": 27,
+   "yaw_deg": 75
+  }
+ ],
+ "base": {
+  "position": [
+   1400,
+   8100
+  ],
+  "runway_heading_deg": 60,
+  "island": {
+   "radii": [
+    660,
+    520
+   ],
+   "center_back": 270,
+   "base_m": 20,
+   "hill_m": 80,
+   "coast_noise": 0.14,
+   "seed": 7,
+   "detail": [
+    [
+     20,
+     45
+    ],
+    [
+     8,
+     22
+    ],
+    [
+     3,
+     9
+    ]
+   ]
+  }
+ }
+}

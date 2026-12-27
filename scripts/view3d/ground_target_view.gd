@@ -121,11 +121,11 @@ func setup_soldiers(terrain: RefCounted, count: int, settings: Dictionary, scale
 		return
 	soldiers = SoldierGroup.new()
 	add_child(soldiers)
-	soldiers.setup(terrain, target.get_visual_size(), count, settings, scale_factor, obstacles)
+	soldiers.setup(terrain, target.get_visual_size() * unit_scale, count, settings, scale_factor, obstacles)
 	if target.get_shape() in ["depot", "command", "radar", "airfield"] and not target.is_moving():
 		response = preload("res://scripts/view3d/camp_response.gd").new()
 		add_child(response)
-		response.setup(terrain, soldiers, target.get_visual_size())
+		response.setup(terrain, soldiers, target.get_visual_size() * unit_scale)
 	if shown_state >= 1:
 		raise_alarm(shown_state)
 

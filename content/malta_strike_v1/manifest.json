@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "kind": "mission",
+  "id": "malta_strike",
+  "version": 1,
+  "files": {
+    "locales/en.json": "8f3cd6a776ea54a6f2bf86922895fb300f0f99b75968fab47fcef4f3c57115af",
+    "locales/tr.json": "7b9f2c8708ffef781605b44d8020a06ed723729a9c51007c65dfe747dd99bdee",
+    "mission.json": "588743488ae9e204c33ea6f33f8286e2cbebceaa1437ff94722299755f164a93"
+  }
+}

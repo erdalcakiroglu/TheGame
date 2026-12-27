@@ -1,0 +1,10 @@
+{
+  "name": "Malta",
+  "views": {
+    "overview": "Malta",
+    "gozo": "Gozo",
+    "dingli": "Dingli kayalıkları",
+    "grand_harbour": "Büyük Liman",
+    "base": "İHA üssü"
+  }
+}

@@ -94,7 +94,11 @@ func _new_save() -> void:
 ## Günlük kredi (KURALLAR §72): o takvim gününde ilk açılışta verilir, kaydedilir, bildirilir; ikinci açılışta verilmez.
 func _girit_flight() -> void:
 	var before := FileAccess.get_file_as_string(SAVE)
-	current_scene.menu_buttons["explore"].pressed.emit()
+	var opener: Control = current_scene
+	opener.menu_buttons["explore"].pressed.emit()
+	await process_frame
+	if current_scene == opener and opener.map_picker.visible:   # birden çok harita kurulu: seçim penceresinden Girit
+		opener.map_picker.cards["girit"].pressed.emit()
 	for i in 60:
 		await process_frame
 		if current_scene != null and current_scene.name == "MapExplorer":
@@ -312,7 +316,7 @@ func _routing() -> void:
 ## Harita seçimi (KURALLAR §119): tek haritada satır doğrudan açar; iki haritada seçim penceresi açılır.
 func _map_picker() -> void:
 	var menu: Control = await _open_menu()
-	_check("tek haritada satırda harita adı", menu.menu_buttons["explore"].text == "Girit · Serbest Uçuş" and not menu.map_picker.visible,
+	_check("birden çok harita kuruluyken satır genel adla, pencere kapalı", menu.menu_buttons["explore"].text == "Serbest Uçuş" and not menu.map_picker.visible,
 		menu.menu_buttons["explore"].text)
 	var both := CatalogLoader.new()
 	both.load_all(CatalogLoader.DEFAULT_PATHS, ["res://content", "res://tests/fixtures/content"])
@@ -320,7 +324,8 @@ func _map_picker() -> void:
 	menu._on_item("explore")
 	await process_frame
 	var picker: Control = menu.map_picker
-	_check("iki haritada seçim penceresi açılır", picker.visible and picker.cards.keys() == ["girit", "meis"], picker.cards.keys())
+	_check("seçim penceresi kurulu bütün haritaları gösterir", picker.visible and picker.cards.keys() == ["girit", "malta", "meis"], picker.cards.keys())
+	_check("Malta kartı 46 × 46 km", picker.cards.has("malta") and picker.cards["malta"].find_children("", "Label", true, false)[1].text == "46 × 46 km", null)
 	if not picker.cards.has("meis"):
 		return
 	var card: Button = picker.cards["meis"]

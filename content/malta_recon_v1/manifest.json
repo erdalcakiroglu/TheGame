@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "kind": "mission",
+  "id": "malta_recon",
+  "version": 1,
+  "files": {
+    "locales/en.json": "e23b40239bb62ef5135ee9a6e7fd0004eaed83d9b67be2c4578b552f17c9d084",
+    "locales/tr.json": "4ab4cf40158caa95886074e5bd3821f653dbb3acbb32f45538a0c2f310e6bc82",
+    "mission.json": "d727637bf3a07d395ef427cca79a7c71437351b420c76f83916f8706ef028ba6"
+  }
+}

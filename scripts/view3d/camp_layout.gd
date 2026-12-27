@@ -12,11 +12,17 @@ const FOOTPRINT := {"barracks": Vector2(16.0, 5.6), "dormitory": Vector2(13.0, 6
 
 ## objects: yer nesneleri (hedefler ve savunmalar). Dönen her öğe:
 ## {target: instance_id, kind, position: Vector2, yaw, floor, bottom, radius}
-static func plan(terrain: RefCounted, objects: Array, settings: Dictionary, scale_factor: float) -> Array:
+## ratio: hedeflerin çizim büyütmesi (gerçek ölçekli haritada araç ölçeği / eski model ölçeği; eski haritada 1).
+static func plan(terrain: RefCounted, objects: Array, settings: Dictionary, scale_factor: float, ratio := 1.0) -> Array:
+	if ratio != 1.0:   # halka, aralık ve basamak payı hedefle birlikte büyür
+		settings = settings.duplicate()
+		settings["spacing"] = float(settings["spacing"]) * ratio
+		settings["max_step"] = float(settings["max_step"]) * ratio
+		settings["size_ratio"] = ratio
 	var placed: Array = []
 	for object in objects:
 		var kinds: Array = object.get_buildings()
-		var size: float = object.get_visual_size()
+		var size: float = object.get_visual_size() * ratio
 		for k in kinds.size():
 			var kind := str(kinds[k])
 			var foot: Vector2 = FOOTPRINT[kind] * scale_factor
@@ -36,6 +42,21 @@ static func plan(terrain: RefCounted, objects: Array, settings: Dictionary, scal
 	return placed
 
 
+## Kışlaların kurulabileceği halka: yerleri belli olmadan önce ağaçsız bırakılacak daireler ([merkez, yarıçap, "camp"]).
+static func clearing(objects: Array, settings: Dictionary, scale_factor: float, ratio := 1.0) -> Array:
+	var discs: Array = []
+	var outer := 0.0
+	for ring in settings["rings"]:
+		outer = maxf(outer, float(ring))
+	for object in objects:
+		var reach := 0.0
+		for kind in object.get_buildings():
+			reach = maxf(reach, (FOOTPRINT[str(kind)] as Vector2).length() * scale_factor)
+		if reach > 0.0:
+			discs.append([object.position, object.get_visual_size() * ratio * outer + reach, "camp"])
+	return discs
+
+
 static func _try(terrain: RefCounted, object: Node2D, size: float, ring: float, foot: Vector2, angle: float,
 		objects: Array, placed: Array, settings: Dictionary) -> Dictionary:
 	var radius := foot.length() / 2.0
@@ -43,7 +64,7 @@ static func _try(terrain: RefCounted, object: Node2D, size: float, ring: float, 
 	if center.distance_to(terrain.base_position) < float(settings["base_clearance"]):
 		return {}
 	for other in objects:
-		if other != object and center.distance_to(other.position) < other.get_visual_size() * 2.3 + radius:
+		if other != object and center.distance_to(other.position) < other.get_visual_size() * float(settings.get("size_ratio", 1.0)) * 2.3 + radius:
 			return {}
 	for spot in placed:
 		if center.distance_to(spot["position"]) < radius + float(spot["radius"]) + float(settings["spacing"]):
