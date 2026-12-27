@@ -75,7 +75,7 @@ func get_launch_point() -> Vector3:
 			break
 	var caps: Array = pack.get_meta("caps", [])
 	if caps.is_empty():
-		return pack.to_global(pack.get_meta("muzzle"))
+		return TargetModels.mouth_point(pack)
 	# Kapaklı kanister (S-300, §158): sıradaki kanisterin kapağı fırlar, füze o kanisterin ağzından çıkar. Dört kanister
 	# boşalınca araç yeniden doldurulur (yalnız görüntü; atış kuralı bundan etkilenmez).
 	var state: Dictionary = _packs.get(pack, {"fired": 0, "reload": -1.0})
@@ -122,6 +122,11 @@ func _update_canisters(game_delta: float) -> void:
 
 
 ## Füze dik mi çıkar (dik kanisterli fırlatıcı): yol yay çizer, çıkış dumanı yukarı gider.
+## Füze çıkarken ağızda parlama ve duman olur mu (kanisterli ve tüplü fırlatıcılar; top değil).
+func has_launch_blast() -> bool:
+	return bool(_model.get_meta("launch_blast", false))
+
+
 func is_vertical_launch() -> bool:
 	return bool(_model.get_meta("vertical_launch", false))
 

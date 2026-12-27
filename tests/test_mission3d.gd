@@ -844,6 +844,7 @@ func _defense(catalog: RefCounted) -> void:
 	_check("sağlam uçak tütmez", effects.count("smoke") == smokes, effects.count("smoke"))
 	aircraft.hp = int(aircraft.max_hp * 0.3)
 	scene._on_defense_effect({"defense_id": "defense_01", "hit": true})
+	smokes = effects.count("smoke")   # fırlatıcının ağzındaki duman uçağın dumanı değildir (§207)
 	scene._update_damage_trail(0.5)
 	_check("isabet görüntüde varmadan duman ve iz çıkmaz", effects.count("smoke") == smokes and scene.shown_health == 1.0
 		and scene.aircraft_view.get_damage_hits().is_empty(), scene.shown_health)

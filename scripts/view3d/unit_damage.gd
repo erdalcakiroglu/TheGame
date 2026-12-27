@@ -5,6 +5,7 @@ extends RefCounted
 
 const Texts := preload("res://scripts/core/texts.gd")
 const Models := preload("res://scripts/view3d/models.gd")
+const TargetModels := preload("res://scripts/view3d/target_models.gd")
 
 const BURNT := Color("2b2826")               # yanmış gövde rengi
 const DESTROYED_TINT := Color(1.0, 0.55, 0.45)   # imha edilmiş hedefin yazısı
@@ -40,6 +41,28 @@ static func char_meshes(meshes: Array) -> void:
 	var burnt := Models.material(BURNT, 1.0)
 	for mesh: MeshInstance3D in meshes:
 		mesh.material_override = burnt
+
+
+## Kademeli yanık (§207): hasar durumu ilerledikçe aracın boyası kararır (yer aracı malzemesinin `wear` payı; kod
+## çizimi savunma modelleriyle aynı tablo). Malzeme araca özel kopyalanır: aynı ağı paylaşan öbür araçlar etkilenmez.
+## Durum 0'da (onarılmış ya da hiç vurulmamış) kopyalar kaldırılır.
+static func wear_meshes(meshes: Array, state_index: int) -> void:
+	var wear: float = TargetModels.WEAR[clampi(state_index, 0, TargetModels.WEAR.size() - 1)]
+	for mesh: MeshInstance3D in meshes:
+		if mesh.mesh == null:
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var source := mesh.mesh.surface_get_material(surface) as ShaderMaterial
+			if source == null or source.shader != TargetModels.KIT:
+				continue
+			if state_index <= 0:
+				mesh.set_surface_override_material(surface, null)
+				continue
+			var own := mesh.get_surface_override_material(surface) as ShaderMaterial
+			if own == null:
+				own = source.duplicate()
+				mesh.set_surface_override_material(surface, own)
+			own.set_shader_parameter("wear", wear)
 
 
 ## Yanan araç: süspansiyonu çöker, yana yatar.

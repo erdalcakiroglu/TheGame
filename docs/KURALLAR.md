@@ -2757,3 +2757,27 @@ Kurallar:
 - Tank ve top bataryalarındaki tek tek araç hedeflerinin yeri, görünümle aynı ölçek kuralından (§204) gelir; harita ölçeği değişince birlikte kayar.
 - Girit'in görev dosyası bilerek çevrilmedi: dosya özeti görev parmak izine girdiği için değişmesi süren harekât kayıtlarını geçersiz kılabilir. Test, Girit'in yeni şemayla yazılınca aynı listeleri verdiğini doğrular (`tests/test_units.gd`).
 - Üs parçaları (pist, hangar, liman yapıları) bu yapının dışındadır; haritaya özgü kalır.
+
+## 207. Ortak araç yapısı, 5. adım: fırlatma ağzı ve kademeli yanık (27 Aralık 2026)
+
+Yalnız görüntüdür; atış ve hasar kuralları değişmedi.
+
+**Fırlatma ağzı.** Önceden yalnız S-300 ve Patriot'un füzesi kendi kanisterinden çıkıyordu; öbür savunmalarda füze aracın üstündeki direk noktasından çıkıyordu. Artık her kara savunmasında füzenin çıktığı parça modelde işaretlidir (`muzzle`):
+
+| Savunma | Füzenin çıktığı yer | Çıkış | Ağızda parlama ve duman |
+|---|---|---|---|
+| KORKUT | iki silah aracının namlu ucu (sırayla) | hedefe doğru | yok (top) |
+| SUNGUR | kuledeki tüplerin ağzı | hedefe doğru | var |
+| HİSAR-A+ | iki kanister bloğunun tepesi (sırayla) | dik | var |
+| HİSAR-O+ | kanister bloğunun tepesi | dik | var |
+| SİPER | eğik kalkan bloğun üst ucu | hedefe doğru | var |
+| SAMP/T | dik bloğun tepesi | dik | var |
+| Tor-M1 | kule tavanındaki kapaklar | dik | var |
+| S-300, Patriot | değişmedi (§158) | | |
+
+- Ağız noktası elle ölçülmez: işaret bir yöndür ("yukarı bakan yüz", "öne bakan yüz") ve nokta modelin ağlarından hesaplanır (`TargetModels.mouth_point`). Blok dikilirken ağız da onunla yükselir. Yeni bir fırlatıcı eklerken tek satır yeter.
+- Yıkılan fırlatıcı ateş etmez; hepsi yıkıldıysa eski direk noktası kullanılır (değişmedi).
+
+**Kademeli yanık.** Tank, obüs ve zırhlı araç önceden imha edilene kadar boyası hiç bozulmadan duruyordu (yalnız duman vardı). Artık hasar durumu ilerledikçe boya kararır; pay, savunma modelleriyle aynı tablodan gelir (durum 1–4: 0,12 / 0,24 / 0,38 / 0,52). İmhada eskisi gibi tamamen kararır, süspansiyonu çöker ve yana yatar. Kararma araca özeldir; aynı bataryadaki sağlam araçlar etkilenmez (`UnitDamage.wear_meshes`).
+
+Test: `tests/test_launch_points.gd` (23 denetim).

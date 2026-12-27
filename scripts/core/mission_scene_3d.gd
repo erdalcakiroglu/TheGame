@@ -1716,7 +1716,7 @@ func _on_defense_effect(result: Dictionary) -> void:
 		var shape: String = view.get_missile_shape() if view.has_method("get_missile_shape") else ""
 		var vertical: bool = view.has_method("is_vertical_launch") and view.is_vertical_launch()
 		effects_3d.launch(launch, aim.call(), _defense_flight_time(), func(): pass, aim, false, 65.0 if naval or vertical else 0.0, shape)
-		if shape != "":   # kanisterden çıkan füze: ağızda parlama ve duman
+		if shape != "" or (view.has_method("has_launch_blast") and view.has_launch_blast()):   # ağızda parlama ve duman
 			effects_3d.launch_blast(launch, Vector3.UP if vertical else (aim.call() - launch).normalized())
 	_cues.after(_defense_flight_time(), func():
 		if hit:

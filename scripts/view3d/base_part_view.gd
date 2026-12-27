@@ -176,6 +176,8 @@ func show_damage(state_index: int, hp: int) -> void:
 			_wreck()
 	else:
 		_ruin(_nodes.size() * (target.max_hp - hp) / target.max_hp)
+		if _kind == "units":   # tank, obüs, zırhlı araç: imhadan önce kademeli kararır (§207)
+			UnitDamage.wear_meshes(_meshes(), state_index)
 	# Her isabette önce alev, sonra duman (§189); hasar arttıkça büyür. Gemi kendi yangın noktalarını yönetir.
 	if is_inside_tree() and not _manages_fire():
 		UnitDamage.burn(_effects, target, hp, state_index, get_fire_point(), get_view_size())

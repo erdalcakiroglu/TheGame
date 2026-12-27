@@ -435,6 +435,43 @@ static func is_fallen(node: Node3D, index: int) -> bool:
 	return node != null and node.has_meta("fall") and index >= int(node.get_meta("fall"))
 
 
+## Kanister bloklarını füzenin çıktığı parça olarak işaretler (KURALLAR §207). vertical: füze dik çıkar, sonra döner.
+static func _mark_launchers(root: Node3D, launchers: Array, vertical: bool) -> void:
+	for launcher: Node3D in launchers:
+		launcher.set_meta("muzzle", "up")
+	root.set_meta("vertical_launch", vertical)
+	root.set_meta("launch_blast", true)
+
+
+## Fırlatıcının ağzı (dünya koordinatı). `muzzle` meta verisi sabit bir nokta (parçanın kendi uzayında) ya da yöndür:
+## "up" parçanın o an en çok yukarı bakan yüzünün ortası (dikilen ya da eğik kalkan kanister bloğu: açıldıkça ağız da
+## yükselir), "forward" öne (-z) bakan yüzünün ortası (namlu). Yön verilince ölçü modelin ağlarından çıkar; yeni bir
+## fırlatıcı için elle nokta ölçmek gerekmez.
+static func mouth_point(node: Node3D) -> Vector3:
+	var mouth: Variant = node.get_meta("muzzle")
+	if mouth is Vector3:
+		return node.to_global(mouth)
+	var meshes: Array = node.find_children("*", "MeshInstance3D", true, false)
+	if node is MeshInstance3D:
+		meshes.append(node)
+	if meshes.is_empty():
+		return node.global_position
+	var inverse := node.global_transform.affine_inverse()
+	var box := AABB()
+	for i in meshes.size():
+		var part: AABB = (inverse * (meshes[i] as MeshInstance3D).global_transform) * (meshes[i] as MeshInstance3D).get_aabb()
+		box = part if i == 0 else box.merge(part)
+	var axis := Vector3.FORWARD
+	if str(mouth) == "up":
+		var best := -INF
+		for candidate in [Vector3.UP, Vector3.DOWN, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+			var lift: float = (node.global_basis * candidate).normalized().y
+			if lift > best:
+				best = lift
+				axis = candidate
+	return node.to_global(box.get_center() + axis * (box.size * 0.5).dot(axis.abs()))
+
+
 # --- Nişan alan parçalar (2.0 YER-2 KORKUT-3) ---------------------------------------------------------------------
 # "yaw": dikey eksende döner (kule; hedef yoksa olduğu yerde kalır), "pitch": yatay eksende yükselir (namlu, takip
 # radarı; hedef yoksa bekleme açısına iner). Açılar ve hızlar yalnız görüntüdür, oyun kuralını etkilemez.
@@ -1086,6 +1123,7 @@ static func _korkut(root: Node3D, s: float) -> void:
 		set_aim(nodes["Turret"], "yaw", TURRET_RATE, 0.0)
 		set_aim(nodes["Gun"], "pitch", ELEVATION_RATE, KORKUT_ELEVATION, KORKUT_GUN_LOW, KORKUT_GUN_HIGH)
 		set_aim(nodes["Tracker"], "pitch", ELEVATION_RATE, 0.0, KORKUT_GUN_LOW, KORKUT_GUN_HIGH)
+		nodes["Gun"].set_meta("muzzle", "forward")   # namlu ucu (§207)
 
 
 ## KORKUT (eski kod çizimi): paletli araç, iki 35 mm namlulu kule ve kule arkasında dönen arama radarı.
@@ -1132,6 +1170,8 @@ static func _sungur(root: Node3D, s: float) -> void:
 	for x in [-3.0, 3.0]:
 		for y in [3.8, 5.6]:
 			_tube(turret, Vector3(x, y, 3.5), 9, 0.7, 0.3, Color(0.62, 0.64, 0.58), s, 1 if y > 5.0 else 0)
+	turret.set_meta("muzzle", (Vector3(0, 4.7, 3.5) + Vector3(0, sin(0.3), -cos(0.3)) * 9.0) * s)   # tüplerin ağzı (§207)
+	root.set_meta("launch_blast", true)
 
 
 ## HİSAR A+ (Blender modeli, 2.0 YER-2): KORKUT ile aynı paletli şasi, arkası yükseltilmiş elektronik bölmesi; arka
@@ -1159,6 +1199,7 @@ static func _hisar_a(root: Node3D, s: float) -> void:
 	# Yürürken ve kapalıyken fırlatıcılar öne, bölme tavanına yatar; direk öne katlanır (HİSAR O+ ile aynı düzen).
 	set_deploy(nodes["LauncherL"], "pitch", -PI / 2.0, 0.12)
 	set_deploy(nodes["LauncherR"], "pitch", -PI / 2.0, 0.12)
+	_mark_launchers(root, [nodes["LauncherL"], nodes["LauncherR"]], true)
 	set_deploy(nodes["Mast"], "pitch", HISAR_A_MAST_STOWED, 0.15)
 
 
@@ -1211,6 +1252,7 @@ static func _hisar_o(root: Node3D, s: float) -> void:
 		nodes[item[0]].set_meta("tilt", item[2])
 	set_aim(nodes["Sensor"], "yaw", TURRET_RATE, 0.0)
 	set_deploy(nodes["Launcher"], "pitch", -PI / 2.0, 0.12)   # ~8 sn'de dikilir
+	_mark_launchers(root, [nodes["Launcher"]], true)
 	set_deploy(nodes["Ramp"], "pitch", -2.2, 0.25)
 	set_deploy(nodes["MastStage1"], "lift", -2.4 * UNIT, 0.15)   # kök uzayında (oyun birimi)
 	set_deploy(nodes["MastStage2"], "lift", -2.4, 0.15)          # alt kademenin içinde (metre)
@@ -1263,6 +1305,7 @@ static func _siper(root: Node3D, s: float) -> void:
 		nodes[item[0]].set_meta("fall_axis", item[1])
 		nodes[item[0]].set_meta("tilt", item[2])
 	set_deploy(nodes["Launcher"], "pitch", -SIPER_ELEVATION, 0.12)   # ~8 sn'de kalkar
+	_mark_launchers(root, [nodes["Launcher"]], false)
 	set_deploy(nodes["RamL"], "pitch", SIPER_ELEVATION, 0.12)        # pistonlar arkaya, kasaya yatar
 	set_deploy(nodes["RamR"], "pitch", SIPER_ELEVATION, 0.12)
 	set_deploy(nodes["Ramp"], "pitch", -2.2, 0.25)
@@ -1335,6 +1378,7 @@ static func _samp_t(root: Node3D, s: float) -> void:
 		nodes[item[0]].set_meta("fall_axis", item[1])
 		nodes[item[0]].set_meta("tilt", item[2])
 	set_deploy(nodes["Launcher"], "pitch", -SAMPT_ELEVATION, 0.18)   # ~8 sn'de dikilir
+	_mark_launchers(root, [nodes["Launcher"]], true)
 	set_deploy(nodes["RamL"], "pitch", SAMPT_RAM_STOWED, 0.18)
 	set_deploy(nodes["RamR"], "pitch", SAMPT_RAM_STOWED, 0.18)
 	var radar_groups := [["Dish", "Radar", "RadarAxis", ""]]
@@ -1396,6 +1440,9 @@ static func _tor_m1(root: Node3D, _size: float) -> void:
 	turret.set_meta("fall", 3)
 	root.add_child(turret)
 	var body := _piece(turret, Models.box(Vector3(10.5, 5.6, 15) * s), Vector3(0, 2.8, 0) * s, Models.material(RUSSIAN_GREEN.lightened(0.05), 0.7, 0.2))
+	turret.set_meta("muzzle", Vector3(0, 5.9, 0) * s)   # tavandaki dikey fırlatma kapakları (§207)
+	root.set_meta("vertical_launch", true)
+	root.set_meta("launch_blast", true)
 	for x in [-2.0, 2.0]:   # dikey fırlatma kapakları: iki sıra dörder
 		for z in [-2.4, -0.8, 0.8, 2.4]:
 			_trim(body, Vector3(3.2, 0.3, 1.3) * s, Vector3(x, 2.9, z) * s, RUSSIAN_GREEN.darkened(0.3), 0.6, 0.3)
