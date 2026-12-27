@@ -386,7 +386,7 @@ func _clear_discs(mission_data: Dictionary) -> Array:
 	var site_share := float(_view_settings.get("target_visual_scale", {}).get("site_clear", 0.0))
 	for defense in _air_defenses:
 		if site_share > 0.0 and _is_real_defense(defense) and defense.get_heading() == Vector2.ZERO:
-			discs.append([defense.position, defense.get_visual_size() * _target_enlarge(defense.target_id) * site_share, "site"])
+			discs.append([defense.position, defense.get_visual_size() * _unit_enlarge(defense.target_id) * site_share, "site"])
 	return discs
 
 
@@ -417,7 +417,7 @@ func _setup_package_traffic(mission_data: Dictionary, map_seed: int) -> void:
 func _setup_scenery(mission_data: Dictionary, map_seed: int) -> void:
 	scenery = SceneryView.new()
 	world.add_child(scenery)
-	scenery.build(mission_data.get("scenery", []), terrain, _view_settings["scenery"], float(_view_settings["model_scale"]), effects_3d.heat_material,
+	scenery.build(mission_data.get("scenery", []), terrain, _view_settings["scenery"], _unit_draw("scenery"), effects_3d.heat_material,
 		_view_settings["soldiers"])
 	if roads == null:
 		_setup_package_traffic(mission_data, map_seed)
@@ -1258,10 +1258,12 @@ func _setup_targets() -> void:
 		if object.part == "" and not looping:
 			var effects := effects_3d
 			if defense and _is_real_defense(object):   # gerçek ölçekli araç ve küçültülmüş efekt katmanı (§127)
-				view.real_enlarge = _target_enlarge(object.target_id)
-				view.real_scale = view.real_enlarge / (TargetModels.UNIT * _unit_m)
+				view.real_enlarge = _unit_enlarge(object.target_id)
+				view.real_scale = _unit_draw(object.target_id) / TargetModels.UNIT
 				view.effects_scale = _part_scale
 				effects = part_effects
+			elif hull == null:   # genel hedef ve ölçüsü verilmemiş savunma: aynı kural, tam boy efekt katmanı (§204)
+				view.unit_scale = _unit_draw(object.target_id) / TargetModels.UNIT
 			view.setup(object, _target_ground(object), object.get_visual_size(), effects, hull)
 		if object.part != "" or looping:
 			pass
@@ -1400,6 +1402,19 @@ func _warn_route(point: Vector2) -> void:
 ## Kataloğunda gerçek boyu olan bağımsız savunma, gerçek ölçekli haritada (§127).
 func _is_real_defense(object: Node2D) -> bool:
 	return _unit_m > 0.0 and not object.is_onboard() and catalog.get_air_defense(object.target_id).get("visual", {}).has("size_m")
+
+
+## Tek ölçek kuralı (KURALLAR §204): bir aracın çizim ölçeği, birim / metre. Gerçek ölçekli haritada
+## `target_visual_scale.units` (görsel büyütme) / harita ölçeği; eski haritada modelin kendi ölçeği (`model_scale`).
+## Bütün araç aileleri (hava savunması, genel hedef, kara birliği) bu tek sayıyı kullanır.
+func _unit_draw(id: String) -> float:
+	return _unit_enlarge(id) / _unit_m if _unit_m > 0.0 else float(_view_settings["model_scale"])
+
+
+## Araçların görsel büyütmesi: türe özel katsayı yazılmışsa o, yoksa ortak `units`.
+func _unit_enlarge(id: String) -> float:
+	var setting: Dictionary = _view_settings.get("target_visual_scale", {})
+	return float(setting.get(id, setting.get("units", TargetModels.UNIT * 10.0)))
 
 
 ## Gerçek ölçekli hedeflerin görsel büyütmesi (§124, `view3d.json › target_visual_scale`); kurallar etkilenmez.
@@ -1614,7 +1629,7 @@ func _secondary_blasts(view: Node3D, effects: Effects3D, at: Vector3) -> void:
 
 func _impact_point(view: Node3D, hit: bool) -> Vector3:
 	if hit:   # gerçek ölçekli üs parçasında mühimmat parçanın kendisine iner
-		return view.get_aim_point() if view is BasePartView or view.real_scale > 0.0 else view.global_position + Vector3(0, 6, 0)
+		return view.get_aim_point() if view is BasePartView or view.real_scale > 0.0 else view.global_position + Vector3(0, 6 * view.unit_scale, 0)
 	var object: Node2D = view.target
 	return world.ground(object.position + _miss_offset().normalized() * (object.get_visual_size() * 1.9))
 

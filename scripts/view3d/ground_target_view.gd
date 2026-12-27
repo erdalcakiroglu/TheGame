@@ -16,6 +16,7 @@ var target: Node2D        # GroundObject
 var shown_state := 0
 var real_scale := 0.0     # gerçek ölçekli savunma (§127): model katsayısı; 0: eski ölçek
 var real_enlarge := 1.0   # görsel büyütme (§124)
+var unit_scale := 1.0     # tek ölçek kuralı (§204): gerçek ölçekli haritada modelin ve sabit payların katsayısı
 var effects_scale := 1.0  # efekt katmanının ölçeği: konumlar bu sayıya bölünerek verilir
 var shown_hp := 0
 var label: Label3D
@@ -39,6 +40,8 @@ func setup(ground_object: Node2D, ground_point: Vector3, size: float, effects: N
 		_model.rotation.y = atan2(target.facing.x, target.facing.y)
 	if real_scale > 0.0:
 		_model.scale = Vector3.ONE * real_scale
+	elif hull == null and unit_scale != 1.0:
+		_model.scale = Vector3.ONE * unit_scale
 	add_child(_model)
 	_dish = _model.find_child("Dish*", true, false)   # direğin içinde (HİSAR A+) ya da etiketli ("DishR", HİSAR O+)
 	if _dish != null:
@@ -163,7 +166,7 @@ func show_damage(state_index: int, hp: int) -> void:
 		label.modulate = Color.WHITE
 	# Her isabette önce alev, sonra duman (§189); yıkılınca yoğun kara duman ve alev.
 	if hp < int(target.max_hp):
-		_effects.set_smoke(target.instance_id, get_aim_point() / effects_scale if real_scale > 0.0 else global_position + Vector3(0, 8, 0), maxi(state_index - 1, 1),
+		_effects.set_smoke(target.instance_id, get_aim_point() / effects_scale if real_scale > 0.0 else global_position + Vector3(0, 8 * unit_scale, 0), maxi(state_index - 1, 1),
 			_effects.fire_scale_for(get_view_size()))
 
 
@@ -222,7 +225,7 @@ func _lie_on_ground(at: Vector2) -> void:
 	_model.rotation = Vector3(-atan2(right - left, half_width * 2.0), yaw, atan2(front - back, half_length * 2.0))
 	_model.position.y = (front + back) * 0.5 - position.y
 	if shown_state >= 2:
-		_effects.set_smoke(target.instance_id, global_position + Vector3(0, 8, 0), shown_state - 1)
+		_effects.set_smoke(target.instance_id, global_position + Vector3(0, 8 * unit_scale, 0), shown_state - 1)
 
 
 ## Köprü (KURALLAR §65): iki ucu en yüksek kıyıya denk gelen yöne döner, tabliye kıyı yüksekliğine çıkar.
@@ -254,12 +257,12 @@ static func bridge_span(terrain: RefCounted, at: Vector2, size: float) -> Dictio
 ## Kameranın hedefi seçerken baktığı nokta.
 ## Ekrandaki boy (kamera çerçevesi ve işaretler için); üs parçasında görsel büyütme dahildir (§124).
 func get_view_size() -> float:
-	return target.get_visual_size() * real_enlarge
+	return target.get_visual_size() * real_enlarge * unit_scale
 
 
 func get_aim_point() -> Vector3:
 	if real_scale > 0.0:
 		return global_position + Vector3(0, get_view_size() * 0.3, 0)
 	if target.get_shape() == "tunnel":   # kapı: modelin ortası kayanın içindedir
-		return global_position + Vector3(target.facing.x * 6.0, 8.0, target.facing.y * 6.0)
-	return global_position + Vector3(0, 8, 0)
+		return global_position + Vector3(target.facing.x * 6.0, 8.0, target.facing.y * 6.0) * unit_scale
+	return global_position + Vector3(0, 8 * unit_scale, 0)

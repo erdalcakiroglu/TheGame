@@ -5,6 +5,7 @@ extends Node3D
 ## görünmez.
 
 const UnitMeshes := preload("res://scripts/view3d/unit_meshes.gd")
+const TargetModels := preload("res://scripts/view3d/target_models.gd")
 const SitePlan := preload("res://scripts/view3d/site_plan.gd")
 const SoldierGroup := preload("res://scripts/view3d/soldier_group.gd")
 const Models := preload("res://scripts/view3d/models.gd")
@@ -16,11 +17,12 @@ var batteries: Array = []   # {id, kind, position: Vector2, node: Node3D, units:
 var parts := {}             # hedef olan birlik kimliği → [MeshInstance3D] (araçlar, vurulma sırasıyla)
 
 
-## unit: metre başına birim (model_scale).
+## unit: metre başına birim (eski haritada model_scale; gerçek ölçekli haritada tek ölçek kuralı, §204).
 ## soldier_settings: view3d.json › soldiers; piyade mevzisinde (`soldiers` sayısı verilmiş tür) devriye gezen askerler (§161).
 func build(items: Array, terrain: RefCounted, settings: Dictionary, unit: float, heat: Material = null,
 		soldier_settings: Dictionary = {}) -> void:
 	var tank_units := 0
+	var mesh_scale := Vector3.ONE * (unit / TargetModels.UNIT)   # ağlar model ölçeğinde pişmiştir; tek ölçek kuralı (§204)
 	for item in items:
 		var layout: Dictionary = settings[str(item["kind"])]
 		# Tank bataryasının tipi (§165): birlik kaydındaki `tank`; yoksa bataryalar sırayla Leopard, M60, Abrams olur.
@@ -51,7 +53,7 @@ func build(items: Array, terrain: RefCounted, settings: Dictionary, unit: float,
 			if item.has("target_id") and str(spec["mesh"]) == str(Packages.UNIT_VEHICLES.get(str(item["kind"]), "armored")):
 				var vehicle := MeshInstance3D.new()
 				vehicle.mesh = mesh
-				vehicle.transform = _on_ground(terrain, at + point, yaw, Vector3(point.x, 0, point.y))
+				vehicle.transform = _on_ground(terrain, at + point, yaw, Vector3(point.x, 0, point.y)).scaled_local(mesh_scale)
 				vehicle.material_overlay = heat
 				vehicle.visibility_range_end = float(settings["draw_distance"])
 				holder.add_child(vehicle)
@@ -62,7 +64,7 @@ func build(items: Array, terrain: RefCounted, settings: Dictionary, unit: float,
 			if not groups.has(mesh):
 				groups[mesh] = []
 				names[mesh] = spec["mesh"]
-			groups[mesh].append(_on_ground(terrain, at + point, yaw, Vector3(point.x, 0, point.y)))
+			groups[mesh].append(_on_ground(terrain, at + point, yaw, Vector3(point.x, 0, point.y)).scaled_local(mesh_scale))
 		for mesh in groups:
 			var multi := MultiMesh.new()
 			multi.transform_format = MultiMesh.TRANSFORM_3D

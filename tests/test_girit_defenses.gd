@@ -1,5 +1,6 @@
 extends SceneTree
 ## Girit Harekâtı'nın kara savunmaları (KURALLAR §127): 1 Patriot, 1 S-300, 5 Tor-M1.
+const GroundTargetView := preload("res://scripts/view3d/ground_target_view.gd")
 
 const SceneFlow := preload("res://scripts/core/scene_flow.gd")
 const SaveService := preload("res://scripts/core/save_service.gd")
@@ -51,8 +52,30 @@ func _init() -> void:
 	var covering: Array = own.filter(func(d): return Geometry2D.get_closest_point_to_segment(d.position, home, home + Vector2(-3000, 0)).distance_to(d.position) <= d.weapon_range)
 	_check("ana üs ve kalkış hattı menzil dışında", covering.is_empty(), covering.map(func(d): return d.instance_id))
 	var view: Node3D = scene.target_views[tor.instance_id]
-	_check("araç gerçek boyda (§124 büyütmesiyle), eski ölçekte değil", absf(view.get_view_size() - 8.0 / 10.0 * scene._target_enlarge(tor.target_id)) < 0.01
+	_check("araç gerçek boyda (§124 büyütmesiyle), eski ölçekte değil", absf(view.get_view_size() - 8.0 / 10.0 * scene._unit_enlarge(tor.target_id)) < 0.01
 		and view.real_scale > 0.0 and is_equal_approx(view._model.scale.x, view.real_scale), [view.get_view_size(), view._model.scale])
+	# Tek ölçek kuralı (§204): hava savunması, genel hedef ve kara birliği aynı çizim ölçeğini kullanır.
+	var draw: float = scene._unit_draw("")
+	var depot_view: Node3D = scene.target_views["depot_lefka"]
+	var tank_part: Node3D = scene.scenery.parts["s300_tanks_w"][0]
+	_check("Girit'te çizim ölçeği 2,5 birim/metre; savunma, depo ve tank aynı katsayıda",
+		is_equal_approx(draw, 2.5) and is_equal_approx(view.real_scale, 1.0) and is_equal_approx(depot_view.unit_scale, 1.0)
+		and is_equal_approx(tank_part.transform.basis.get_scale().x, 1.0), [draw, view.real_scale, depot_view.unit_scale, tank_part.transform.basis.get_scale()])
+	scene._unit_m = 5.0   # iki kat ayrıntılı bir haritada hepsi birlikte iki katına çıkar
+	_check("harita ölçeği değişince bütün aileler aynı oranda ölçeklenir", is_equal_approx(scene._unit_draw("tor_m1"), 5.0)
+		and is_equal_approx(scene._unit_draw("mountain_depot"), 5.0) and is_equal_approx(scene._unit_draw("scenery"), 5.0), scene._unit_draw(""))
+	scene._unit_m = 10.0
+	var scaled := GroundTargetView.new()
+	scaled.unit_scale = 2.0
+	root.add_child(scaled)
+	scaled.setup(scene._find_ground_object("depot_lefka"), Vector3.ZERO, 40.0, scene.effects_3d)
+	_check("ölçeklenen genel hedefte model, görünen boy ve nişan noktası birlikte büyür", is_equal_approx(scaled._model.scale.x, 2.0)
+		and is_equal_approx(scaled.get_view_size(), scaled.target.get_visual_size() * 2.0)
+		and scaled.get_aim_point().is_equal_approx(Vector3(scaled.target.facing.x * 12.0, 16.0, scaled.target.facing.y * 12.0)),
+		[scaled._model.scale, scaled.get_view_size(), scaled.get_aim_point()])
+	scaled.queue_free()
+	var catalog_sizes: Array = scene.catalog._air_defense.values().filter(func(d): return not d["visual"].has("size_m")).map(func(d): return d["id"])
+	_check("ölçüsü olmayan yalnız gemi üstü ve omuz savunmaları", catalog_sizes == ["sea_sparrow", "ram", "stinger"], catalog_sizes)
 	# S-300 kanister kapakları (§158): atışta sıradaki kapak fırlar, füze o kanisterin ağzından çıkar.
 	var s300_view: Node3D = scene.target_views[s300.instance_id]
 	var caps: Array = s300_view._model.find_children("Cap*", "Node3D", true, false).filter(func(n): return not n is MeshInstance3D)

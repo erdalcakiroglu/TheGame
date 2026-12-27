@@ -2701,3 +2701,17 @@ Yalnız görüntüdür; oyun kuralı ve sayı değişmez (`base_model.gd › _ha
 - **Tavan:** iki ray üzerinde köprü vinç ve kanca (uçakların üstünde, yere engel değil). Duvarlarda sarı uyarı kuşağı, zeminde park yeri köşe işaretleri.
 - **Personel:** hangar başına üç yeni teknisyen (raf, yedek motor, güç ünitesi); tezgâhtakiyle birlikte dört kişi, eğilip doğrularak çalışır.
 - **Açıklık:** bütün donanım duvar şeridindedir ve engel listesine yazılır; en geniş kanat (yarı açıklık 50,15) ve en uzun gövde (yarı boy 20,29) giriş ve çıkış yolunda hiçbirine değmez (`test_hangar`). Arka duvar donanımı en uzun uçağın ucuna yaklaşık 0,3 birim kalır; derinliği artırılamaz.
+
+## 204. Ortak araç yapısı, 1. adım: tek ölçek kuralı (27 Aralık 2026, "her aracı bir kez hazırlayıp her haritada kullanmak istiyorum")
+
+Amaç (ROADMAP › Ortak Araç Yapısı): bir araç bir kez hazırlanır (model, ölçü, hasar aşamaları, yanma ve parçalanma, fırlatma) ve gerçek ölçekli her haritada tek satırla kullanılır. Eski sıkıştırılmış ölçekli harekât haritaları olduğu gibi kalır. Üs parçaları (pist, sığınak, iskele) kapsam dışıdır: haritanın üs yerleşimine bağlıdır.
+
+**Tek ölçek kuralı** (`mission_scene_3d.gd › _unit_draw`): gerçek ölçekli haritada bir aracın çizim ölçeği (birim / metre) = `view3d.json › target_visual_scale.units` ÷ haritanın ölçeği (`unit_m`). `units` = **25** (görsel büyütme; kuralları etkilemez). Türe özel katsayı gerekirse aynı sözlüğe aracın kimliğiyle yazılır. Eski haritada ölçek `model_scale` olarak kalır.
+
+- Önceden yalnız TOR-M1, S-300 ve Patriot bu hesabı kullanıyordu (üç ayrı `25` satırı); genel hedefler (depo, radar, komuta, konvoy, THAAD, dağ deposu) ve kara birlikleri (tank, top, piyade) sabit 2,5 birim/metre çiziliyordu. Girit'te (`unit_m` 10) sonuç aynıdır: 25 ÷ 10 = 2,5; görünüm değişmedi. Başka ölçekte bir haritada artık hepsi birlikte ölçeklenir.
+- Genel hedefte model, görünen boy (seçim çerçevesi, yazı) ve nişan/duman noktası aynı katsayıyla büyür (`ground_target_view.gd › unit_scale`). Kara birliğinde araç ağları ve diziliş aralıkları aynı sayıyı kullanır (`scenery_view.gd`).
+- Hedefin çevresindeki askerler ve kışla binaları henüz bu katsayıya bağlı değildir (2. adımda).
+
+**Savunmaların gerçek boyu** (`data/air_defense.json › visual.size_m`, metre; gerçek ölçekli haritada hedef boyu = `size_m` ÷ `unit_m`): yeni eklenenler KORKUT 7, SUNGUR 6, HİSAR A+ 8, HİSAR O+ 12, SİPER 14, SAMP/T 30 (batarya yerleşimi, Patriot gibi). Önceden yalnız TOR-M1 8, S-300 40, Patriot 30 vardı; diğerleri gerçek ölçekli haritaya konsa eski ölçekte ve yanlış efekt katmanında çizilirdi. Gemi üstü (Sea Sparrow, RAM) ve omuzdan atılan (Stinger) savunmaların ayrı modeli yoktur, ölçü taşımazlar.
+
+**Düzeltilen hata:** gerçek ölçekli haritada hasarlı kara savunmasının duman ve alevi küçültülmüş efekt katmanına bölünmemiş koordinatla veriliyor, yangın boyutu her karede 1'e dönüyordu (`defense_view.gd`).

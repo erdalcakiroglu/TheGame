@@ -253,6 +253,16 @@ Dal: `3d-deneme` (1.5 ile `main`'e birleştirildi). Her aşama kendi başına de
 
 **Riskler:** tümleşik ekran kartında akıcılık; görev dosyalarındaki yerleşimlerin 3D arazide dağ içine denk gelmesi (1.5'te gözden geçirilir); Terrain3D eklentisine bağımlılık.
 
+## Ortak Araç Yapısı – bir kez hazırla, her haritada kullan
+
+Bağımsız geliştirme başlığı (27 Aralık 2026). Kapsam: gerçek ölçekli haritalar; eski harekât haritaları ve üs parçaları dışarıda. Ayrıntı: KURALLAR §204.
+
+- [x] 1. Tek ölçek kuralı: bütün araç aileleri çizim ölçeğini haritanın ölçeğinden tek sayıyla alır; kalan savunmalara gerçek boy
+- [ ] 2. Tek hasar ve efekt bileşeni: yanma, duman, kararma, enkaz, batma tek yerde; dört görünüm sınıfı onu kullanır
+- [ ] 3. Tek araç tanımı: model, ölçü, hasar aşamaları, yangın ve fırlatma noktaları tek katalog girdisinde
+- [ ] 4. Tek yerleştirme şeması: görev dosyasında tek `units` listesi; eski listeler okunmaya devam eder
+- [ ] 5. Eksik davranışlar: kalan savunmalarda fırlatma noktası ve atış alevi; tank ve topta kademeli hasar
+
 ## HUD 2.0 – Flight Interface Redesign
 
 Bağımsız geliştirme başlığı (kullanıcı kararı, 24 Aralık 2026). Kaynak: `UAV_STRIKE_HUD_2.0/` (tasarım belgesi ve üç maket); kurallar KURALLAR §184–§186. İlke: mevcut oyun işlevleri ve kayıt uyumluluğu korunur; maketlerde olmayan bileşenlerin nihai yerleşimi güncel maketler gelince yapılır.
