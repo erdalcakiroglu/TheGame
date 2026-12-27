@@ -29,7 +29,7 @@ const EARTH := 9
 static var _apron_texture: ImageTexture
 static var _scorch_texture: ImageTexture
 const UNITS_PATH := "res://data/units.json"
-static var _launchers := {}   # model türü → fırlatma tanımı
+static var _launchers := {}   # data/units.json (fırlatma tanımları, hasar sıraları)
 static var _merged := {}   # Blender modelli araç: "yol|araç|grup|malzeme|düz" → birleşik ağ
 
 
@@ -440,16 +440,25 @@ static func is_fallen(node: Node3D, index: int) -> bool:
 
 ## Fırlatma tanımları (KURALLAR §208): `data/units.json` › `launchers`, savunmanın model türüne göre.
 static func launchers() -> Dictionary:
+	return _unit_data().get("launchers", {})
+
+
+static func _unit_data() -> Dictionary:
 	if _launchers.is_empty():
 		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(UNITS_PATH))
-		if data is Dictionary and data.get("launchers") is Dictionary:
-			_launchers = data["launchers"]
+		if data is Dictionary:
+			_launchers = data
 	return _launchers
 
 
 ## Modele fırlatma tanımını uygular: adı `parts` içindeki bir adla başlayan parçalar füzenin çıktığı yer olur (aynı
 ## araçtan birkaç tane varsa hepsi; sırayla atarlar). Kurucunun elle ölçüp yazdığı ağız noktası korunur.
 static func _apply_launcher(root: Node3D, model: String) -> void:
+	var stages: Dictionary = _unit_data().get("damage_stages", {}).get(model, {})
+	for part: String in stages:   # parçanın hangi hasar durumunda yıkılacağı (§209); nasıl yıkılacağı modelde kalır
+		var falling := root.find_child(part, true, false)
+		if falling != null:
+			falling.set_meta("fall", int(stages[part]))
 	var spec: Dictionary = launchers().get(model, {})
 	if spec.is_empty():
 		return
@@ -458,7 +467,15 @@ static func _apply_launcher(root: Node3D, model: String) -> void:
 			continue
 		for part: String in spec.get("parts", []):
 			if str(node.name).begins_with(part):
-				node.set_meta("muzzle", str(spec.get("mouth", "up")))
+				var mouth: Variant = str(spec.get("mouth", "up"))
+				if spec.has("mouth_m"):   # elle ölçülmüş ağız: parçanın ekseninden metre; parçanın kendi ölçeğine çevrilir
+					var size := 1.0
+					var walk: Node = node
+					while walk != root and walk is Node3D:
+						size *= (walk as Node3D).scale.x
+						walk = walk.get_parent()
+					mouth = Vector3(spec["mouth_m"][0], spec["mouth_m"][1], spec["mouth_m"][2]) * UNIT / size
+				node.set_meta("muzzle", mouth)
 	root.set_meta("vertical_launch", bool(spec.get("vertical", false)))
 	root.set_meta("launch_blast", bool(spec.get("blast", false)))
 	root.set_meta("missile", str(spec.get("missile", "")))
@@ -1454,7 +1471,6 @@ static func _tor_m1(root: Node3D, _size: float) -> void:
 	turret.set_meta("fall", 3)
 	root.add_child(turret)
 	var body := _piece(turret, Models.box(Vector3(10.5, 5.6, 15) * s), Vector3(0, 2.8, 0) * s, Models.material(RUSSIAN_GREEN.lightened(0.05), 0.7, 0.2))
-	turret.set_meta("muzzle", Vector3(0, 5.9, 0) * s)   # tavandaki dikey fırlatma kapakları (§207)
 	for x in [-2.0, 2.0]:   # dikey fırlatma kapakları: iki sıra dörder
 		for z in [-2.4, -0.8, 0.8, 2.4]:
 			_trim(body, Vector3(3.2, 0.3, 1.3) * s, Vector3(x, 2.9, z) * s, RUSSIAN_GREEN.darkened(0.3), 0.6, 0.3)
@@ -1500,7 +1516,6 @@ const S300_SEARCH := [Vector3(20.0, 0.0, 14.0), 0.12]
 const S300_COMMAND := [Vector3(-18.0, 0.0, 12.0), -0.1]
 const S300_LOW := [Vector3(27.0, 0.0, -22.0), 0.3]
 const S300_TUBE_TILT := -1.2          # dik kanisterler menteşeden öne, aracın üstüne yatar
-const S300_MUZZLE := Vector3(0.0, 6.9, 1.19)
 # Kanister kapakları: [ad eki, ağzın menteşeye göre yeri (metre)]; atış sırasıyla.
 const S300_CAPS := [["00", Vector3(-0.56, 6.9, 0.65)], ["11", Vector3(0.56, 6.9, 1.73)], ["10", Vector3(0.56, 6.9, 0.65)], ["01", Vector3(-0.56, 6.9, 1.73)]]   # TubeAxis'e göre dört kanisterin tepe ortası (m)
 
@@ -1517,7 +1532,6 @@ static func _s300(root: Node3D, size: float) -> void:
 		var nodes := _model_vehicle(root, S300_PATH, "S300", spot[1], spot[2], groups, spot[0], S300_PAINT)
 		nodes["Hull"].set_meta("fall", 4)
 		_bend(nodes["Tube"], spot[3], spot[2], S300_TUBE_TILT)
-		nodes["Tube"].set_meta("muzzle", S300_MUZZLE)
 		# Kanister kapakları: atışta sırayla fırlar, füze o kanisterin ağzından çıkar (defense_view.gd).
 		nodes["Tube"].set_meta("caps", S300_CAPS.map(func(cap): return [nodes["Cap" + cap[0]], cap[1]]))
 	var radar := _model_vehicle(root, S300_PATH, "S300Radar", S300_RADAR[0], S300_RADAR[1], [["Antenna", "Antenna", "AntennaAxis", ""]],
@@ -1600,7 +1614,6 @@ const PATRIOT_MAST := [Vector3(-27.0, 0.0, 30.0), 0.35]
 const PATRIOT_PACK_TILT := 0.66      # paket 38° kalkıktır; menteşesinden römorka yatar
 # PackAxis tablanın merkezinde, menteşe 1,75 m gerisinde. Ağızlar yerel +Z yönünde.
 const PATRIOT_HINGE := Vector3(0, 0, -1.75)
-const PATRIOT_MUZZLE := PATRIOT_HINGE + Vector3(0, 4.65, 4.11)
 
 
 static func _patriot(root: Node3D, size: float) -> void:
@@ -1612,7 +1625,6 @@ static func _patriot(root: Node3D, size: float) -> void:
 		var nodes := _model_vehicle(root, PATRIOT_PATH, "Patriot", spot[1], spot[2], [["Pack", "Pack", "PackAxis", ""]], spot[0], PATRIOT_PAINT)
 		nodes["Hull"].set_meta("fall", 4)
 		_bend(nodes["Pack"], spot[3], spot[2], PATRIOT_PACK_TILT)
-		nodes["Pack"].set_meta("muzzle", PATRIOT_MUZZLE)
 		nodes["Pack"].set_meta("bend_offset", PATRIOT_HINGE)
 		nodes["Pack"].set_meta("yaw_offset", PI)
 		set_aim(nodes["Pack"], "yaw", 0.75, spot[2])

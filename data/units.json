@@ -7,9 +7,21 @@
     "vls": {"parts": ["Launcher"], "mouth": "up", "vertical": true, "blast": true},
     "long_range": {"parts": ["Launcher"], "mouth": "up", "vertical": false, "blast": true},
     "samp_t": {"parts": ["Launcher"], "mouth": "up", "vertical": true, "blast": true},
-    "tor_m1": {"parts": ["Turret"], "mouth": "up", "vertical": true, "blast": true},
-    "s300": {"parts": ["Tube"], "mouth": "up", "vertical": true, "blast": true, "missile": "48n6"},
-    "patriot": {"parts": ["Pack"], "mouth": "up", "vertical": false, "blast": true, "missile": "pac3"}
+    "tor_m1": {"parts": ["Turret"], "mouth_m": [0.0, 1.58, 0.0], "vertical": true, "blast": true},
+    "s300": {"parts": ["Tube"], "mouth_m": [0.0, 6.9, 1.19], "vertical": true, "blast": true, "missile": "48n6"},
+    "patriot": {"parts": ["Pack"], "mouth_m": [0.0, 4.65, 2.36], "vertical": false, "blast": true, "missile": "pac3"}
+  },
+  "damage_stages": {
+    "gun": {"HullA": 4, "TurretA": 3, "GunA": 2, "TrackerA": 2, "HullB": 4, "TurretB": 3, "GunB": 3, "TrackerB": 3, "Hull": 4, "Dish": 2},
+    "manpads": {"Turret": 2},
+    "tracked": {"Hull": 4, "LauncherL": 3, "LauncherR": 4, "Mast": 3, "Dish": 2, "Sensor": 2},
+    "vls": {"Hull": 4, "Launcher": 3, "MastStage1": 2, "Sensor": 2, "HullR": 4, "DishR": 2},
+    "long_range": {"Hull": 4, "Launcher": 3, "RamL": 3, "RamR": 3, "HullR": 4, "DishR": 2},
+    "samp_t": {"Hull": 4, "Launcher": 3, "RamL": 3, "RamR": 3, "HullR": 4, "DishR": 2},
+    "tor_m1": {"Turret": 3, "Dish": 2},
+    "s300": {"HullA": 4, "TubeA": 2, "HullB": 4, "TubeB": 3, "HullC": 4, "TubeC": 3, "HullD": 4, "TubeD": 2, "HullR": 4, "AntennaR": 2,
+      "HullS": 4, "DishS": 1, "HullK": 3, "HullL": 4, "MastL": 1},
+    "patriot": {"HullA": 4, "PackA": 2, "HullB": 4, "PackB": 3, "HullR": 4, "AntennaR": 2, "HullE": 4, "HullP": 3, "HullM": 4, "MastM": 1}
   },
   "units": [
     {"id": "korkut", "family": "defense", "defense_id": "korkut"},

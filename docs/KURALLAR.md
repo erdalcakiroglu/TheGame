@@ -2780,7 +2780,7 @@ Yalnız görüntüdür; atış ve hasar kuralları değişmedi.
 
 **Kademeli yanık.** Tank, obüs ve zırhlı araç önceden imha edilene kadar boyası hiç bozulmadan duruyordu (yalnız duman vardı). Artık hasar durumu ilerledikçe boya kararır; pay, savunma modelleriyle aynı tablodan gelir (durum 1–4: 0,12 / 0,24 / 0,38 / 0,52). İmhada eskisi gibi tamamen kararır, süspansiyonu çöker ve yana yatar. Kararma araca özeldir; aynı bataryadaki sağlam araçlar etkilenmez (`UnitDamage.wear_meshes`).
 
-Test: `tests/test_launch_points.gd` (32 denetim).
+Test: `tests/test_launch_points.gd`.
 
 ## 208. Ortak araç yapısı: fırlatma tanımları veri dosyasında (27 Aralık 2026)
 
@@ -2807,3 +2807,24 @@ Test: `tests/test_launch_points.gd` (32 denetim).
 | patriot | Pack | up | hayır | evet |
 
 Tor-M1, S-300 ve Patriot'ta ağız noktası modelde elle ölçülmüş olarak durur (kapak ve kanister yerleri); tablo onlarda yalnız çıkış biçimini belirler. Parça parça çökme sıraları model kodunda kalmaya devam ediyor.
+
+## 209. Ortak araç yapısı: hasar sıraları ve ölçülü ağız noktaları veri dosyasında (27 Aralık 2026)
+
+§208'de kodda kalan iki bilgi de `data/units.json` dosyasına taşındı. Değerler değişmedi; yalnız yeri değişti.
+
+**Hasar sırası (`damage_stages`).** Model türüne göre, her adlı parçanın hangi hasar durumunda yıkılacağı (1 hafif hasar … 4 devre dışı). Parçanın *nasıl* yıkılacağı (eğilme, devrilme yönü) modelde kalır.
+
+| Model | Sıra |
+|---|---|
+| gun (KORKUT) | A aracı: namlu ve takip radarı 2, kule 3, gövde 4 · B aracı: namlu ve takip radarı 3, kule 3, gövde 4 · komuta aracı: radar 2, gövde 4 |
+| manpads (SUNGUR) | kule 2 |
+| tracked (HİSAR-A+) | radar ve E/O 2, sol blok ve direk 3, sağ blok ve gövde 4 |
+| vls (HİSAR-O+) | direk ve E/O 2, kanister bloğu 3, gövde 4 · radar aracı: anten 2, gövde 4 |
+| long_range (SİPER), samp_t | blok ve pistonlar 3, gövde 4 · radar aracı: anten 2, gövde 4 |
+| tor_m1 | arama radarı 2, kule 3 |
+| s300 | arama radarı ve alçak irtifa direği 1, A ve D kanisterleri ve angajman radarı 2, B ve C kanisterleri ve komuta aracı 3, gövdeler 4 |
+| patriot | anten direği 1, A paketi ve radar 2, B paketi ve güç ünitesi 3, gövdeler 4 |
+
+**Ölçülü ağız (`launchers` › `mouth_m`).** Tor-M1 `[0, 1.58, 0]`, S-300 `[0, 6.9, 1.19]`, Patriot `[0, 4.65, 2.36]`: parçanın ekseninden metre. Verilirse yön (`mouth`) yerine bu nokta kullanılır.
+
+Kodda kalan: adsız küçük parçaların (kod çizimi modellerde teker, tüp gibi) sırası ve model dosyası bulunamazsa kullanılan yedek çizimler.

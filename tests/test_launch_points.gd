@@ -41,6 +41,14 @@ func _run() -> void:
 		var counts := {"korkut": 2, "hisar_a": 2, "s300": 4, "patriot": 2}
 		_check("%s: fırlatıcı sayısı ve tanımı veri dosyasından (§208)" % id, mouths.size() == int(counts.get(id, 1))
 			and TargetModels.launchers().has(str(visual.get("model", ""))), mouths.map(func(n): return n.name))
+		# Hasar sırası veride (§209): modeldeki her adlı yıkılan parça tabloda vardır ve değerini oradan alır.
+		var stages: Dictionary = TargetModels._unit_data()["damage_stages"].get(str(visual.get("model", "")), {})
+		var named: Array = model.find_children("*", "Node3D", true, false).filter(
+			func(n): return n.has_meta("fall") and not str(n.name).begins_with("@") and not n is MeshInstance3D)
+		_check("%s: yıkılan parçaların sırası veri dosyasından" % id, not stages.is_empty()
+			and named.all(func(n): return stages.has(str(n.name)) and int(stages[str(n.name)]) == int(n.get_meta("fall")))
+			and stages.keys().all(func(k): return model.find_child(k, true, false) != null),
+			named.filter(func(n): return not stages.has(str(n.name))).map(func(n): return n.name))
 		if vertical.has(id):
 			_check("%s: fırlatma biçimi (dik / eğik) ve ağız parlaması modelde bildirilir" % id,
 				bool(model.get_meta("vertical_launch", false)) == vertical[id]
